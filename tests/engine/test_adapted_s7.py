@@ -33,6 +33,7 @@ TOUGH = {**HOUND, "threat": "elite"}
 THREE = (*TWO, TOUGH)
 SOFT = (BRUTE, HOUND, HOUND)  # Three whose attacks a character lives through for some turns.
 MINE = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s7")
+ONE = DATA.combat.hit_hp_at(1)  # HP in one hit, with `even_hits`.
 SKILLS = {s.id: s for s in DATA.skills if s.id in {row["id"] for row in MINE.skills}}
 FORMS = {"ward": "guard", "move": "flee", "bolt": "attack", "strike": "attack"}
 HITTERS = [i for i, s in SKILLS.items() if s.form in ("bolt", "strike")]
@@ -137,9 +138,9 @@ def test_each_card_reads_plainly_and_matches_the_engine(force: Any, skill: str) 
     if skill not in HITTERS or skill in NO_HIT:
         return
     words = cards.as_text(made)
-    first = re.search(r"The foe you choose loses (\d) hits?\.", words)
+    first = re.search(r"The foe you choose loses (\d+) HP\.", words)
     assert first is not None
-    base, others = int(first[1]), "One other foe loses 1 hit." in words
+    base, others = int(first[1]) / ONE, f"One other foe loses {ONE} HP." in words
     for outcome, on in ((HIT, base), (GREAT, base + 1), (COST, 1), (MISS, 0)):
         force(outcome)
         done = use(ready(skill), skill)

@@ -62,8 +62,8 @@ def _battle_medic(t: Held) -> Card:
     return card(
         f"{t.often()}, heal yourself or your companion.",
         [
-            f"You heal {hp(t.state, share)}, or your [[companion|companion]] gets back 1 [[hits|hit]] or "
-            f"more: {share} % of theirs, rounded up.",
+            f"You heal {hp(t.state, share)} HP, or your [[companion|companion]] gets back 1 "
+            f"[[companion_hits|hit]] or more: {share} % of theirs, rounded up.",
             _NO_ROLL,
             "The foes can still attack you this turn.",
         ],
@@ -92,12 +92,12 @@ def _cutting_words(t: Held) -> Card:
 
 def _second_target(t: Held) -> Card:
     return card(
-        f"{t.often()}, an attack skill that fails takes 1 hit from another foe.",
+        f"{t.often()}, an attack skill that fails takes HP from another foe.",
         [
             "This happens by itself when you roll a [[roll|Failure]] with an [[attack_skill|attack skill]].",
-            "Another foe loses 1 [[hits|hit]]. The game picks one that isn't [[block|blocking]].",
+            f"Another foe loses {t.takes(1)}. The game picks one that isn't [[block|blocking]].",
             "The foe you attacked still loses nothing, and the foes can still attack you.",
-            "If no other foe can lose a hit, it isn't used up.",
+            "If no other foe can lose HP, it isn't used up.",
         ],
         facts=[t.limit()],
     )
@@ -140,7 +140,7 @@ def _make_weakness(t: Held) -> Card:
             _WITH + " It works with any move but running away or trying to get a foe to give in.",
             "Choose a foe and one of your [[affinity|affinities]].",
             "For the rest of the fight, that foe is [[weakness|weak to]] it: each of your attack skills of "
-            "that affinity that takes [[hits|hits]] from the foe takes 1 more.",
+            f"that affinity that takes [[hits|HP]] from the foe takes {t.damage(1)} HP more.",
             "It counts at once, for the move you make this turn.",
             _NO_ROLL,
         ],
@@ -190,7 +190,7 @@ def _small_companion(t: Held) -> Card:
             "fight, and you can change it later." + (f" Now it holds {mine}." if mine else ""),
             f"{t.often()}, it uses that skill for you. {_WITH}",
             "Its skill always works like a [[roll|Success]], and it costs you nothing. An attack only takes "
-            "[[hits|hits]] from a foe. It does nothing else to it.",
+            "[[hits|HP]] from a foe. It does nothing else to it.",
             "Foes don't attack the animal, and it doesn't take the place of a [[companion|companion]].",
         ],
         facts=[t.limit()],

@@ -210,7 +210,7 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 
 - S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
 - S2a the gear list (a form, **approved** 2026-12-25). S2b better gear turns up. **Built** 2026-12-25 (D-230 "S2b as built"); it frees S3 and MF10.S4.
-- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. S5 the rebalance.
+- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
 

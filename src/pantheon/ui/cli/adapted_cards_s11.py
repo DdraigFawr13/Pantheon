@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pantheon.engine import mix_talents
 from pantheon.ui.cli.adapted_cards_s6 import numbers
 from pantheon.ui.cli.cards import Card, card
-from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, hits_word
+from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word
 from pantheon.ui.cli.talent_cards import Held
 
 _COUNT = {2: "two", 3: "three"}
@@ -23,8 +23,9 @@ def _set_them_off(use: Use) -> Card:
     made = attack_card(use, "Attack one foe, and turn what your skills left on every foe into damage.", [
         f"A mark is anything your skills have put on a foe that you see beside its name, such as {burning}.",
         "Every mark your skills left is gone, from every foe you can reach.",
-        f"Each foe loses {hits_word(1)} for each different affinity among its marks, {most} at most. Two "
-        "marks of the same affinity count once. The mark of a skill made from two affinities counts as both.",
+        f"Each foe loses {use.takes(1)} for each different affinity among its marks, {use.damage(most)} at "
+        "most. Two marks of the same affinity count once. The mark of a skill made from two affinities "
+        "counts as both.",
         "What a Talent, an item, a companion or a plain attack put there stays, and counts for nothing. If "
         "two skills put the same mark on a foe, the last one counts.",
         "Every foe's marks go off, whichever foe you choose. You can use it only if a foe has a mark that "

@@ -33,6 +33,7 @@ TOUGH = {**HOUND, "threat": "elite"}
 THREE = (*TWO, TOUGH)
 SOFT = (BRUTE, HOUND, HOUND)
 MINE = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s12")
+ONE = DATA.combat.hit_hp_at(1)  # HP in one hit, with `even_hits`.
 SKILLS = {s.id: s for s in DATA.skills if s.id in {row["id"] for row in MINE.skills}}
 HITTERS = [i for i, s in SKILLS.items() if s.form == "bolt"]
 
@@ -142,9 +143,10 @@ def test_each_card_reads_plainly_and_matches_the_engine(force: Any, skill: str) 
     check_text(made, somebody())
     if skill not in HITTERS:
         return
-    first = re.search(r"The foe you choose loses (\d) hits?\.", cards.as_text(made))
-    assert first is not None and "One other foe loses 1 hit." in cards.as_text(made)
-    for outcome, on in ((HIT, int(first[1])), (GREAT, int(first[1]) + 1), (COST, 1), (MISS, 0)):
+    first = re.search(r"The foe you choose loses (\d+) HP\.", cards.as_text(made))
+    assert first is not None and f"One other foe loses {ONE} HP." in cards.as_text(made)
+    base = int(first[1]) / ONE
+    for outcome, on in ((HIT, base), (GREAT, base + 1), (COST, 1), (MISS, 0)):
         force(outcome)
         sim = ready(skill)
         the(sim).foes[2].hits_left = 5  # The crows go for this one.

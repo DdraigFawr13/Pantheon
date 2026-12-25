@@ -520,8 +520,8 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             )
         case "own_heal":
             return (
-                "When your own thing would add extra hits, you may take "
-                f"{p['percent']} % healing for each instead." + _plus(p, "on attacks")
+                "When your own thing would add damage to an attack, you may heal instead: "
+                f"{p['percent']} % for each plain attack's worth." + _plus(p, "on attacks")
             )
         case "own_early":
             return (
@@ -584,13 +584,14 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "all_or_nothing":
             more = "half again as much" if p["worse"] == 50 else f"{p['worse']} % more"
             return (
-                "Before an attack on a foe with more than 1 hit left, you may call it. A success or a "
-                "triumph does double hits. Anything less does none, and the blows that land on you "
+                "Before an attack, you may call it, unless a plain one would finish the foe. A success or a "
+                "triumph does double damage. Anything less does none, and the blows that land on you "
                 f"this turn hurt {more}."
             )
         case "no_wasted_blow":
             return (
-                f"Each attack that misses adds 1 hit to your next clean one, up to {p['most']}. "
+                "Each attack that misses adds a plain attack's damage to your next clean one, up to "
+                f"{p['most']} times that. "
                 "It is gone when the fight ends."
             )
         case "who_is_next":
@@ -660,7 +661,8 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             )
         case "second_target":
             return (
-                f"{_often(p)}, when an attack skill fails on its foe, it does 1 hit to another foe instead."
+                f"{_often(p)}, when an attack skill fails on its foe, it does a plain attack's "
+                "damage to another foe instead."
             )
         case "push_luck":
             return (

@@ -248,7 +248,7 @@ def test_d208_in_the_dance_none_strikes_unless_the_character_does(
     assert lost(go(sim, "lead_the_dance")) == 0
     show(sim, "heavy", "guard")
     rule = move_rule(sim.state, DATA, {"move": "attack", "stat": "vigor", "target": "f2"})
-    assert rule.startswith("A success takes 1 hit") and "strikes as you do" in rule
+    assert rule.startswith("A success takes 32 HP") and "strikes as you do" in rule
     force(SUCCESS)
     done = move(sim, move="attack", target="f2")
     assert foe(sim, 2).hits_left == 1  # Its guard was down.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from pantheon.engine import own_paths, talent_limits
+from pantheon.ui.cli.cards import LIMIT as FOE_LIMIT
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.ui.cli.talent_cards import GOOD, GROWS, LIMIT, Held
@@ -90,11 +91,12 @@ def _own_empty(t: Held) -> Card:
 def _own_heal(t: Held) -> Card:
     percent = int(t.p["percent"])
     return card(
-        "When your path would add hits to an attack, you can heal instead.",
+        "When your path would add damage to an attack, you can heal instead.",
         [
-            f"{_PATH} Some paths make an attack take more [[hits|hits]] from a foe.",
-            "Choose this when you [[attack|attack]], before you roll. The foe loses only the attack's normal "
-            f"hits. For each hit your path would have added, you heal {hp(t.state, percent)} HP.",
+            f"{_PATH} Some paths make an attack take more [[hits|HP]] from a foe.",
+            "Choose this when you [[attack|attack]], before you roll. The foe loses only what the attack "
+            f"normally takes. For every {t.damage(1)} HP your path would have added, you heal "
+            f"{hp(t.state, percent)} HP.",
             "You can do it as often as you like, but only when you are hurt.",
         ],
         facts=t.extra("Your attacks"),
@@ -193,17 +195,17 @@ def _all_or_nothing(t: Held) -> Card:
     hits, n = t.data.combat.attack_hits, int(t.p["times"])
     nothing = f"The foe loses none. The foes' attacks do {t.p['worse']} % more damage to you this turn."
     return card(
-        "Before an attack, choose to risk it: it takes twice the hits, or none.",
+        "Before an attack, choose to risk it: it does twice the damage, or none.",
         [
             "Choose it when you [[attack|attack]], before you roll.",
-            "You can only do it to a foe that has more than 1 [[hits|hit]] left.",
+            f"You can only do it to a foe that has more than {t.foes(1)} left. {FOE_LIMIT}",
             "You can do it as often as you like.",
         ],
         rolls=(
             "Your [[roll|roll]] then decides:",
             {
-                "triumph": f"The foe loses {hits['triumph'] * n} hits.",
-                "success": f"The foe loses {hits['success'] * n} hits.",
+                "triumph": f"The foe loses {t.damage(hits['triumph'] * n)} HP.",
+                "success": f"The foe loses {t.damage(hits['success'] * n)} HP.",
                 "success_at_cost": nothing,
                 "failure": nothing,
             },
@@ -213,13 +215,13 @@ def _all_or_nothing(t: Held) -> Card:
 
 def _no_wasted_blow(t: Held) -> Card:
     return card(
-        "When an attack fails, your next good attack takes more hits.",
+        "When an attack fails, your next good attack does more damage.",
         [
-            "Each time you roll a [[roll|Failure]] on an [[attack|attack]], you save 1 [[hits|hit]]. You can "
-            f"have {t.p['most']} saved at most.",
-            f"The next time you roll {GOOD} on an attack, the foe loses the saved hits too.",
-            "A Success at a cost saves nothing and uses nothing up.",
-            "Saved hits are gone when the fight ends.",
+            f"Each time you roll a [[roll|Failure]] on an [[attack|attack]], the next "
+            f"attack on which you roll {GOOD} takes {t.more(1)} from the foe. This adds up, to at most "
+            f"{t.damage(int(t.p['most']))} HP.",
+            "A Success at a cost adds nothing and uses nothing up.",
+            "What has added up is gone when the fight ends.",
         ],
     )
 
@@ -228,7 +230,7 @@ def _who_is_next(t: Held) -> Card:
     return card(
         "When you beat a foe, no other foe can attack you that turn.",
         [
-            "This happens by itself when your [[attack|attack]] takes a foe's last [[hits|hit]].",
+            "This happens by itself when your [[attack|attack]] takes a foe's last [[hits|HP]].",
             "All the other foes' attacks do nothing that [[turn|turn]].",
             "There is no limit to how often this happens.",
         ],

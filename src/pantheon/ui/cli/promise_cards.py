@@ -19,10 +19,10 @@ from pantheon.ui.cli.skill_cards import (
     attack_card,
     bind_card,
     block_card,
+    companion_hits,
     condition_word,
     facts_of,
     healing,
-    hits_word,
     span,
 )
 
@@ -59,9 +59,9 @@ def _later(turns: int) -> str:
 def _case(use: Use, p: dict[str, Any]) -> list[str]:
     more = p["hits"] + p["ambush"]
     return [
-        f"The next time your attack on it gets a Triumph or a Success, it loses {hits_word(p['hits'])} more.",
-        f"If that attack is a [[surprise|surprise attack]], it loses {hits_word(more)} more "
-        f"instead of {p['hits']}.",
+        f"The next time your attack on it gets a Triumph or a Success, it loses {use.more(p['hits'])}.",
+        f"If that attack is a [[surprise|surprise attack]], it loses {use.more(more)} "
+        f"instead of {use.damage(p['hits'])}.",
     ]
 
 
@@ -74,8 +74,8 @@ def _flaw(use: Use, p: dict[str, Any]) -> list[str]:
 
 def _blood(use: Use, p: dict[str, Any]) -> list[str]:
     return [
-        f"For the rest of the fight, your attacks make every {condition_word(use.data, BLEEDING)} foe lose "
-        f"{hits_word(p['hits'])} more on a Triumph or a Success.",
+        f"For the rest of the fight, when you attack a {condition_word(use.data, BLEEDING)} foe, it loses "
+        f"{use.more(p['hits'])} on a Triumph or a Success.",
     ]
 
 
@@ -175,7 +175,7 @@ def _noon(use: Use) -> Card:
     p = _own(use)
     lines = [
         f"For {p['turns']} turns (this turn and the next {p['turns'] - 1}), every foe of the affinity Shadow "
-        f"or Death loses {hits_word(p['hits'])} at the end of the turn.",
+        f"or Death loses {use.takes(p['hits'], later=True)} at the end of the turn.",
         "Nothing near you can hide.",
     ]
     return block_card(use, "Block, and hurt foes of Shadow and Death.", lines)
@@ -195,7 +195,7 @@ def _flash(use: Use) -> Card:
     )
     does = [
         f"Every foe is {condition_word(use.data, p['condition'])} {span(p['exchanges'])}.",
-        "The foe you choose can't attack you this turn. The others still can. No foe loses hits.",
+        "The foe you choose can't attack you this turn. The others still can. No foe loses HP.",
     ]
     lead = "Blind every foe, so that their attacks do less damage."
     return card(
@@ -226,7 +226,7 @@ def _second_wind(use: Use) -> Card:
 def _edge(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"In each fight, your first {p['times']} attacks with your weapon make the foe lose "
-        f"{hits_word(p['hits'])} more on a Triumph or a Success. They are used up even when your roll "
+        f"{use.more(p['hits'])} on a Triumph or a Success. They are used up even when your roll "
         "is not one of the two.",
     ]
 
@@ -317,7 +317,8 @@ def _bonded(use: Use) -> Card:
         "In the story, an animal may come to you and offer to stay. You say yes or no.",
         "If you say yes, it is your [[companion|companion]]: it makes a move of its own in each turn of a "
         "fight.",
-        f"While you have this skill, the animal begins each fight with {hits_word(hits)} more.",
+        f"While you have this skill, the animal can lose {companion_hits(hits)} more before it is out "
+        "of a fight.",
     ]
     lead = "Get an animal that stays with you and fights beside you."
     return card(lead, does, None, [("When", "You don't use this skill. It works as long as you have it.")])

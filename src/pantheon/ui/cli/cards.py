@@ -11,8 +11,10 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
+from pantheon.engine import foe_hp
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import GameData
 
@@ -50,6 +52,52 @@ def blow_hp(state: GameState, data: GameData, points: int) -> int:
     return data.combat.blow_cost(state.tier, points)
 
 
+# What a foe loses (MF9.S4) ----------------------------------------------------------------------------------
+
+
+class Sized:
+    """Whoever has a character's state and the data can say what a foe loses in HP. The rules count hits, and
+    `foe_hp` sizes them: by the stat rolled for what the move does, and by the best stat for what happens
+    `later`, which no roll sizes. Outside a fight nothing is rolled yet, so a card shows the best stat."""
+
+    state: GameState
+    data: GameData
+    stat: str | None = None
+
+    def damage(self, hits: int, later: bool = False) -> int:
+        return hits * foe_hp.hit(self.state, self.data, None if later else self.stat)
+
+    def takes(self, hits: int, later: bool = False) -> str:
+        return f"{self.damage(hits, later)} [[hits|HP]]"
+
+    def more(self, hits: int, later: bool = False) -> str:
+        return f"{self.damage(hits, later)} more [[hits|HP]]"
+
+    def foes(self, hits: int) -> str:
+        """These hits in the size of a foe of the character's Tier: its own attack, or what it may have left.
+        `ATTACKER` or `LIMIT` says the rest."""
+        return f"{hits * self.data.combat.hit_hp_at(max(1, self.state.tier))} [[hits|HP]]"
+
+
+@dataclass(frozen=True)
+class Fighter(Sized):
+    """A character with nothing else in hand, for a card that needs only `Sized`."""
+
+    state: GameState
+    data: GameData
+    stat: str | None = None
+
+
+ATTACKER = (
+    "That is for an attacker of your [[tier|Tier]]: one of a higher Tier does more, and one of a lower Tier "
+    "does less."
+)
+LIMIT = (
+    "That is for a foe of your [[tier|Tier]]: the number is higher for a higher Tier, and lower for a lower "
+    "one."
+)
+
+
 def count(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else many or one + 's'}"
 
@@ -71,6 +119,16 @@ def card(
 ) -> Card:
     """Build a card. `rolls` is a line and what each of the four results does. The lead is also shown alone,
     so it has no marks. A word is marked once on a card, the first time it is read."""
+    made: Card = {"lead": plain(lead), "does": list(does)}
+    if rolls is not None:
+        made["rolls"] = {"say": rolls[0], "rows": _merged(rolls[1])}
+    if facts:
+        made["facts"] = facts
+    return once(made)
+
+
+def once(made: Card) -> Card:
+    """The card with each word marked only where it is first read, as after lines were added to it."""
     seen: set[str] = set()
 
     def first(text: str) -> str:
@@ -82,12 +140,13 @@ def card(
 
         return LINK.sub(mark, text).replace(" %", "\u00a0%")
 
-    made: Card = {"lead": plain(lead).replace(" %", "\u00a0%"), "does": [first(line) for line in does]}
-    if rolls is not None:
-        made["rolls"] = {"say": first(rolls[0]), "rows": [[k, first(v)] for k, v in _merged(rolls[1])]}
-    if facts:
-        made["facts"] = [[name, first(text)] for name, text in facts]
-    return made
+    new: Card = {"lead": first(made["lead"]), "does": [first(line) for line in made["does"]]}
+    if "rolls" in made:
+        rows = [[k, first(v)] for k, v in made["rolls"]["rows"]]
+        new["rolls"] = {"say": first(made["rolls"]["say"]), "rows": rows}
+    if "facts" in made:
+        new["facts"] = [[name, first(text)] for name, text in made["facts"]]
+    return new
 
 
 def also(made: Card, words: str) -> Card:

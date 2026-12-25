@@ -13,7 +13,7 @@ from typing import Any
 from pantheon.engine import affinity, talents
 from pantheon.engine.magic import hit_length
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import MOVE_COST, Card, a, card, chances, count, listed
+from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed
 from pantheon.ui.cli.glossary import hp
 from pantheon.world.schemas import GameData, Talent
 
@@ -30,7 +30,7 @@ PURPOSES = {
 }
 
 
-class Held:
+class Held(Sized):
     """A Talent as the character has it, or would have it: its params now and at each later Tier."""
 
     def __init__(self, state: GameState, data: GameData, talent: Talent) -> None:
@@ -146,9 +146,9 @@ def _extra_target(t: Held) -> Card:
         f"Your {name} skills also hurt {'another foe' if n == 1 else more_foes(n)}.",
         [
             f"When you roll [[roll|{GOOD}]] with {a(f'[[{form}|{name}]]')} skill, {more_foes(n)} "
-            f"{'loses' if n == 1 else 'lose'} 1 [[hits|hit]].",
+            f"{'loses' if n == 1 else 'lose'} {t.takes(1)}.",
             "If the skill already hurts more than one foe, this comes on top.",
-            f"A foe that is [[block|blocking]] doesn't lose {'this' if n == 1 else 'that'} hit.",
+            "A foe that is [[block|blocking]] doesn't lose this HP.",
             "You can't choose who the other foe is.",
         ],
         facts=[*t.higher("count", lambda k: f"{more_foes(k)} in all"), *t.extra(f"Your {name} skills")],
@@ -205,7 +205,7 @@ def _second_element(t: Held) -> Card:
     one, two = t.named([t.p["from"]]), t.named([t.p["also"]])
     both = bool(t.p.get("both_ways"))
     does = [
-        f"A foe that is [[weakness|weak to]] {two} loses 1 more [[hits|hit]] from your {one} attacks too.",
+        f"A foe that is [[weakness|weak to]] {two} loses {t.more(1)} from your {one} attacks too.",
         *(
             f"When you roll [[roll|{GOOD}]] on an attack with {a(one)} skill, {said}."
             for said in marks_left(t, str(t.p["also"]))
@@ -287,7 +287,7 @@ def _turncoat(t: Held) -> Card:
             f"In that fight, your {nxt} that cost{'s' if n == 1 else ''} [[mana|mana]] or "
             f"[[stamina|stamina]] count{'s' if n == 1 else ''} as the foe's affinity instead of "
             f"{'its' if n == 1 else 'their'} own.",
-            "A foe that is [[weakness|weak to]] the new affinity then loses 1 more [[hits|hit]]. Some "
+            f"A foe that is [[weakness|weak to]] the new affinity then loses {t.more(1)}. Some "
             "affinities also leave a [[condition|condition]] on the foe you attack: Flame leaves it "
             "[[burning|Burning]], for example.",
         ],
@@ -336,8 +336,7 @@ def _two_rivers(t: Held) -> Card:
         "Your two strongest affinities count as each other.",
         [
             " ".join(["A skill of one [[affinity|affinity]] is also a skill of the other.", *now]),
-            "A foe that is [[weakness|weak to]] either one loses 1 more [[hits|hit]] from your attacks with "
-            "both.",
+            f"A foe that is [[weakness|weak to]] either one loses {t.more(1)} from your attacks with both.",
             f"Once in each fight, when you roll [[roll|{GOOD}]] on an attack with one of them, the foe also "
             "gets the [[condition|condition]] that attacks of the other one cause, if they cause one.",
         ],
@@ -370,10 +369,10 @@ def _jump(t: Held) -> Card:
     assert c is not None
     name, n = c.name.capitalize(), hit_length(t.data, c.id)
     return card(
-        f"When a {name} foe loses its last hit, another foe becomes {name}.",
+        f"When a {name} foe is beaten, another foe becomes {name}.",
         [
-            f"This happens by itself. The first foe must be [[{c.id}|{name}]] when it loses its "
-            "last [[hits|hit]].",
+            f"This happens by itself. The first foe must be [[{c.id}|{name}]] when it "
+            "loses its last [[hits|HP]].",
             f"The other foe is {name} for the next {'turn' if n == 1 else f'{n} turns'}.",
             "You can't choose which foe it is. If every foe left has it already, nothing happens.",
             "It doesn't happen when a foe [[calm|gives in]].",
@@ -434,7 +433,7 @@ def _shade(t: Held) -> Card:
     return card(
         f"When you beat a foe with {a(what)} skill, the next attack that would hurt you does nothing.",
         [
-            f"This happens by itself when {a(what)} [[skill|skill]] takes a foe's last [[hits|hit]].",
+            f"This happens by itself when {a(what)} [[skill|skill]] takes a foe's last [[hits|HP]].",
             "The foe's ghost stands in front of you. It takes one attack for you, and then it is gone.",
             "If several foes attack at once, it takes the attack that would do the most damage.",
             "It leaves when the fight ends.",
@@ -479,7 +478,7 @@ def _wild(t: Held) -> Card:
         c = t.data.condition_of(str(row.condition)) if row.condition else None
         name = c.name.capitalize() if c else ""
         said[row.does] = {
-            "hit": f"another foe loses {count(n, '[[hits|hit]]', '[[hits|hits]]')}",
+            "hit": f"another foe loses {t.takes(n)}",
             "condition": f"another foe is [[{row.condition}|{name}]] this turn",
             "mend": f"you heal {hp(t.state, n)} HP",
             "refund": "you get the spell's cost back",
@@ -523,8 +522,8 @@ def _open(t: Held) -> Card:
     return card(
         f"{t.often()}, make a perfect attack, but let every foe hurt you.",
         [
-            f"Choose it when you [[attack|attack]]. It counts as a [[roll|Triumph]]: the foe loses {n} "
-            "[[hits|hits]]. You don't roll.",
+            f"Choose it when you [[attack|attack]]. It counts as a [[roll|Triumph]]: the foe loses "
+            f"{t.takes(n)}. You don't roll.",
             "In return, every foe that attacks this turn hurts you. That includes the foe you attack. "
             "Normally, a foe can't attack you on a turn when your attack works on it.",
             "You can attack with a [[skill|skill]]. You pay its cost as usual.",
@@ -552,11 +551,11 @@ def _swap(t: Held) -> Card:
 
 def _turn(t: Held) -> Card:
     return card(
-        f"{t.often()}, when you block, a foe that attacked you loses 1 hit.",
+        f"{t.often()}, when you block, a foe that attacked you loses HP.",
         [
             "Choose it when you [[block|block]].",
-            f"If you roll [[roll|{GOOD}]], one foe that attacked you this [[turn|turn]] loses 1 "
-            "[[hits|hit]]. It is the one whose attack does the most damage.",
+            f"If you roll [[roll|{GOOD}]], one foe that attacked you this [[turn|turn]] loses "
+            f"{t.takes(1)}. It is the one whose attack does the most damage.",
             "If your block doesn't work, or no foe attacks, you haven't used this up. You can try again.",
         ],
         facts=[t.limit(), *t.extra("Your blocks")],
@@ -588,7 +587,7 @@ def _cow(t: Held) -> Card:
         f"{t.often()}, make one foe block instead of attacking you.",
         [
             "Choose one foe. This [[turn|turn]] it [[block|blocks]], so it can't attack you.",
-            "While it blocks, it loses 1 [[hits|hit]] fewer from an [[attack|attack]].",
+            f"While it blocks, it loses {t.damage(1)} [[hits|HP]] less from an [[attack|attack]].",
             "It always works. You don't roll for it. You can't use it on a foe that is already going to "
             "block.",
             _RIDES,
@@ -606,7 +605,7 @@ def _trick(t: Held) -> Card:
             "The foe you choose can't [[attack|attack]] this [[turn|turn]]. If the spell is "
             "[[rarity|Uncommon]], that foe can't attack next turn either.",
             "It always works. You don't [[roll|roll]] for it.",
-            "The foe loses no [[hits|hits]], and other foes can still attack you.",
+            "The foe loses no [[hits|HP]], and other foes can still attack you.",
         ],
         facts=[
             ("Cost", "The spell's normal cost, such as 5 [[mana|mana]]."),
@@ -625,8 +624,8 @@ def _settle(t: Held) -> Card:
         f"{t.often()}, one try to get a foe to give in works without a roll.",
         [
             "Choose it when you try to [[calm|get a foe to give in]]. The try counts as a [[roll|Success]].",
-            "The foe loses 1 [[hits|hit]], and it can't attack you this [[turn|turn]]. If that was its last "
-            "hit, it stops fighting, and nobody is hurt.",
+            "The foe loses as much [[hits|HP]] as on any Success, and it can't attack you this "
+            "[[turn|turn]]. At 0 HP, it stops fighting, and nobody is hurt.",
             "It doesn't work on the last foe, at the very end of a [[rift|rift]].",
         ],
         facts=[("When", MOVE_COST), t.limit(), *t.extra("Your tries to get a foe to give in")],
@@ -679,7 +678,7 @@ def _held_spell(t: Held) -> Card:
             "In a fight, use the stored spell on any one of your [[turn|turns]]. You also make your normal "
             "move that turn.",
             "The stored spell always works. You don't [[roll|roll]] for it.",
-            "If the stored spell is an [[attack|attack]], the foe loses [[hits|hits]] but nothing else "
+            "If the stored spell is an [[attack|attack]], the foe loses [[hits|HP]] but nothing else "
             "happens to it. For example, a stored Icicle does not leave the foe [[chilled|Chilled]].",
         ],
         facts=[

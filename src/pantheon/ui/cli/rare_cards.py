@@ -12,7 +12,7 @@ from typing import Any
 
 from pantheon.engine import rare, rare_story, rare_use
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, hp, listed
+from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, Fighter, card, chances, count, hp, listed
 from pantheon.world.schemas import GameData, RareSkill
 
 type Does = tuple[str, list[str]]  # The lead, and what it does.
@@ -28,8 +28,9 @@ BLOCK_THEN = (
 )
 
 
-def _hits(n: int) -> str:
-    return f"{n} [[hits|{'hit' if n == 1 else 'hits'}]]"
+def _hp(state: GameState, data: GameData, hits: int) -> str:
+    """What a foe loses to this many hits of the character's: no roll sizes them, so the best stat does."""
+    return Fighter(state, data).takes(hits)
 
 
 def _span(turns: int) -> str:
@@ -37,14 +38,14 @@ def _span(turns: int) -> str:
     return f"this turn and {'next turn' if turns == 2 else f'the next {turns - 1} turns'}"
 
 
-def _all_lose(n: int) -> str:
-    return f"every foe loses {_hits(n)}, even one that is blocking"
+def _all_lose(state: GameState, data: GameData, hits: int) -> str:
+    return f"every foe loses {_hp(state, data, hits)}, even one that is blocking"
 
 
 # In a fight -----------------------------------------------------------------------------------------------
 def _pocket_embers(state: GameState, data: GameData, p: Any) -> Does:
     return "Throw a small burning ember that hurts every foe.", [
-        f"In a fight, {_all_lose(p['hits'])}. You don't roll for it.",
+        f"In a fight, {_all_lose(state, data, p['hits'])}. You don't roll for it.",
         "Outside a fight, an ember can be a fuse, a signal or a trap. It burns when you want it to.",
         "You get new embers when you take a [[full_rest|full rest]].",
     ]
@@ -66,7 +67,7 @@ def _gathering_storm(state: GameState, data: GameData, p: Any) -> Does:
         "Turn 1, the turn you use it: rain. The fight is now on [[ground_wet|wet ground]].",
         f"From turn 2: wind. Each attack on you misses 1 time in {p['miss_one_in']}.",
         f"From turn 3 to turn {last}: thunder. Every foe is [[shaken|shaken]].",
-        f"At the end of turn {last}: lightning. {_all_lose(p['hits']).capitalize()}. Then the "
+        f"At the end of turn {last}: lightning. Then {_all_lose(state, data, p['hits'])}. The "
         "storm is over, but the ground stays wet.",
     ]
 
@@ -82,8 +83,8 @@ def _split_the_field(state: GameState, data: GameData, p: Any) -> Does:
 
 def _swing_a_foe(state: GameState, data: GameData, p: Any) -> Does:
     return "Grab one foe by its metal and hit another foe with it.", [
-        f"You choose the two foes. Each loses {_hits(p['hits'])}, even if it is blocking. You don't roll "
-        "for it.",
+        f"You choose the two foes. Each loses {_hp(state, data, p['hits'])}, even if it is blocking. You "
+        "don't roll for it.",
         "The foe you grab can't attack this turn. The other one can.",
         "You need two foes for this.",
     ]
@@ -92,7 +93,7 @@ def _swing_a_foe(state: GameState, data: GameData, p: Any) -> Does:
 def _turn_into_a_hare(state: GameState, data: GameData, p: Any) -> Does:
     return "Turn one foe into a small, harmless animal for a few turns.", [
         f"The foe can't attack or block {_span(p['turns'])}. You don't roll for it.",
-        "If it loses a hit, it turns back at once.",
+        "If it loses HP, it turns back at once.",
         "If all the foes that are left are animals when a turn ends, they give in and you win. You can "
         "question them or let them go. The last foe of a [[rift|rift]] doesn't give in this way.",
         f"If the foe is an {ELITE}, there is a {p['elite_resists']} in 100 chance that this fails. "
@@ -103,7 +104,8 @@ def _turn_into_a_hare(state: GameState, data: GameData, p: Any) -> Does:
 def _one_law(state: GameState, data: GameData, p: Any) -> Does:
     return "Forbid one thing in this fight. Whoever does it is hurt.", [
         f"You choose what is forbidden {_span(p['turns'])}: attacking, blocking or running away.",
-        f"At the end of each of these turns, the first foe on the list that did it loses {_hits(p['hits'])}.",
+        f"At the end of each of these turns, the first foe on the list that did it loses "
+        f"{_hp(state, data, p['hits'])}.",
         f"If you do it yourself, you lose {hp(state, p['self_percent'])} HP at the end of the turn. If you "
         "run and get away, you lose nothing.",
         "If you forbid running away, no foe can leave the fight.",
@@ -124,21 +126,22 @@ def _fall_upward(state: GameState, data: GameData, p: Any) -> Does:
     return "Everyone floats up out of reach. Then everyone falls.", [
         f"The turn you use this is turn 1. Until the end of turn {p['turns']}, no foe can attack you, and "
         "you can't attack any foe. You can still do other things, such as heal.",
-        f"At the end of turn {p['turns']}, {_all_lose(p['hits'])}. On turn {p['turns'] + 1}, every foe is "
-        "[[prone|prone]].",
+        f"At the end of turn {p['turns']}, {_all_lose(state, data, p['hits'])}. On turn {p['turns'] + 1}, "
+        "every foe is [[prone|prone]].",
         BLOCK_THEN.format(p["turns"], hp(state, p["self_percent"])),
     ]
 
 
 def _borrow_a_body(state: GameState, data: GameData, p: Any) -> Does:
+    own, one = Fighter(state, data), data.combat.hit_hp_at(max(1, state.tier))
     return "Move into someone else's body for a short time.", [
         "In a fight, you choose a foe and make it attack another foe. The foe that is attacked loses "
-        f"{_hits(p['hits'])}, or {p['elite_hits']} if the foe you control is an {ELITE}. It loses 1 fewer "
-        "if it is blocking.",
+        f"{own.foes(p['hits'])}, or {p['elite_hits'] * one} if the foe you control is an {ELITE}. If it is "
+        f"blocking, it loses {one} less. {ATTACKER}",
         "Neither of these two foes can attack you this turn. The others can.",
         "Next turn you can use this again on the same foe. That is your move for the turn, but it doesn't "
         "count as another use. That turn, the foe you control can't attack you, but the one it attacks can.",
-        "If the foe is alone, it hits itself.",
+        "If the foe is alone, it hits itself and loses that much.",
         f"If the foe is an {ELITE}, there is a {p['elite_resists']} in 100 chance that this fails. "
         "Then the use is gone, and every foe can attack you as usual.",
         "Outside a fight, you walk for an hour as someone you know, with their face and voice but not their "
@@ -164,7 +167,7 @@ def _stop_time(state: GameState, data: GameData, p: Any) -> Does:
 def _falling_star(state: GameState, data: GameData, p: Any) -> Does:
     return "Call a star down from the sky. It hits every foe a few turns later.", [
         f"The star falls at the end of turn {p['turns']}. The turn you use this is turn 1.",
-        f"Then {_all_lose(p['hits'])}.",
+        f"Then {_all_lose(state, data, p['hits'])}.",
         BLOCK_THEN.format(p["turns"], hp(state, p["self_percent"])),
         "The place is wrecked afterwards, and the rest of the fight is on [[ground_broken|broken ground]].",
         "You can't stop it. If the fight ends first, the star still falls and wrecks the place, but it hurts "
@@ -185,8 +188,8 @@ def _kneel(state: GameState, data: GameData, p: Any) -> Does:
 def _wake_the_giant(state: GameState, data: GameData, p: Any) -> Does:
     own = f"1 time in {p['self_one_in']}"
     return f"Wake something huge that fights for {p['turns']} turns.", [
-        f"At the end of each turn, the first foe on the list loses {_hits(p['hits'])}, even if it is "
-        "blocking. The turn you use this is the first.",
+        f"At the end of each turn, the first foe on the list loses {_hp(state, data, p['hits'])}, even if "
+        "it is blocking. The turn you use this is the first.",
         f"But {own}, the giant hits you instead. Then you lose {hp(state, p['self_percent'])} HP, also if "
         "you are blocking.",
         f"After {p['turns']} turns, or when the fight ends, the giant walks away. It stays in this region, "
@@ -231,16 +234,17 @@ def _false_death(state: GameState, data: GameData, p: Any) -> Does:
 
 
 def _spell_trigger(state: GameState, data: GameData, p: Any) -> Does:
+    last = Fighter(state, data).foes(1)
     return "Prepare one of your skills so that it happens by itself later, for free.", [
         "Right after a [[full_rest|full rest]], you choose one of your skills and what sets it off.",
-        "You can choose: an attack would take HP from you, a foe has 1 [[hits|hit]] left, or something in "
-        "the story, such as someone opening your door.",
+        f"You can choose: an attack would take HP from you, a foe has {last} or less left, or "
+        f"something in the story, such as someone opening your door. {LIMIT}",
         "When that happens, the skill works as if you rolled a Success. It costs nothing and doesn't use "
         "your move. Then it is used up.",
         "For an attack on you, a [[block_skill|blocking skill]] works before the attack does its damage. Any "
         "other skill works after it.",
         "It must be a skill that costs mana or stamina, and not a [[move_skill|Move skill]]. For a foe with "
-        "1 hit left, it must be an [[attack_skill|attack skill]].",
+        "little HP left, it must be an [[attack_skill|attack skill]].",
     ]
 
 
@@ -260,9 +264,9 @@ def _bottle_a_foe(state: GameState, data: GameData, p: Any) -> Does:
         "In a later fight, you break the object. This doesn't use your move. The foe then fights beside you.",
         f"The first {'attack' if strong[0] == 1 else f'{strong[0]} attacks'} on you "
         f"{'hits' if strong[0] == 1 else 'hit'} it instead of you. After that it is gone from the fight.",
-        f"While it stands, the first foe on the list loses {_hits(1)} at the end of every {strong[1]} turns, "
-        "even if that foe is blocking. The turn you break the object counts. If you locked in a "
-        f"[[minion|minion]], it is every {weak[1]} turns.",
+        f"While it stands, the first foe on the list loses {_hp(state, data, 1)} at the end of every "
+        f"{strong[1]} turns, even if that foe is blocking. The turn you break the object counts. If you "
+        f"locked in a [[minion|minion]], it is every {weak[1]} turns.",
         "After that fight it is free. It remembers what you did, and it may come after you.",
         "Your rival can't be locked in.",
     ]
@@ -272,8 +276,8 @@ def _call_a_miracle(state: GameState, data: GameData, p: Any) -> Does:
     return "Ask your god for one thing. The god helps, and then wants something back.", [
         "You ask in your own words. The god chooses how to help. In a fight, one of these can happen: you "
         f"heal up to {hp(state, rare_story.MIRACLE_MEND)} HP, the fight ends and nobody follows you, or, if "
-        "you have less than half your HP, the foe with the most hits left loses "
-        f"{_hits(rare_story.MIRACLE_HITS)}.",
+        "you have less than half your HP, the foe with the most HP left loses "
+        f"{_hp(state, data, rare_story.MIRACLE_HITS)}.",
         "Outside a fight, you can get all your HP back or lose an [[injury|Injury]]. The god can also answer "
         "in a small way of its own.",
         f"Then the god asks you to do something, within {data.rewards.oath.request_days} days. If you "

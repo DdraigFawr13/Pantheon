@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, legend_fights, progression, talent_days, talents
+from pantheon.engine import affinity, foe_hp, legend_fights, progression, talent_days, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
@@ -244,12 +244,12 @@ def test_d207_no_wasted_blow_keeps_two_misses_for_a_clean_hit(force: Any) -> Non
     for kept in (1, 2, 2):
         sim.state.wounds = 0
         move(sim, **attack)
-        assert f"Kept now: {kept} hit" in rule(sim)
+        assert f"Kept now: {kept * foe_hp.hit(sim.state, DATA)} more HP" in rule(sim)
     force(COST)
     move(sim, **attack)  # Neither a miss nor a clean hit.
     struck(sim, "strike", "strike")
-    assert "success takes 1 hit " in before
-    assert "success takes 3 hits" in move_rule(sim.state, DATA, {**attack, "stat": "might"})
+    assert "success takes 32 HP " in before
+    assert "success takes 96 HP" in move_rule(sim.state, DATA, {**attack, "stat": "might"})
     force(SUCCESS)
     assert hits(move(sim, **attack)) == 3
     assert hits(move(sim, **attack)) == 1

@@ -6,12 +6,14 @@ it cannot drift from the rule it describes; nothing here decides an outcome (GAM
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from pantheon.engine import (
     ally_parts,
     casting,
     effects,
+    foe_hp,
     grudges,
     lasting,
     legend_fights,
@@ -55,7 +57,27 @@ def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) ->
         return ""
     move, skill = str(check["move"]), skill_data(state, data, check.get("skill"))
     said = _move_rule(state, data, check, move, skill)
+    if not check.get("long"):  # A long version always has a card, so no player reads this line of it.
+        said = _in_hp(state, data, said, check.get("stat"))
     return said + rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
+
+
+_LATER = r"(?= back\b| on the first foe each exchange| when you are hurt)"
+_COMPANION = " On a clean result, "  # What `_beside` says: a companion's health still counts in hits (D-222).
+
+
+def _in_hp(state: GameState, data: GameData, text: str, stat: str | None) -> str:
+    """The line with what a foe loses in HP, as the cards say it (D-222): the engine's words count hits. What
+    answers a blow or comes at a turn's end has the size of the best stat, whatever the roll."""
+    now, later = foe_hp.hit(state, data, stat), foe_hp.hit(state, data)
+    text, beside, rest = text.partition(_COMPANION)
+    its_own = data.combat.hit_hp_at(max(1, state.tier))
+    left = r"at (\d+) hits? or fewer"
+    text = re.sub(left, lambda m: f"with {int(m[1]) * its_own} HP or less (more for a higher Tier)", text)
+    text = re.sub(rf"\b(\d+) hits?{_LATER}", lambda m: f"{int(m[1]) * later} HP", text)
+    text = re.sub(r"\b(\d+) hits? more\b", lambda m: f"{int(m[1]) * now} more HP", text)
+    text = re.sub(r"\b(\d+) hits?\b", lambda m: f"{int(m[1]) * now} HP", text)
+    return text + beside + rest
 
 
 def _move_rule(
