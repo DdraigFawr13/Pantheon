@@ -1760,6 +1760,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-222 Growth a player can feel: damage, HP and gear
 
-- **Status:** Proposed (2026-12-24, the owner's ask: "One thing that alarms me is not feeling stronger throughout that time"). Waits on round `questions-growth-1`; nothing is built.
-- **Decision (proposed):** monsters get HP and attacks do damage that grows with stat, weapon and level; foe attacks stop growing with the character's own HP; a real gear upgrade about every three levels, with gear for Tier 2. It would replace hits, which D-080 (19) left for later.
-- **Why:** ten levels moved the measured chance to win the same fight from 55.8 to 65.5 %. Findings, measurements, cost and slices: `docs/specs/growth.md`.
+- **Status:** Accepted (owner, 2026-12-25: "Do all as you recommend please", and round `questions-growth-1` with every recommendation picked, nothing vetoed). Every number is a first guess (Assumed), as is what pays a gear step and how a companion's hit grows. Replaces foes with hits (left for later in D-080 (19)); amends D-189 (a passed settle roll takes HP) once MF9.S3 is built.
+- **Decision:** (1) Foes get HP, and an attack does the stat rolled + the weapon + 2 a level. (2) A foe's blow no longer grows with the character's max HP; it is sized by the foe's tier. (3) Tier 1 foes stay as they are and become easy; Tier 2 foes and elites take their place. (4) A real gear step about every three levels, also for a player who talks, and gear for Tier 2, whose list the owner sees first. (5) Odds, healing and what a level gives in stats stay. (6) Built as milestone MF9 in the order HP that counts, gear, monster HP, hand-written text, rebalance.
+- **Why:** ten levels moved the measured chance to win the same fight from 55.8 to 65.5 %. With (1) and (2) it goes from 55.8 to 98.2 % and Level 1 plays as today. Spec: `docs/specs/growth.md`.
