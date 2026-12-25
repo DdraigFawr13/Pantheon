@@ -1758,6 +1758,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **At Tier 1 a character with four has no room for another** to wake until Tier 3 (`affinity.room_at`), as D-194's four-affinity starts had.
 - **How it is built:** `fated.innate`, `fated.weaker` and `fated.rare_one_in` in `affinity_rules.yaml`, `affinity._extras` and `_strengthen`; `fated.strong_one_in` and `fated.extra` are gone. Both creation forms tell the fated odds for each rite.
 
+## D-222 Growth a player can feel: damage, HP and gear
+
+- **Status:** Accepted (owner, 2026-12-25: "Do all as you recommend please", and round `questions-growth-1` with every recommendation picked, nothing vetoed). Every number is a first guess (Assumed), as is what pays a gear step and how a companion's hit grows. Replaces foes with hits (left for later in D-080 (19)); amends D-189 (a passed settle roll takes HP) once MF9.S3 is built.
+- **Decision:** (1) Foes get HP, and an attack does the stat rolled + the weapon + 2 a level. (2) A foe's blow no longer grows with the character's max HP; it is sized by the foe's tier. (3) Tier 1 foes stay as they are and become easy; Tier 2 foes and elites take their place. (4) A real gear step about every three levels, also for a player who talks, and gear for Tier 2, whose list the owner sees first. (5) Odds, healing and what a level gives in stats stay. (6) Built as milestone MF9 in the order HP that counts, gear, monster HP, hand-written text, rebalance.
+- **Why:** ten levels moved the measured chance to win the same fight from 55.8 to 65.5 %. With (1) and (2) it goes from 55.8 to 98.2 % and Level 1 plays as today. Spec: `docs/specs/growth.md`.
+
 ## D-223 The fixes from the blind playtest to Tier 2 (milestone MF8)
 
 - **Status:** Accepted (owner, 2026-12-25, in chat: "Do all as you recommend please", to a post that named round `review-playtest-tier2-1`; the owner had already tapped Keep on five rows there: `trial-order`, `road`, `rank-help`, `nights`, `no-roll`). Growth itself is D-222.
