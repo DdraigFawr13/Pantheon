@@ -14,7 +14,7 @@ The roadmap's M2.5 (`docs/roadmap.md:49`) was written on 2026-10-30, before D-04
 - The Table page is the phone page: M2.5's acceptance becomes "the opening plays end to end on Morgan's phone from the Table page, with a Claude Code session narrating".
 - The page shows the last 3 turns before the current one (player words and prose), folded, with the Chronicle link for anything older.
 - A check at Hard or harder (the ones that stop at the preview, D-051) shows its chance, then reveals the roll and the result after about 1 s; reduced motion shows it at once.
-- On a level-up, a class choice or a sworn Oath, the page opens the Character tab once, with the stat and pool bars drawn (D-033's "real graphic").
+- On a level-up, a class choice or a sworn Oath, the page opens the Character tab once, with the stat and pool bars drawn (D-033's "real graphic"). Amended by D-240: its card stands below the scene, and a button there opens the tab.
 - A nicer, simpler page: the mock-up proposes what to fold, merge or drop (for example fewer visible sections on the Story tab) and Morgan approves it before code.
 - No new dependency and no API cost.
 
@@ -45,7 +45,7 @@ Each check fails at the branch's starting commit `198cd7b`: the screen doc has n
 
 - **Given** a turn whose events include a level-up, a class choice or an Oath sworn
 - **When** the page loads that screen doc
-- **Then** `moment` names it (`"level"`, `"class"` or `"oath"`), and the page opens the Character tab once per screen version, with drawn bars. **Check:** `test_m25_screen_moment`; screenshot as J2.
+- **Then** `moment` names it (`"level"`, `"class"` or `"oath"`), and the page shows its card below the scene, whose button opens the Character tab with drawn bars (D-240; before, the tab opened by itself). **Check:** `test_m25_screen_moment`; screenshot as J2.
 
 ### J4 The opening on the phone
 

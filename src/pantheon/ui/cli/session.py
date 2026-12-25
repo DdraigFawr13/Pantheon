@@ -2581,11 +2581,12 @@ class Session:
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
             "roll": phone.roll_moment(events, state.fight is not None),
-            # A Trial's own card waits below its scene, so nothing opens before the scene is read (D-223).
+            # These cards stand below the scene in this order, so the scene is read first (D-223, D-236,
+            # D-240). A Trial's own card already tells the level or the Tier it gave.
             "trial_end": ended,
-            "story_end": story_end,  # And so does a story's (D-236).
-            "moment": phone.big_moment(events, card=bool(ended or story_end)),
-            "moment_more": {} if ended or story_end else tier_cards.moment(state, data, events),
+            "story_end": story_end,
+            "moment": phone.big_moment(events, trial=bool(ended)),
+            "moment_more": {} if ended else tier_cards.moment(state, data, events),
             "options": options,
             "offers": offers,
             "oath_clash": (

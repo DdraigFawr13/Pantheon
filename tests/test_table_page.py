@@ -229,12 +229,12 @@ def test_d157_an_optional_talent_rename_waits_on_the_character_tab() -> None:
 
 
 def test_d157_rebuilding_the_character_tab_keeps_the_rename_box_on_the_page() -> None:
-    """A level-up's card rebuilds the tab alone. The box was lost with it, the next send threw before the
-    comment left, and the page still said Sent (blind playtest, 2026-12-24)."""
+    """The button on a level-up's card rebuilds the tab alone. The box was lost with it, the next send threw
+    before the comment left, and the page still said Sent (blind playtest, 2026-12-24)."""
     html = TABLE_PAGE.read_text(encoding="utf-8")
     body = html[html.index("function renderCharacter(s)") :].split("\n  }\n")[0]
     held, wiped = body.index(".contains(namingBox)"), body.index("box.replaceChildren()")
-    assert held < wiped < body.index("box.append(...[big, who") < body.index("if (named) placeNaming();")
+    assert held < wiped < body.index("box.append(...[who") < body.index("if (named) placeNaming();")
 
 
 def test_d157_the_theme_toggle_cycles_auto_light_dark_and_is_remembered() -> None:
@@ -499,7 +499,7 @@ def test_lasting_card() -> None:
         '"These spells still work. They stop when you take a full rest or a new day starts."',
         "x.name",
         "x.does",
-        "[big, who, mine, lasting, talent,",
+        "[who, mine, lasting, talent,",
     ):
         assert part in card
 
