@@ -425,6 +425,13 @@ class IntroduceNpc(_Args):
         description="Only when the character already has a past with them and they are not neutral: the one "
         'deed that explains it, told to the player, such as "You carried Tam up so they could bury him."',
     )
+    talks: str = Field(
+        default="",
+        max_length=200,
+        description="How they talk, in one plain line for you alone: pace, what they come back to, how they "
+        "ask or refuse. With it, someone known who has no such line yet may be named again; nothing else "
+        "about them changes.",
+    )
 
 
 class RememberDeed(_Args):
@@ -2302,6 +2309,7 @@ def _call_contact(sim: Simulation, args: CallContact) -> dict[str, Any]:
 def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     words = name_words(args.name)
+    talks = " ".join(args.talks.split())
     if not words:
         raise Rejected("a name needs letters")
     kind, _, god = args.role.partition(":")
@@ -2309,7 +2317,10 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         raise Rejected(f"{args.role} names no god")
     for npc in state.npcs:
         if same_name(words, name_words(npc.name)):
-            raise Rejected(f"{npc.name} is already known")
+            if not talks or npc.talks or npc.written:
+                raise Rejected(f"{npc.name} is already known")
+            sim.emit("person_talks", {"id": npc.id, "talks": talks})
+            return {"npc": npc.name, "talks": talks}
     came = state.past  # MF.S11: part of their name means them; a longer name is someone else's.
     if came is not None and set(words) <= set(name_words(came.name)):
         how = "only meet_past_character brings them in" if came.ended == "retired" else "they died years ago"
@@ -2349,6 +2360,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         "turn": sim.turn,
         "region": state.region,
         **({"deeds": [_past_deed(sim, args.disposition, past)]} if past else {}),
+        **({"talks": talks} if talks else {}),
     }
     sim.emit("npc_introduced", payload)
     return payload

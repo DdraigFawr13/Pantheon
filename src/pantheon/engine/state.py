@@ -181,6 +181,7 @@ class Npc(BaseModel):
     region: str | None = None  # Where they were met (MF.S10); None in older saves, which counts as here.
     dreamt_on: int | None = None  # The day the character walked as them, a dream to them (D-208).
     written: str = ""  # The id of the written person they are (MF.S6d).
+    talks: str = ""  # How they talk, in a line for the narrator alone (MV.S2).
     # MF4.S4 (D-208), all absent from older saves: `engine/rare_story.py`.
     dead: bool = False  # Known to have died: One More Day gives them a day, and only one.
     ailments: list[str] = Field(default_factory=list)  # What Move a Wound put into them.
@@ -2527,6 +2528,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 next(n for n in state.npcs if n.id == payload["npc"]).gone = True
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
+        case "person_talks":
+            next(n for n in state.npcs if n.id == payload["id"]).talks = payload["talks"]
         case "disposition_changed":
             person = next(n for n in state.npcs if n.id == payload["id"])
             person.disposition, person.trust = payload["to"], TRUST_FLOORS[payload["to"]]
