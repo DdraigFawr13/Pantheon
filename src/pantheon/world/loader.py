@@ -432,6 +432,10 @@ def _craft_problems(data: GameData, items: set[str]) -> list[str]:
         if g.profession not in crafts.trades:
             problems.append(f"gathering {g.profession}: profession has no trade")
         problems += [f"gathering {g.profession}: unknown item {f.item}" for f in g.finds if f.item not in items]
+    for sold in crafts.town_materials:  # Bought at list price, so each needs one.
+        item = data.item_of(sold)
+        if item is None or item.kind != "material" or item.value_cp <= 0:
+            problems.append(f"crafts: town_materials names {sold}, which is no material with a price")
     return problems
 
 

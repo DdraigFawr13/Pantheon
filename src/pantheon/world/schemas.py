@@ -2239,6 +2239,7 @@ class Crafts(_Strict):
     perks: dict[str, Perk] = Field(default_factory=dict)  # Profession id to its signature perk.
     recipes: tuple[Recipe, ...] = ()
     gathering: tuple[Gathering, ...] = ()
+    town_materials: tuple[str, ...] = ()  # What a board town sells a crafter as they work (D-238).
 
     def recipe_of(self, recipe_id: str) -> Recipe | None:
         return next((r for r in self.recipes if r.id == recipe_id), None)
