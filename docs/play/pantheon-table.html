@@ -907,8 +907,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", odds: "", ...s.trial_row, tag: "TRIAL", n: null }, "Pantheon trial"));
-      // D-233: while a Trial is on, the ways out of it that are open now, each with its price.
-      if (s.trial_now) s.trial_now.ways.forEach((w) => choices.append(choiceRow({ label: w.label, odds: w.odds, tag: "TRIAL", n: null }, `Pantheon trial ${w.id}`)));
+      // D-233: while a Trial is on, its fight while that is open, and the ways out of it, each with its price.
+      if (s.trial_now) s.trial_now.ways.forEach((w) => choices.append(choiceRow({ label: w.label, odds: w.odds, rule: w.rule, tag: "TRIAL", n: null }, `Pantheon trial ${w.id}`)));
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved). Its card says what it gives (D-232).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.about ? w.price : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }

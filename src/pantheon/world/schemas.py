@@ -1534,12 +1534,15 @@ class HomeRules(_Strict):
 
 
 class TrialRules(_Strict):
-    """An Ascension Trial or a Crossing as a scene in steps (`trial.yaml`, MF8.S10, D-233)."""
+    """An Ascension Trial or a Crossing, as a scene in steps or a fight (`trial.yaml`, MF8.S10, D-233)."""
 
     steps: int = Field(default=3, gt=0)
     passes: int = Field(default=2, gt=0)
     help: int = Field(default=10, ge=0)
     xp_percent: int = Field(default=25, ge=0, le=100)
+    foe_threat: str = "elite"
+    near_percent: int = Field(default=50, ge=0, lt=100)
+    kept_foe_percent: int = Field(default=75, gt=0, le=100)
 
     @property
     def fails(self) -> int:

@@ -47,7 +47,18 @@ def face(sim: Simulation) -> str:
 
 
 SCENE = "The bell rang over the salt and the crowd fell quiet.\n\nWren lifted her chin."
-JUDGE = {"witness": "the rift itself", "witness_kind": "rift", "place": "the salt gate"}
+FOE = {"name": "Edda Marsh", "person": True}
+JUDGE = {"witness": "the rift itself", "witness_kind": "rift", "place": "the salt gate", "foe": FOE}
+STRIKE = {"move": "attack", "target": "f1", "stat": "vigor"}
+FIGHT_ON = json.dumps(
+    {
+        "actions": [
+            {"label": "Go for the ribs", "fight": {**STRIKE}, "violent": True, "cost": "it can strike back"},
+            {"label": "Hold your ground", "fight": {"move": "guard", "stat": "vigor"}},
+            {"label": "Tell her it is over", "fight": {"move": "settle", "target": "f1", "stat": "presence"}},
+        ]
+    }
+)
 
 
 def approaches(*stats: str, tier: int = 2, **more: Any) -> str:
