@@ -234,7 +234,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
-- S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing.
+- S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
 - S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
 - S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
@@ -258,7 +258,8 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Built 2026-12-25** (D-237 "S4 as built").
 - S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town (**built 2026-12-25**, D-238 "S5b as built"), S5c rare parts and improving a piece. **Waits on:** nothing.
-- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.
+- S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Approved 2026-12-25** with one change (D-239, `docs/specs/outside-odds.md`).
+- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. Moves RULES_VERSION. **Waits on:** nothing.
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
 
