@@ -483,7 +483,7 @@ def percentile(value: float, everyone: Sequence[float]) -> float:
 
 
 def load_bars() -> dict[str, float]:
-    """D-113 (owner, kit1): the fixed pass score per role, set at the 2026-12-03 report's p67."""
+    """D-113 (owner, kit1): the fixed pass score per role, set again on MF9's rules (D-222)."""
     raw = yaml.safe_load(BARS.read_text(encoding="utf-8"))
     return {r: float(raw[r]) for r in ROLES}
 
@@ -711,7 +711,7 @@ def render_grade(result: dict[str, Any], date: str, note: str = "") -> str:
         "every other role path first; Offense counts hits past a foe's last; Utility-first paths and "
         "classes are judged in play, not flagged. Percentiles (p) rank a loadout among the "
         f"{len(rows)} graded. A path passes when its primary role's score reaches that role's fixed bar "
-        "(D-113, `docs/playtests/role-bars.yaml`, set at the 2026-12-03 report's p67); a class passes when "
+        "(D-113, `docs/playtests/role-bars.yaml`, set again in MF9.S5, D-222); a class passes when "
         "at least one of its paths reaches the bar for the class's primary role (D-114): "
         + ", ".join(f"{r} {b:g}" for r, b in result["bars"].items())
         + ". The proposed roles are Claude's "

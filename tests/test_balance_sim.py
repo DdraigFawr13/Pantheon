@@ -192,15 +192,16 @@ def test_d112_graded_policy_flags_no_utility_first_path() -> None:
 
 
 def test_d113_a_fixed_bar_per_role_decides_balance(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """Owner, form kit1: a fixed bar per role, set at the 2026-12-03 report's p67, not a rank."""
+    """Owner, form kit1: a fixed bar per role, not a rank. MF9.S5 set them again, where as many
+    builds reach each as reached the old one on the old rules (D-222)."""
     sim = _sim()
     bars = sim.load_bars()
     assert set(bars) == set(sim.ROLES)
-    report = json.loads((ROOT / "docs" / "playtests" / "roles-2026-12-03.json").read_text(encoding="utf-8"))
-    for role, bar in bars.items():  # Each bar sits at the p67 score of that report, rounded down.
-        scores = [r["scores"][role] for r in report["loadouts"]]
-        p67 = min(v for v in scores if sim.percentile(v, scores) >= 200 / 3)
-        assert bar <= p67 < bar + 1e-4
+    report = json.loads((ROOT / "docs" / "playtests" / "roles-2026-12-25.json").read_text(encoding="utf-8"))
+    reach = {"offense": 36, "defense": 32, "control": 30, "sustain": 34}
+    for role, count in reach.items():
+        passed = [r["scores"][role] for r in report["loadouts"] if r["scores"][role] >= bars[role]]
+        assert len(passed) == count and min(passed) < bars[role] + 0.01  # The lowest of them, rounded down.
     result = sim.grade(sim.load_rules(), 1, ["hexer", "marshal"])
     assert result["bars"] == bars and not result["sweep"]
     verdicts = set()
