@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from functools import partial
 from typing import Any
 
-from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents
+from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents, usable
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -191,21 +191,44 @@ def _teachable(rows: tuple[Skill, ...]) -> dict[str, list[Skill]]:
     return found
 
 
-def offer_taught_skill(sim: Simulation, affinity: str) -> None:
+def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
     once for each awake affinity (MA.S1), leaving out skills already held and
-    the everyday magic, which towns teach for less (D-142, D-214)."""
+    the everyday magic, which towns teach for less (D-142, D-214). One of the three is always an attack, where
+    the affinity has one (D-232). `rest`: it wakes late, so a full rest makes the offer."""
     held = sim.state.skills if on_affinity_rules(sim.state) else {}
     everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
     pool = [
-        s.id
+        s
         for s in _teachable(sim.rules.data.skills).get(affinity, ())
         if s.id not in held and s.id not in everyday and closed_to(sim.state, sim.rules.data, s) is None
     ]
-    if pool:
-        options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
-        sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+    if not pool:
+        return
+    ids, data = sorted(s.id for s in pool), sim.rules.data
+    rows = [skill_data(sim.state, data, i) for i in ids]  # The affinity rules change what some skills do.
+    strikes = [s.id for s in rows if s is not None and usable.attacks(data, s)]
+    options = list(sim.rng.choose_distinct("world", tuple(ids), min(_OFFER_SIZE, len(ids))))
+    if strikes and not set(options) & set(strikes):
+        options[-1] = sim.rng.choose_distinct("world", tuple(strikes), 1)[0]
+    if rest:
+        _offer_at_rest(sim, options)
+    else:
+        sim.emit("skill_offered", {"level": 0, "options": options, "taught": True})
+
+
+def _offer_at_rest(sim: Simulation, pool: Sequence[str]) -> None:
+    """Offer 3 of these skills at the end of a full rest: those the character can use as they stand first, the
+    others only where there are too few (D-232). The player may turn such an offer down."""
+    state, data = sim.state, sim.rules.data
+    rows = {s.id: s for s in data.skills_on(True)}
+    works = {s for s in pool if usable.usable(state, data, rows[s])}
+    options: list[str] = []
+    for part in (sorted(works), sorted(set(pool) - works)):
+        if size := min(_OFFER_SIZE - len(options), len(part)):
+            options += sim.rng.choose_distinct("world", tuple(part), size)
+    sim.emit("skill_offered", {"level": 0, "options": options, "taught": True, "rest": True})
 
 
 def offer_styles(sim: Simulation) -> None:
@@ -218,7 +241,7 @@ def offer_styles(sim: Simulation) -> None:
         return
     if state.one_start:  # One pick for each affinity, also one that woke later; towns teach the rest (D-214).
         for name in sorted(a for a in state.affinities if first_offer_key(a) not in state.style_offered):
-            offer_taught_skill(sim, name)
+            offer_taught_skill(sim, name, rest=True)
             sim.emit("style_offered", {"affinity": first_offer_key(name)})
     else:
         _style_offers(sim)
@@ -249,11 +272,10 @@ def offer_joined(sim: Simulation) -> None:
     if not on_affinity_rules(state):
         return
     known = {s.id for s in own_paths.rest_skills(data)}
-    pool = tuple(sorted(s.id for s in own_paths.joinable(state, data)))
+    pool = [s.id for s in own_paths.joinable(state, data)]
     if not pool or any(set(offer) <= known for offer in state.skill_offers):
         return
-    options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
-    sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+    _offer_at_rest(sim, pool)
 
 
 def _left(state: GameState, data: GameData, row: Sequence[str]) -> list[str]:
@@ -265,10 +287,9 @@ def _left(state: GameState, data: GameData, row: Sequence[str]) -> list[str]:
 def _offer_row(sim: Simulation, key: str, row: Sequence[str]) -> None:
     """Offer 3 of a row's skills, and mark it as offered for good."""
     on_offer = {s for offer in sim.state.skill_offers for s in offer}
-    pool = tuple(sorted(s for s in _left(sim.state, sim.rules.data, row) if s not in on_offer))
+    pool = [s for s in _left(sim.state, sim.rules.data, row) if s not in on_offer]
     if pool:
-        options = sim.rng.choose_distinct("world", pool, min(_OFFER_SIZE, len(pool)))
-        sim.emit("skill_offered", {"level": 0, "options": list(options), "taught": True})
+        _offer_at_rest(sim, pool)
     sim.emit("style_offered", {"affinity": key})
 
 
@@ -347,7 +368,32 @@ def own_offer_key(thing: OwnThing) -> str:
     return f"own:{thing.id}"
 
 
+def first_pick(state: GameState, data: GameData) -> str | None:
+    """The affinity whose one starting pick is the next offer; None for any other offer (a joined skill)."""
+    if not state.one_start or not state.skill_offers:
+        return None
+    skills = {s.id: s for s in data.skills}
+    of = {skills[s].affinity for s in state.skill_offers[0] if s in skills}
+    name = next(iter(of)) if len(of) == 1 else None
+    held = {skills[s].affinity for s in state.skills if s in skills}
+    if name is None or first_offer_key(name) not in state.style_offered:
+        return None  # It woke since the last full rest, so this is a level's skill and its own is to come.
+    owed = name in state.affinities and name not in held and name not in state.first_declined
+    return name if owed else None
+
+
+def can_decline(state: GameState) -> bool:
+    """Whether the offer now open came with a full rest, so that the player may take none of it (D-232). The
+    picks at a start and those of a level can't be turned down (D-214, D-223)."""
+    return bool(state.skill_offers) and state.skill_offers[0] in state.rest_offers
+
+
 def pick_skill(sim: Simulation, skill_id: str) -> None:
+    """The player's pick from the first open offer, or none of it where a full rest made the offer."""
+    if skill_id == rare.DECLINE and can_decline(sim.state):
+        first = first_pick(sim.state, sim.rules.data)
+        sim.emit("skill_offer_declined", {"skills": list(sim.state.skill_offers[0]), "first": first})
+        return
     if not sim.state.skill_offers or skill_id not in sim.state.skill_offers[0]:
         raise Rejected(f"{skill_id} is not on offer")
     skill = _skill(sim.state, sim.rules.data, skill_id)

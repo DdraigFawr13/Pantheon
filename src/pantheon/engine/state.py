@@ -910,6 +910,8 @@ class GameState(BaseModel):
     skills: dict[str, int] = Field(default_factory=dict)
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
+    rest_offers: list[list[str]] = Field(default_factory=list)  # Those of them a full rest made (D-232).
+    first_declined: list[str] = Field(default_factory=list)  # Affinities whose one starting pick was.
     shards: list[Shard] = Field(default_factory=list)
     shard_offer: ShardOffer | None = None  # Fused skill fragments waiting for a pick (D-123).
     titles: list[str] = Field(default_factory=list)
@@ -1266,6 +1268,13 @@ def _settled_with(state: GameState, name: str) -> None:
         state.settled_people.append(name.strip().casefold())
 
 
+def _answered(state: GameState) -> None:
+    """The first open skill offer is settled: something of it was learned, or nothing."""
+    offer = state.skill_offers.pop(0)
+    if offer in state.rest_offers:
+        state.rest_offers.remove(offer)
+
+
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
     """Apply one resolved event in place. An unknown event is an error, never a silent skip (GAME-05)."""
     match type_:
@@ -1495,15 +1504,22 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.exhausted = False
         case "skill_offered":
             state.skill_offers.append(list(payload["options"]))
+            # An offer saved before D-232 does not say, but at a start no time has passed.
+            if payload.get("rest", bool(payload.get("taught")) and state.minutes > 0):
+                state.rest_offers.append(list(payload["options"]))
         case "skill_offers_cleared":
-            state.skill_offers = []
+            state.skill_offers, state.rest_offers = [], []
+        case "skill_offer_declined":
+            _answered(state)
+            if payload["first"] is not None:
+                state.first_declined.append(payload["first"])
         case "skill_gained":
             state.skills[payload["skill"]] = payload["rank"]
             state.skill_rarity[payload["skill"]] = payload["rarity"]
             if payload.get("changed"):
                 state.changes_known.append(payload["skill"])
             if payload.get("from_offer"):
-                state.skill_offers.pop(0)
+                _answered(state)
             if payload.get("lesson"):
                 state.lesson_offer = []
             if payload.get("from_discovery"):
