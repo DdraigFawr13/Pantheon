@@ -62,17 +62,13 @@ def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
         sim.claims = {t: c for t, c in sim.claims.items() if c != payload["check_id"]}
         sim.rare_claims = {s: c for s, c in sim.rare_claims.items() if c != payload["check_id"]}
     _tally(sim, type_, payload)
-    # A fight already under way when the tally began was only half seen: it earns nothing.
-    unseen = type_ == "fight_ended" and sim.deeds.fight is None
-    unseen = unseen or sim.state.in_trial_fight  # Nothing done in a Trial's fight earns a title (D-233).
-    asked = [] if unseen else hidden.get(type_, [])
-    known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims} if asked else set()
-    candidates = [t for t in asked if t.id not in known]
-    deeds = [] if unseen else rare.get(type_, [])
-    done = {*sim.state.rare_known, *sim.state.rare_deeds, *sim.rare_claims} if deeds else set()
-    able = [d for d in deeds if d.skill not in done]
-    if candidates or able:
-        facts = view(sim, type_, payload)
+    asked, deeds = hidden.get(type_, ()), rare.get(type_, ())
+    if (asked or deeds) and not _unseen(sim, type_):
+        known = {*sim.state.titles, *sim.deeds.waiting, *sim.claims}
+        candidates = [t for t in asked if t.id not in known]
+        done = {*sim.state.rare_known, *sim.state.rare_deeds, *sim.rare_claims}
+        able = [d for d in deeds if d.skill not in done]
+        facts = view(sim, type_, payload) if candidates or able else {}
         for title in candidates:
             if _test(title.when or "false")(facts):
                 sim.claims[title.id] = payload.get("check_id")
@@ -83,6 +79,12 @@ def note(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
         sim.deeds.fight = None
         if payload["result"] != "reckoning":  # The fight the Reckoning itself ended is not the next one.
             sim.deeds.reckoned = False
+
+
+def _unseen(sim: Simulation, type_: str) -> bool:
+    """Whether this event earns nothing: it ends a fight that was under way when the tally began, so only half
+    of it was seen, or it is in a Trial's fight (D-233)."""
+    return (type_ == "fight_ended" and sim.deeds.fight is None) or sim.state.in_trial_fight
 
 
 def _rerolled(sim: Simulation, payload: dict[str, Any]) -> dict[str, Any]:

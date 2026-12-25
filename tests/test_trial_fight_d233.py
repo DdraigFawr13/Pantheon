@@ -1,6 +1,7 @@
 """D-233, MF8.S10b: a Trial can be a fight against one elite foe of the next Tier instead of a scene."""
 
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from pantheon.ui.cli import tier_cards
 from tests.conftest import WORLD
 from tests.engine import test_magic
 from tests.engine.test_companion import joined
+from tests.engine.test_deeds import check, feat
 from tests.engine.test_rest_skills_regions import DATA
 from tests.test_rules_cards import check_text
 from tests.test_session import SUGGEST, Game, _screen, ready_for_trial
@@ -284,6 +286,17 @@ def test_d233_the_cards_numbers_are_the_engines(force: Any) -> None:
     its(down).foes[0].intent = "strike"
     move(down, stat=stat)
     assert ended(down)["result"] == "breaking"
+
+
+def test_d233_nothing_done_in_a_trials_fight_earns_a_title() -> None:
+    sim = fought()
+    rows = (feat("lucky", "check_resolved", "event.odds <= 10 and event.passed"),)
+    sim.rules = replace(sim.rules, data=sim.rules.data.model_copy(update={"titles": rows}))
+    sim.emit("check_resolved", check(1))
+    assert sim.state.in_trial_fight and sim.claims == {}
+    sim.state.fight = None
+    sim.emit("check_resolved", check(2))
+    assert sim.claims == {"lucky": "c2"}
 
 
 def test_d233_a_head_start_saves_a_success() -> None:
