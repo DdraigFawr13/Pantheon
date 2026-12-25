@@ -13,7 +13,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import due_material
 from pantheon.narrator.fallback import render
-from pantheon.narrator.loop import scribe_prompt, trial_notes, turn_tools
+from pantheon.narrator.loop import scribe_prompt, trial_notes, trial_opening, turn_tools
 from pantheon.ui.cli import tier_cards
 from tests.conftest import WORLD
 from tests.engine import test_magic
@@ -412,6 +412,15 @@ def test_d233_the_tools_of_its_turns() -> None:
     assert not turn_tools(state, "[I take the fight.]")
     after = turn_tools(state, "I swing", narrated=True, checked=True)
     assert "suggest_actions" in after and not {"grant_xp", "end_fight", "remember_deed"} & set(after)
+
+
+def test_d233_the_narrator_is_told_who_may_judge() -> None:
+    """Two plays of the test scene named a friend as the Witness, twice each, and lost their own opening."""
+    trial, crossing = sim_of(due()), sim_of(unwritten())
+    trials.begin(trial)
+    trials.begin(crossing)
+    assert "never a person" in trial_opening(trial) and "witness_kind people" not in trial_opening(trial)
+    assert "witness_kind people" in trial_opening(crossing)
 
 
 def test_d233_what_the_narrator_is_told_at_its_start_and_end(force: Any) -> None:

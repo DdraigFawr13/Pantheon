@@ -383,7 +383,7 @@ def test_d233_the_page_moves_on_at_every_hand_back(game: Game, tmp_path: Path, f
     assert game.narrate(SCENE)[0] == 1  # Who judges it comes first.
     for _ in range(2):  # Refused twice, the engine says it.
         code, out = game("tool", "set_trial", json.dumps({**JUDGE, "witness_kind": "people", "asks": "x"}))
-    assert "The engine opened the Trial itself" in out
+    assert "The engine opened the Trial itself" in out and "left)" not in out
     tell(game, "vigor", "resolve")
     on_now = moved()
     assert on_now["trial_now"]["line"] == "Your Trial: pass two steps of three to win it."

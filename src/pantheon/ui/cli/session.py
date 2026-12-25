@@ -753,6 +753,8 @@ class Session:
         self.save_pending(pending)
         if key in pending.dropped_names():
             return f"Rejected: {reason}. {self.dropped_note(key)}"
+        if key == "set_trial":  # Fewer tries, and then the engine says it.
+            left = OPENING_TRIES - count
         if left <= 0:
             return f"Not accepted: {reason}."
         return f"Rejected ({left} {'retry' if left == 1 else 'retries'} left): {reason}."

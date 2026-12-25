@@ -145,8 +145,12 @@ TRIAL_OPENING = (  # Before any prose: who judges, where, and what they ask (MF8
     "they ask the character to show. Name the one foe who stands ready too, should the player rather "
     "fight: foe has their name, and either person: true or a creature (its sort), never both. Give each "
     "at most twenty-five words, with no digits. Make all of it from the character's own story, so that it"
-    " could be nobody else's:\n{material}\nA god who judges is one they serve, crossed or met; a rift is "
-    "one they know. Nothing rolls this turn.]"
+    " could be nobody else's:\n{material}\n{judges} Nothing rolls this turn.]"
+)
+JUDGES = (  # Whether of a Trial or of a Crossing (MF8.S10b: narrators named a person, twice).
+    "The Witness is a god they serve, crossed or met, a Sovereign, or a rift they know (witness_kind god, "
+    "sovereign or rift), never a person: people from their life may look on, or be what is asked about.",
+    "People judge a Crossing (witness_kind people), never a god, a Sovereign or a rift.",
 )
 NARRATE_OPENING = (
     "[The {name} opens. Witness: {witness}. Place: {place}. What is asked: {asks}. Ready to fight: {foe}. "
@@ -382,7 +386,8 @@ def trial_notes(sim: Simulation) -> str:
 def trial_opening(sim: Simulation) -> str:
     """The step before the prose in which the narrator says who judges a new Trial."""
     words = _trial_words(sim.state)
-    return TRIAL_OPENING.format(**words, material=trials.material(sim.state, sim.rules.data))
+    judges = JUDGES[sim.state.unwritten]
+    return TRIAL_OPENING.format(**words, judges=judges, material=trials.material(sim.state, sim.rules.data))
 
 
 def scribe_prompt(
