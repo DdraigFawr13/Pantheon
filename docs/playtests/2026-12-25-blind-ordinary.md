@@ -8,7 +8,7 @@
 
 **Played on commit 9c08b52, RULES_VERSION 2026.12.164**, with MF8, MF9 and MF10 built, MF11 to S2 and MF12 to S4. Two builds changed the rules on `main` while it ran (MF12.S5b, S6: crafting and checks outside fights); fights and their pay did not change. This is the first of the four playtests in `docs/roadmap.md` "Next playtests".
 
-**What to fix is the owner's choice:** round `review-playtest-ordinary-1` on the form inbox.
+**What to fix:** the owner approved all fourteen fixes and the three recommended choices on 2026-12-25 (D-240, milestone MF13; round `review-playtest-ordinary-1`).
 
 **Read with care**
 
