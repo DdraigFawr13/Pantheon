@@ -28,13 +28,10 @@ from pantheon.engine import (
     trust,
 )
 from pantheon.engine.calendar import (
-    MINUTES_PER_DAY,
-    REST_MINUTES,
     SEASON_DAYS,
     clock_value,
     counted_days,
     day_and_month,
-    pass_time,
     season_step,
 )
 from pantheon.engine.checks import Difficulty, Outcome
@@ -717,10 +714,7 @@ def spend(sim: Simulation, text: str) -> None:
     if "thread" in by_pick:
         lines["thread"] = _follow(sim, by_pick["thread"])
     # The days pass once, the last of them a full rest, so the week ends on the morning of its last date.
-    awake = (state.day + days) * MINUTES_PER_DAY - REST_MINUTES - state.minutes
-    if awake > 0:  # One day, begun late at night, is only the sleep.
-        pass_time(sim, awake, "days", reason)
-    tools.full_rest(sim, reason)
+    tools.days_in_bed(sim, days, reason)
     if "train" in by_pick:
         lines["train"] = _train(sim, by_pick["train"], days, reason)
     if "person" in by_pick:
