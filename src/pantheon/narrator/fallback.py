@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from pantheon.engine import trials
 from pantheon.engine.checks import final_outcome
 from pantheon.engine.timeline import Simulation
-from pantheon.narrator.notices import trial_result
+from pantheon.narrator.notices import step_result, trial_result
 
 _OUTCOME_WORDS = {
     "triumph": "a triumph",
@@ -14,16 +15,25 @@ _OUTCOME_WORDS = {
 }
 
 
+def _asked(asks: str) -> str:
+    return asks if asks.startswith("to ") else f"this: {asks}"
+
+
 def render(sim: Simulation) -> str:
     results = [p for t, p in sim.events if t == "check_resolved"]
     parts = ["The narrator falls silent for a moment. The Ledger records only this:"]
     trial = trial_result(sim.events)  # A Trial's own result, not its roll's (D-223).
-    if results:
+    if sim.state.trial is not None and any(t == "trial_opened" for t, _ in sim.events):
+        run = sim.state.trial
+        parts.append(f"- {run.witness} judges you: {run.place}. You are asked {_asked(run.asks)}.")
+    elif results:
         for payload in results:
             final = final_outcome(sim.events, str(payload.get("check_id")))  # A reroll binds (D-059).
             outcome = trial or _OUTCOME_WORDS.get(str(final), "an unclear result")
             stakes = str(payload.get("stakes") or "your attempt")
-            parts.append(f"- {stakes}: {outcome}.")
+            parts.append(f"- {stakes}: {outcome}{step_result(sim.events, str(payload.get('check_id')))}.")
+        if any(t == "trial_step" for t, _ in sim.events):
+            parts.append(f"- {trials.standing(sim.state, sim.rules.data) or 'The Trial is over'}")
     else:
         parts.append("- Nothing has changed yet. Try again, or try something else.")
     return "\n".join(parts)

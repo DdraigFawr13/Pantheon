@@ -143,6 +143,8 @@ def refusal(state: GameState, data: GameData, turn: int) -> str:
         return "the character is retired"
     if state.fight is not None:
         return "not in the middle of a fight"
+    if state.in_trial:
+        return "not in the middle of a Trial"
     if state.rift is not None:
         return "not inside a rift"
     if state.downed:

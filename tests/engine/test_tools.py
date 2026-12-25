@@ -19,13 +19,13 @@ from pantheon.engine.state import GameState, replay, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
     apply_tool,
-    attempt_trial,
     check_preview,
     resolve_offer,
     tool_definition,
     tool_definitions,
 )
 from tests.conftest import WORLD as SHARED_WORLD
+from tests.trial_scene import open_trial
 
 WORLD = SHARED_WORLD
 assert WORLD.data is not None
@@ -541,7 +541,7 @@ def test_eng07_a_trial_needs_a_class() -> None:
     sim.emit("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "a long road"})
     assert sim.state.trial_ready and sim.state.class_id is None
     with pytest.raises(Rejected, match="needs a class"):
-        attempt_trial(sim)
+        open_trial(sim)
     assert sim.state.checks_made == 0
 
 

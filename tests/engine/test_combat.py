@@ -14,9 +14,10 @@ from pantheon.engine.commands import CharacterChoices, choose_class, choose_prof
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
-from pantheon.engine.tools import apply_tool, attempt_trial, resolve_offer
+from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.world.schemas import Skill
 from tests.conftest import WORLD
+from tests.trial_scene import open_trial
 
 WORLD_DIR = Path(__file__).resolve().parents[2] / "world"
 assert WORLD.data is not None
@@ -266,7 +267,7 @@ def test_eng12_a_trial_cannot_start_in_a_fight() -> None:
     sim = fighting()
     sim.state.level, sim.state.xp = 10, 99999
     with pytest.raises(ValueError, match="fight"):
-        attempt_trial(sim)
+        open_trial(sim)
 
 
 def test_eng12_end_fight_is_for_the_story_but_never_saves_the_downed() -> None:

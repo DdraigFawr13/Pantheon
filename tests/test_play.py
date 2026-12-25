@@ -2,6 +2,7 @@
 
 import io
 import itertools
+import json
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -31,6 +32,7 @@ from pantheon.ui.cli.app import (
 )
 from pantheon.world.schemas import Evolution, Skill
 from tests.conftest import WORLD as SHARED_WORLD
+from tests.trial_scene import approaches
 
 WORLD = SHARED_WORLD
 PROSE = "The dark presses close."
@@ -338,26 +340,64 @@ def ready_for_trial(tmp_path: Path) -> str:
     return tid
 
 
+def trial_turn(*stats: str, opens: bool = False, rolls: str | None = None) -> list[LLMReply | None]:
+    """A turn in a Trial that ends on these approaches: who judges it, or a step's roll, comes first."""
+    first: list[LLMReply | None] = []
+    if opens:
+        judge = {
+            "witness": "the rift itself",
+            "witness_kind": "rift",
+            "place": "the gate",
+            "asks": "to stand",
+        }
+        first = [LLMReply(tool_calls=(ToolCall("t", "set_trial", judge),))]
+    if rolls is not None:
+        check = json.loads(approaches(rolls))["actions"][0]["check"]
+        first = [LLMReply(tool_calls=(ToolCall("c", "request_check", check),))]
+    told = narration()[1]
+    calls = ToolCall("s", "suggest_actions", json.loads(approaches(*stats)))
+    return [*first, told, LLMReply(tool_calls=(calls,))]
+
+
 def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Path, capsys: Any) -> None:
     ready_for_trial(tmp_path)
     capsys.readouterr()
-    _code, state, _ = play(
-        tmp_path, [*MISSED_PICKS, "trial", "y", "1", "1", "1", "1", "1", "/quit"], narration()[1:]
-    )  # Seed 42 ascends: a point, the two class skill offers, then the first branch (magic S7).
+    last = narration(
+        check=ToolCall("c", "request_check", json.loads(approaches("agility"))["actions"][0]["check"])
+    )
+    script = [
+        *trial_turn("vigor", "agility", opens=True),
+        *trial_turn("agility", "resolve", rolls="vigor"),
+        *last,
+    ]
+    lines = [*MISSED_PICKS, "trial", "y", "1", "I lift the bar", "y", "I run", "y", *["1"] * 5, "/quit"]
+    _code, state, _ = play(tmp_path, lines, script)
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out
     assert "Ascension Trial: Ascend" in out
-    asked, told, ended = (out.rindex(t) for t in ("If you pass", "groans", "Ascension Trial: Ascend"))
-    assert asked < told < ended  # The odds, then the scene, then the result (D-223).
-    assert out.count("The Ledger") == 1
-    assert state.checks_made == 1 and state.level == 11 and state.free_points == 0
+    asked, told, ended = (out.rindex(t) for t in ("If you win", "groans", "Ascension Trial: Ascend"))
+    assert asked < told < ended  # The card, then the scene, then the result (D-223).
+    assert "Your Trial: pass two steps" in out and "Trial step passed" in out
+    assert state.checks_made == 2 and state.level == 11 and state.free_points == 0
     assert "Your affinity branches" in out and state.branch == "current"  # Tide; no uses, so by id.
 
 
 def test_d037_closing_the_game_at_a_prompt_cannot_undo_a_trial(tmp_path: Path) -> None:
     ready_for_trial(tmp_path)
-    _code, state, _ = play(tmp_path, [*MISSED_PICKS, "trial", "y"], [])  # The input ends after the roll.
-    assert state.checks_made == 1 and state.level == 11
+    script = [*trial_turn("vigor", "agility", opens=True), *trial_turn("agility", "resolve", rolls="vigor")]
+    lines = [*MISSED_PICKS, "trial", "y", "1", "I lift the bar", "y"]  # The input ends after the roll.
+    _code, state, _ = play(tmp_path, lines, script)
+    assert state.checks_made == 1 and state.trial is not None and state.trial.passed + state.trial.failed == 1
+
+
+def test_d233_leave_and_yield_are_commands_of_the_game(tmp_path: Path, capsys: Any) -> None:
+    ready_for_trial(tmp_path)
+    script = trial_turn("vigor", "agility", opens=True)
+    lines = [*MISSED_PICKS, "trial", "y", "1", "trial yield", "trial leave", "n", "trial leave", "y", "/quit"]
+    _code, state, _ = play(tmp_path, lines, script)
+    out = capsys.readouterr().out
+    assert "only after a failed step" in out and "Nothing changed." in out and "Nothing is lost" in out
+    assert state.trial is not None and state.trial.away and state.trial_ready
 
 
 def test_d037_no_trial_is_available_early(tmp_path: Path, capsys: Any) -> None:

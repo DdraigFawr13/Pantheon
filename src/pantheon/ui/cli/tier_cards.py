@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity, preview, progression, rare, talents
+from pantheon.engine import affinity, progression, rare, talents, trials
 from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
 from pantheon.engine.combat import INJURY_AMOUNT
@@ -18,10 +18,6 @@ from pantheon.world.schemas import GameData
 
 LEVELS_A_TIER = 10
 TOP = 7  # The highest Tier a person reaches; Tier 8 is the gods' (`world/power_tiers.md`).
-
-
-def _trial(state: GameState) -> str:
-    return "Crossing" if state.unwritten else "Ascension Trial"
 
 
 def _gate(state: GameState) -> int:
@@ -63,7 +59,7 @@ def road(state: GameState) -> list[str]:
         return [*lines, f"{starts(state)}."]
     if not (where := starts(state)):
         return [*lines, "No person can rise higher."]
-    name = _trial(state)
+    name = trials.long_name(state)
     if state.unwritten:
         lines.append(f"{where}. A [[trial|Crossing]] is a test that you must pass.")
     else:
@@ -94,53 +90,107 @@ def past_full(state: GameState) -> str:
         return ""
     over, up = state.xp - xp_to_next(state.level), state.level + 1
     more = f"The {over:,} XP past it is kept" if over else "Any XP you earn now is kept"
-    return f"Your XP bar is full. {more}, and counts once you pass your {_trial(state)} and reach Level {up}."
+    called = trials.long_name(state)
+    return f"Your XP bar is full. {more}, and counts once you pass your {called} and reach Level {up}."
 
 
 def trial(state: GameState, data: GameData) -> list[str]:
-    """The lines behind the words Ascension Trial or Crossing, as `tools.attempt_trial` runs it."""
+    """The lines behind the words Ascension Trial or Crossing, as `engine/trials.py` runs it."""
+    rules = data.trial
     return [
         "The test between two Tiers. You face it when the bar of Level 10, 20 and so on is full. Someone "
         "with no Level faces a Crossing instead.",
         "You choose when to face it, but not during a fight.",
-        "If you pass, you rise to the next Tier. If you fail, you lose the XP in your bar or get an "
-        "[[injury|Injury]], and you need a full rest before you try again.",
-        *_odds_now(state, data),
+        f"It is a scene in up to {trials.count(rules.steps)} steps. In each step you choose what to do, and "
+        f"you see your odds before you [[roll|roll]]. Pass {trials.count(rules.passes)} steps and you rise "
+        "to the next Tier.",
+        "If you fail, you lose some of the XP in your bar, and you may get an [[injury|Injury]]. You need a "
+        "full rest before you try again.",
     ]
 
 
-def _odds_now(state: GameState, data: GameData) -> list[str]:
-    seen = preview.trial(state, data) if state.tier < TOP and (state.level or state.unwritten) else None
-    if seen is None:
-        return []
-    stat, odds, _ = seen
-    return [f"It is one [[roll|roll]] with {stat}. Your odds today: {odds}."]
+def _loss(state: GameState, data: GameData) -> str:
+    lost = trials.price(state, data)
+    return f"you lose {lost:,} XP" if lost else "you lose no XP"
+
+
+_PLAIN_HELP = (
+    "Once each, something of yours can make a step easier: a person who likes you, an Oath, a title, a vow "
+    "you kept, good gear you wear, or a plan you type yourself."
+)
 
 
 def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
-    """The card before a Trial: its odds, why, and what each result does (D-223)."""
-    seen = preview.trial(state, data)
-    assert seen is not None  # `check_trial` has refused anyone with no stat to roll.
-    stat, odds, why = seen
+    """The card before a Trial: what it is, how long it takes and what each end costs (D-223, D-233)."""
+    rules, called, back = data.trial, trials.long_name(state), state.trial is not None
+    kept = state.trial.kept if state.trial is not None else state.trial_kept
     to = f"Tier {state.tier + 1}" if state.unwritten else f"Level {state.level + 1} and Tier {state.tier + 1}"
+    steps, passes, fails = (trials.count(n) for n in (rules.steps, rules.passes, rules.fails))
+    loss = _loss(state, data)
+    hurt = f"get an [[injury|Injury]]: up to {INJURY_AMOUNT} off one of your stats, and the dice pick which"
+    if kept:
+        win = f"The step you passed last time counts. Pass {trials.count(rules.passes - 1)} more to win."
+        ends = [f"If you fail {fails} steps, {loss} and {hurt}."]
+    else:
+        win = f"Pass {passes} steps of {steps} to win. You can't use the same stat twice in a row."
+        ends = [
+            f"If you pass a step but fail {fails}, {loss}. The step you passed counts next time.",
+            f"If you fail {fails} and pass none, {loss} and {hurt}.",
+        ]
+    scene = "It waits as you left it." if back else "First comes a scene, and nothing rolls in it."
     return {
-        "text": f"{_trial(state)}. One {stat} roll against Tier {state.tier + 1}: {odds}.",
-        "for": why.for_you,
-        "against": why.against,
-        "why": why.lines(),
-        "stakes": "the XP in your bar, or an Injury",
+        "text": f"{called}. A scene in up to {steps} steps. You choose what to do in each, and see your odds "
+        "first.",
+        "for": "",
+        "against": "",
+        "why": [],
+        "stakes": "some of the XP in your bar, and perhaps an Injury",
         "about": card(
-            "What can happen.",
+            scene,
             [
-                f"If you pass, you rise to {to}.",
-                f"If you only just miss, you lose the {state.xp:,} XP in your bar.",
-                f"If you fail, you get an [[injury|Injury]]: you lose up to {INJURY_AMOUNT} from one of your "
-                "stats, and the dice pick which.",
-                "After a miss or a failure you need a [[full_rest|full rest]] before you try again.",
-                "Once you go, the result stands. You can also wait and come back stronger.",
+                win,
+                _PLAIN_HELP,
+                f"If you win, you rise to {to}.",
+                *ends,
+                "You can leave for free until your first roll. After a failed step with none passed, you can "
+                "yield: the same XP, but no Injury.",
+                "After any loss you need a [[full_rest|full rest]] and a full bar before the next try.",
             ],
         ),
     }
+
+
+def before_step(state: GameState, data: GameData, step: str) -> dict[str, Any]:
+    """The card before the player leaves or yields (D-233)."""
+    called = trials.long_name(state)
+    if step == "leave":
+        text = f"Leave the {called}. It costs nothing, and the same one waits for you."
+        return {"text": text, "stakes": "", "for": "", "against": ""}
+    text = (
+        f"Yield the {called}. {_loss(state, data).replace('you', 'You', 1)}, but you get no Injury. Nothing "
+        "you did in it counts next time. You can try again after a full rest, once your bar is full."
+    )
+    return {"text": text, "stakes": "", "for": "", "against": ""}
+
+
+def trial_row(state: GameState) -> dict[str, str]:
+    """The button on the Story tab that opens it."""
+    again = "Go back to" if state.trial is not None else "Face"
+    return {"label": f"{again} the {trials.long_name(state)}", "odds": ""}
+
+
+def trial_now(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """A Trial that is on, for the page: where it stands and the ways out of it that are open now."""
+    if not state.in_trial:
+        return None
+    ways = []
+    if trials.can_leave(state):
+        ways.append({"id": "leave", "label": f"Leave the {trials.long_name(state)}", "odds": "free"})
+    if trials.can_yield(state):
+        lost = trials.price(state, data)
+        cost = f"costs {lost:,} XP" if lost else "costs no XP"
+        ways.append({"id": "yield", "label": f"Yield the {trials.long_name(state)}", "odds": cost})
+    return {"line": trials.standing(state, data), "ways": ways}
 
 
 def after_trial(
@@ -150,21 +200,22 @@ def after_trial(
     ended = next((p for t, p in events if t == "trial_resolved"), None)
     if ended is None:
         return None
-    label = f"{_trial(state)}: {str(ended['result']).capitalize()}"
+    called = trials.long_name(state)
+    label = f"{called}: {'Yielded' if ended.get('yielded') else str(ended['result']).capitalize()}"
     if ended["result"] == "ascend":
         level = "" if ended.get("crossing") else f" You are Level {state.level}."
         return {"label": label, "say": f"You passed.{level}", **moment(state, data, events)}
     lost = next((p["amount"] for t, p in events if t == "xp_lost"), None)
     hurt = next((p for t, p in events if t == "injury_gained"), None)
-    cost = f"You lost {lost:,} XP." if lost is not None else ""
+    how = "You stopped it." if ended.get("yielded") else "You failed." if hurt else "You only just missed."
+    said = [how, f"You lost {lost:,} XP." if lost is not None else ""]
     if hurt is not None:
-        cost = f"You have an Injury: -{hurt['amount']} {str(hurt['stat']).capitalize()}."
-    return {
-        "label": label,
-        "title": f"You are still Tier {state.tier}",
-        "say": f"{'You only just missed.' if lost is not None else 'You failed.'} {cost} "
-        "You can try again after a full rest.",
-    }
+        said.append(f"You have an Injury: -{hurt['amount']} {str(hurt['stat']).capitalize()}.")
+    if ended.get("kept"):
+        said.append("The step you passed counts next time.")
+    full = "" if state.trial_ready else ", once your XP bar is full"
+    said.append(f"You can try again after a full rest{full}.")
+    return {"label": label, "title": f"You are still Tier {state.tier}", "say": " ".join(filter(None, said))}
 
 
 def _at(state: GameState, tier: int) -> GameState:

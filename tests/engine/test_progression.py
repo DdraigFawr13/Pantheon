@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
 from pantheon.engine.paths import choose_path
 from pantheon.engine.progression import (
@@ -26,9 +25,10 @@ from pantheon.engine.progression import (
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, Shard, replay, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import apply_tool, attempt_trial, resolve_offer
+from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.world.schemas import Evolution, GameData, Skill, Title
 from tests.conftest import WORLD as SHARED_WORLD
+from tests.trial_scene import face, open_trial
 
 WORLD = SHARED_WORLD
 assert WORLD.data is not None
@@ -327,13 +327,10 @@ def trial_ready(seed: int = 1) -> Simulation:
     return sim
 
 
-def seed_for(outcomes: set[Outcome]) -> int:
-    """A seed whose first trial roll lands on one of these outcomes, read from the real engine."""
+def seed_for(result: str) -> int:
+    """A seed whose Trial ends like this, read from the real engine."""
     for seed in range(1, 400):
-        probe = trial_ready(seed)
-        attempt_trial(probe)
-        rolled = next(p for t, p in probe.events if t == "check_resolved")
-        if Outcome(rolled["outcome"]) in outcomes:
+        if face(trial_ready(seed)) == result:
             return seed
     raise AssertionError("no seed found")
 
@@ -341,31 +338,33 @@ def seed_for(outcomes: set[Outcome]) -> int:
 def test_eng07_the_trial_waits_for_the_gate() -> None:
     sim = sworn()
     with pytest.raises(Rejected):
-        attempt_trial(sim)
+        open_trial(sim)
     set_level(sim, 10)
     with pytest.raises(Rejected):
-        attempt_trial(sim)  # Level 10, but XP has not filled.
+        open_trial(sim)  # Level 10, but XP has not filled.
 
 
 def test_d037_success_ascends_and_offers_evolution() -> None:
-    sim = trial_ready(seed_for({Outcome.SUCCESS, Outcome.TRIUMPH}))
+    sim = trial_ready(seed_for("ascend"))
     xp = sim.state.xp
-    assert attempt_trial(sim)["result"] == "ascend"
+    assert face(sim) == "ascend"
     assert sim.state.level == 11 and sim.state.needs_evolution and sim.state.xp == xp - xp_to_next(10)
-    rolled = next(p for t, p in sim.events if t == "check_resolved")
-    assert rolled["challenge_tier"] == 2  # Set at the next tier.
+    rolled = [p for t, p in sim.events if t == "check_resolved"]
+    assert {p["challenge_tier"] for p in rolled} == {2}  # Set at the next tier.
 
 
-def test_d037_a_narrow_miss_is_a_setback_that_loses_the_levels_xp() -> None:
-    sim = trial_ready(seed_for({Outcome.SUCCESS_AT_COST}))
-    assert attempt_trial(sim)["result"] == "setback"
-    assert sim.state.level == 10 and sim.state.xp == 0 and sim.state.trial_recovery
+def test_d037_a_narrow_miss_is_a_setback_that_loses_a_quarter_of_the_levels_xp() -> None:
+    sim = trial_ready(seed_for("setback"))
+    xp = sim.state.xp
+    assert face(sim) == "setback"
+    assert sim.state.level == 10 and sim.state.trial_recovery and not sim.state.injuries
+    assert sim.state.xp == xp - xp_to_next(10) // 4  # The whole bar before D-233.
 
 
 def test_d037_failure_is_a_breaking_with_an_injury() -> None:
-    sim = trial_ready(seed_for({Outcome.FAILURE}))
+    sim = trial_ready(seed_for("breaking"))
     before = dict(sim.state.stats)
-    assert attempt_trial(sim)["result"] == "breaking"
+    assert face(sim) == "breaking"
     assert sim.state.level == 10 and sim.state.trial_recovery
     assert len(sim.state.injuries) == 1
     injury = sim.state.injuries[0]
@@ -373,13 +372,16 @@ def test_d037_failure_is_a_breaking_with_an_injury() -> None:
 
 
 def test_d037_a_trial_cannot_be_retried_until_after_a_rest() -> None:
-    sim = trial_ready(seed_for({Outcome.FAILURE}))
-    attempt_trial(sim)
+    sim = trial_ready(seed_for("breaking"))
+    face(sim)
     with pytest.raises(Rejected, match="recover"):
-        attempt_trial(sim)
+        open_trial(sim)
     result = apply_tool(sim, "apply_effect", {"kind": "heal", "source": "rest", "reason": "a long sleep"})
     assert result.accepted and not sim.state.trial_recovery
-    attempt_trial(sim)
+    with pytest.raises(Rejected, match="no Ascension Trial is due"):
+        open_trial(sim)  # It cost XP, so the bar must fill again (D-233).
+    sim.emit("xp_gained", {"amount": xp_to_next(10), "kind": "x", "reason": "x"})
+    face(sim)
     assert sum(1 for t, _ in sim.events if t == "trial_resolved") == 2
 
 
@@ -393,8 +395,8 @@ def test_eng07_only_met_requirements_unlock_an_evolution() -> None:
 
 
 def test_eng07_evolving_changes_the_class_adds_five_and_later_gains_follow_it() -> None:
-    sim = trial_ready(seed_for({Outcome.SUCCESS, Outcome.TRIUMPH}))
-    attempt_trial(sim)
+    sim = trial_ready(seed_for("ascend"))
+    face(sim)
     with pytest.raises(Rejected):
         choose_evolution(sim, "ember_scout")
     agility = sim.state.stats["agility"]
@@ -416,7 +418,7 @@ def test_d037_with_no_evolution_data_the_class_carries_on() -> None:
     bare.emit("xp_gained", {"amount": xp_to_next(10), "kind": "x", "reason": "x"})
     for seed in range(1, 200):
         trial = Simulation(bare.state, RngStreams.from_seed(seed), bare.rules, 1)
-        if attempt_trial(trial)["result"] == "ascend":
+        if face(trial) == "ascend":
             assert not trial.state.needs_evolution
             return
     raise AssertionError("no ascending seed found")

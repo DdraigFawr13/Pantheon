@@ -503,6 +503,7 @@ class KeptVow(BaseModel):
     kind: VowKind
     target: str = ""
     step: int  # `GameState.steps` then.
+    words: str = ""  # As the player swore it (MF8.S10); empty for one kept before that.
 
 
 class Creature(BaseModel):
@@ -896,6 +897,44 @@ class WorldMark(BaseModel):
 LASTING_PURPOSES = ("speak", "scout", "endure", "pass")  # The purposes that leave one.
 
 
+WitnessKind = Literal["god", "sovereign", "rift", "people"]
+
+
+class Witness(BaseModel):
+    """Who judges a Trial. The same one judges every try until it is passed (MF8.S10, D-233)."""
+
+    name: str
+    kind: WitnessKind
+
+
+class TrialRun(BaseModel):
+    """The Trial or Crossing the character faces, or has left before its first step (`engine/trials.py`)."""
+
+    witness: str
+    witness_kind: WitnessKind
+    place: str
+    asks: str
+    way: Literal["", "scene"] = ""  # Set by the first roll; until then it can be left.
+    passed: int = 0  # A step kept from the last try counts here.
+    failed: int = 0
+    last_stat: str = ""  # The last step's, which the next one cannot use.
+    helped: list[str] = Field(default_factory=list)  # What has backed a step, as `kind:id`.
+    kept: bool = False  # One of `passed` was won in the last try.
+    away: bool = False  # Left; the same opening waits.
+
+    @property
+    def won_now(self) -> int:
+        """The steps passed in this try."""
+        return self.passed - int(self.kept)
+
+
+class TrialNews(BaseModel):
+    """The player left or yielded between two scenes: the scene of this turn tells it."""
+
+    what: Literal["left", "yielded"]
+    turn: int
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -942,6 +981,11 @@ class GameState(BaseModel):
     injuries: list[Injury] = Field(default_factory=list)
     needs_evolution: bool = False
     trial_recovery: bool = False
+    # A Trial played in steps (MF8.S10, D-233); all four absent from older saves.
+    trial: TrialRun | None = None
+    trial_kept: bool = False  # A Setback's passed step, for the next try only.
+    trial_witness: Witness | None = None
+    trial_news: TrialNews | None = None
     oaths: list[str] = Field(default_factory=list)
     oath_levels: dict[str, str] = Field(default_factory=dict)  # Oath id to sworn, favoured or chosen (D-059).
     main_oath: str | None = None  # The first Oath sworn; only it rises past Sworn.
@@ -1223,6 +1267,11 @@ class GameState(BaseModel):
         return "" if settled else self.debt
 
     @property
+    def in_trial(self) -> bool:
+        """A Trial is on: opened, and not left."""
+        return self.trial is not None and not self.trial.away
+
+    @property
     def trial_ready(self) -> bool:
         """Level 10, 20 and so on with XP full: the next level takes an Ascension Trial. For the Unwritten, a
         Crossing: the first from Renown 1, then at the Renown cap with XP full (D-119)."""
@@ -1344,6 +1393,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "awakened":
             state.awakened = True
             state.level = max(state.level, payload["level"])
+            state.trial = state.trial_witness = None  # People judge a Crossing, and never a Trial.
+            state.trial_kept = False
             if "from_renown" in payload:  # A later Oath ended the Unwritten path (D-119).
                 state.class_from = state.level
         case "renown_gained":
@@ -2053,7 +2104,34 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.dead = True
         case "xp_lost":
             state.xp -= payload["amount"]
+        case "trial_opened":
+            if payload.get("again"):
+                assert state.trial is not None
+                state.trial.away = False
+            else:
+                run = TrialRun(**payload)
+                run.passed = int(run.kept)
+                state.trial, state.trial_kept = run, False
+                state.trial_witness = Witness(name=run.witness, kind=run.witness_kind)
+        case "trial_step":
+            assert state.trial is not None
+            state.trial.way = "scene"
+            state.trial.passed += payload["passed"]
+            state.trial.failed += not payload["passed"]
+            state.trial.last_stat = payload["stat"]
+            if payload["help"]:
+                state.trial.helped.append(payload["help"])
+        case "trial_left":
+            assert state.trial is not None
+            state.trial.away = True
+            state.trial_news = TrialNews(what="left", turn=payload["turn"])
         case "trial_resolved":
+            state.trial = None
+            state.trial_kept = payload.get("kept", False)  # Absent from a Trial of one roll.
+            if payload["result"] == "ascend":
+                state.trial_witness = None
+            if payload.get("yielded"):
+                state.trial_news = TrialNews(what="yielded", turn=payload["turn"])
             state.trial_recovery = payload["result"] != "ascend"
             state.needs_evolution = bool(payload.get("evolution_due"))
         case "class_evolved":
@@ -2212,7 +2290,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             vow = next(v for v in state.vows if v.id == payload["vow"])
             state.vows.remove(vow)
             if type_ == "vow_kept":
-                state.vows_kept.append(KeptVow(kind=vow.kind, target=vow.target, step=payload["step"]))
+                state.vows_kept.append(
+                    KeptVow(kind=vow.kind, target=vow.target, step=payload["step"], words=vow.words)
+                )
             elif type_ == "vow_broken":
                 state.vow_shut.append(payload["step"])
         case "vows_rested":

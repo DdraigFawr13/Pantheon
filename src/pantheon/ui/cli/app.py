@@ -42,6 +42,7 @@ from pantheon.engine import (
     rare_foes,
     talents,
     titles,
+    trials,
     vows,
     weeks,
 )
@@ -100,8 +101,6 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
-    attempt_trial,
-    check_trial,
     equip_item,
     resolve_offer,
     unequip_item,
@@ -142,6 +141,8 @@ _BARE_COMMANDS = {
     "?": "/help",
     "quit": "/quit",
     "trial": "/trial",
+    "trial leave": "/trial leave",
+    "trial yield": "/trial yield",
 }
 _BARE_GEAR = re.compile(r"(use|equip|unequip)\s+\S+", re.I)
 _BARE_FORESEE = re.compile(r"foresee\s+\S+", re.I)
@@ -388,13 +389,14 @@ def declined_words(state: GameState, data: GameData) -> str:
 
 def trial_name(state: GameState) -> str:
     """The Unwritten face a Crossing where the awakened face an Ascension Trial (D-119)."""
-    return "Crossing" if state.unwritten else "Ascension Trial"
+    return trials.long_name(state)
 
 
 def recovery_line(state: GameState) -> str:
     """After a Setback or a Breaking the Trial waits for a full rest (`world/power_tiers.md`, Ascension
     Trial: retry after recovery); the menu says so rather than offer a Trial the engine refuses."""
-    return f"The {trial_name(state)} can be tried again after a full rest."
+    full = "" if state.trial_ready else ", once the XP bar is full"
+    return f"The {trial_name(state)} can be tried again after a full rest{full}."
 
 
 def progress_bar(state: GameState) -> tuple[int, int] | None:
@@ -1191,9 +1193,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"[red bold]Injury:[/red bold] {injury_text(p, skills)} ({reason})")
             case "xp_lost":
                 lines.append(f"-{p['amount']} XP ({p['reason']})")
+            case "trial_step":
+                lines.append(f"Trial step {'passed' if p['passed'] else 'failed'}")
+            case "trial_left":
+                lines.append("You leave the Trial. Nothing is lost, and it waits for you.")
             case "trial_resolved":
                 trial = "Crossing" if p.get("crossing") else "Ascension Trial"
-                lines.append(f"[bold]{trial}: {p['result'].capitalize()}[/bold]")
+                result = "Yielded" if p.get("yielded") else p["result"].capitalize()
+                lines.append(f"[bold]{trial}: {result}[/bold]")
             case "class_evolved":
                 lines.append(f"[bold]Class evolved:[/bold] {p['class_id']}, {p['stat']} +{p['bonus']}")
             case "time_advanced":
@@ -1829,13 +1836,18 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
 
 
 def _show_actions(state: GameState, world: World, console: Console) -> None:
+    assert world.data is not None
     console.print(status_line(state))
     show_fight(state, world, console)
-    if state.trial_ready and state.trial_recovery:
+    if (now := tier_cards.trial_now(state, world.data)) is not None:
+        console.print(f"[bold]{now['line']}[/bold]")
+        for row in now["ways"]:
+            console.print(f"  {row['label']} ({row['odds']}): type [bold]trial {row['id']}[/bold]")
+    elif state.trial_ready and state.trial_recovery:
         console.print(recovery_line(state))
     elif state.trial_ready and state.fight is None:  # Never in a fight, where it is refused (D-223).
         console.print(
-            f"[bold]A {trial_name(state)} is ready.[/bold] "
+            f"[bold]Your {trial_name(state)} is ready.[/bold] "
             "Type [bold]trial[/bold] when you choose to face it."
         )
     if state.fight is None:
@@ -2149,7 +2161,6 @@ class Game:
         self.state = db.load_state(tid)
         self.locks: dict[str, dict[str, Any]] = {}  # This turn's stat locks (D-050), in memory only.
         self.locks_turn = 0
-        self.after_scene: list[EventRecord] = []  # What a Trial did, told once its scene is read (D-223).
 
     def _command_sim(self) -> Simulation:
         rng = RngStreams.from_state(self.db.rng_state(self.tid), self.db.seed(self.tid))
@@ -2179,6 +2190,7 @@ class Game:
         chosen_check: dict[str, Any] | None,
         previewed: bool,
         breaks: str | None = None,
+        trial: bool = False,
     ) -> TurnOutcome:
         with self.console.status("The world answers..."):
             return take_turn(
@@ -2202,6 +2214,7 @@ class Game:
                 owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
                 memory=memory.layers(self.state, self.world, self.db, self.tid, player_input),
                 max_input=self.config.max_input_tokens_per_turn,
+                trial=trial,
             )
 
     def show_preview(self, check: dict[str, Any]) -> None:
@@ -2236,7 +2249,12 @@ class Game:
         return False
 
     def turn(
-        self, player_input: str, chosen_check: dict[str, Any] | None = None, breaks: str | None = None
+        self,
+        player_input: str,
+        chosen_check: dict[str, Any] | None = None,
+        breaks: str | None = None,
+        *,
+        trial: bool = False,
     ) -> None:
         turn = self.db.last_turn(self.tid) + 1
         if self.locks_turn != turn:
@@ -2246,7 +2264,9 @@ class Game:
             if asks and not self._go_ahead(chosen_check):
                 return
             chosen_check = {**chosen_check, "confirmed": True}  # Its price is asked for only once (D-232).
-        outcome = self._take(player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks)
+        outcome = self._take(
+            player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks, trial=trial
+        )
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
             if not self._go_ahead(outcome.preview):
@@ -2267,11 +2287,8 @@ class Game:
         )
         self.state = outcome.state
         _show(outcome, self.console, self.world.data)
-        after, self.after_scene = self.after_scene, []
-        for line in ledger_lines(after, self.world.data):
-            self.console.print(f"  {line}")
         self.player_choices()
-        if any(type_ in ("level_up", "renown_gained") for type_, _ in [*after, *outcome.events]):
+        if any(type_ in ("level_up", "renown_gained") for type_, _ in outcome.events):
             self.console.print(sheet(self.state, self.world))
 
     def _gear(self, verb: str, what: str) -> None:
@@ -2441,27 +2458,37 @@ class Game:
         self.player_choices()
         return told
 
-    def _attempt_trial(self) -> str | None:
-        """The odds first, then the roll, the scene and only then what came of it (D-223)."""
-        sim = self._command_sim()
-        name = trial_name(sim.state)
+    def _face_trial(self) -> None:
+        """The card first, then the scene that opens it (D-223, D-233)."""
         assert self.world.data is not None
         try:
-            check_trial(sim.state, self.world.data)
+            trials.check_trial(self.state, self.world.data)
         except Rejected as exc:
             self.console.print(f"[yellow]{exc}[/yellow]")
-            return None
-        shown = tier_cards.before_trial(sim.state, self.world.data)
-        for line in [shown["text"], *shown["why"], *map(plain, shown["about"]["does"])]:
+            return
+        shown = tier_cards.before_trial(self.state, self.world.data)
+        for line in [shown["text"], *map(plain, shown["about"]["does"])]:
             self.console.print(f"  {escape(line)}")
         if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
             self.console.print("You back off. Nothing was rolled or saved.")
-            return None
-        result = attempt_trial(sim)
-        events = list(sim.events)
-        self._commit_commands(sim)  # Saved before the scene, so closing the game cannot undo the roll.
-        self.after_scene = events
-        return f"[I face the {name} and the result is {result['result']}. Narrate it and what follows.]"
+            return
+        self.turn(f"[I face the {trial_name(self.state)}.]", trial=True)
+
+    def _leave_trial(self, way: str) -> None:
+        """`trial leave` or `trial yield`: what it costs first, and no turn of the story (D-233)."""
+        assert self.world.data is not None
+        out = trials.leave if way == "leave" else trials.give_in
+        try:
+            out(self._command_sim())  # On a copy, so that a refusal comes before the question.
+        except Rejected as exc:
+            self.console.print(f"[yellow]{exc}[/yellow]")
+            return
+        shown = tier_cards.before_step(self.state, self.world.data, way)
+        self.console.print(f"  {escape(shown['text'])}")
+        if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
+            self._early(out)
+        else:
+            self.console.print("Nothing changed.")
 
     def _command(self, line: str) -> str | None:
         """Return the text to send to the narrator, or None when the command needs no turn."""
@@ -2477,7 +2504,10 @@ class Game:
                 else:
                     self.console.print(inspect_option(self.state, self.world, rest))
             case "/trial":
-                return self._attempt_trial()
+                if rest.strip().lower() in ("leave", "yield"):
+                    self._leave_trial(rest.strip().lower())
+                else:
+                    self._face_trial()
             case "/hooks":
                 for line in hook_lines(self.state):
                     self.console.print(line)

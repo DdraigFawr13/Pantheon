@@ -17,6 +17,7 @@ from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main, rules_for
 from pantheon.world.schemas import OUTSIDE_KINDS
 from tests.conftest import WORLD
+from tests.trial_scene import open_session, tell
 
 pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
@@ -578,14 +579,18 @@ def test_d223_a_trial_is_a_turn_and_then_the_point_is_placed(game: Game) -> None
     turn_before = game.state()[1]
     code, out = game("trial")
     assert code == 0 and "Preview: Ascension Trial." in out, out
-    assert game("go")[0] == 0
+    assert game("abandon")[0] == 0
+    open_session(game, "vigor", "resolve")
+    assert game("begin", "--option", "1")[0] == 0
     assert game.state()[0].checks_made == 0  # Not saved, so nothing can show it before the scene.
+    tell(game, "agility", "resolve", rolled=True)
+    assert game("begin", "--option", "1")[0] == 0
     assert game.narrate("The bell rang.\n\n<<CHECK>>\n\nWren stood.")[0] == 0
     assert game("tool", "suggest_actions", SUGGEST)[0] == 0
     code, out = game("commit")
     assert code == 0 and "Ascension Trial: Ascend" in out, out
     state, turn = game.state()
-    assert state.checks_made == 1 and turn == turn_before + 1
+    assert state.checks_made == 2 and turn == turn_before + 3  # The opening and two steps.
     assert state.level == 11 and state.free_points > 0
     assert "Can wait: point (" in game("status")[1]  # The free point waits for the player (D-223).
     stat = "resolve"

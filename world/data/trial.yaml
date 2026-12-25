@@ -1,0 +1,6 @@
+# The Ascension Trial and the Crossing as a scene in steps (MF8.S10, D-233; docs/specs/played-trial.md).
+# First guesses to tune; `scripts/trial_sim.py` prints the odds and prices they give.
+steps: 3        # Rolls at most.
+passes: 2       # Passed steps that pass the Trial; steps - passes + 1 failed ones end it.
+help: 10        # What one thing of the character's own adds to a step, each once a Trial.
+xp_percent: 25  # Of the level's XP: the price of a Setback, a yield and a Breaking alike.

@@ -25,11 +25,13 @@ def scene_words(narration: str) -> int:
     return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
 
 
-def check_notice(payload: dict[str, Any], trial: str | None = None) -> str:
-    """The dice line. A Trial's says how it ended: a success at a cost is a failed Trial (D-223)."""
+def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = "") -> str:
+    """The dice line. That of a Trial of one roll says how it ended: there a success at a cost failed it.
+    That of a step says, after the roll, what it did (`step`)."""
     outcome = trial or str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
+    outcome += step
     stat = str(payload["stat"]).capitalize()
     if payload.get("automatic"):
         band = "certain" if payload["outcome"] != "failure" else "no chance"
@@ -52,8 +54,20 @@ def check_notice(payload: dict[str, Any], trial: str | None = None) -> str:
 
 
 def trial_result(events: list[EventRecord]) -> str | None:
-    """How this turn's Trial ended, or None. A turn with a Trial rolls nothing else outside a fight."""
+    """How a Trial of one roll ended (saves from before MF8.S10), or None: today a roll is one step of
+    it, and says so itself (`step_result`)."""
+    if any(t == "trial_step" for t, _ in events):
+        return None
     return next((str(p["result"]).capitalize() for t, p in events if t == "trial_resolved"), None)
+
+
+def step_result(events: list[EventRecord], check_id: str) -> str:
+    """What a step of a Trial came to, and the Trial if it was the last; empty for any other check."""
+    step = next((p for t, p in events if t == "trial_step" and p["check_id"] == check_id), None)
+    if step is None:
+        return ""
+    end = next((str(p["result"]).capitalize() for t, p in events if t == "trial_resolved"), None)
+    return f", step {'passed' if step['passed'] else 'failed'}" + (f", {end}" if end else "")
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:
@@ -72,7 +86,7 @@ def place_notices(text: str, events: list[EventRecord]) -> str:
     trial = trial_result(events)
     for type_, payload in events:
         if type_ == "check_resolved" and CHECK_MARKER in text:
-            notice = check_notice(payload, trial)
+            notice = check_notice(payload, trial, step_result(events, payload["check_id"]))
             if payload["check_id"] in rerolls:
                 notice += " " + reroll_notice(rerolls[payload["check_id"]])
             text = text.replace(CHECK_MARKER, notice, 1)

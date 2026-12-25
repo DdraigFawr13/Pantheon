@@ -15,7 +15,7 @@ from pantheon.engine import affinity, offers, trust
 from pantheon.engine.checks import CheckOdds, odds_band, reason_words, stat_edge
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
-from pantheon.engine.tools import CheckTerms, check_preview, check_terms, trial_terms, weave_text
+from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData
 
@@ -27,8 +27,10 @@ _LOCKED = ("difficulty", "challenge_tier")
 def needs_preview(check: dict[str, Any], state: GameState | None = None) -> bool:
     """Only Hard checks or harder wait for the player to go ahead; Routine ones roll at once (D-051).
     A weave the character in `state` has not cast before waits too: its price is shown first (MA.S4, D-232).
-    So does a check with something grave at stake, and one on top of a move offered with no roll (MF8.S4)."""
-    return new_weave(check, state) or offers.asks_first(check) or check.get("difficulty") != "routine"
+    So does a check with something grave at stake, and one on top of a move offered with no roll (MF8.S4), and
+    a step of a Trial, however easy (MF8.S10): an approach picked at the odds beside it skips this."""
+    asked = offers.asks_first(check) or bool(check.get("trial"))
+    return new_weave(check, state) or asked or check.get("difficulty") != "routine"
 
 
 def new_weave(check: dict[str, Any], state: GameState | None) -> bool:
@@ -154,14 +156,6 @@ def _why(state: GameState, data: GameData, terms: CheckTerms) -> Reasons:
     if args is not None and args.plan and args.without_plan is not None:  # The plan's credit (MF8.S4).
         helps.insert(0, offers.plan_words(args.plan, args.difficulty.value, args.without_plan.value))
     return Reasons(", ".join(h for h in helps if h) or NOTHING_YET, reason_words(found, helps=False))
-
-
-def trial(state: GameState, data: GameData) -> tuple[str, str, Reasons] | None:
-    """A Trial's stat, its odds as a word and the reasons for them, from the sum it rolls with (D-223)."""
-    terms = trial_terms(state, data)
-    if terms is None or terms.args is None:
-        return None
-    return terms.args.stat.capitalize(), _band(terms.odds), _why(state, data, terms)
 
 
 def reason_lines(state: GameState, data: GameData, check: dict[str, Any], *, bare: bool = True) -> list[str]:

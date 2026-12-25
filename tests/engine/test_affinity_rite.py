@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, talent_draw
+from pantheon.engine import affinity, talent_draw, trials
 from pantheon.engine.combat import _die
 from pantheon.engine.commands import CharacterChoices, choose_class, create_character
 from pantheon.engine.loot import roll_loot
@@ -15,10 +15,10 @@ from pantheon.engine.progression import level_up, offer_skills, pick_skill, rand
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, apply_event, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import attempt_trial
 from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines, main
 from tests.conftest import WORLD
+from tests.trial_scene import open_trial, step
 
 assert WORLD.data is not None
 DATA = WORLD.data
@@ -217,7 +217,7 @@ def test_mas1_reckoning_takes_back_affinity_gains() -> None:
     assert lost["losses"] == gains
 
 
-def test_mas1_trial_uses_the_top_affinity_stat() -> None:
+def test_mas1_a_trial_needs_no_class_and_offers_the_top_affinity_stat() -> None:
     sim = made()
     state = sim.state
     while state.level < 10:
@@ -227,10 +227,13 @@ def test_mas1_trial_uses_the_top_affinity_stat() -> None:
             pick_skill(sim, state.skill_offers[0][0])
     sim.emit("xp_gained", {"amount": xp_to_next(10), "kind": "milestone", "reason": "setup"})
     assert state.trial_ready
-    result = attempt_trial(sim)
-    checks = [p for t, p in sim.events if t == "check_resolved"]
-    assert checks[-1]["stat"] == affinity.primary_stat(state, DATA)
-    assert result["evolution_due"] is False and not state.needs_evolution
+    open_trial(sim)
+    assert trials.ensure(sim)  # The three best stats, so the affinity's own is among them.
+    stats = [a.check["stat"] for a in state.suggested if a.check is not None]
+    assert affinity.primary_stat(state, DATA) in stats
+    while state.in_trial:
+        step(sim)
+    assert not state.needs_evolution
 
 
 def test_mas1_event_fold_round_trip() -> None:
