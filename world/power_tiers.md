@@ -193,7 +193,7 @@ At level 10 each base class offers one **open** option behind a stat most charac
 | Saboteur | Gearwright | Agility / Intellect | Shadow 2 | **Hidden Works:** Contraption; +10 and double damage on the first strike against an unaware foe |
 | Mastermind | Gearwright | Intellect / Presence | Fair Wager Oath | **Calculated Odds:** Contraption; from the second exchange of a fight, +10 on attacks |
 
-**Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose the current level's XP; retry after recovery), **Breaking** (an Injury; retry after recovery).
+**Ascension Trial:** a challenge set at the next tier, tied to the character's class, Oaths or history, with a **Witness** (a god, a Sovereign, or the rift itself). Outcomes: **Ascend** (evolve), **Setback** (lose a quarter of the current level's XP; what was won counts at the next try), **Breaking** (lose the same quarter, and an Injury). After either, retry after recovery, once the level's XP is full.
 
 ## Affinities
 
@@ -284,7 +284,7 @@ Characters created as Unwritten have no class, no level and no blessing. A playe
 - **No Ledger.** The Unwritten know their skills and affinities by practice and feel, not by reading them. The narrator names them in the character's own terms, never as Ledger lines.
 - **Start.** In place of a class, someone from their origin's story teaches them one Common skill of their people's affinity, picked from three. They take a profession at creation as a learned trade, with the same list, recipes and profession levels, and a second at Tier 3 like anyone.
 - **Renown.** The Unwritten earn XP like anyone, into **Renown** steps instead of levels: Renown 1 costs `xp_to_next(1)`, and each step after costs `xp_to_next` of the step it reaches. Each step adds 10 HP, 5 mana and 5 stamina, as a level does, and 1 free stat point, but no class gains and no class skills.
-- **Crossings.** An Unwritten character's tier rises only by a **Crossing**, their Ascension Trial, witnessed by people, not a god: a challenge at the next tier on their best stat, with the same outcomes (Ascend, Setback, Breaking). The first Crossing, from Tier 0 to Tier 1, is open from Renown 1. Renown stops at 10 at Tier 0 and Tier 1, at 20 at Tier 2, and so on; the next step waits for the next Crossing, as a level does at an Ascension Trial. They never take a branch. Their Talent gains a facet each tier, like anyone's.
+- **Crossings.** An Unwritten character's tier rises only by a **Crossing**, their Ascension Trial, witnessed by people, not a god: a challenge at the next tier, with the outcomes and prices of an Ascension Trial (Ascend, Setback, Breaking). The first Crossing, from Tier 0 to Tier 1, is open from Renown 1. Renown stops at 10 at Tier 0 and Tier 1, at 20 at Tier 2, and so on; the next step waits for the next Crossing, as a level does at an Ascension Trial. They never take a branch. Their Talent gains a facet each tier, like anyone's.
 - **A later Oath.** A god may notice an Unwritten character like anyone. Only the character can choose to swear. Swearing ends the Unwritten path: the Ledger opens, their Renown step becomes their level (at least 1), they take a base class and its skill offer comes at once, and past class stat gains are not back-paid. They keep everything they learned.
 
 ## Death
