@@ -100,7 +100,8 @@ def test_d233_a_fall_ends_the_trial_at_once(force: Any, left: int, ends: str) ->
     """Near when the foe has half its HP or less; never a Last Breath mark, and 1 HP left."""
     sim = fought()
     force(LOSE)
-    assert "over" in fall(sim, left)["summary"]
+    told = fall(sim, left)["summary"]
+    assert "over" in told and "now shows" not in told  # No next move from a foe whose fight just ended.
     state = sim.state
     assert ended(sim)["result"] == ends and state.xp == BAR - QUARTER and state.level == 10
     assert (len(state.injuries), state.trial_kept) == ((0, True) if ends == "setback" else (1, False))
@@ -436,6 +437,7 @@ def test_d233_what_the_narrator_is_told_at_its_start_and_end(force: Any) -> None
     move(sim)
     told = trial_notes(sim)
     assert "The fight ended" in told and "Nobody dies" in told and "goes on" not in told
+    assert "nothing before the <<CHECK>> line" in told  # The dice tell it first, as in a step.
     assert "you passed" in render(sim)
 
 
