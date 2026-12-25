@@ -1757,3 +1757,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Kept in mind:** the owner's "more than 3 ... gets too convoluted" (D-217) stands for every other start. A fated player who wants only two picks the twin rite.
 - **At Tier 1 a character with four has no room for another** to wake until Tier 3 (`affinity.room_at`), as D-194's four-affinity starts had.
 - **How it is built:** `fated.innate`, `fated.weaker` and `fated.rare_one_in` in `affinity_rules.yaml`, `affinity._extras` and `_strengthen`; `fated.strong_one_in` and `fated.extra` are gone. Both creation forms tell the fated odds for each rite.
+
+## D-223 The fixes from the blind playtest to Tier 2 (milestone MF8)
+
+- **Status:** Accepted (owner, 2026-12-25, in chat: "Do all as you recommend please", to a post that named round `review-playtest-tier2-1`; the owner had already tapped Keep on five rows there: `trial-order`, `road`, `rank-help`, `nights`, `no-roll`). Growth itself is D-222.
+- **Decision:** (1) All 14 fixes on the round are kept, as its rows word them. (2) The Trial becomes a played scene of two or three turns with real choices and something to lose; it gets a short design and the owner's form before it is built. Amends D-037. (3) On the affinity rules, Levels 3, 5, 7 and 9 each offer a choice of a Common skill (`ledger_offers`). Amends D-136. (4) Ending a story thread pays XP with no roll, with a cap. (5) A night's sleep ends the next morning. Amends D-064 (1), whose rest is about 6 hours; the short rest stays. (6) "Before you act" also shows when the narrator marks something grave at stake. Amends D-051. (7) A free point can wait while the player moves.
+- **Not changed:** the pace to Tier 2 and the odds a clever plan gives; the page only shows the credit. No fix adds rolls or cards to quiet scenes.
+- **Assumed until a slice measures it:** the cap in (4) is once for each thread, one thread a turn, and at most a `major` (161 XP); closing a small rift pays a `major`; a thread ignored on three menus in a row rests until the player is back in its region; Insight is hidden where it does nothing, and making it count is left out.
+- **Why:** the tester loved the story and stopped caring about the climb. Findings and evidence: `docs/playtests/2026-12-24-blind-tier2.md`. Slices and order: `docs/roadmap.md` MF8.
