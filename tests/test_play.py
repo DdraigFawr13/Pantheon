@@ -342,11 +342,13 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
     ready_for_trial(tmp_path)
     capsys.readouterr()
     _code, state, _ = play(
-        tmp_path, [*MISSED_PICKS, "trial", "1", "1", "1", "1", "1", "/quit"], narration()[1:]
+        tmp_path, [*MISSED_PICKS, "trial", "y", "1", "1", "1", "1", "1", "/quit"], narration()[1:]
     )  # Seed 42 ascends: a point, the two class skill offers, then the first branch (magic S7).
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out
     assert "Ascension Trial: Ascend" in out
+    asked, told, ended = (out.rindex(t) for t in ("If you pass", "groans", "Ascension Trial: Ascend"))
+    assert asked < told < ended  # The odds, then the scene, then the result (D-223).
     assert out.count("The Ledger") == 1
     assert state.checks_made == 1 and state.level == 11 and state.free_points == 0
     assert "Your affinity branches" in out and state.branch == "current"  # Tide; no uses, so by id.
@@ -354,7 +356,7 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
 
 def test_d037_closing_the_game_at_a_prompt_cannot_undo_a_trial(tmp_path: Path) -> None:
     ready_for_trial(tmp_path)
-    _code, state, _ = play(tmp_path, [*MISSED_PICKS, "trial"], [])  # The input ends at the free-point prompt.
+    _code, state, _ = play(tmp_path, [*MISSED_PICKS, "trial", "y"], [])  # The input ends after the roll.
     assert state.checks_made == 1 and state.level == 11
 
 

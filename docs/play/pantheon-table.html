@@ -31,6 +31,7 @@ header .wrap { padding-block: 12px 0; display: grid; gap: 10px; }
 .who button { font: 600 .78rem var(--mono); color: var(--brass); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: .74rem/1.2 var(--mono); color: var(--muted); }
 .meta span { white-space: nowrap; }
+.bar.held .chip, .bar.held .bars { visibility: hidden; } /* A Trial's new Level would tell its end (D-223). */
 .meta .chip { font: 700 .74rem var(--display); letter-spacing: .06em; color: var(--brass); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); background: var(--brass-soft); border-radius: 999px; padding: 2px 10px; }
 .meta .sep { opacity: .5; }
 .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
@@ -187,7 +188,7 @@ div.pick { cursor: pointer; gap: 6px; }
 .choice .fwhy { font: .86rem/1.4 var(--prose); color: var(--stam); }
 .choice .fwhy.down { color: var(--blood); }
 .preview .prow { display: flex; gap: 8px; flex-wrap: wrap; }
-.preview button { min-height: 44px; min-width: 104px; }
+.preview button:not(.kw) { min-height: 44px; min-width: 104px; }
 .preview .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
 form.own { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 form.own input { font: 1rem var(--prose); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; }
@@ -522,6 +523,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <div class="waits" id="waits" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
+  <section class="moment" id="trialend" hidden></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
@@ -654,7 +656,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.created && screen.turn ? ["waits", "roll", "story"].map($).find((n) => !n.hidden) : null;
+    const first = screen.created && screen.turn ? (screen.trial_end ? ["story"] : ["waits", "roll", "story"]).map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   function noteTurn(s) {
@@ -667,6 +669,33 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   // A free point waits while the player moves (D-223): one line above the scene opens its card.
   let pointOpen = false;
+  // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
+  // before the result (D-223).
+  // The Level and the bars at the top wait too, until its card has been on the screen.
+  let trialSeen = null, trialWatch = null;
+  function holdHeader(box) {
+    const bar = document.querySelector("header.bar"), turn = turnOf(screen);
+    if (trialWatch) trialWatch.disconnect();
+    trialWatch = null;
+    const hold = !box.hidden && trialSeen !== turn && "IntersectionObserver" in window;
+    bar.classList.toggle("held", hold);
+    if (!hold) return;
+    trialWatch = new IntersectionObserver((seen) => {
+      if (!seen.some((n) => n.isIntersecting)) return;
+      trialSeen = turn; bar.classList.remove("held"); trialWatch.disconnect();
+    }, { rootMargin: "0px 0px -100px 0px" }); // The dock covers the bottom of the screen.
+    trialWatch.observe(box);
+  }
+  function renderTrialEnd(e) {
+    const box = $("trialend"); box.replaceChildren(); box.hidden = !e;
+    holdHeader(box);
+    (e ? box : $("earlier")).after($("waits"));
+    if (!e) return;
+    box.append(el("div", "mlabel", e.label));
+    if (e.title) box.append(el("div", "mtitle", e.title));
+    box.append(el("div", "msub", e.say));
+    if (e.about) box.append(about(e.about));
+  }
   function renderWaits(g) {
     const box = $("waits"); box.replaceChildren(); box.hidden = !g;
     if (!g) return;
@@ -681,9 +710,10 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function clearCharacter() {
     closePaths(); pathFull.clear(); // Another run, or a new life.
     $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("tabs").hidden = true;
+    document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "waits", "roll", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "earlier", "waits", "roll", "trialend", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -752,7 +782,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     const waits = s.in_progress || s.dead ? null : all.find((g) => g.waits) || null; // Placed between turns only.
     if (!waits) pointOpen = false;
-    renderWaits(waits);
+    renderWaits(waits); renderTrialEnd(s.trial_end);
     const groups = all.filter((g) => !g.waits || (waits && pointOpen));
     Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
@@ -838,7 +868,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (!blocked) {
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
-      if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", tag: "TRIAL", odds: "", n: null }, "Pantheon trial"));
+      if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", odds: "", ...s.trial_row, tag: "TRIAL", n: null }, "Pantheon trial"));
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
     }
@@ -870,6 +900,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       preview.append(el("div", "label", "Before you act"), el("div", "pwhat", s.preview.text));
       if (s.preview.for || s.preview.against) preview.append(whyLines(s.preview));
       if (s.preview.stakes) preview.append(el("div", "pwhy", `At stake: ${s.preview.stakes}. Nothing has been rolled yet.`));
+      if (s.preview.about) preview.append(about(s.preview.about)); // A Trial's results, before it rolls (D-223).
       const row = el("div", "prow");
       const go = el("button", "primary", "Go"); go.type = "button";
       const back = el("button", "back", "Back off"); back.type = "button";

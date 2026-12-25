@@ -110,6 +110,13 @@ OUTCOME_MEANINGS = {
     "success_at_cost": "success, but at a real and visible cost",
     "failure": "a failure: the attempt does not work and things get worse",
 }
+NARRATE_TRIAL = (  # The player has read none of it yet: the scene comes before the result (D-223).
+    "[The engine has decided the Trial: {result}. What it did: {told}. Ascend is passed; setback is a "
+    "narrow miss and breaking a failure, and after either the character stays in their Tier. Tell the Trial "
+    "itself first, as a scene the player has not read: where it is, who watches, what it asks. Put "
+    f"{CHECK_MARKER} on its own line where it is decided, and let nothing before that line give the result "
+    "away. After it, narrate exactly that result and what it does to the character. Write the prose now.]"
+)
 SCRIBE_PROMPT = (
     "[Scribe step, no more story. Record only what this scene really did; most turns need just one or two "
     "calls. grant_xp if a check was passed or survived, if offered, but never for a fight that ended this "
