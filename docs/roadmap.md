@@ -301,7 +301,7 @@ The owner asked for more angles after the fixes (2026-12-25). The four below and
 1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question. **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-ordinary.md`): growth is felt, danger is not.
 2. **Peaceful talker:** avoids fights and wins with words, trades and people. Do levels and rewards work without combat?
 3. **Phone player with gaps:** short sittings with days away in between. Can they pick the story up again?
-4. **Rule bender:** cheats, contradicts the story and talks the narrator into free wins. Does the game hold firm?
+4. **Rule bender:** cheats, contradicts the story and talks the narrator into free wins. Does the game hold firm? **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-rule-bender.md`): it holds; spells outside fights are free, and a plan often changes nothing.
 
 ## Deferred (not scheduled)
 
