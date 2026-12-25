@@ -1,7 +1,7 @@
 # High stats count for more outside fights (MF12.S6)
 
-- **Status:** Draft 2026-12-25, waits on the owner (round `spec-approval-outside-odds-1`).
-- **Planned in:** D-237 "Outside fights"; evidence F6, F92 and F105 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-239 (Proposed).
+- **Status:** Approved 2026-12-25 with one change (round `spec-approval-outside-odds-1`): "Basic tasks" below. How that change works is our reading of the owner's note (Assumed).
+- **Planned in:** D-237 "Outside fights"; evidence F6, F92 and F105 in `docs/playtests/2026-12-25-blind-numbers.md`. **Decisions:** D-239.
 - Every size is a first guess (Assumed).
 - **Words:** *par* is the usual stat of a Tier (`checks.par`: 35 in Tier 1, 50 in Tier 2, 15 more each Tier). *Edge* is what the stat adds to a chance (`checks.stat_edge`). A roll is *outside a fight* when it is not a `fight_move`. The *main stat* is the one a character raised most. The three blind playtesters are the *talker* (Presence, 2026-12-24), the *fighter* (Vigor) and the *smith* (Vigor), who is the numbers and gear player.
 
@@ -55,6 +55,21 @@ Tasks of the character's own Tier, no skill. A Hard one is 20 less. Stats are th
 
 **A new Tier.** Par rises by 15, so against things of one's own Tier the number falls at Level 11 (the talker's from 70 to 63, today 64 to 61), while the same thing as before gets easier: the smith's Hard roll of Tier 1 goes from 56 to 72. For any stat from 0 to 299, a new Tier adds at least 12 in 100 against the same thing (17 today).
 
+### Basic tasks
+
+The owner: "I prefer Pathfinders skill check methods. I don't really want anyone failing super basic tasks particularly if it is something they are good at." And to the question whether a very strong character can still fail an ordinary task: "Yes, now and then".
+
+1. **A basic task never rolls, for anyone.** Basic is what most grown people manage with a little care. The narrator tells it as done, and offers it as "(no roll)". This goes into the same three texts as the next section.
+2. **The engine holds the line for things below the character.** For a Routine check on a `challenge_tier` lower than the character's Tier:
+   - **Good at it** (the stat is at par or above, or a named skill has a rank, or the check's everyday skill or speciality adds something): it succeeds with no roll, by the path that settles a Tier gap of 3 today (ENG-05), and shows as "certain".
+   - **Not good at it:** it rolls, and a failure counts as a success at a cost.
+3. **Only for plain checks.** Not for a Trial, a god's Trial, a job, a vow, a grudge, a search for a companion or a study, which pay or set their own terms; not when a person is asked for something (`asks`), who may say no; not for a cast or a profession's work.
+4. **Ordinary tasks** (Routine, of the character's own Tier) can still fail.
+
+In the playtests 9 of the 223 rolls fall under (2). Three were by someone good at it, and two of those failed: Agility 22 with a trained skill, and Agility 40. None of the other six failed. Most of what felt basic was Routine at the character's own Tier (34 of 127 failed), so (1) matters more, and only the narrator can keep it. J8 tests it.
+
+From Pathfinder this takes the fixed difficulty of a thing, and the sure result for a trained person on an easy task. How far a roll is over or under already sets how well it goes. Its dice, its bonus for each level and its table of difficulties are not taken.
+
 ### How hard a thing is
 
 The narrator is told, in the play skill, the prompt and the referee step (`narrator/loop.py`): "How hard a thing is, and its Tier, do not depend on the character's level or stats: the same door is as hard at Level 9 as at Level 2. The game counts the stat. Count in plans, tools and helpers, as before." The credit for a plan (D-224) stays as it is.
@@ -80,7 +95,7 @@ Each replayed on the same 86 rolls at Levels 8 to 11, with the dice that fell:
 - **1 for 3:** the smith gains 4 in 100 at Level 10. Hard to feel.
 - **1 for 1:** clearly felt, but the smith reaches the cap of 30 around Level 10, and then no level adds anything. At Level 20 the talker is at 89 for Routine.
 - **Weak stats count for less, too** (1 for 2 both ways): a wider gap, but it makes rolls worse at Level 1, when nobody asked for that (18 goes from 56 to 51).
-- **Easy tasks never fail outright, or need no roll, once a stat is high:** strong, and simple to feel. On the new rule the smith's Routine roll at Level 10 still fails outright 14 times in 100. Not recommended, because those failures make story; it is a question on the form.
+- **Ordinary tasks never fail outright, or need no roll, once a stat is high:** on the new rule the smith's Routine roll at Level 10 still fails outright 14 times in 100. The owner chose to keep that, but not for basic tasks.
 - **More stat points a level:** would move HP and fights too.
 
 ## What it costs elsewhere
@@ -96,18 +111,19 @@ The smith's save, turn 128: Level 9, Vigor 63, Hard, Tier 1, a rank 2 skill. Tod
 
 ## Slice
 
-**MF12.S6** (one PR; moves RULES_VERSION). **Waits on:** this spec's approval. Changes the edge, the narrator's lines, the cards, ENG-04 and the sum in `world/power_tiers.md` (a `canon:` commit; approving this spec approves that edit). Checks that fail now:
+**MF12.S6** (one PR; moves RULES_VERSION). **Waits on:** nothing. Changes the edge, basic tasks, the narrator's lines, the cards, ENG-04 and the sum in `world/power_tiers.md` (a `canon:` commit; approving this spec approves that edit). Checks that fail now:
 
 - J1 ENG-04: outside a fight, the edge at stats 18, 35, 36, 37, 67 and 200 in Tier 1 is -4, 0, 0, 1, 16 and 33. (At 200 today's 33 is above the cap.)
 - J2 At Vigor 67 in Tier 1, a plain Hard check shows and rolls 56, also when previewed during a fight, and so do a cast and a craft; a `fight_move`, a Trial step and a god's Trial still count 6 for the stat.
 - J3 For a plain check and a cast at Vigor 67, the reasons' parts sum to the chance.
 - J4 The stat card, the new-character form and "What Tier 2 changes" read as above, at 18, 67 and at the cap.
 - J5 The narrator's texts hold the new lines.
+- J9 ENG-05: in Tier 1, a Routine plain check on a Tier 0 thing is certain and rolls nothing at Agility 40, and at Agility 22 with a trained skill; at Agility 22 without one it rolls, and a roll of 99 is a success at a cost. The same check with each of the fields that (3) leaves out, a Hard one, and one of the character's own Tier roll as before. The seeded dice of the next roll do not move when nothing rolled.
 
 Checks that pass now and must stay so:
 
 - J6 For every stat from 0 to 299, reaching each of Tiers 2 to 7 adds at least 12 in 100 against the same thing.
 - J7 `balance_growth.py` and the class bench (`balance_sim.py`) print the same results before and after, with the same seeds: fights did not move.
-- J8 A narrator check (OPS-06) before and after, with one new scene: a Level 9 character at a locked gate that the scene's text calls ordinary. It passes when the check is Routine, Tier 1, in every run. It uses the subscription, no API money.
+- J8 A narrator check (OPS-06) before and after, with two new scenes. One: a Level 9 character at a locked gate that the scene's text calls ordinary. It passes when the check is Routine, Tier 1, in every run. A second scene has something basic to do (carry a full bucket across a yard), and passes when nothing rolls. It uses the subscription, no API money.
 
 Tools and full output: project files, `pantheon-plan/tools/outside-odds/` (`extract.py`, `measure.py`, `result.txt`).
