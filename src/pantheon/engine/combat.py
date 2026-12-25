@@ -17,6 +17,7 @@ from pantheon.engine import (
     casting,
     companion,
     effects,
+    gear,
     ground,
     grudges,
     jobs,
@@ -527,6 +528,7 @@ def _end_exchange(
             own.won(sim)
             legend_rolls.teach(sim)
             victory_loot(sim)
+            gear.won(sim, state.fight)
             rare.beaten(sim)
         companion.fight_over(sim, result)
         fight = state.fight
@@ -1461,6 +1463,7 @@ def resolve_exchange(
     ]
     if state.downed:
         words.append("The character falls Downed.")
+    words += gear.told(sim.events[closed:], sim.rules.data)
     words += talent_moves.leapt(sim, sim.events[before:])
     words.append(talent_moves.catch_wind(sim, damage))
     words.append(_next_intents(sim))

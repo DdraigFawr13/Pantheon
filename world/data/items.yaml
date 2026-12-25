@@ -54,6 +54,14 @@
 - {id: trail_rations, name: Trail rations, kind: consumable, value_cp: 33, heal_percent: 10}
 - {id: hot_stew, name: Hot stew, kind: consumable, value_cp: 67, heal_percent: 15, stamina_percent: 20}
 - {id: rifters_supper, name: Rifter's supper, kind: consumable, rarity: uncommon, value_cp: 500, heal_percent: 25, stamina_percent: 30}
+# Tier 2 weapons and armour (docs/specs/growth.md "The list", D-230). A weapon's `damage` is its chance bonus
+# unless given; it counts from MF9.S3 on.
+- {id: longsword, name: Longsword, kind: weapon, tier: 2, value_cp: 15000, attack_bonus: 14, damage: 20}
+- {id: rune_sword, name: Rune sword, kind: weapon, tier: 2, rarity: uncommon, value_cp: 30000, attack_bonus: 15, damage: 30}
+- {id: core_glass_sword, name: Core glass sword, kind: weapon, tier: 2, rarity: uncommon, value_cp: 50000, attack_bonus: 16, damage: 40}
+- {id: breastplate, name: Breastplate, kind: armour, tier: 2, value_cp: 20000, block_percent: 7}
+- {id: plate_armour, name: Plate armour, kind: armour, tier: 2, rarity: uncommon, value_cp: 40000, block_percent: 9}
+- {id: rune_plate, name: Rune plate, kind: armour, tier: 2, rarity: uncommon, value_cp: 60000, block_percent: 10}
 # Fine versions: one rarity up, value x3, attack +2, block +1, restore +10, a charm's +5 becomes +7.
 - {id: fine_healing_tonic, name: Fine healing tonic, kind: consumable, rarity: uncommon, value_cp: 600, heal_percent: 35}
 - {id: fine_focus_draught, name: Fine focus draught, kind: consumable, rarity: uncommon, value_cp: 900, mana_percent: 35}

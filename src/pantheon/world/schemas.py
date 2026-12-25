@@ -1207,6 +1207,16 @@ class ProfessionTerms(_Strict):
     )
 
 
+class GearTerms(_Strict):
+    """When a better weapon or armour turns up, and the steps in order (D-230)."""
+
+    first_level: int = Field(ge=1)
+    every_levels: int = Field(ge=1)
+    weapons: tuple[str, ...]
+    armour: tuple[str, ...]
+    no_armour_skills: tuple[str, ...] = ()  # Who has one finds weapons first, as with a `defence_stats` trait.
+
+
 class Rewards(_Strict):
     xp: dict[str, int]
     xp_per_turn_cap: int = Field(gt=0)
@@ -1234,6 +1244,7 @@ class Rewards(_Strict):
     shard_sale: ShardSale
     healer_cure: HealerCure
     profession: ProfessionTerms = Field(default_factory=ProfessionTerms)
+    gear: GearTerms | None = None
 
     @model_validator(mode="after")
     def _training_xp_is_a_kind(self) -> Rewards:
@@ -1253,6 +1264,7 @@ class Item(_Strict):
     tier: int = Field(default=1, ge=0, le=8)
     value_cp: int = Field(ge=0)
     attack_bonus: int = Field(default=0, ge=0)  # Weapons: added to attack checks.
+    damage: int = Field(default=0, ge=0)  # Weapons: a hit's size from MF9.S3 on; the chance bonus if unsaid.
     block_percent: int = Field(default=0, ge=0, le=100)  # Armour: percentage points off each blow.
     heal_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum HP.
     mana_percent: int = Field(default=0, ge=0, le=100)  # Consumables: of maximum mana restored (D-123).
@@ -1265,6 +1277,19 @@ class Item(_Strict):
     @property
     def equippable(self) -> bool:
         return self.kind in ("weapon", "armour", "charm")  # One of each worn; the kind is the slot.
+
+    @model_validator(mode="before")
+    @classmethod
+    def _a_weapon_does_damage(cls, row: Any) -> Any:
+        if isinstance(row, dict) and row.get("kind") == "weapon" and "damage" not in row:
+            return {**row, "damage": row.get("attack_bonus", 0)}
+        return row
+
+    @model_validator(mode="after")
+    def _only_a_weapon_does_damage(self) -> Item:
+        if self.damage and self.kind != "weapon":
+            raise ValueError(f"{self.id}: only a weapon has damage")
+        return self
 
     @model_validator(mode="after")
     def _charm_helps_a_check(self) -> Item:

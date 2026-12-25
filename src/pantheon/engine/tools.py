@@ -34,6 +34,7 @@ from pantheon.engine import (
     companion,
     deeds,
     effects,
+    gear,
     grudges,
     home,
     jobs,
@@ -2114,11 +2115,13 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)
     close_bounty(sim, bounty, hook.id, args.outcome, args.reason)
     paid = roll_loot(sim, "bounty", f"bounty:{bounty.name}") if args.outcome == "done" else None
+    found = gear.find(sim, f"bounty:{bounty.name}") if paid else {}
     return {
         "beat": bounty.id,
         "outcome": args.outcome,
         "standing": state.standing.get(bounty.poster, 0),
         **({"loot": paid} if paid else {}),
+        **found,
     }
 
 
@@ -4008,7 +4011,8 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
         if added > data.rewards.items_per_turn and not sim.exempt_from_limits:
             raise Rejected(f"at most {data.rewards.items_per_turn} items arrive in one turn")
         sim.call_counts["items_added"] = added
-    sim.emit("item_changed", {"item": item.id, "quantity": args.quantity, "reason": args.reason})
+    step = gear.counted(state, data, item)  # Never for one sold: it is among those owned.
+    sim.emit("item_changed", {"item": item.id, "quantity": args.quantity, "reason": args.reason, **step})
     return {"item": item.id, "carried": state.inventory.get(item.id, 0)}
 
 

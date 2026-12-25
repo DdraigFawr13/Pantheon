@@ -56,3 +56,16 @@ def test_it_writes_and_reads_its_rows(growth: Any, monkeypatch: Any, tmp_path: P
     growth.main(["--runs", "2", "--date", "2026-12-25", "--before", str(kept)])
     (row,) = json.loads(kept.read_text(encoding="utf-8")).values()
     assert f"| {row['wins']:.1f} % | {row['wins']:.1f} % |" in capsys.readouterr().out
+
+
+def test_found_gear_is_the_engines_own_and_wins_more(growth: Any, monkeypatch: Any, capsys: Any) -> None:
+    rules = growth.bench.load_rules()
+    worn = growth.ready(rules, 11, 1, True).state.equipped
+    assert worn == {"weapon": "longsword", "armour": "chain_shirt"}  # The spec's walk: Levels 2, 5, 8, 11.
+    row = ("Standard and 2 minions", 2, 11)
+    plain, geared = (growth.measure(rules, SEEDS, 1, [row], found) for found in (False, True))
+    assert geared[growth.key(row)]["wins"] - plain[growth.key(row)]["wins"] >= 10  # 26 points at 400 seeds.
+    monkeypatch.setattr(growth, "ROWS", {row: None})
+    monkeypatch.setattr(growth, "STEPS", [])
+    growth.main(["--runs", "2", "--date", "2026-12-25", "--gear"])
+    assert f"| {growth.key(row)} | 5 | 14 |" in capsys.readouterr().out

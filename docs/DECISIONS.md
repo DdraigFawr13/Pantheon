@@ -1851,6 +1851,19 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** (1) Five weapon steps and five armour steps; four are items the game has, six are new, for Tier 2. Numbers and prices: `docs/specs/growth.md` "The list (S2a)". (2) A find improves whichever is further behind, weapon or armour; a tie goes to armour. Better gear bought or made counts, by its number. (3) From Tier 2 on no find is a Tier 1 item, and none is above the character's tier; with nothing left, the step waits for the next tier. (4) A character who fights better without armour finds weapons first. (5) Traders in towns sell the same steps, up to the character's tier. (6) The six new items have no recipe yet. (7) Every new weapon is a sword, for every kind of character; weapons that fit how one fights come later, if the owner misses them.
 - **Why:** in ten levels the blind tester never found anything better than the starting dagger. Measured over 400 fights a row, armour steps add most of the wins and weapon steps mostly shorten fights. (7) keeps the first build small: a spell uses the weapon's damage too, so the numbers work for everyone.
 
+### S2b as built (2026-12-25, RULES_VERSION 2026.12.154)
+
+- **Status:** Assumed in the build, on the approved list and spec. Code: `engine/gear.py`; terms: `rewards.yaml` `gear`.
+- **What pays a step:** an elite beaten or settled, a rift floor cleared, a bounty paid. A job counts as a bounty, and so does a story thread that was a bounty and is done. An elite talked round in a grudge scene counts. An elite below the character's tier counts; one that paid no experience does not (a companion's extra foe, one a wave carried off, a person already settled with).
+- **When:** the step is judged at the level before the deed's own experience, so a deed that also brings the level pays at the next deed.
+- **What counts as the last step:** an item bought, made or handed over in the story, when it lifts the character's place in its ladder. Random drops and Oath gifts do not move the clock, but their numbers count for the place.
+- **Tier 3 and up** have no steps yet: a due step stays due. A save from before the slice has one due at once, from Level 2.
+- **The narrator's item list** leaves out items above the character's tier, so a trader cannot sell one.
+- **The words of a turn's first step now count toward the 20,000-token input cap** (MEM-04): they were added after the trim, uncounted, and the longer price list took the 60-turn test to 20,042. The trim now leaves room for the longest of them.
+- **Until S3** a weapon step gives only its chance bonus.
+- **Measured** (`docs/playtests/gear-2026-12-25.md`, 400 fights a row, the starting dagger against every step put on as it comes due): a standard foe and 2 minions of the character's tier go from 82.0 to 92.5 % at Level 5, 95.0 to 99.8 at Level 10, 60.8 to 86.8 at Level 11 and 86.2 to 100.0 at Level 20. Level 1 is unchanged at 55.8.
+- **For S5:** Tier 2 starts easier than "starts hard again" asks. Two standard foes and a minion are the closer fight there: 66.0 % at Level 11, 96.2 at Level 20.
+
 ## D-232 The fixes from the impatient fighter's playtest (milestone MF10)
 
 - **Status:** Accepted (owner, 2026-12-25, in chat: "Go with all as recommended", written 28 seconds after tapping Keep by hand on six rows of round `review-playtest-fighter-1`: `dead-foe`, `sent-note`, `weave-once`, `weave-words`, `clever-pay`, `best-move`). The other three rows (`offer-none`, `fighter-start`, `small-words`) and the six findings take the recommendation. Nothing was changed or cut.

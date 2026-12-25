@@ -6,7 +6,7 @@ Every Markdown file except README.md carries YAML frontmatter. Files are read-on
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -382,6 +382,27 @@ def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
         if s.id in held:
             problems.append(f"speciality {s.id}: id is also a skill or category")
     return problems
+
+
+def _gear_problems(data: GameData) -> list[str]:
+    """Each gear step is a real item of its ladder's kind, that a trader may sell, better than the one before
+    it and of no lower tier (D-230)."""
+    terms = data.rewards.gear
+    if terms is None:
+        return []
+    known = {i.id: i for i in data.items}
+    problems = []
+    for kind, ids in (("weapon", terms.weapons), ("armour", terms.armour)):
+        problems += [f"gear: {i} is no {kind}" for i in ids if i not in known or known[i].kind != kind]
+        steps = [known[i] for i in ids if i in known]
+        problems += [f"gear: {s.id} is too rare to sell" for s in steps if s.rarity not in ("common", "uncommon")]
+        problems += [
+            f"gear: {b.id} is no step up from {a.id}"
+            for a, b in pairwise(steps)
+            if (b.damage or b.block_percent) <= (a.damage or a.block_percent) or b.tier < a.tier
+        ]
+    skills = {s.id for s in data.skills}
+    return problems + [f"gear: unknown skill {s}" for s in terms.no_armour_skills if s not in skills]
 
 
 def _craft_problems(data: GameData, items: set[str]) -> list[str]:
@@ -1128,6 +1149,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
     problems += _rift_problems(data, items)
     problems += _craft_problems(data, items)
+    problems += _gear_problems(data)
     problems += _people_problems(data)
     problems += _home_problems(data, items)
     problems += _past_problems(data)

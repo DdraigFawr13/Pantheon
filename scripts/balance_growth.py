@@ -4,6 +4,8 @@ One plain character, with the stats of the 2026-12-24 playtest: Song's attack ov
 heavy blow, a dagger and no armour. The same fights at several levels, so what a level gives can be read.
 Run: `uv run python scripts/balance_growth.py --runs 400 --date 2026-12-25 --jobs 4 --before <old>.json`.
 `--save <file>.json` keeps the rows, for a later run to be held against.
+`--gear` plays each fight twice instead, with the dagger alone and with the gear that has turned up by that
+level when every step is paid as it comes due (MF9.S2b, D-230).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import balance_kits as kits
 import balance_sim as bench
 from kit_base import Kit, first, plain
 
+from pantheon.engine import gear
 from pantheon.engine.state import WON
 from pantheon.engine.timeline import Rules, Simulation
 
@@ -33,6 +36,7 @@ GROUPS = {
     "Standard and 2 minions": ("standard", "minion", "minion"),
     "Elite": ("elite",),
     "One standard": ("standard",),
+    "2 standard and a minion": ("standard", "standard", "minion"),
 }
 # (fight, the foes' tier, the character's level): the wins that the spec measured for MF9.S1.
 ROWS: dict[tuple[str, int, int], float | None] = {
@@ -54,20 +58,39 @@ ROWS: dict[tuple[str, int, int], float | None] = {
     ("Elite", 2, 10): None,
 }
 
+# The levels at which a step comes due, for `--gear`: the spec's own table, "The list (S2a)".
+STEPS = [("2 standard and a minion", 1 + (level > 10), level) for level in range(2, 21, 3)]
+Row = tuple[str, int, int]
+
 
 def stat_at(level: int) -> int:
     """The playtest's own growth: 33 at Level 1, 57 at Level 11."""
     return round(33 + 2.4 * (level - 1))
 
 
-def ready(rules: Rules, level: int, seed: int) -> Simulation:
+def ready(rules: Rules, level: int, seed: int, found: bool = False) -> Simulation:
     sim = kits.build(rules, KIT, seed, level)
     state = sim.state
-    state.equipped = {"weapon": "dagger"}
+    state.equipped, state.inventory = {"weapon": "dagger"}, {"dagger": 1}
+    if found:
+        state.equipped |= found_by(sim, level)
     state.stats[STAT], state.stats["vigor"] = stat_at(level), VIGOR
     state.wounds = state.mana_spent = state.stamina_spent = 0
     state.xp = -(10**9)  # No level comes in the middle of a fight.
     return sim
+
+
+def found_by(sim: Simulation, level: int) -> dict[str, str]:
+    """The engine's own steps on the way to this level, each put on as it is found."""
+    state, worn = sim.state, {}
+    for state.level in range(1, level + 1):
+        before = set(state.inventory)
+        gear.find(sim, "a step")
+        for item in set(state.inventory) - before:
+            row = sim.rules.data.item_of(item)
+            assert row is not None
+            worn[row.kind] = item
+    return worn
 
 
 def fight(sim: Simulation, threats: Sequence[str], tier: int) -> dict[str, float]:
@@ -87,29 +110,33 @@ def fight(sim: Simulation, threats: Sequence[str], tier: int) -> dict[str, float
     return {"wins": 100.0 * won, "turns": turns, "left": 100 * max(sim.state.hp, 0) / sim.state.max_hp}
 
 
-def _part(args: tuple[Rules, tuple[str, int, int], Sequence[int]]) -> list[dict[str, float]]:
-    rules, (group, tier, level), seeds = args
-    return [fight(ready(rules, level, seed), GROUPS[group], tier) for seed in seeds]
+def _part(args: tuple[Rules, Row, Sequence[int], bool]) -> list[dict[str, float]]:
+    rules, (group, tier, level), seeds, found = args
+    return [fight(ready(rules, level, seed, found), GROUPS[group], tier) for seed in seeds]
 
 
-def measure(rules: Rules, runs: int, jobs: int = 1) -> dict[str, dict[str, float]]:
+def measure(
+    rules: Rules, runs: int, jobs: int = 1, rows: Sequence[Row] | None = None, found: bool = False
+) -> dict[str, dict[str, float]]:
     """Each row's wins in percent, turns, and HP left in percent, over seeds 1 to `runs`."""
-    parts = [(rules, row, range(n, runs + 1, jobs)) for row in ROWS for n in range(1, min(jobs, runs) + 1)]
+    chosen = ROWS if rows is None else rows
+    split = range(1, min(jobs, runs) + 1)
+    parts = [(rules, row, range(n, runs + 1, jobs), found) for row in chosen for n in split]
     if jobs == 1:
         done = [_part(p) for p in parts]
     else:
         with ProcessPoolExecutor(jobs) as pool:
             done = list(pool.map(_part, parts))
-    found: dict[str, list[dict[str, float]]] = {}
-    for (_, row, _), got in zip(parts, done, strict=True):
-        found.setdefault(key(row), []).extend(got)
+    rows_done: dict[str, list[dict[str, float]]] = {}
+    for (_, row, _, _), got in zip(parts, done, strict=True):
+        rows_done.setdefault(key(row), []).extend(got)
     return {
         name: {k: statistics.fmean(one[k] for one in got) for k in ("wins", "turns", "left")}
-        for name, got in found.items()
+        for name, got in rows_done.items()
     }
 
 
-def key(row: tuple[str, int, int]) -> str:
+def key(row: Row) -> str:
     return f"{row[0]}, Tier {row[1]}, at Level {row[2]}"
 
 
@@ -156,6 +183,32 @@ def report(now: dict[str, Any], before: dict[str, Any], runs: int, date: str) ->
     return "\n".join([*lines, *(f"- {w}" for w in wrong)]) + "\n"
 
 
+def gear_report(rules: Rules, runs: int, jobs: int, date: str) -> str:
+    """Each fight with the dagger alone, and with what has turned up by then."""
+    rows = [*ROWS, *STEPS]
+    plain_rows, geared = (measure(rules, runs, jobs, rows, found) for found in (False, True))
+    lines = [
+        f"# Growth with the gear that turns up, {date}",
+        "",
+        f"Written by `scripts/balance_growth.py --gear` (MF9.S2b, D-230), rules {bench._version()}: {runs} "
+        "seeds a fight, a standard error of up to 2.5 points at 400. The same character as in "
+        "`growth-2026-12-25.md`, with a dagger and no armour, then with every step found and put on as it "
+        "comes due. Until MF9.S3 a weapon gives only its chance. HP is what is left at the end, in % "
+        "of full HP.",
+        "",
+        "| Fight | Block | Weapon | Wins, dagger | Wins, found gear | Turns, dagger | Turns, found gear "
+        "| HP, dagger | HP, found gear |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for row in rows:
+        state = ready(rules, row[2], 1, True).state
+        worn = [rules.data.item_of(state.equipped.get(kind, "")) for kind in ("armour", "weapon")]
+        held = [str(i.block_percent or i.attack_bonus) if i is not None else "0" for i in worn]
+        both = zip(_cells(plain_rows[key(row)]), _cells(geared[key(row)]), strict=True)
+        lines.append(f"| {' | '.join([key(row), *held, *(cell for pair in both for cell in pair)])} |")
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=400)
@@ -163,7 +216,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--date", required=True)
     parser.add_argument("--before", type=Path)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--gear", action="store_true")
     args = parser.parse_args(argv)
+    if args.gear:
+        print(gear_report(bench.load_rules(), args.runs, args.jobs, args.date), end="")
+        return
     now = measure(bench.load_rules(), args.runs, args.jobs)
     if args.save:
         args.save.write_text(json.dumps(now, indent=1), encoding="utf-8")

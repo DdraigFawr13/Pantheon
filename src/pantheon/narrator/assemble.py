@@ -473,7 +473,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         listed = ", ".join(
             f"{i.id} ({i.name}, {format_cp(i.value_cp)})"
             for i in world.data.items
-            if not (i.oath_item or i.keepsake)
+            if not (i.oath_item or i.keepsake or i.tier > max(1, state.tier))
         )
         lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
     if trace.due(state):

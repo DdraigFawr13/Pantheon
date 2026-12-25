@@ -6,7 +6,7 @@ The writing standard is in docs/specs/ability-text.md. Every number is read from
 
 from __future__ import annotations
 
-from pantheon.engine import oaths
+from pantheon.engine import gear, oaths
 from pantheon.engine.state import GameState, Injury
 from pantheon.ui.cli.cards import Card, card, chances, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp, share
@@ -53,12 +53,27 @@ def item_card(state: GameState, data: GameData, item: Item) -> Card:
         "material": _material,
         "gear": _gear,
     }[item.kind](state, data, item)
+    does += _beside(state, data, item)
     if item.equippable:
         does.append(f"You can use one {_SLOT[item.kind]} at a time, and you can't change it during a fight.")
     if item.oath_item:
         does.append("It belongs to your Oath. You can't sell it or give it away.")
     worth = [("Worth", _priced(coins(item.value_cp)))] if item.value_cp else []
     return card(lead, does, facts=worth)
+
+
+def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
+    """What the weapon or armour in use does, on the card of another one (D-230)."""
+    in_use = state.equipped.get(item.kind)
+    if item.kind not in ("weapon", "armour") or in_use == item.id:
+        return []
+    worn = data.item_of(in_use or "")
+    if worn is None:
+        return ["You use no weapon now." if item.kind == "weapon" else "You wear no armour now."]
+    does = gear.gives(state, data, worn)
+    if item.kind == "weapon":
+        return [f"The one you use now, {worn.name}, gives {chances(does['chance'])}."]
+    return [f"What you wear now, {worn.name}, takes about {does['less_hp']} HP off."]
 
 
 _SLOT = {"weapon": "weapon", "armour": "piece of armour", "charm": "charm"}
