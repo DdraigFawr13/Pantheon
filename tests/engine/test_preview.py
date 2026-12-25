@@ -1,6 +1,6 @@
 """One home for D-050 and D-051: the preview rule, the stat lock and the closing-thought odds."""
 
-from pantheon.engine.checks import odds_band
+from pantheon.engine.checks import odds_words
 from pantheon.engine.preview import chance, lock, needs_preview, preview_text, stamp_odds
 from pantheon.engine.state import Action
 from pantheon.engine.tools import check_preview
@@ -31,8 +31,8 @@ def test_d036_chance_and_preview_text_come_from_the_roll_calculation() -> None:
     state, _ = sworn_state()
     shown = check_preview(state, DATA, HARD).shown
     assert shown is not None
-    assert chance(state, DATA, HARD) == odds_band(shown)  # A word, not a percentage (D-080 (18)).
-    assert preview_text(state, DATA, HARD) == f"Agility check, hard: {odds_band(shown)}"
+    assert chance(state, DATA, HARD) == odds_words(shown)  # The word with its number (D-237).
+    assert preview_text(state, DATA, HARD) == f"Agility check, hard: {odds_words(shown)}"
 
 
 def test_d050_stamp_odds_prints_each_marked_approach_and_removes_strays() -> None:
