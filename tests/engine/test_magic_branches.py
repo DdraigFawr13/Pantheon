@@ -17,12 +17,12 @@ from pantheon.engine.magic import size_of
 from pantheon.engine.progression import level_up
 from pantheon.engine.state import replay, xp_to_next
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.engine.tools import attempt_trial
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.loader import CanonError, load_data
 from pantheon.world.schemas import Branch
 from tests.engine import test_magic
 from tests.engine.test_magic import DATA, FIXTURES, RULES, _skill, fight, move, of
+from tests.trial_scene import face
 
 force = test_magic.force  # The S1 tests' fixture that fixes the next checks' outcomes.
 
@@ -49,7 +49,7 @@ def at_level_ten(*skills: str, ranks: dict[str, int], uses: dict[str, int]) -> S
 def ascend(sim: Simulation, force: Any) -> list[tuple[str, dict[str, Any]]]:
     force(Outcome.SUCCESS)
     start = len(sim.events)
-    assert attempt_trial(sim)["result"] == "ascend"
+    assert face(sim) == "ascend"
     assert sim.state.level == 11
     return sim.events[start:]
 

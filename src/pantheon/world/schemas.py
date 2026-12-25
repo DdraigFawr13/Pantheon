@@ -1533,6 +1533,26 @@ class HomeRules(_Strict):
         return next((r for r in self.rooms if r.id == room_id), None)
 
 
+class TrialRules(_Strict):
+    """An Ascension Trial or a Crossing as a scene in steps (`trial.yaml`, MF8.S10, D-233)."""
+
+    steps: int = Field(default=3, gt=0)
+    passes: int = Field(default=2, gt=0)
+    help: int = Field(default=10, ge=0)
+    xp_percent: int = Field(default=25, ge=0, le=100)
+
+    @property
+    def fails(self) -> int:
+        """The failed steps that end it: with that many, too few are left to pass."""
+        return self.steps - self.passes + 1
+
+    @model_validator(mode="after")
+    def _can_be_passed(self) -> TrialRules:
+        if self.passes > self.steps:
+            raise ValueError("a Trial has at least as many steps as it needs passed")
+        return self
+
+
 class Weeks(_Strict):
     """Time between adventures: how long a week is and what it costs and gives (`weeks.yaml`, MF.S10, D-178)."""
 
@@ -2219,6 +2239,7 @@ class GameData(_Strict):
     jobs: JobRules | None = None
     home: HomeRules | None = None
     weeks: Weeks | None = None  # MF.S10; None in canon without them: there is no week to take.
+    trial: TrialRules = Field(default_factory=TrialRules)  # MF8.S10.
     past: PastRules | None = None  # MF.S11; None in canon without them: nobody from an earlier game appears.
     job_templates: tuple[JobTemplate, ...] = ()  # These two from `world/jobs/*.yaml` (`world/jobs.py`).
     rift_themes: tuple[RiftTheme, ...] = ()

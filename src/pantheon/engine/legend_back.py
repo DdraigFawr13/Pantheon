@@ -19,6 +19,7 @@ KIND = "take_back"
 BEGAN = "turn_began"
 BACK = "turn_taken_back"
 MARK = "[Taken back: this turn never happened, and only the character remembers it]"  # Before what was said.
+_TRIAL = frozenset({"trial_opened", "trial_step", "trial_resolved"})  # Faced, it stands (D-233).
 _DOWN = frozenset({"downed", "reckoning", "died"})
 # What a player command after the turn may do that is no part of it: time, dice and words given for good.
 _SINCE = frozenset(
@@ -26,6 +27,7 @@ _SINCE = frozenset(
         "week_spent",
         "time_advanced",
         "trial_resolved",
+        "trial_left",
         "check_resolved",
         "oath_sworn",
         "oath_refused",
@@ -62,7 +64,7 @@ def find(state: GameState, data: GameData, events: Sequence[dict[str, Any]], tur
     own = [e for e in events if e["seq"] >= began]
     if state.downed or any(e["type"] in _DOWN for e in own):
         raise Rejected("it does not work once the character is Downed")
-    if any(e["type"] == "trial_resolved" for e in own):
+    if any(e["type"] in _TRIAL for e in own):
         raise Rejected("a Trial, once faced, stands")
     if said.startswith("["):
         raise Rejected("the last turn only told of something that had already happened")

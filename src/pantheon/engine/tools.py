@@ -65,6 +65,7 @@ from pantheon.engine import (
     talents,
     threads,
     travel,
+    trials,
     trust,
     vows,
     written,
@@ -99,7 +100,6 @@ from pantheon.engine.checks import (
 from pantheon.engine.combat import (
     foe_of,
     injure,
-    injure_stat,
     land_long,
     landed_words,
     move_terms,
@@ -125,10 +125,7 @@ from pantheon.engine.oaths import (
 )
 from pantheon.engine.own.parts import Path
 from pantheon.engine.progression import (
-    cross,
-    evolution_options,
     gain_xp,
-    level_up,
     rank_cap,
     rested,
     settle_levels,
@@ -156,7 +153,6 @@ from pantheon.world.schemas import (
     Rarity,
     Recipe,
     Skill,
-    Stat,
     Trade,
 )
 
@@ -239,6 +235,16 @@ class _Warned(_Args):
         return self
 
 
+class TrialHelp(_Args):
+    """One thing of the character's own that backs a step of a Trial."""
+
+    kind: Literal["person", "oath", "title", "vow", "item", "plan"]
+    name: str = Field(
+        min_length=1,
+        description="Its name as the due material lists it; for plan, the player's own typed words, exactly.",
+    )
+
+
 class RequestCheck(_Warned):
     """Roll a check when an action has an uncertain outcome and real stakes, before narrating the result."""
 
@@ -280,6 +286,16 @@ class RequestCheck(_Warned):
         "one above the character's, on the class's primary stat.",
     )
 
+    trial: bool = Field(
+        default=False,
+        description="True when this check is a step of the Trial or Crossing that is on: routine, "
+        "challenge_tier one above the character's, never on the stat of the step before.",
+    )
+    helped_by: TrialHelp | None = Field(
+        default=None,
+        description="With trial: the one thing of the character's own that backs this step, from the due "
+        "material. Each helps once a Trial.",
+    )
     study: str | None = Field(
         default=None,
         description="A creature this check studies outside a fight (reading up, asking a hunter, following "
@@ -1130,7 +1146,10 @@ class AdjustCurrency(_Args):
     reason: str
 
 
-_CHECK_ONLY = ("vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion", "uses")
+_CHECK_ONLY = (
+    "vow", "follows", "asks", "grudge", "job", "study", "trial_hook", "find_companion", "uses",
+    "trial", "helped_by",
+)  # fmt: skip
 
 
 USE = "use"  # The purpose of a skill whose own rule works outside fights with no roll (MF7).
@@ -1246,6 +1265,19 @@ class SuggestActions(_Args):
     actions: list[SuggestedAction]
 
 
+class SetTrial(_Args):
+    """Say who judges the Trial that opens, where, and what they ask, from the character's own story."""
+
+    witness: str = Field(description="Who judges it, by name.")
+    witness_kind: Literal["god", "sovereign", "rift", "people"] = Field(
+        description="god, sovereign or rift for a Trial; people for a Crossing."
+    )
+    place: str = Field(description="Where it is faced, in a few words.")
+    asks: str = Field(
+        description="What the Witness asks the character to show, in at most 25 words with no digits."
+    )
+
+
 def _named_bonuses(
     state: GameState,
     data: GameData,
@@ -1270,6 +1302,7 @@ def _named_bonuses(
         *beasts.check_bonus(state, data, category),
         *lasting.check_bonus(state, data, args.uses, args.trial_hook is not None),
         *adapted_talents.flee_bonus(state, data, move),
+        *trials.help_bonus(state, data, args),
         *extra,
     ]
 
@@ -1283,6 +1316,7 @@ def _check_request(
     activating: bool = False,
     extra: tuple[tuple[str, int], ...] = (),
 ) -> CheckRequest:
+    trials.check_step(state, data, args)
     offers.check_plan(args)
     legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
     adapted_talents.check_sneak(state, data, _category(data, args))
@@ -1427,8 +1461,13 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         person = cast.target if cast.purpose.lower() == "persuade" else None
         return _rolled_terms(state, data, args, cast.purpose.lower(), extra=_woven(data, cast), person=person)
     plain = RequestCheck.model_validate(check)
-    rested = home.rested_bonus(state, data, plain.trial_hook)
-    return _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
+    rested = _rested(state, data, plain)
+    terms = _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
+    return replace(terms, open_tier=plain.trial)
+
+
+def _rested(state: GameState, data: GameData, args: RequestCheck) -> tuple[tuple[str, int], ...]:
+    return () if args.trial else home.rested_bonus(state, data, args.trial_hook)
 
 
 SURE = {"flee": Outcome.TRIUMPH}  # What a move that needs no roll comes to; anything else is a Success (MF7).
@@ -1506,6 +1545,8 @@ def check_said(state: GameState, data: GameData, said: str, check: dict[str, Any
         return
     offers.refuse_roll(state, said)
     offers.check_added(state, said, str(check.get("added") or ""))
+    if check.get("trial"):
+        trials.check_plan(state, said, RequestCheck.model_validate(check))
 
 
 def check_tool(check: dict[str, Any]) -> str:
@@ -1519,6 +1560,8 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if sim.state.fight is not None:
         raise Rejected("in a fight, the player's action is a fight_move")
     offers.check_added(sim.state, sim.said, args.added)
+    if args.trial:
+        return _trial_step(sim, args)
     if args.flags and sim.flagged_check:
         raise Rejected("one search or wilds check a turn")
     if args.trial_hook is not None:
@@ -1533,7 +1576,7 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         companion.check_search(sim, args.difficulty, args.challenge_tier)
     if args.grudge is not None and sim.grudge_checks:
         raise Rejected("one try a turn to end a grudge")
-    rested = home.rested_bonus(sim.state, sim.rules.data, args.trial_hook)
+    rested = _rested(sim.state, sim.rules.data, args)
     result = roll_check(sim, args, extra=rested)
     sim.plain_checks.add(result["check_id"])
     if rested:
@@ -1563,6 +1606,18 @@ def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
         sim.trial_checks[args.trial_hook] = result["check_id"]
     sim.flagged_check = sim.flagged_check or bool(args.flags)
     return result
+
+
+def _trial_step(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
+    """One step of an Ascension Trial or a Crossing (MF8.S10, D-233)."""
+    if any(t == "trial_step" for t, _ in sim.events):
+        raise Rejected("one step of a Trial a turn")
+    trials.check_plan(sim.state, sim.said, args)
+    return trials.settle(sim, args, roll_check(sim, args))
+
+
+def _set_trial(sim: Simulation, args: SetTrial) -> dict[str, Any]:
+    return trials.open_as(sim, args.witness, args.witness_kind, args.place, args.asks)
 
 
 def _trial_terms(sim: Simulation, args: RequestCheck) -> None:
@@ -1765,84 +1820,6 @@ def _grant_xp(sim: Simulation, args: GrantXp) -> dict[str, Any]:
         "leveled_up": leveled,
         "trial_required": state.trial_ready,
     }
-
-
-_TRIAL_RESULTS = {
-    Outcome.TRIUMPH: "ascend",
-    Outcome.SUCCESS: "ascend",
-    Outcome.SUCCESS_AT_COST: "setback",
-    Outcome.FAILURE: "breaking",
-}
-
-
-def trial_check(state: GameState, data: GameData) -> RequestCheck | None:
-    """The one check of an Ascension Trial, or of the Unwritten's Crossing (D-037, D-119), at the next tier:
-    on the class's primary stat, the strongest affinity's with no class (MA.S1), or the Unwritten's best.
-    None for someone with none of those."""
-    stat: Stat | None
-    if state.unwritten:  # Ties go to the first in STATS order.
-        stat = cast(Stat, max(STATS, key=lambda s: state.stats.get(s, 0)))
-    elif affinity.on(state):
-        stat = affinity.primary_stat(state, data)
-    else:
-        cls = data.class_of(state.class_id)
-        stat = cls.primary if cls is not None else None
-    if stat is None:
-        return None
-    return RequestCheck(
-        stat=stat,
-        difficulty=Difficulty.ROUTINE,
-        challenge_tier=state.tier + 1,
-        stakes="the Crossing" if state.unwritten else "the Ascension Trial",
-    )
-
-
-def trial_terms(state: GameState, data: GameData) -> CheckTerms | None:
-    """The Trial's check as it would roll now, for the odds the player sees first (D-223)."""
-    args = trial_check(state, data)
-    return replace(_rolled_terms(state, data, args), open_tier=True) if args is not None else None
-
-
-def check_trial(state: GameState, data: GameData) -> RequestCheck:
-    """The Trial's check, or why it can't be faced now."""
-    name = "Crossing" if state.unwritten else "Trial"
-    if state.fight is not None:
-        raise Rejected(f"a {name} cannot start in a fight")
-    if not state.trial_ready:
-        raise Rejected(f"no {'Crossing' if state.unwritten else 'Ascension Trial'} is due")
-    if state.trial_recovery:
-        raise Rejected("the character must recover before trying again")
-    check = trial_check(state, data)
-    if check is None:
-        raise Rejected("a character needs a class to attempt a Trial")
-    return check
-
-
-def attempt_trial(sim: Simulation) -> dict[str, Any]:
-    """The Ascension Trial, a player's choice (D-037), or the Unwritten's Crossing, witnessed by people, which
-    has the same outcomes and raises their tier, not a level (D-119). Nothing else in the turn may hang on
-    its roll, so no harm, XP or closed core can cite it: what it does, it does here (D-223)."""
-    checked = roll_check(sim, check_trial(sim.state, sim.rules.data))
-    del sim.checks[checked["check_id"]]
-    return _trial_result(sim, _TRIAL_RESULTS[Outcome(checked["outcome"])], checked)
-
-
-def _trial_result(sim: Simulation, result: str, checked: dict[str, Any]) -> dict[str, Any]:
-    state = sim.state
-    if result == "setback":
-        sim.emit("xp_lost", {"amount": state.xp, "reason": "a Setback in the Ascension Trial"})
-    elif result == "breaking":
-        stat = sim.rng.choose_distinct("world", STATS, 1)[0]
-        injure_stat(sim, stat, "a Breaking in the Ascension Trial")
-    if result == "ascend" and state.unwritten:
-        cross(sim)
-        sim.emit("trial_resolved", {"result": result, "evolution_due": False, "crossing": True})
-        return {"result": result, "tier": state.tier, "renown": state.renown, "evolution_due": False}
-    if result == "ascend":
-        level_up(sim)
-    evolution_due = result == "ascend" and bool(evolution_options(state, sim.rules.data))
-    sim.emit("trial_resolved", {"result": result, "evolution_due": evolution_due})
-    return {"result": result, "level": state.level, "evolution_due": state.needs_evolution}
 
 
 def _adjust_standing(sim: Simulation, args: AdjustStanding) -> dict[str, Any]:
@@ -4184,6 +4161,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if waits := answers.asked(sim.state):  # MF7: each answer to the roll, and nothing else.
         answers.check_offers(sim.state, sim.rules.data, [a.fight for a in actions], waits)
         minimum = len(actions)
+    if in_trial := sim.state.in_trial:
+        trials.check_offers(sim.state, actions)
+        minimum = len(actions)
     if not minimum <= len(actions) <= 4:
         raise Rejected("offer 3 to 4 actions")
     if any(len(a.label.split()) > MAX_ACTION_WORDS for a in actions):
@@ -4197,7 +4177,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("added is only for the player's own move; leave it out of a suggested action")
     for oath_id in breaking:
         breakable(sim.state, sim.rules.data, oath_id)
-    if not waits:
+    if not waits and not in_trial:
         _check_way_back(sim, actions)
     tags = _character_tags(sim)
     settled = []
@@ -4221,9 +4201,11 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
     _check_casting(sim, settled)
-    if not waits and all(a.violent for a in actions):  # The answers to a roll are what they are.
+    if waits or in_trial:
+        pass  # The answers to a roll are what they are, and each approach in a Trial is a step of it.
+    elif all(a.violent for a in actions):
         raise Rejected("at least one action must be non-violent")
-    if not waits and not any(a.cost for a in args.actions):
+    elif not any(a.cost for a in args.actions):
         raise Rejected("at least one action must name a visible cost or risk in its cost field")
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
@@ -4440,6 +4422,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
+    "set_trial": (SetTrial, _set_trial),
     "suggest_actions": (SuggestActions, _suggest_actions),
     "summarize_scene": (SummarizeScene, _summarize_scene),
     "summarize_chapter": (SummarizeChapter, _summarize_chapter),
@@ -4467,6 +4450,17 @@ def _week_paid(state: GameState, turn: int, name: str, args: _Args) -> bool:
     return name in _WEEK_SETTLED
 
 
+def _shut_by_trial(sim: Simulation, name: str, args: _Args) -> bool:
+    """Whether a Trial, on or opening, refuses this call: it would roll, rest, travel or pay (D-233)."""
+    if sim.trial_opens:
+        return name != "set_trial"
+    if not sim.state.in_trial:
+        return False
+    if isinstance(args, AdvanceTime):
+        return args.span != "minutes"
+    return name not in trials.OPEN_TOOLS and name != "set_trial"
+
+
 def refusal_words(exc: Exception) -> str:
     """Why a call was refused, in short lines the narrator can act on."""
     if not isinstance(exc, ValidationError):
@@ -4489,11 +4483,14 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     try:
         if _week_paid(sim.state, sim.turn, name, parsed):
             raise Rejected("the week this turn tells has settled that already")
+        if _shut_by_trial(sim, name, parsed):
+            raise Rejected(f"a {trials.name(sim.state)} is on, and only its own steps go ahead until it ends")
         data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))
-    sim.last_check = data["check_id"] if name == "request_check" else None  # A reroll follows its check.
-    sim.last_roll = data.get("check_id")
+    step = isinstance(parsed, RequestCheck) and parsed.trial  # Settled at its roll: nothing turns it.
+    sim.last_check = data["check_id"] if name == "request_check" and not step else None  # For a reroll.
+    sim.last_roll = None if step else data.get("check_id")
     return ToolResult(name, True, data)
 
 

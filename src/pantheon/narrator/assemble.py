@@ -43,6 +43,7 @@ from pantheon.engine import (
     talent_limits,
     talents,
     titles,
+    trials,
     trust,
     vows,
     weeks,
@@ -425,6 +426,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             "the player a menu for swearing or refusing, so never present that choice in prose or in "
             "suggest_actions; suggest questions, bargains and reactions instead."
         )
+    lines += trials.due_lines(state, world.data, turn)
     if state.fight is not None:
         lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
         lines += [
