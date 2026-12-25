@@ -16,15 +16,15 @@ from pantheon.engine.own.joined import BLEEDING
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.adapted_cards_s8 import ANSWERS, BOSS, SAY, STOPS, THROUGH, _attack, _own, _turns
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances
+from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, also, card, chances
 from pantheon.ui.cli.skill_cards import (
     Use,
     bind_card,
     block_card,
+    companion_hits,
     condition_word,
     facts_of,
     healing,
-    hits_word,
 )
 from pantheon.world.schemas import Skill
 
@@ -84,7 +84,7 @@ def _fear(use: Use, p: dict[str, Any]) -> list[str]:
         f"For {_turns(p['turns'])}, the foe fights something that only it can see. It doesn't attack you.",
         f"At the end of each of those turns, there is 1 chance in {p['free']} that it sees that nothing is "
         "there. Then this ends.",
-        f"If it doesn't see that, it loses {hits_word(p['hits'])}.",
+        f"If it doesn't see that, it loses {use.takes(p['hits'], later=True)}.",
         THROUGH,
     ]
 
@@ -103,7 +103,7 @@ def _call_them_back(use: Use) -> Card:
         "Bring back someone who has just died.",
         [
             f"In a fight, you can only use this if your [[companion|companion]] is down. They get up with "
-            f"{hits_word(1)}. This works once in each fight.",
+            f"{companion_hits(1)}. This works once in each fight.",
             tired,
         ],
         ("In a fight, your [[roll|roll]] decides what happens:", rolls),
@@ -119,9 +119,10 @@ def _call_them_back(use: Use) -> Card:
 def _grave(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         STOPS,
-        f"The foe loses all its hits but one: it has {hits_word(1)} left.",
-        f"An {BOSS} foe loses half of the hits it has left instead, rounded up.",
-        "This never takes a foe's last hit, and you can't use it on a foe with only 1 hit left.",
+        f"The foe loses all its HP but {use.foes(1)}. {LIMIT}",
+        f"An {BOSS} foe loses half of the HP it has left instead.",
+        "This never puts a foe out of the fight, and you can't use it on a foe that has no more HP than "
+        "that.",
         THROUGH,
     ]
 
@@ -129,13 +130,14 @@ def _grave(use: Use, p: dict[str, Any]) -> list[str]:
 def _control(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         "The foe is on your side for the rest of the fight. It doesn't attack you, and you can't attack it.",
-        f"At the end of each turn, from this one on, it takes {hits_word(p['hits'])} from another foe.",
+        f"At the end of each turn, from this one on, it takes {use.foes(p['hits'])} from another foe. "
+        f"{ATTACKER}",
         "When every foe left is on your side, they run away and the fight is won. One of them may come back "
         "later to fight you.",
         "On the last floor of a [[rift|rift]], the foe doesn't run. When it is the only one left, it is "
         "against you again.",
         f"An {BOSS} foe is not on your side for the fight. It makes one attack now, and you choose at whom "
-        f"after your roll: another foe or itself. That foe loses {hits_word(p['elite'])}.",
+        f"after your roll: another foe or itself. That foe loses {use.foes(p['elite'])}.",
     ]
 
 
@@ -144,7 +146,7 @@ def _discord(use: Use, p: dict[str, Any]) -> list[str]:
         STOPS,
         f"For {_turns(p['turns'])}, each foe that is about to attack you attacks the next foe on the list "
         f"instead, 1 time in {p['chance']}, at random.",
-        f"A foe that is attacked this way loses {hits_word(p['hits'])}.",
+        f"A foe that is attacked this way loses {use.foes(p['hits'])}. {ATTACKER}",
         f"If only one foe is left, it does nothing instead of its attack, 1 time in {p['chance']}.",
     ]
 
@@ -186,8 +188,8 @@ def _strings(use: Use) -> Card:
     does = [
         f"You can only use this on a foe that is {bleeding}.",
         "Roll first. On a Triumph or a Success, you then choose what the foe does.",
-        f"Attack: it attacks a foe you choose, or itself. That foe loses {hits_word(p['hits'])}, even if it "
-        "is [[blocking|blocking]].",
+        f"Attack: it attacks a foe you choose, or itself. That foe loses {use.foes(p['hits'])}, even if it "
+        f"is [[blocking|blocking]]. {ATTACKER}",
         f"Fall: it is {prone} for {_turns(p['exchanges'])}.",
         "Either way, it doesn't attack you this turn.",
         f"When it works, you lose {use.hp(p['pays'])} HP, but never your last HP.",
@@ -204,7 +206,7 @@ def _strings(use: Use) -> Card:
 def _ancestor_does(use: Use, p: dict[str, Any]) -> dict[str, str]:
     return {
         rules.SOLDIER: f"once every {p['every']} turns, this one counted, the first foe on the list that "
-        f"you can reach loses {hits_word(p['hits'])} at the end of the turn.",
+        f"you can reach loses {use.takes(p['hits'], later=True)} at the end of the turn.",
         rules.HEALER: f"at the end of each turn, you heal {use.hp(p['heal'])} HP.",
         rules.LIAR: f"each attack on you misses 1 time in {p['misses']}, at random.",
     }
@@ -224,9 +226,9 @@ def _home(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         STOPS,
         "If the foe's [[affinity|affinity]] is Death or Spirit, it is out of the fight.",
-        f"An {BOSS} foe of these, or one on the last floor of a [[rift|rift]], loses half of the hits it has "
-        "left instead, rounded up.",
-        f"Any other foe loses {hits_word(p['hits'])}, and its spirit steps out of its body: it is "
+        f"An {BOSS} foe of these, or one on the last floor of a [[rift|rift]], loses half of the HP it has "
+        "left instead.",
+        f"Any other foe loses {use.takes(p['hits'])}, and its spirit steps out of its body: it is "
         f"{condition_word(use.data, HELD)} for {turns}. It can't attack or block.",
     ]
 
@@ -243,7 +245,7 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
     "end_all_curses": _end_all_curses,
     "its_worst_fear": _attack("Make one foe fight something that isn't there.", _fear),
     "call_them_back": _call_them_back,
-    "touch_of_the_grave": _attack("Leave one foe with a single hit.", _grave),
+    "touch_of_the_grave": _attack("Leave one foe with very little HP.", _grave),
     "take_control": _attack("Make one foe fight on your side.", _control),
     "turn_them_on_each_other": _attack("Make foes attack each other.", _discord),
     "set_a_task": _set_a_task,

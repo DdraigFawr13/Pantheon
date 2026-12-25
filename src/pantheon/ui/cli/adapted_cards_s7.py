@@ -9,14 +9,13 @@ from collections.abc import Callable
 
 from pantheon.engine.own.parts import LOCK
 from pantheon.ui.cli.adapted_cards_s6 import no_hit, numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, count
+from pantheon.ui.cli.cards import MOVE_COST, Card, also, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
     block_card,
     condition_word,
     facts_of,
-    hits_word,
     span,
 )
 
@@ -35,7 +34,7 @@ def _tie_its_shadow(use: Use) -> Card:
     return attack_card(use, "Attack one foe, and hurt it when foes hurt you.", [
         f"You tie the foe's shadow to yours for the {p['turns']} turns after this one.",
         f"On each of those turns, if that foe attacks you and you lose HP to any foe's attack, it loses "
-        f"{hits_word(p['hits'])} at the end of the turn.",
+        f"{use.takes(p['hits'], later=True)} at the end of the turn.",
         "If you lose no HP that turn, it loses nothing.",
     ])  # fmt: skip
 
@@ -53,19 +52,19 @@ def _iron_heart(use: Use) -> Card:
 
 
 def _ringing_steel(use: Use) -> Card:
-    more = count(numbers(use)["hits"], "more hit")
-    return attack_card(use, "Attack one foe, then do more hits if you keep attacking.", [
-        f"If your attack next turn makes a foe lose hits, it does {more}. Any attack counts, with a skill or "
-        "without.",
-        f"If it did, your attack on the turn after that does {more} in the same way.",
-        "A turn in which you make no foe lose a hit with an attack ends this.",
+    more = use.more(numbers(use)["hits"])
+    return attack_card(use, "Attack one foe, then do more damage if you keep attacking.", [
+        f"If your attack next turn makes a foe lose HP, that foe loses {more}. Any attack counts, with a "
+        "skill or without.",
+        f"If it did, your attack on the turn after that takes {more} in the same way.",
+        "A turn in which you make no foe lose HP with an attack ends this.",
     ])  # fmt: skip
 
 
 def _returning_blade(use: Use) -> Card:
     return attack_card(use, "Throw your weapon at one foe; it hits again next turn.", [
         f"At the end of next turn the weapon comes back, and one foe loses "
-        f"{hits_word(numbers(use)['hits'])}. It needs no roll, and blocking doesn't stop it.",
+        f"{use.takes(numbers(use)['hits'], later=True)}. It needs no roll, and blocking doesn't stop it.",
         "It is the foe you choose for your move next turn. If you choose none, it is the first foe.",
         "Next turn you can't use a [[strike|Strike]] skill. You can attack with any other skill, or with "
         "none.",
@@ -100,7 +99,7 @@ def _blood_rose(use: Use) -> Card:
     p = numbers(use)
     return attack_card(use, "Attack one foe, then hurt it and heal each time it attacks you.", [
         f"For the {p['turns']} turns after this one, each turn in which that foe attacks you, it loses "
-        f"{hits_word(p['hits'])} and you heal {use.hp(p['heal'])} HP at the end of the turn.",
+        f"{use.takes(p['hits'], later=True)} and you heal {use.hp(p['heal'])} HP at the end of the turn.",
         "This also happens when you block its attack.",
     ])  # fmt: skip
 
@@ -116,9 +115,9 @@ def _night_hunter(use: Use) -> Card:
     p = numbers(use)
     return attack_card(use, "Attack one foe, and hide if it falls.", [
         "If the foe you choose falls to this attack, you are hidden until an attack of yours next makes a "
-        "foe lose a hit.",
+        "foe lose HP.",
         f"While you are hidden, each attack does about {use.blow_hp(p['defence'])} HP less damage to you.",
-        f"The attack that ends your hiding does {count(p['hits'], 'more hit')}.",
+        f"The attack that ends your hiding takes {use.more(p['hits'])} from the foe.",
     ])  # fmt: skip
 
 
@@ -137,16 +136,16 @@ def _pack_from_everywhere(use: Use) -> Card:
     return block_card(use, "Block, stop foes from blocking, and hit one foe next turn.", [
         f"No foe can block {span(p['turns'])}.",
         f"At the end of next turn, your companion attacks from behind, and one foe loses "
-        f"{hits_word(p['hits'])}. If you have no companion in the fight, a wolf does it.",
+        f"{use.takes(p['hits'], later=True)}. If you have no companion in the fight, a wolf does it.",
         "It is the foe you choose for your move next turn. If you choose none, it is the first foe.",
     ])  # fmt: skip
 
 
 def _siren_song(use: Use) -> Card:
     return no_hit(use, "Stop every foe that hasn't been hurt.", [
-        f"Every foe that has lost no hit in this fight can't attack or block "
+        f"Every foe that has lost no HP in this fight can't attack or block "
         f"{span(use.longer(numbers(use)['exchanges']))}.",
-        "If such a foe loses a hit, this ends for that foe.",
+        "If such a foe loses HP, this ends for that foe.",
         "It reaches all foes, whichever you choose. You can't use it once every foe has been hurt.",
     ])  # fmt: skip
 
@@ -174,19 +173,19 @@ def _break_the_cold_blade(use: Use) -> Card:
 
 def _strike_twice(use: Use) -> Card:
     return attack_card(use, "Attack one foe now, and hit again next turn.", [
-        f"At the end of next turn, one foe loses {hits_word(numbers(use)['hits'])}. It needs no roll, and "
-        "blocking doesn't stop it.",
+        f"At the end of next turn, one foe loses {use.takes(numbers(use)['hits'], later=True)}. It needs no "
+        "roll, and blocking doesn't stop it.",
         "It is the foe you choose for your move next turn. If you choose none, it is the first foe.",
     ])  # fmt: skip
 
 
 def _family_ghost(use: Use) -> Card:
-    more = count(numbers(use)["hits"], "more hit")
+    more = use.more(numbers(use)["hits"])
     return block_card(use, "Block, and have a ghost take an attack for you.", [
         "The next attack that gets past your block, this turn or later in the fight, hits the ghost and not "
         "you. The ghost is then gone.",
         "You learn which affinities the foe that hit the ghost is weak to.",
-        f"If it is weak to none, the next attack of yours that makes it lose a hit does {more}.",
+        f"If it is weak to none, the next attack of yours that makes it lose HP takes {more}.",
     ])  # fmt: skip
 
 
@@ -194,7 +193,7 @@ def _haunt(use: Use) -> Card:
     p = numbers(use)
     return no_hit(use, "Hurt one foe on each turn it doesn't attack you.", [
         f"{_cap(span(p['turns']))}, on each turn in which the foe you choose doesn't attack you, it loses "
-        f"{hits_word(p['hits'])} at the end of the turn.",
+        f"{use.takes(p['hits'], later=True)} at the end of the turn.",
         "It doesn't matter why it doesn't attack: it blocked, something stopped it, or its attack missed. "
         "That includes this turn: this skill works as an attack, so the foe can't attack you this turn.",
     ])  # fmt: skip
@@ -205,8 +204,8 @@ def _fire_dance(use: Use) -> Card:
     return card("Dance, then attack and block, to hurt every foe.", [
         f"You dance {span(p['turns'])}. Do three things in that time, in any order: move, attack and block. "
         "Using this skill counts as the move.",
-        f"At the end of the turn in which you have done all three, every foe loses {hits_word(p['hits'])} "
-        "and the dance ends. Each turn, only one of the three counts.",
+        f"At the end of the turn in which you have done all three, every foe loses "
+        f"{use.takes(p['hits'], later=True)} and the dance ends. Each turn, only one of the three counts.",
         "The attack and the block count with any skill or none, on any roll.",
         f"While you dance, attacks do {p['open']} % more damage to you.",
         "It always works. You don't roll for it. You stay in the fight.",

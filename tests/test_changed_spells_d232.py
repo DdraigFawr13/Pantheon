@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, effects
+from pantheon.engine import affinity, effects, foe_hp
 from pantheon.engine.preview import needs_preview
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import KnownWeave
@@ -223,7 +223,8 @@ def test_every_change_says_what_it_gives_on_every_kind_of_skill() -> None:
 def test_overcharge_says_the_hit_it_adds() -> None:
     sim = _woven_sim(foe={"name": "Ash Hound", "tier": 0, "threat": "standard", "person": True})
     said = _words(sim, SHOT, "storm_overcharge")
-    assert "Overcharge: the foe loses 1 more hit." in said and "Cost: 8 mana" in said
+    more = foe_hp.hit(sim.state, DATA)
+    assert f"Overcharge: the foe loses {more} more HP." in said and "Cost: 8 mana" in said
 
 
 def test_a_change_paid_in_hp_shows_hp_on_its_row() -> None:

@@ -12,7 +12,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import affinity, talent_draw, talent_limits, talents
+from pantheon.engine import affinity, foe_hp, talent_draw, talent_limits, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import is_step
 from pantheon.engine.magic import CLEAN
@@ -351,7 +351,7 @@ def now(state: GameState, data: GameData) -> str:
     if kind == "late_wounds" and (owed := owed_now(state, data)):
         return f" Due next: {owed} HP, less for each foe out of the fight by then."
     if kind == "no_wasted_blow" and (stored := kept(state, data)):
-        return f" Kept now: {_hits(stored)}."
+        return f" Kept now: {stored * foe_hp.hit(state, data)} more HP."
     if kind == "skill_for_life" and fight.talent_uses:
         return " Used this fight."
     return ""

@@ -17,7 +17,7 @@ from pantheon.world.schemas import GameData
 
 # What each named affinity is for, in a few plain words. Assumed wording, from what its skills do.
 AFFINITY_WORDS = {
-    "flame": "Fire. Burn foes so they lose more hits, or build up heat and use it all in one attack.",
+    "flame": "Fire. Burn foes so they lose more HP, or build up heat and use it all in one attack.",
     "frost": "Ice. Slow foes or stop them from attacking, and make shields and bridges.",
     "tide": "Water. Block attacks, heal yourself, and knock foes down.",
     "storm": "Lightning. Stop foes from attacking, or build up charge and use it all in one attack.",

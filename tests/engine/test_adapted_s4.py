@@ -30,6 +30,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 ALL = (Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE)
 HIT, COST, MISS = ALL[1:]
 THREE = (HOUND, HOUND, HOUND)
+ONE = DATA.combat.hit_hp_at(1)  # HP in one hit, with `even_hits`.
 PLAIN = {Outcome.TRIUMPH: 2, HIT: 1, COST: 1, MISS: 0}  # What a Common strike does.
 STRIKES = (
     "heavy_cut", "cleave", "aimed_shot", "shield_bash", "wild_swing", "pommel_strike", "palm_strike",
@@ -125,7 +126,8 @@ def test_each_strike_does_the_hits_its_card_says(force: Any, skill: str, outcome
     made = skill_cards.skill_card(somebody(), DATA, skill)
     assert made is not None
     check_text(made, somebody())
-    base = int(re.search(r"The foe you choose loses (\d) hit", cards.as_text(made))[1])  # type: ignore[index]
+    said = re.search(r"The foe you choose loses (\d+) HP", cards.as_text(made))
+    base = int(said[1]) / ONE  # type: ignore[index]
     sim = facing(skill)
     force(HIT)
     attack(sim)
@@ -146,7 +148,7 @@ def test_a_class_characters_card_is_the_plain_one(skill: str) -> None:
     made = skill_cards.skill_card(character(skill, rules=CANON).state, DATA, skill)
     assert made is not None
     words = cards.as_text(made)
-    plain = "The foe you choose loses 1 hit" if skill in STRIKES else "You run away"
+    plain = f"The foe you choose loses {ONE} HP." if skill in STRIKES else "You run away"
     assert plain in words and "It always works" not in words
 
 
@@ -166,7 +168,7 @@ def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> N
 def test_the_numbers_on_the_cards_are_the_rules_own() -> None:
     def numbers(skill: str) -> list[str]:
         words = cards.as_text(skill_cards.skill_card(somebody(), DATA, skill) or {})
-        return re.findall(r"\d+(?=\D%| (?:more|fewer) (?:chances|hit))", words)
+        return re.findall(r"\d+(?=\D%| (?:more|fewer) (?:chances|HP))", words)
 
     p = {e.name: e.params for e in DATA.effects if e.id.startswith("own_mf7_")}
     assert numbers("heavy_cut") == [str(p["Heavy Cut"]["less"])]
@@ -174,8 +176,8 @@ def test_the_numbers_on_the_cards_are_the_rules_own() -> None:
     assert numbers("wild_swing") == [str(p["Wild Swing"]["percent"] - 100)]
     assert numbers("side_by_side") == [str(p["Side by Side"]["bonus"])]
     ground, back = p["Give Ground"], p["Headlong Rush"]
-    assert numbers("give_ground") == [str(100 - ground["percent"]), str(ground["hits"])]
-    assert numbers("headlong_rush") == [str(back["hits"]), str(back["percent"] - 100)]
+    assert numbers("give_ground") == [str(100 - ground["percent"]), str(ground["hits"] * ONE)]
+    assert numbers("headlong_rush") == [str(back["hits"] * ONE), str(back["percent"] - 100)]
     assert numbers("rolling_fall") == [str(100 - p["Rolling Fall"]["percent"])]
     assert numbers("take_the_high_ground") == [str(p["High Ground"]["amount"])]
 

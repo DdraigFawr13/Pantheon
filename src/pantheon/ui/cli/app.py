@@ -1073,7 +1073,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 if gained:
                     lines.append(f"{gained} ({', '.join(p.get('oath_gifts', [])) or 'Oath gift'})")
                 if p.get("struck"):
-                    lines.append(f"First strike ({p.get('struck_by', 'Oath gift')}): hits doubled")
+                    lines.append(f"First strike ({p.get('struck_by', 'Oath gift')}): double damage")
             case "burden_tested" if p["kept"]:
                 lines.append(f"Burden kept: the {p['oath']}")
             case "oath_conflict_raised":
@@ -1392,7 +1392,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "talent_used" if p["act"] == "row":  # MF7.S11.
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the third gets its best result")
             case "talent_used" if p["act"] == "heal":
-                lines.append(f"[bold]{escape(p['name'])}:[/bold] the extra hits heal instead")
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] the extra damage heals instead")
             case "talent_used":
                 target = f" on {p['foe_name']}" if p.get("foe_name") else ""
                 lines.append(f"[bold]{escape(p['name'])}[/bold]{escape(target)}: used this fight")

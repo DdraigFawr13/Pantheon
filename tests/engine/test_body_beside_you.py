@@ -330,7 +330,7 @@ def test_the_rod_blows_up_for_two_more(
     assert taken(done) == took and gone != kept
     if outcome is Outcome.SUCCESS:
         assert (
-            "A success now keeps your rod." if kept else "A success now gives up your rod: 2 hits more."
+            "A success now keeps your rod." if kept else "A success now gives up your rod: 64 more HP."
         ) in (rule)
 
 

@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine import foe_hp
 from pantheon.engine.checks import Outcome
 from pantheon.engine.own import adapted_s8 as s8
 from pantheon.engine.timeline import Simulation
@@ -87,7 +88,8 @@ def test_what_the_trees_do_is_on_the_card_of_any_move(force: Any) -> None:
     said = choice(sim, "flee", choice="hold f1")
     assert "Wolf still attacks you" in said and "Brute still" not in said
     assert "The trees stop one attack on you this turn." in choice(sim, "attack", choice="guard")
-    assert "The trees take 1 hit from Wolf." in choice(sim, "attack", choice="hit f2")
+    one = foe_hp.hit(sim.state, DATA)  # No roll sizes it.
+    assert f"The trees take {one} HP from Wolf." in choice(sim, "attack", choice="hit f2")
 
 
 def test_whiteout_names_no_foe_your_attack_will_hit(force: Any) -> None:

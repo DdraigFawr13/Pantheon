@@ -13,8 +13,8 @@ from pantheon.engine.own import adapted_s8 as rules
 from pantheon.engine.own.parts import note
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, count, listed
-from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, facts_of, hits_word
+from pantheon.ui.cli.cards import MOVE_COST, Card, Fighter, also, card, listed
+from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, facts_of
 from pantheon.world.schemas import GameData
 
 type Lines = Callable[[Use, dict[str, Any]], list[str]]
@@ -43,12 +43,12 @@ def _turns(n: int) -> str:
 
 
 def _attack(lead: str, does: Lines) -> Callable[[Use], Card]:
-    """An attack skill that does no hit when it is used: only its rule, on a Triumph or a Success."""
+    """An attack skill that does no damage when it is used: only its rule, on a Triumph or a Success."""
     return lambda use: card(lead, does(use, _own(use)), (SAY, ALL_OR_NOTHING), facts_of(use, MOVE_COST))
 
 
 def _struck(lead: str, does: Lines) -> Callable[[Use], Card]:
-    """An attack skill that does an attack's usual hits, and its rule on a Triumph or a Success."""
+    """An attack skill that does an attack's usual damage, and its rule on a Triumph or a Success."""
     return lambda use: attack_card(use, lead, does(use, _own(use)))
 
 
@@ -61,16 +61,17 @@ def _breathe_fire(use: Use) -> Card:
     burning = condition_word(use.data, rules.BURNING)
     does = [
         "Roll first. On a Triumph or a Success, you then choose one of these two.",
-        f"One foe: the foe you attacked loses {hits_word(hits['success'] + p['hits'])}.",
-        f"Every foe: the foe you attacked loses {count(hits['success'], 'hit')}, every other foe loses 1 hit "
-        f"even if it is [[blocking|blocking]], and all of them are {burning} for {_turns(p['exchanges'])}.",
-        "If the foe you attacked is blocking, it loses hits from the attack only on a Triumph.",
+        f"One foe: the foe you attacked loses {use.takes(hits['success'] + p['hits'])}.",
+        f"Every foe: the foe you attacked loses {use.damage(hits['success'])} HP, every other foe loses "
+        f"{use.damage(1)} HP even if it is [[blocking|blocking]], and all of them are {burning} for "
+        f"{_turns(p['exchanges'])}.",
+        "If the foe you attacked is blocking, it loses HP from the attack only on a Triumph.",
     ]
     rolls = {
         "triumph": "You choose, and the foe you attacked loses "
-        f"{count(hits['triumph'] - hits['success'], 'more hit')}",
+        f"{use.damage(hits['triumph'] - hits['success'])} more HP",
         "success": "You choose",
-        "success_at_cost": f"The foe you attacked loses {count(hits['success_at_cost'], 'hit')}, or none if "
+        "success_at_cost": f"The foe you attacked loses {use.damage(hits['success_at_cost'])} HP, or none if "
         "it is blocking. You don't get to choose",
         "failure": NOTHING,
     }
@@ -101,7 +102,7 @@ def _whiteout(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"For {_turns(p['turns'])}, nobody in the fight can see.",
         "Each foe's attack goes at you or at one of the other foes, at random. Each has the same chance.",
-        f"A foe that is attacked by mistake loses {hits_word(p['hits'])}.",
+        f"A foe that is attacked by mistake loses {use.takes(p['hits'], later=True)}.",
         "If only one foe is left, its attack misses you 1 time in 2.",
         "Your own attacks go at one of the foes, at random, whichever you choose.",
     ]
@@ -115,14 +116,14 @@ def _pull(use: Use, p: dict[str, Any]) -> list[str]:
         "would do the most damage.",
         "A foe under water can't attack you, and you can't attack it or hurt it.",
         f"At the end of the last of those {after} turns, they all come up, and each loses "
-        f"{hits_word(p['hits'])}.",
+        f"{use.takes(p['hits'], later=True)}.",
     ]
 
 
 def _ride(use: Use) -> Card:
     p = _own(use)
     does = [
-        f"Every foe that isn't [[blocking|blocking]] loses {hits_word(p['hits'])}.",
+        f"Every foe that isn't [[blocking|blocking]] loses {use.takes(p['hits'])}.",
         "No attack reaches you this turn.",
         f"{NO_ROLL} You stay in the fight.",
     ]
@@ -136,8 +137,8 @@ def _balls(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         STOPS,
         f"{p['balls']} balls of lightning appear.",
-        f"At the end of each turn, from this one on, each ball takes {hits_word(p['hits'])} from one foe, at "
-        "random. It works even if that foe is [[blocking|blocking]].",
+        f"At the end of each turn, from this one on, each ball takes {use.takes(p['hits'], later=True)} "
+        "from one foe, at random. It works even if that foe is [[blocking|blocking]].",
         f"After that, each ball is gone 1 time in {p['gone']}.",
     ]
 
@@ -149,7 +150,7 @@ def _air(use: Use, p: dict[str, Any]) -> list[str]:
         "The foe can't breathe, and gets worse each turn.",
         f"Next turn, it is {winded}: its attack is weaker.",
         f"The turn after that, it is {prone}: its attack does half damage. At the end of that turn it loses "
-        f"{hits_word(p['hits'])}.",
+        f"{use.takes(p['hits'], later=True)}.",
         "If it attacks on a turn when you lose HP and didn't [[blocking|block]], it can breathe "
         "again and all "
         "of this ends.",
@@ -175,9 +176,8 @@ def _weapons(use: Use, p: dict[str, Any]) -> list[str]:
         "For the rest of the fight, the weapons of foes who are out of the fight are on your side. So is "
         f"the weapon of each foe that was {condition_word(use.data, rules.DISARMED)} at any time in "
         "the fight.",
-        f"While you have at least one weapon, the foe you attacked last loses "
-        f"{hits_word(p['hits'])} at the end "
-        "of each turn. More weapons don't add hits.",
+        "While you have at least one weapon, the foe you attacked last loses "
+        f"{use.takes(p['hits'], later=True)} at the end of each turn. More weapons don't make it more.",
         "Each weapon also stops one attack on you, once.",
         "If no foe is out of the fight or disarmed yet, nothing happens until one is.",
     ]
@@ -186,7 +186,7 @@ def _weapons(use: Use, p: dict[str, Any]) -> list[str]:
 def _blades(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"For {_turns(p['turns'])}, blades turn in the air around you.",
-        f"Each foe that attacks you loses {hits_word(p['hits'])}, even if you take no damage.",
+        f"Each foe that attacks you loses {use.takes(p['hits'], later=True)}, even if you take no damage.",
         "On the turns after this one, this doesn't happen if you block.",
         f"Each time you attack while the blades are there, you lose {use.hp(p['pays'])} HP.",
     ]
@@ -198,7 +198,7 @@ def _trees(use: Use, p: dict[str, Any]) -> list[str]:
         "use your move for the [[turn|turn]].",
         "Hold: one foe you choose can't attack you this turn.",
         "Protect: the trees stop one attack on you this turn.",
-        f"Hit: one foe you choose loses {hits_word(p['hits'])}.",
+        f"Hit: one foe you choose loses {use.takes(p['hits'], later=True)}.",
         "They can't do the same thing two turns in a row. If you don't choose, they protect you if they can.",
     ]
 
@@ -216,7 +216,7 @@ def _cage(use: Use, p: dict[str, Any]) -> list[str]:
         f"On each of the later turns in which it wants to attack, it waits instead 1 time in "
         f"{p['waits']}, at "
         "random. You see this before you choose your move.",
-        f"Each time it does attack from the cage, it loses {hits_word(p['hits'])}.",
+        f"Each time it does attack from the cage, it loses {use.takes(p['hits'], later=True)}.",
     ]
 
 
@@ -225,10 +225,9 @@ def _trample(use: Use, p: dict[str, Any]) -> list[str]:
     turns = "this turn and next turn" if p["exchanges"] == 2 else f"for {p['exchanges']} turns"
     return [
         STOPS,
-        f"Every foe that isn't [[blocking|blocking]] loses {hits_word(p['hits'])} and is {prone} "
-        f"{turns}: its "
-        "attacks do half damage.",
-        "A foe that is blocking loses no hits, but it can't block next turn.",
+        f"Every foe that isn't [[blocking|blocking]] loses {use.takes(p['hits'])} and is {prone} {turns}: "
+        "its attacks do half damage.",
+        "A foe that is blocking loses no HP, but it can't block next turn.",
         "It reaches all foes, whichever you choose.",
     ]
 
@@ -259,7 +258,7 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
     "pull_them_under": _attack("Take one foe after another out of reach, then hurt them all.", _pull),
     "ride_the_lightning": _ride,
     "wandering_lightning": _attack("Get balls of lightning that hit random foes each turn.", _balls),
-    "take_the_air": _attack("Weaken one foe over three turns, then take many hits.", _air),
+    "take_the_air": _attack("Weaken one foe over three turns, then make it lose a lot of HP.", _air),
     "turn_to_stone": _struck("Attack one foe, and turn it to stone over three turns.", _stone),
     "arm_the_room": _block("Block, and get the weapons of beaten foes to fight for you.", _weapons),
     "wall_of_blades": _block("Block, and hurt each foe that attacks you.", _blades),
@@ -297,7 +296,8 @@ def after_choice(sim: Simulation, choice: str) -> list[str] | None:
     if does == rules.HIT:
         row = data.effect_of("own_mf7_wake_the_trees")
         assert row is not None
-        return [f"The trees take {hits_word(int(str(row.params['hits'])))} from {foe.name}."]
+        use = Fighter(state, data)  # The trees are no roll of the character's.
+        return [f"The trees take {use.takes(int(str(row.params['hits'])))} from {foe.name}."]
     note(sim, rules.HELD_BACK, fight.exchange, foe)
     return [f"The trees hold {foe.name}: it can't attack you this turn."]
 

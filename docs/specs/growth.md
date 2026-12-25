@@ -213,6 +213,7 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 - **Covers:** the engine, the page, the play skill's wording, and all text the game builds from the rules. Hand-written text keeps the word "hit" until S4, and the word's pop-up says what one of your hits does now.
 
 ### MF9.S4 Hand-written text
+- **Built** 2026-12-25 (D-222 "S4 as built"; the standard is in `docs/specs/ability-text.md` "HP, not hits").
 - Skill, Talent and class text that still says hits, in the words of `docs/specs/ability-text.md`; a test over the shown cards that finds no "N hit(s)" counted against a foe. **Waits on:** S3.
 
 ### MF9.S5 Rebalance

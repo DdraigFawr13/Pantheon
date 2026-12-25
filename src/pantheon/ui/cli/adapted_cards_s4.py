@@ -10,8 +10,8 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pantheon.engine.own.adapted_s4 import HELPLESS
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count, listed
-from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, facts_of, hits_word
+from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, listed
+from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, facts_of
 
 THROUGH = "If the foe is [[blocking|blocking]], that doesn't protect it."
 FOE = "the foe you choose"
@@ -28,17 +28,17 @@ def _change(percent: int) -> str:
 
 
 def _hits(use: Use, lead: str, does: Sequence[str], more: int = 0) -> Card:
-    """An attack whose results differ only in how many hits the foe loses."""
+    """An attack whose results differ only in how much HP the foe loses."""
     table = use.data.combat.attack_hits
     rolls = {
-        "triumph": f"The foe loses {count(table['triumph'] + more, 'hit')}",
-        "success": f"The foe loses {count(table['success'] + more, 'hit')}",
-        "success_at_cost": f"The foe loses {count(table['success_at_cost'], 'hit')}, or none if it is "
+        "triumph": f"The foe loses {use.damage(table['triumph'] + more)} HP",
+        "success": f"The foe loses {use.damage(table['success'] + more)} HP",
+        "success_at_cost": f"The foe loses {use.damage(table['success_at_cost'])} HP, or none if it is "
         "blocking",
-        "failure": "The foe loses no hits",
+        "failure": "The foe loses no HP",
     }
-    said = [f"The foe you choose loses {hits_word(table['success'] + more)}.", THROUGH, *does]
-    say = "Your [[roll|roll]] decides how many hits it loses:"
+    said = [f"The foe you choose loses {use.takes(table['success'] + more)}.", THROUGH, *does]
+    say = "Your [[roll|roll]] decides how much HP it loses:"
     return card(lead, said, (say, rolls), facts_of(use, MOVE_COST))
 
 
@@ -50,7 +50,7 @@ def _step(use: Use, lead: str, does: Sequence[str], still: str = "The foes still
 
 def _heavy_cut(use: Use) -> Card:
     p = _own(use)
-    return _hits(use, "Attack one foe for more hits, with a harder roll.", [
+    return _hits(use, "Attack one foe for more damage, with a harder roll.", [
         f"The roll gets {chances(-p['less'])}.",
     ], p["hits"])  # fmt: skip
 
@@ -58,13 +58,13 @@ def _heavy_cut(use: Use) -> Card:
 def _cleave(use: Use) -> Card:
     return attack_card(use, "Attack one foe, and hit the next if it falls.", [
         f"If that puts the foe out of the fight, the next foe on the list loses "
-        f"{count(_own(use)['hits'], 'hit')} too, even if it is blocking.",
+        f"{use.takes(_own(use)['hits'])} too, even if it is blocking.",
     ])  # fmt: skip
 
 
 def _aimed_shot(use: Use) -> Card:
-    return attack_card(use, "Attack one foe, for more hits after a turn without an attack.", [
-        f"If you didn't attack last turn, the foe loses {count(_own(use)['hits'], 'more hit')}.",
+    return attack_card(use, "Attack one foe, for more damage after a turn without an attack.", [
+        f"If you didn't attack last turn, the foe loses {use.more(_own(use)['hits'])}.",
         "The first turn of a fight has no turn before it, so you don't get this then.",
     ])  # fmt: skip
 
@@ -78,7 +78,7 @@ def _shield_bash(use: Use) -> Card:
 
 def _wild_swing(use: Use) -> Card:
     p = _own(use)
-    return _hits(use, "Attack one foe for more hits, but get hurt more this turn.", [
+    return _hits(use, "Attack one foe for more damage, but get hurt more this turn.", [
         f"Attacks on you this turn do {_change(p['percent'])}. This happens on any roll, even a Failure.",
     ], p["hits"])  # fmt: skip
 
@@ -99,8 +99,8 @@ def _palm_strike(use: Use) -> Card:
 
 
 def _opening_blow(use: Use) -> Card:
-    return attack_card(use, "Attack one foe, for more hits on the first turn of a fight.", [
-        f"On the first turn of a fight, the foe loses {count(_own(use)['hits'], 'more hit')}.",
+    return attack_card(use, "Attack one foe, for more damage on the first turn of a fight.", [
+        f"On the first turn of a fight, the foe loses {use.more(_own(use)['hits'])}.",
     ])  # fmt: skip
 
 
@@ -115,8 +115,8 @@ def _side_by_side(use: Use) -> Card:
 
 def _quick_knife(use: Use) -> Card:
     names = listed([condition_word(use.data, c) for c in HELPLESS], "or")
-    return attack_card(use, "Attack one foe, for more hits if it can't defend itself well.", [
-        f"If the foe is already {names}, it loses {count(_own(use)['hits'], 'more hit')}.",
+    return attack_card(use, "Attack one foe, for more damage if it can't defend itself well.", [
+        f"If the foe is already {names}, it loses {use.more(_own(use)['hits'])}.",
     ])  # fmt: skip
 
 
@@ -134,7 +134,7 @@ def _give_ground(use: Use) -> Card:
     return _step(use, "Take less damage, then hit back harder.", [
         f"Attacks on you this turn do {_change(p['percent'])}.",
         "Each foe that attacks you this turn can't block next turn.",
-        f"If you attack one of those foes next turn, it loses {count(p['hits'], 'more hit')} on a Triumph or "
+        f"If you attack one of those foes next turn, it loses {use.more(p['hits'])} on a Triumph or "
         "a Success.",
     ])  # fmt: skip
 
@@ -142,7 +142,7 @@ def _give_ground(use: Use) -> Card:
 def _headlong_rush(use: Use) -> Card:
     p = _own(use)
     return _step(use, "Get ready to hit much harder next turn.", [
-        f"If you attack next turn, the foe loses {count(p['hits'], 'more hit')} on a Triumph or a Success.",
+        f"If you attack next turn, the foe loses {use.more(p['hits'])} on a Triumph or a Success.",
         f"Attacks on you this turn do {_change(p['percent'])}.",
     ])  # fmt: skip
 

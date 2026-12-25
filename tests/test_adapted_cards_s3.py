@@ -27,6 +27,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 TOP, HIT, COST, MISS = Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE
 ALL = (TOP, HIT, COST, MISS)
+ONE = DATA.combat.hit_hp_at(1)  # HP in one hit, with `even_hits`.
 WHOLE = ("unseen_by_one", "final_mercy", "marching_song", "boil_the_blood")
 
 
@@ -77,7 +78,7 @@ def test_the_class_rules_keep_the_old_marching_song() -> None:
 def test_mark_with_light_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("mark_with_light", hits=30)
     words = says(sim, "mark_with_light")
-    assert "The foe you choose loses 1 hit." in words and "glows for the next 3 turns" in words
+    assert f"The foe you choose loses {ONE} HP." in words and "glows for the next 3 turns" in words
     assert "The foe glows for the next 3 turns" in choice(sim, "attack", "mark_with_light")
     force(outcome)
     assert struck(attack(sim, "mark_with_light")) == {TOP: 2, HIT: 1, COST: 1, MISS: 0}[outcome]
@@ -94,7 +95,7 @@ def test_mark_with_light_as_its_card_says(force: Any, outcome: Outcome) -> None:
 def test_unseen_by_one_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("unseen_by_one", hits=30)
     words = says(sim, "unseen_by_one")
-    assert "for 3 turns (this turn and the next 2)" in words and "loses 1 more hit" in words
+    assert "for 3 turns (this turn and the next 2)" in words and f"loses {ONE} more HP" in words
     assert "You don't roll for it" in choice(sim, "flee", "unseen_by_one")
     assert "still attacks you" not in choice(sim, "flee", "unseen_by_one")  # It can't see the character.
     done = move(armed(sim), move="flee", skill="unseen_by_one", target="f1")
@@ -128,7 +129,7 @@ def test_final_mercy_as_its_card_says() -> None:
     assert "elite" in words and "Triumph or a Success" in words
     the(sim).foes[0].threat = "standard"
     aim = {"move": "attack", "target": "f1", "skill": "final_mercy", "stat": "resolve"}
-    assert "1 hit left" in words and "32 HP or less" in no(sim, "fight_move", **aim)
+    assert f"{ONE} HP or less left" in words and f"{ONE} HP or less" in no(sim, "fight_move", **aim)
     the(sim).foes[0].hits_left, sim.state.wounds = 1, 30
     heals = next(int(w) for w in words.split("You heal ")[1].split() if w.isdigit())
     done = attack(sim, "final_mercy")
@@ -194,7 +195,7 @@ def test_lend_luck_as_its_card_says(force: Any) -> None:
 def test_boil_the_blood_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("boil_the_blood", foes=(BRUTE,), hits=30)
     words, foe = says(sim, "boil_the_blood"), the(sim).foes[0]
-    assert "For 3 turns (this turn and the next 2), the foe loses 1 hit" in words and "25 % more" in words
+    assert f"For 3 turns (this turn and the next 2), the foe loses {ONE} HP" in words and "25 % more" in words
     assert "loses no HP and now loses HP when it attacks" in choice(sim, "attack", "boil_the_blood")
     whole, lost = blow(sim), []
     foe.conditions["bleeding"] = 1

@@ -78,7 +78,7 @@ def gift_line(state: GameState, data: GameData, gift: Gift) -> str:
         case "first_strike":
             return (
                 "Once a day, when you fight something you tracked down, your first [[attack|attack]] that is "
-                "a Triumph or a Success takes twice as many [[hits|hits]] from the foe."
+                "a Triumph or a Success takes twice as much [[hits|HP]] from the foe."
             )
         case "companion":
             return "In the story, you can meet a beast that becomes your [[companion|companion]]."
@@ -114,7 +114,7 @@ def _harvest(state: GameState, gift: Gift) -> str:
         if gift.params.get("restores_pools")
         else ""
     )
-    return f"Each time your attack takes a foe to 0 [[hits|hits]], you heal {hp(state, percent)} HP{also}."
+    return f"Each time your attack takes a foe to 0 [[hits|HP]], you heal {hp(state, percent)} HP{also}."
 
 
 def gift_lines(state: GameState, data: GameData, gifts: Sequence[Gift]) -> list[str]:

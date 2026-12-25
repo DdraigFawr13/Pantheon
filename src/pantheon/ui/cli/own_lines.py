@@ -21,10 +21,10 @@ if TYPE_CHECKING:
 
 type Says = Callable[["Use", Active], list[str]]
 
-# What happens even when a blocking foe loses no hits; the rest needs a hit that did something.
+# What happens even when a blocking foe loses no HP; the rest needs a hit that did something.
 WITHOUT_A_HIT = frozenset({"drop", "every", "stop", "scatter_marks", "haunt", "pin", "chain", "nightmare",
                            "hallway", "hide", "deepen"})  # fmt: skip
-# What makes the foe lose more hits, and when, for the first line of the card.
+# What makes the foe lose more HP, and when, for the first line of the card.
 MORE_WHEN = {
     "from_hiding": "you are Hidden",
     "thaw": "it has conditions",
@@ -83,7 +83,7 @@ def own_lines(use: Use, a: Active) -> list[str]:
 
 
 def needs_a_hit(a: Active) -> bool:
-    """Whether an `own` effect here does nothing to a blocking foe that loses no hits."""
+    """Whether an `own` effect here does nothing to a blocking foe that loses no HP."""
     return a.kind == "own" and a.params["does"] in OWN and a.params["does"] not in WITHOUT_A_HIT
 
 
@@ -123,10 +123,6 @@ def _title(use: Use, path_id: str) -> str:
     return next(t.name for t in use.data.own_things if t.id == path_id)
 
 
-def _hits(n: int) -> str:
-    return count(n, "[[hits|hit]]", "[[hits|hits]]")
-
-
 def _spend_all(use: Use, a: Active) -> list[str]:
     least, kind = _n(a, "least"), str(a.params["count"])
     have = f"{least} or more {_thing(use, kind)}" if least > 1 else f"any {_thing(use, kind)}"
@@ -134,7 +130,7 @@ def _spend_all(use: Use, a: Active) -> list[str]:
     if name := a.params.get("condition"):
         also = f", and every foe is {_word(use, str(name))} {_span(_n(a, 'exchanges'))}"
     return [f"If you have {have}, this uses all of it. The foe then loses "
-            f"{count(_n(a, 'hits'), 'more hit')}{also}."]  # fmt: skip
+            f"{use.more(_n(a, 'hits'))}{also}."]  # fmt: skip
 
 
 def _every(use: Use, a: Active) -> list[str]:
@@ -149,8 +145,8 @@ def _every(use: Use, a: Active) -> list[str]:
 def _harvest(use: Use, a: Active) -> list[str]:
     sizes, heals = (1, 2, 4, 8), [str(use.hp(_n(a, "heal") * n)) for n in (1, 2, 4, 8)]
     return [
-        f"This uses up your {_path('seed', 'seed')}. The foe loses 1 more hit for each {a.params['per']} of "
-        "its size, up to 3 more.",
+        f"This uses up your {_path('seed', 'seed')}. The foe loses {use.more(1)} for each "
+        f"{a.params['per']} of its size, up to {use.damage(3)} more.",
         f"You also heal. A seed of size {listed([str(n) for n in sizes], 'or')} heals "
         f"{listed(heals, 'or')} HP.",
     ]
@@ -173,7 +169,7 @@ def _tighten(use: Use, a: Active) -> list[str]:
     n = _n(a, "by")
     return [
         f"If no foe is tied, {FIRST} is now tied to you for the rest of the fight. Each turn an attack takes "
-        "HP from you, that foe loses 1 hit.",
+        f"HP from you, that foe loses {use.takes(1, later=True)}.",
         f"Your {_path('knot', 'knot')} gets {n} tighter.",
     ]
 
@@ -196,8 +192,8 @@ def _predict(use: Use, a: Active) -> list[str]:
     who = "the foe" if use.skill.form in ("bolt", "strike") else "a foe"
     return [
         f"You say that {who} will {will} next turn.",
-        f"If it does, {then}, and your next [[good_hit|good hit]] makes the foe you hit lose 1 more hit. "
-        "If it doesn't, nothing happens.",
+        f"If it does, {then}, and your next [[good_hit|good hit]] makes the foe you hit lose "
+        f"{use.more(1)}. If it doesn't, nothing happens.",
     ]
 
 
@@ -215,7 +211,7 @@ def _deepen(use: Use, a: Active) -> list[str]:
     return [
         f"The foe is {_word(use, 'held')} {_span(_n(a, 'exchanges'))}.",
         f"{_if(use, 'cold')}it is Frozen: your next [[good_hit|good hit]] on it in that time makes it lose "
-        f"{count(_row(use, 'cold')['hits'], 'more hit')}.",
+        f"{use.more(_row(use, 'cold')['hits'])}.",
     ]
 
 
@@ -240,7 +236,8 @@ def _circle(use: Use, a: Active) -> list[str]:
 def _every_wish(use: Use, a: Active) -> list[str]:
     p = _row(use, "wishes")
     return [f"If your {_path('wishes', 'three spirits')} are with you, they all help you this turn: {FIRST} "
-            f"loses {_hits(p['hits'])}, attacks do {p['block']} % less damage to you on top of what you "
+            f"loses {use.takes(p['hits'], later=True)}, attacks do {p['block']} % less damage to you on "
+            "top of what you "
             f"block, and you heal {use.hp(p['heal'])} HP."]  # fmt: skip
 
 
@@ -254,8 +251,8 @@ def _wake(use: Use, a: Active) -> list[str]:
     return [
         f"Your {_path('shadow_self', 'shadow')} does what you did the turn before, for the rest of the "
         "fight.",
-        f"If you had a [[good_hit|good hit]] last turn, {FIRST} loses {_hits(p['hits'])}. If you blocked "
-        f"last turn, attacks do {p['block']} % less damage to you.",
+        f"If you had a [[good_hit|good hit]] last turn, {FIRST} loses {use.takes(p['hits'], later=True)}. "
+        f"If you blocked last turn, attacks do {p['block']} % less damage to you.",
         "You can't use this again in the same fight.",
     ]
 
@@ -268,19 +265,19 @@ OWN: dict[str, Says] = {
         "all."
     ],
     "drop": lambda use, a: [
-        f"The foe loses {count(_n(a, 'hits'), 'more hit')} and gets every [[condition|condition]] you "
+        f"The foe loses {use.more(_n(a, 'hits'))} and gets every [[condition|condition]] you "
         f"{_path('carried_marks', 'carry')}, for {_span(_n(a, 'exchanges'))}. You then carry none.",
-        "If the foe falls from the hit, you keep them.",
+        "If the foe falls from this attack, you keep them.",
         "You can use this skill only while you carry one.",
     ],
     "from_hiding": lambda use, a: [
-        f"If you are {_path('hidden', 'Hidden')}, the foe loses {count(_n(a, 'hits'), 'more hit')} instead "
-        "of 1."
+        f"If you are {_path('hidden', 'Hidden')}, the foe loses {use.more(_n(a, 'hits'))} instead "
+        f"of {use.damage(1)}."
     ],
     "wake": _wake,
     "swap": lambda use, a: [
-        f"If your {_path('shadow_self', 'shadow')} makes a foe lose a hit this turn, it makes it lose 2 "
-        "instead."
+        f"If your {_path('shadow_self', 'shadow')} makes a foe lose HP this turn, it makes it lose twice "
+        "as much."
     ],
     # Storm and Frost
     "call": lambda use, a: [
@@ -290,7 +287,7 @@ OWN: dict[str, Says] = {
     "roll": lambda use, a: [
         f"{_path('thunder', 'Thunder')} comes at the end of each of the next {a.params['exchanges']} turns. "
         f"Each time, the foe is {_word(use, 'held')} on the turn after. If you had a [[good_hit|good hit]] "
-        "with a Storm skill on that turn, every foe loses 1 hit instead.",
+        f"with a Storm skill on that turn, every foe loses {use.takes(1, later=True)} instead.",
     ],
     "deepen": _deepen,
     "spread_cold": lambda use, a: [f"Every other foe gets {a.params['cold']} {_path('cold', 'cold')} too."],
@@ -299,8 +296,8 @@ OWN: dict[str, Says] = {
         f"conditions that stop a foe from attacking, such as {_word(use, 'held')}."
     ],
     "thaw": lambda use, a: [
-        "The foe loses 1 more hit for each different [[condition|condition]] it has, up to "
-        f"{a.params['most']} more."
+        f"The foe loses {use.more(1)} for each different [[condition|condition]] it has, up to "
+        f"{use.damage(_n(a, 'most'))} more."
     ],
     # Growth and Water
     "plant": lambda use, a: [
@@ -312,7 +309,7 @@ OWN: dict[str, Says] = {
         f"Your {_path('vine', 'vine')} is now on this foe. If it was there already, nothing changes."
     ],
     "strangle": lambda use, a: [
-        f"If your {_path('vine', 'vine')} is on this foe, the foe loses 1 more hit for each time the vine "
+        f"If your {_path('vine', 'vine')} is on this foe, the foe loses {use.more(1)} for each time the vine "
         "got stronger. The vine stays, but has to get stronger again from 0."
     ],
     "recall": lambda use, a: [
@@ -323,21 +320,20 @@ OWN: dict[str, Says] = {
     # Flame and Iron
     "burst": lambda use, a: [
         f"If you have {a.params['least']} or more {_path('fire', 'heat')}, this uses all of it. The foe "
-        f"loses {count(_n(a, 'hits'), 'more hit')}, and every other foe loses {_hits(_n(a, 'others'))}."
+        f"loses {use.more(_n(a, 'hits'))}, and every other foe loses {use.takes(_n(a, 'others'))}."
     ],
     "scatter": lambda use, a: [
         f"This attack puts 1 {_path('embers', 'ember')} in the foe, as other Flame attacks do, and "
         f"{a.params['embers']} in every other foe too."
     ],
     "rouse": lambda use, a: [
-        f"Every foe loses 1 hit for each {_path('embers', 'ember')} in it. The embers are then gone."
+        f"Every foe loses {use.takes(1)} for each {_path('embers', 'ember')} in it. The embers are then gone."
     ],
     "edge": _forge(lambda use, n: f"your attacks get {chances(n)}"),
     "plate": _forge(lambda use, n: f"each attack does about {use.blow_hp(n)} HP less damage to you"),
     "pull": lambda use, a: [
-        f"If the foe is already {_path('magnet', 'magnetised')}, it loses "
-        f"{count(_n(a, 'hits'), 'more hit')}.",
-        "If another foe is magnetised too, the two crash. That other foe loses 1 hit and is "
+        f"If the foe is already {_path('magnet', 'magnetised')}, it loses {use.more(_n(a, 'hits'))}.",
+        f"If another foe is magnetised too, the two crash. That other foe loses {use.takes(1)} and is "
         f"{_word(use, 'prone')} this turn and next turn.",
     ],
     # Stone, Beast and Life
@@ -346,8 +342,8 @@ OWN: dict[str, Says] = {
         "from you."
     ],
     "waited": lambda use, a: [
-        "The foe loses 1 more hit for each turn in a row that you blocked just before this one, up to "
-        f"{a.params['most']} more."
+        f"The foe loses {use.more(1)} for each turn in a row that you blocked just before this one, up "
+        f"to {use.damage(_n(a, 'most'))} more."
     ],
     "enrage": lambda use, a: [f"You get {a.params['gain']} {_path('frenzy', 'frenzy')} instead of 1."],
     "devour": lambda use, a: [
@@ -364,7 +360,7 @@ OWN: dict[str, Says] = {
         f"{_path('beat', 'heartbeat')}. It doesn't if you used this skill last turn too."
     ],
     "surge": lambda use, a: [
-        f"The foe loses 1 more hit for each {_path('beat', 'heartbeat')} you have. This uses them up, but "
+        f"The foe loses {use.more(1)} for each {_path('beat', 'heartbeat')} you have. This uses them up, but "
         "never more than it takes to put the foe out of the fight.",
         f"You heal {use.hp(a.params['heal'])} HP for each heartbeat it uses.",
     ],
@@ -373,14 +369,14 @@ OWN: dict[str, Says] = {
         f"{_path('overflow', 'extra life')}."
     ],
     "spill": lambda use, a: [
-        f"This uses all your {_path('overflow', 'extra life')}. The foe loses 1 more hit for each."
+        f"This uses all your {_path('overflow', 'extra life')}. The foe loses {use.more(1)} for each."
     ],
     # Light and Mind
     "reveal": lambda use, a: [f"You see the {_path('weak_spot', 'weak spot')} of every foe."],
     "see_blow": lambda use, a: ["Next turn, attacks do no damage to you."],
     "every_colour": lambda use, a: [
-        "The foe loses 1 more hit for each other affinity whose skills you have used in this fight, up to 3 "
-        "more.",
+        f"The foe loses {use.more(1)} for each other affinity whose skills you have used in this fight, "
+        f"up to {use.damage(3)} more.",
         "You can use this skill only after you have used a skill of another affinity in this fight.",
     ],
     "white": lambda use, a: [
@@ -389,7 +385,7 @@ OWN: dict[str, Says] = {
     ],
     "plant_thought": lambda use, a: [
         f"You put a {_path('thought', 'thought')} in the foe. At the end of the second turn after this "
-        f"one, the foe loses 1 hit and is then {_word(use, 'held')} for a turn.",
+        f"one, the foe loses {use.takes(1, later=True)} and is then {_word(use, 'held')} for a turn.",
     ],
     "spread_thought": lambda use, a: [
         f"Every {_path('thought', 'thought')} in a foe works 1 turn sooner.",
@@ -402,12 +398,13 @@ OWN: dict[str, Says] = {
         "You need at least 1 breath to use this skill.",
     ],
     "exhale": lambda use, a: [
-        f"The foe loses 1 more hit for each {_path('breath', 'breath')} you have. This uses them up, but "
+        f"The foe loses {use.more(1)} for each {_path('breath', 'breath')} you have. This uses them up, but "
         "never more than it takes to put the foe out of the fight."
     ],
     "hour": lambda use, a: [
         f"You set a {_path('hour', 'time')} on the foe. At the end of the turn {_n(a, 'turns') - 1} turns "
-        "from now, the foe loses 3 hits. Each [[good_hit|good hit]] on it brings that 1 turn closer.",
+        f"from now, the foe loses {use.takes(3, later=True)}. Each [[good_hit|good hit]] on it brings "
+        "that 1 turn closer.",
         "If the foe has a time set already, this brings it 1 turn closer instead.",
     ],
     "hasten": lambda use, a: [
@@ -430,25 +427,26 @@ OWN: dict[str, Says] = {
     # Binding and Song
     "tighten": _tighten,
     "snap": lambda use, a: [
-        f"If the foe is tied, it loses 1 more hit for each time your {_path('knot', 'knot')} got tighter.",
+        f"If the foe is tied, it loses {use.more(1)} for each time your {_path('knot', 'knot')} got tighter.",
         f"Every tied foe is then {_word(use, 'held')} {_span(_n(a, 'exchanges'))}, and all the ties end.",
     ],
     "swear": _swear,
     "call_in": lambda use, a: [
-        f"The foe loses 1 more hit for each turn you kept to your {_path('oath', 'rule')}, up to 3 more.",
+        f"The foe loses {use.more(1)} for each turn you kept to your {_path('oath', 'rule')}, up to "
+        f"{use.damage(3)} more.",
         "You no longer have to follow the rule, and it no longer makes you stronger.",
         "You need to have kept to it for at least 1 turn.",
     ],
     "resound": lambda use, a: [
         f"If you have {a.params['least']} or more {_path('verse', 'verses')}, this uses all of them, and "
-        f"every other foe loses {_hits(_n(a, 'others'))}."
+        f"every other foe loses {use.takes(_n(a, 'others'))}."
     ],
     "hold_note": lambda use, a: [
         f"You start a {_path('note', 'note')}. It gets bigger each turn you use no skill. While you hold it, "
         "you heal each turn and your attacks are surer."
     ],
     "ring": lambda use, a: [
-        f"The foe loses 1 more hit for each time your {_path('note', 'note')} got bigger.",
+        f"The foe loses {use.more(1)} for each time your {_path('note', 'note')} got bigger.",
         "Like any skill, this ends the note, even on a Failure.",
     ],
     # Spirit and Space
@@ -456,8 +454,8 @@ OWN: dict[str, Says] = {
     "every_wish": _every_wish,
     "leave": lambda use, a: [
         f"Your {_path('out_of_body', 'spirit')} steps out of your body from next turn. Each "
-        "[[good_hit|good hit]] then makes the foe lose 1 more hit, and [[blocking|blocking]] doesn't "
-        "protect a foe from you.",
+        f"[[good_hit|good hit]] then makes the foe lose {use.more(1)}, and [[blocking|blocking]] "
+        "doesn't protect a foe from you.",
         "This ends when you block.",
     ],
     "snap_back": lambda use, a: [
@@ -470,7 +468,7 @@ OWN: dict[str, Says] = {
         "you and turns it back on the foe that made it."
     ],
     "step": lambda use, a: [
-        f"This uses up 1 {_path('portal', 'portal')}. The foe loses {count(_n(a, 'hits'), 'more hit')}.",
+        f"This uses up 1 {_path('portal', 'portal')}. The foe loses {use.more(_n(a, 'hits'))}.",
         "Attacks do no damage to you this turn.",
         "You need an open portal to use this skill.",
     ],
@@ -480,7 +478,7 @@ OWN: dict[str, Says] = {
     ],
     "near": lambda use, a: [
         f"You can attack a foe that is {_path('far', 'far away')} with this. If you do, it loses "
-        f"{count(_n(a, 'hits'), 'more hit')} and is no longer far away."
+        f"{use.more(_n(a, 'hits'))} and is no longer far away."
     ],
     # The joined skills
     "every": _every,
@@ -492,15 +490,15 @@ OWN: dict[str, Says] = {
     ],
     "cold_arc": lambda use, a: [
         f"If the foe is {_word(use, 'chilled')} or {_word(use, 'held')}, or has {_path('cold', 'cold')} on "
-        f"it, it loses {count(_n(a, 'hits'), 'more hit')}.",
-        f"Every other foe like that loses {_hits(_n(a, 'others'))}. On "
+        f"it, it loses {use.more(_n(a, 'hits'))}.",
+        f"Every other foe like that loses {use.takes(_n(a, 'others'))}. On "
         f"[[ground_icy|{use.data.grounds['icy'].name.lower()}]], every other foe does, cold or not.",
     ],
     "mend": _heals,
     "root": _root,
     "pack": lambda use, a: [
         f"A ghost pack comes. At the end of each of the next {a.params['exchanges']} turns, the last foe "
-        f"on the list loses {_hits(_n(a, 'hits'))}.",
+        f"on the list loses {use.takes(_n(a, 'hits'), later=True)}.",
         "You can't use this again while the pack is here.",
     ],
     "stop": lambda use, a: [
@@ -515,12 +513,12 @@ OWN: dict[str, Says] = {
     ],
     "haunt": lambda use, a: [
         f"The foe is {_word(use, 'confused')} {_span(use.longer(_n(a, 'exchanges')))}.",
-        f"At the end of the second turn after this one, it loses {_hits(_n(a, 'hits'))}, and the tune "
-        "moves to another foe and does the same there. This goes on for the rest of the fight.",
+        f"At the end of the second turn after this one, it loses {use.takes(_n(a, 'hits'), later=True)}, "
+        "and the tune moves to another foe and does the same there. This goes on for the rest of the fight.",
     ],
     "reap": lambda use, a: [
         f"If the foe is already {_word(use, 'bleeding')} or {_word(use, 'withered')}, it loses "
-        f"{count(_n(a, 'hits'), 'more hit')}.",
+        f"{use.more(_n(a, 'hits'))}.",
         f"If the foe falls from this, you heal {use.hp(a.params['heal'])} HP.",
     ],
     "chain": lambda use, a: [
@@ -555,7 +553,7 @@ OWN: dict[str, Says] = {
         "Blocking takes no charge away this turn.",
     ],
     "get_up": lambda use, a: [
-        f"When it goes, {FIRST} loses {_hits(_n(a, 'hits'))}.",
+        f"When it goes, {FIRST} loses {use.takes(_n(a, 'hits'), later=True)}.",
     ],
     "stay_wild": lambda use, a: [f"{_if(use, 'frenzy')}you keep your frenzy this turn."],
     "mountain": lambda use, a: [
@@ -582,9 +580,9 @@ OWN: dict[str, Says] = {
     "blood_oath": lambda use, a: [
         f"You lose {use.hp(a.params['pay'])} HP, but never your last HP.",
         f"If no foe is tied, {FIRST} is now tied to you for the rest of the fight. Each turn an attack takes "
-        "HP from you, that foe loses 1 hit.",
+        f"HP from you, that foe loses {use.takes(1, later=True)}.",
         f"If an attack takes HP from you {_span(_n(a, 'exchanges')).replace(' and ', ' or ')}, foes that are "
-        f"tied only to each other lose {_hits(_n(a, 'hits'))} each too.",
+        f"tied only to each other lose {use.takes(_n(a, 'hits'), later=True)} each too.",
     ],
     "elsewhere": lambda use, a: [
         f"{_if(use, 'portal')}you also open 1 portal. It can take an attack this turn already.",
@@ -637,7 +635,7 @@ FOR: dict[str, str] = {
     "spread_thought": "make your thoughts in foes work sooner",
     "predict": "guess what a foe will do next turn",
     "inhale": "heal",
-    "hour": "make it lose many hits on a later turn",
+    "hour": "make it lose a lot of HP on a later turn",
     "hasten": "make the time you set on it come sooner",
     "lend": "pay HP",
     "collect": "get back HP you paid",
@@ -678,7 +676,7 @@ FOR: dict[str, str] = {
     "howl": "get frenzy",
     "temper": "make your metal into attack and protection",
     "truth": "see the weak spots of tied foes",
-    "blood_oath": "make tied foes lose hits when you are hurt",
+    "blood_oath": "make tied foes lose HP when you are hurt",
     "elsewhere": "open a portal",
     "shine": "get help from all three spirits",
     "hallway": "send it away for a short while",

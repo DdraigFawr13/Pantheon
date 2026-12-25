@@ -192,7 +192,7 @@ def title_card(title: Title) -> Card:
 
 _NOW = {  # What a condition does, in the few words that fit beside a foe. The popup has the numbers.
     "no_blow": "can't attack or block",
-    "lose_hit": "loses 1 hit when a turn ends",
+    "lose_hit": "loses HP when a turn ends",
     "half_blow": "its attacks do half damage",
     "no_guard": "blocking doesn't protect it",
     "slowed": "its attacks do less damage, and your moves against it succeed more often",

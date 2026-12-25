@@ -165,7 +165,7 @@ def test_the_preview_says_what_the_commit_does(force: Any) -> None:
     sim = rack("strike", icicles=2)
     assert "Icicles +1 on you when cast" in move_rule(sim.state, DATA, grows)
     shown = move_rule(sim.state, DATA, throws)
-    assert "Launch Icicles: +1 hit for each of up to 3 icicles on a clean hit" in shown
+    assert "Launch Icicles: +32 HP for each of up to 3 icicles on a clean hit" in shown
     assert "A success now spends 2 icicles." in shown
     assert "Icicles +1" in skill_words(sim.state, DATA, "grow_a_fang")
     for held, intent, words in (
