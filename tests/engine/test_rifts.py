@@ -118,7 +118,7 @@ def test_d116_a_won_floor_clears_once_and_pays_xp_and_loot() -> None:
     result = call(sim, "clear_floor", reason="search")
     assert result["xp"] > 0 and sim.state.xp > xp
     assert result["loot"]["fragments"]
-    assert ("loot_granted", {"source": "rift_floor:test_stair:1"}) in sim.events
+    assert ("loot_granted", {"source": "Top"}) in sim.events
     assert "already clear" in refused(sim, "clear_floor", reason="again")
     below = call(sim, "descend", reason="down")
     assert below["floor"] == 2 and sim.state.rift is not None and not sim.state.rift.won

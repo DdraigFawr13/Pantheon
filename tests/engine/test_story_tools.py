@@ -261,6 +261,7 @@ def test_eng02_advance_clock_moves_a_clock_for_a_witnessed_standing_cause() -> N
         {
             "clock": "grain_war",
             "name": "The Toll War",
+            "was": 2,
             "value": 3,
             "segments": 6,
             "neglected": False,
@@ -274,7 +275,7 @@ def test_eng02_advance_clock_moves_a_clock_for_a_witnessed_standing_cause() -> N
         "clock_engaged",
         {"clock": "grain_war", "counted_day": 0, "reason": "Ironmarch talk"},
     ) in sim.events
-    assert "The Toll War moves: 3 of 6" in ledger_lines(sim.events)
+    assert "The Toll War moves: 3 of 6, was 2" in ledger_lines(sim.events)
     folded = replay(sim.events)
     assert folded.clocks_story_advanced == {"grain_war": 0} == sim.state.clocks_story_advanced  # ENG-06.
 

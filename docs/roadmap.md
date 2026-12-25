@@ -196,7 +196,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S3 the road to Tier 2: where it starts, the last bar, what Tier 2 changes; how a skill gains rank; Insight hidden where it does nothing (`road`, `rank-help`, `insight`). After S2, same page file. **Built** 2026-12-25 (D-223 "S3 as built").
 - S4 rolls that keep their word: "(no roll)" holds, a plan's credit is shown, the warning card for grave stakes (`no-roll`, `plans`). Built 2026-12-25 (D-224).
 - S5 the narrator's tools: limits named before a refusal, and an ignored thread rests (`narrator`, `nag`). After S4; one narrator check (`eval` skill) covers both.
-- S6 wrong or unclear cards (`cards`). After MF9.S1 (your HP counts) and before MF9.S3 (monster HP): all three edit the fight cards.
+- S6 wrong or unclear cards (`cards`). After MF9.S1 (your HP counts) and before MF9.S3 (monster HP): all three edit the fight cards. **Built** 2026-12-25 (D-223 "S6 as built").
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3.
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance).

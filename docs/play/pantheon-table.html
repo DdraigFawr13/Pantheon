@@ -754,7 +754,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (!waits) pointOpen = false;
     renderWaits(waits);
     const groups = all.filter((g) => !g.waits || (waits && pointOpen));
-    Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k)) delete picks[k]; });
+    // A pick stands only while its own option is on offer: the next offer may be of the same kind (D-223).
+    Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
     const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
     due.classList.toggle("rolled", !!rolled);
@@ -1179,7 +1180,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     c.classList.add("paths");
     c.append(list(s.rare.map((x) => {
       const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name), el("span", "pill", x.rarity));
-      if (x.ready) head.append(el("span", "pill lvlpill", "ready"));
+      if (x.ready && /^Ready/.test(x.status)) head.append(el("span", "pill lvlpill", "ready")); // One that is used up says so below.
       if (x.about) li.append(skillRow(`rare:${x.id}`, head, x.about), el("div", "sub", `${x.status}.`));
       else li.append(head, el("div", "sub", x.text), el("div", "sub", `Limit: ${x.limit}. ${x.status}.`));
       if (x.note) li.append(el("div", "sub", x.note));
@@ -1710,7 +1711,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const box = $("tab-character"); box.replaceChildren();
     const who = card(`${s.name}, ${s.age}`, `${s.people_name} · ${s.origin_name}${s.fated ? " · Fated" : ""}`);
     if (s.mix) who.querySelector("h3").after(el("div", "mixname", s.mix));
-    who.append(kv([["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"], ["Profession", s.profession || "none yet"],
+    who.append(kv([...(s.ruleset === "affinity" ? [] : [["Class", s.class ? `${s.class} (${s.class_stats})` : "none yet"]]), ["Profession", s.profession || "none yet"],
       ...(s.attunement ? [["Your affinity", s.attunement]] : []),
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
     // D-223: the Tier says where the next one starts, and opens the road there.

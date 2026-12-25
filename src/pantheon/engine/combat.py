@@ -1093,7 +1093,10 @@ def foretell_long(
     fight = sim.state.fight
     assert fight is not None
     acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
+    move = casting.finish_move(rules.data, skill)
     block = min(100, int(land_long(sim, skill, target, outcome, {}).get("block", 0)))
+    rare_foes.begin(sim, move)
+    acting = rare_foes.acting(sim, move, acting)
     able = [
         f
         for f in acting

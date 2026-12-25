@@ -151,6 +151,7 @@ from pantheon.world.schemas import (
     Item,
     OwnThing,
     Purpose,
+    RareSkill,
     Rarity,
     Recipe,
     Skill,
@@ -777,7 +778,8 @@ class InventSkill(_Args):
     affinity: str = Field(description="An affinity the character has at rank 1 or more.")
     form: Form
     effects: list[str] = Field(
-        default_factory=list, description="1 or 2 signature ids of that affinity (never an `own_` one)."
+        default_factory=list,
+        description="1 or 2 signature ids of that affinity (never an `own_` or `long_` one).",
     )
     fx: str = Field(description="One line of what it does, in the words of its signatures and form.")
     blurb: str = Field(default="", description="One line of flavour.")
@@ -2128,6 +2130,7 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
         {
             "clock": clock.id,
             "name": clock.name,
+            "was": value,
             "value": new_value,
             "segments": clock.segments,
             "neglected": False,
@@ -3241,7 +3244,7 @@ def weavable(state: GameState, data: GameData) -> dict[str, list[tuple[str, str,
         return {}
     found: dict[str, list[tuple[str, str, str]]] = {}
     for name in affinity.awake(state):
-        rows = [e for e in data.effects if e.affinity == name and not e.id.startswith("own_")]
+        rows = [e for e in data.effects if e.affinity == name and affinity.signature(e)]
         if rows:
             found[data.affinities.label(name)] = [(e.id, e.name, effects.tag(e, e.params)) for e in rows]
     return found
@@ -3318,16 +3321,22 @@ def _undone_if_refused(sim: Simulation, act: Callable[[], dict[str, Any]]) -> di
         raise
 
 
+def _check_rare(sim: Simulation, move: str, used: RareUse) -> RareSkill:
+    """The ability's row, if it can be used now and with this move; else Rejected."""
+    row = rare_use.check(sim.state, sim.rules.data, used)
+    if (move == "rare") != (row.takes == "move"):
+        how = "is the whole move: use move rare" if row.takes == "move" else "goes on top of a move: name one"
+        raise Rejected(f"{row.name} {how}")
+    return row
+
+
 def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, Any]:
     """A rarer ability in a fight (D-208): the whole move, or on top of one that then goes on as usual."""
     if sim.state.fight is None:
         raise Rejected("there is no fight")
-    row = rare_use.check(sim.state, sim.rules.data, used)
+    row = _check_rare(sim, args.move, used)
     plain = args.model_copy(update={"rare": None})
     whole = args.move == "rare"
-    if whole != (row.takes == "move"):
-        how = "is the whole move: use move rare" if row.takes == "move" else "goes on top of a move: name one"
-        raise Rejected(f"{row.name} {how}")
     if whole:
         if args.weave:
             raise Rejected("a rarer ability takes no weave")
@@ -3950,7 +3959,7 @@ def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return args.model_dump(mode="json")
     request = _fight_terms(sim.state, sim.rules.data, args)
     if args.rare is not None:
-        rare_use.check(sim.state, sim.rules.data, args.rare)
+        _check_rare(sim, args.move, args.rare)
     return {**args.model_dump(mode="json"), **request.model_dump(mode="json")}
 
 
@@ -4082,7 +4091,16 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         moves = rolls and not sim.state.downed
         fight_check = _fight_check_dict(sim, suggested.fight) if moves and suggested.fight else None
         base = suggested.model_copy(update={"fight": None})
-        settled.append(_settled_action(base, sim.state, tags, fight_check))
+        action = _settled_action(base, sim.state, tags, fight_check)
+        if (
+            suggested.fight
+            and suggested.fight.move == "rare"
+            and suggested.fight.rare
+            and not sim.state.downed
+        ):
+            row = _check_rare(sim, "rare", suggested.fight.rare)
+            action = action.model_copy(update={"rare": row.id})  # So the choice can show its card.
+        settled.append(action)
     for action in settled:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
@@ -4180,11 +4198,14 @@ _STAMINA_FORMS = ("strike", "guard", "move")
 _INVENT_COST = {"common": 5, "uncommon": 8}
 
 
-def _signatures(data: GameData, affinity: str) -> str:
+_is_signature = affinity.signature  # `_invent_skill` has an `affinity` of its own.
+
+
+def _signatures(data: GameData, element: str) -> str:
     """The signature ids an invented skill of this affinity may use, for a refusal: the narrator sees no other
     list of them on the class rules."""
-    ids = [e.id for e in data.effects if e.affinity == affinity and not e.id.startswith("own_")]
-    return f"; {affinity} has: {', '.join(ids)}" if ids else ""
+    ids = [e.id for e in data.effects if e.affinity == element and affinity.signature(e)]
+    return f"; {element} has: {', '.join(ids)}" if ids else ""
 
 
 def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
@@ -4211,7 +4232,8 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
     if not 1 <= len(ids) <= 2 or len(set(ids)) != len(ids):  # Spec: 1 or 2 effects, all of the affinity.
         raise Rejected(f"an invented skill has 1 or 2 different effects{_signatures(data, affinity)}")
     for effect_id in ids:
-        effect = None if effect_id.startswith("own_") else data.effect_of(effect_id)
+        effect = data.effect_of(effect_id)
+        effect = effect if effect is not None and _is_signature(effect) else None
         if effect is None:
             raise Rejected(
                 f"{effect_id} is not an element signature (own effects belong to one skill)"

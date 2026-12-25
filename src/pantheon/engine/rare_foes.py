@@ -361,16 +361,24 @@ def lines(state: GameState, data: GameData) -> list[str]:
     return found
 
 
+def breach_cost(state: GameState, data: GameData, move: str, skill_form: str | None = None) -> int:
+    """The HP a fight move costs because One Law forbids it, or 0."""
+    fight = state.fight
+    if fight is None or not fight.own.get(_LAW) or (move == "flee" and skill_form == "move"):
+        return 0
+    act = {"attack": "striking", "guard": "guarding", "flee": "running"}.get(move)
+    if act is None or act != fight.own_words.get(_BANNED):
+        return 0
+    return math.ceil(state.max_hp * int(rare.params(data, LAW)["self_percent"]) / 100)
+
+
 def move_note(state: GameState, data: GameData, move: str, skill_form: str | None = None) -> str:
     """What a fight move costs or gains by what is on, for the line under it; empty when nothing is."""
     fight = state.fight
     if fight is None:
         return ""
-    if fight.own.get(_LAW):
-        act = {"attack": "striking", "guard": "guarding", "flee": "running"}.get(move)
-        if act == fight.own_words.get(_BANNED) and not (move == "flee" and skill_form == "move"):
-            lost = math.ceil(state.max_hp * int(rare.params(data, LAW)["self_percent"]) / 100)
-            return f" The law forbids it: it costs you {lost} HP."
+    if lost := breach_cost(state, data, move, skill_form):
+        return f" The law forbids it: it costs you {lost} HP."
     if fight.own.get(_DANCING):
         if move == "attack":
             return " Every foe strikes as you do, the one you hit too, with its guard down."

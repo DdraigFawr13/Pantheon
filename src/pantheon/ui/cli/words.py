@@ -87,11 +87,12 @@ def _move_rule(
     if move == "settle":
         return (
             "Each pass takes one of its hits, a Triumph two, and it gives in at none: full experience, no "
-            "body to search. A clean pass stops its blow; the others land."
+            "body to search. A clean pass stops its blow"
+            + ("." if rare_foes.in_step(state) else "; the others land.")
         )
     if move == "study":
-        return (
-            "Learns its ways on a success, even at a cost, toward an edge against its kind. The blows land."
+        return "Learns its ways on a success, even at a cost, toward an edge against its kind." + (
+            "" if rare_foes.in_step(state) else " The blows land."
         )
     if move == "cast" and skill is not None:
         return _cast_rule(state, data, skill)
