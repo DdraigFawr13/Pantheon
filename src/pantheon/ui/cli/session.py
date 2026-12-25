@@ -1553,8 +1553,6 @@ class Session:
             due.append(f"attunement ({trait.name}): " + ", ".join(trait.attunements))
         if state.needs_profession:
             due.append("profession: " + ", ".join(data.professions.all()))
-        if state.free_points > 0:
-            due.append(f"point ({state.free_points} free): " + ", ".join(STATS))
         if state.skill_offers:
             names = known_skills(state, data)
             due.append("skill: " + ", ".join(f"{o} ({names[o].rarity})" for o in state.skill_offers[0]))
@@ -1577,7 +1575,15 @@ class Session:
             )
         if state.clash is not None:  # No third way: the next turn waits for the clash (M4.S5).
             due.append("clash: " + ", ".join(state.clash))
-        return due  # A Talent's name is optional and never due (D-080 (11)).
+        return due  # A Talent's name is optional and never due (D-080 (11)); a free point waits (D-223).
+
+    def print_waiting(self, state: GameState) -> None:
+        """A free point can wait while the player moves (D-223 (7)), so it is named apart from what is due."""
+        if state.free_points > 0:
+            self.console.print(
+                f"Can wait: point ({state.free_points} free): {', '.join(STATS)} "
+                "(`session choose point <stat>`, between any two turns)"
+            )
 
     def choice_groups(self, state: GameState) -> list[dict[str, Any]]:
         """The same choices as `choices_due`, with display names, so the page can ask them all at once."""
@@ -1623,6 +1629,7 @@ class Session:
                 [(x, x.capitalize(), f"now {state.stats[x]}") for x in STATS],
                 state.free_points,
             )
+            groups[-1]["waits"] = True  # It never holds up a move (D-223 (7)).
             for option in groups[-1]["options"]:
                 option["blurb"] = STAT_WORDS[option["id"]]
                 option["about"] = stat_card(state, data, option["id"])
@@ -1731,6 +1738,7 @@ class Session:
             out("[bold]The player must choose first[/bold] (`session choose <kind> <id>`):")
             for line in due:
                 out(f"  {escape(line)}")
+        self.print_waiting(state)
         out(status_line(state))
         show_fight(state, self.world, self.console)
         if state.trial_ready and state.trial_recovery:
@@ -1832,6 +1840,7 @@ class Session:
             self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         for line in self.choices_due(sim.state):
             self.console.print(f"Still to choose: {escape(line)}")
+        self.print_waiting(sim.state)
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 

@@ -576,13 +576,33 @@ def test_d031_session_trial_is_saved_before_any_prose_and_then_the_point_is_plac
     assert not game.db.with_name("game.turn.json").exists()
     assert "Ascension Trial" in out and "Next: `session begin" in out
     assert state.level == 11 and state.free_points > 0
-    assert "point" in game("status")[1]  # The free point waits for the player.
+    assert "Can wait: point (" in game("status")[1]  # The free point waits for the player (D-223).
     stat = "resolve"
     before = state.stats[stat]
     code, out = game("choose", "point", stat)
     assert code == 0, out
     assert game.state()[0].stats[stat] == before + 1
     assert game("choose", "point", "luck")[0] == 1
+
+
+def test_d223_a_free_point_waits_while_the_player_moves(game: Game, tmp_path: Path) -> None:
+    game.started()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        level: EventRecord = ("level_up", {"level": 2, "xp_spent": 0, "gains": {}, "free_points": 2})
+        db.commit_events(tid, db.last_turn(tid) + 1, [level], db.rng_state(tid))
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    screen = json.loads(page.read_text(encoding="utf-8"))
+    point = next(g for g in screen["choice_groups"] if g["kind"] == "point")
+    assert point["waits"] is True and screen["choices_due"] == []
+    code, out = game("choose", "point", "vigor")  # One placed, and the other still waits.
+    assert code == 0 and "Can wait: point (1 free)" in out and "Still to choose" not in out
+    code, out = game("begin", "I look around the yard.")
+    assert code == 0, out
+    assert game("choose", "point", "vigor")[0] == 1  # Not in the middle of a turn.
+    assert game.state()[0].free_points == 1
 
 
 def test_d031_session_trial_is_refused_when_none_is_due(game: Game) -> None:
