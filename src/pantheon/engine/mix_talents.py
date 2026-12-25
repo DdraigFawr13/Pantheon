@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from pantheon.engine.tools import FightMove
 
 SPARK = "spark"  # `talents.CALLED`.
-_SPARK, _ROW = "moving_spark", "three_in_row"  # The kinds.
+_SPARK, _ROW = KINDS = ("moving_spark", "three_in_row")  # The kinds `fits` answers for.
 ROW = "row"  # The act of the `talent_used` that Three in a Row makes.
 _TURNS = 3
 
@@ -29,7 +29,7 @@ _TURNS = 3
 def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skill]) -> bool:
     """Whether the character has the mix one of these needs; any other kind does not ask. `skills` are those
     held and those on open offers, as for every Talent (D-197)."""
-    if chosen.kind not in (_SPARK, _ROW):
+    if chosen.kind not in KINDS:
         return True
     mine, need = set(affinity.awake(state)) if affinity.on(state) else set(), int(str(chosen.params["mix"]))
     if len(mine) < need:

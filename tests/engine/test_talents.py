@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from pantheon.engine import magic, talent_draw, talents
 from pantheon.engine.checks import Outcome
@@ -21,6 +20,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.schemas import Talent
+from pantheon.world.yamlio import read_yaml
 from tests.engine.test_magic import CHOICES, DATA, FIXTURES, HOUND, RULES, WOLF, fight, force, move, of
 
 _ = force  # The fixture, re-exported for pytest.
@@ -47,7 +47,7 @@ assert DATA.talents is not None
 # The plain-number Talents D-197 reworked, as they were: their kinds stay, and so do the kinds' tests.
 PLAIN = {
     row["id"]: Talent.model_validate(row)
-    for row in yaml.safe_load(Path(__file__).with_name("plain_talents.yaml").read_text(encoding="utf-8"))
+    for row in read_yaml(Path(__file__).with_name("plain_talents.yaml").read_text(encoding="utf-8"))
 }
 CANON = tuple(PLAIN.get(t.id, t) for t in DATA.talents.talents)
 TALENTS = DATA.talents.model_copy(update={"talents": (*CANON, BOLT_THRIFT, DEEP_THRIFT)})

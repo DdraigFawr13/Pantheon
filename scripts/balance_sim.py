@@ -32,8 +32,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from pantheon.engine import effects
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -52,6 +50,7 @@ from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.world.loader import load_world
 from pantheon.world.lookup import row_of
 from pantheon.world.schemas import BaseClass, GameData, Skill
+from pantheon.world.yamlio import read_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -484,13 +483,13 @@ def percentile(value: float, everyone: Sequence[float]) -> float:
 
 def load_bars() -> dict[str, float]:
     """D-113 (owner, kit1): the fixed pass score per role, set again on MF9's rules (D-222)."""
-    raw = yaml.safe_load(BARS.read_text(encoding="utf-8"))
+    raw = read_yaml(BARS.read_text(encoding="utf-8"))
     return {r: float(raw[r]) for r in ROLES}
 
 
 def load_proposals() -> dict[str, dict[str, tuple[str, str]]]:
     """Claude's proposed (primary, secondary) role per class (key `class`) and per path id (D-110 (2))."""
-    raw = yaml.safe_load(PROPOSALS.read_text(encoding="utf-8"))
+    raw = read_yaml(PROPOSALS.read_text(encoding="utf-8"))
     return {
         cid: {"class": tuple(v["class"]), **{pid: tuple(r) for pid, r in v["paths"].items()}}  # type: ignore[misc]
         for cid, v in raw.items()

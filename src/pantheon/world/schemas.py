@@ -2322,6 +2322,11 @@ def _ids(rows: tuple[Any, ...]) -> tuple[str, ...]:
 
 
 @once_for
+def _everyday(basics: dict[str, tuple[str, ...]], kits: dict[str, tuple[str, ...]]) -> frozenset[str]:
+    return frozenset(i for lists in (basics, kits) for ids in lists.values() for i in ids)
+
+
+@once_for
 def _with_changes(skills: tuple[Skill, ...], changed: tuple[Skill, ...]) -> tuple[Skill, ...]:
     rows = {s.id: s for s in changed}
     return tuple(rows.get(s.id, s) for s in skills)
@@ -2425,7 +2430,7 @@ class GameData(_Strict):
 
     def everyday_magic(self) -> frozenset[str]:
         """The small spells of every affinity that win no fights: the core kits and the cheap basics (D-214)."""
-        return self.basic_ids() | {i for ids in self.affinity_kits.values() for i in ids}
+        return _everyday(self.affinity_basics, self.affinity_kits)
 
     def god_ids(self) -> tuple[str, ...]:
         return _ids(self.gods)

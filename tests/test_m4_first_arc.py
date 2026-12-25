@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from pantheon.engine import stories
 from pantheon.engine.calendar import pass_time
@@ -20,6 +19,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import due_material
 from pantheon.world.arcs import arc_problems
 from pantheon.world.schemas import Arc
+from pantheon.world.yamlio import read_yaml
 from tests.conftest import WORLD
 from tests.engine.test_tools import sworn
 
@@ -155,7 +155,7 @@ def test_a_failed_beat_takes_no_way_and_a_bounty_takes_none() -> None:
 
 
 def test_a_later_beat_reads_the_way_taken() -> None:
-    raw: dict[str, Any] = yaml.safe_load(ARC.read_text(encoding="utf-8"))
+    raw: dict[str, Any] = read_yaml(ARC.read_text(encoding="utf-8"))
     raw["beats"][1]["when"] = 'way.rt_landing == "settle"'
     assert arc_problems((Arc.model_validate(raw),), CANON.model_copy(update={"arcs": ()}), FLAGS) == []
     sim = _due_landing()
@@ -184,7 +184,7 @@ def test_a_later_beat_reads_the_way_taken() -> None:
     ],
 )
 def test_bad_ways_are_refused_at_load(change: Any, problem: str) -> None:
-    raw: dict[str, Any] = yaml.safe_load(ARC.read_text(encoding="utf-8"))
+    raw: dict[str, Any] = read_yaml(ARC.read_text(encoding="utf-8"))
     raw["beats"][1]["ways"] = []  # rt_copyist: no ways, for the last case.
     change(raw["beats"][0])
     problems = arc_problems((Arc.model_validate(raw),), CANON.model_copy(update={"arcs": ()}), FLAGS)

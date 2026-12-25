@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from pantheon.engine import mixes
 from pantheon.engine.affinity import maybe_wake
@@ -18,6 +17,7 @@ from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.rolls import card
 from pantheon.world.loader import CanonError, _check_references
 from pantheon.world.schemas import Mixes
+from pantheon.world.yamlio import read_yaml
 from tests.conftest import WORLD
 from tests.engine.test_affinity_rite import made
 
@@ -87,9 +87,7 @@ def test_d215_no_name_is_taken_elsewhere_in_the_game() -> None:
     clashes = []
     for path in sorted(CANON.rglob("*.yaml")):
         where = "a hidden file" if KEPT & set(path.parts) else path.name
-        loaded = yaml.load(
-            path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-        )
+        loaded = read_yaml(path.read_text(encoding="utf-8"))
         clashes += [f"{listed[plain(n)]}: {where}" for n in named(loaded) if plain(n) in listed]
     anyone = re.compile(rf"\b(?:{'|'.join(map(re.escape, _listed()))})s?\b")
     for path in sorted(CANON.rglob("*.md")):
@@ -111,7 +109,7 @@ def test_d215_no_name_is_taken_elsewhere_in_the_game() -> None:
     ],
 )
 def test_d215_the_loader_refuses_a_broken_list(change: Any, problem: str) -> None:
-    raw = yaml.safe_load((CANON / "data" / "mixes.yaml").read_text(encoding="utf-8"))
+    raw = read_yaml((CANON / "data" / "mixes.yaml").read_text(encoding="utf-8"))
     change(raw)
     broken = DATA.model_copy(update={"mixes": Mixes.model_validate(raw)})
     with pytest.raises(CanonError, match=problem):

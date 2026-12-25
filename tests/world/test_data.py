@@ -4,10 +4,10 @@ import re
 from pathlib import Path
 
 import pytest
-import yaml
 
 from pantheon.world import adapted
 from pantheon.world.loader import CanonError, World, load_data
+from pantheon.world.yamlio import read_yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORLD = ROOT / "world"
@@ -74,10 +74,10 @@ def _numbers(value: object) -> set[int]:
 
 
 def test_eng13_trait_text_numbers_match_combat_data() -> None:
-    evolved = yaml.safe_load(_text("data/evolutions.yaml"))  # Evolved classes have their own rows (D-117).
-    rows = {c["id"]: c for c in (*yaml.safe_load(_text("data/classes.yaml")), *evolved)}
+    evolved = read_yaml(_text("data/evolutions.yaml"))  # Evolved classes have their own rows (D-117).
+    rows = {c["id"]: c for c in (*read_yaml(_text("data/classes.yaml")), *evolved)}
     classes = {k: c["trait"] for k, c in rows.items()}
-    traits = yaml.safe_load(_text("data/combat.yaml"))["traits"]
+    traits = read_yaml(_text("data/combat.yaml"))["traits"]
     mismatched = {}
     for class_id, entry in traits.items():
         assert classes[class_id].startswith(entry["name"] + ":"), class_id
@@ -105,7 +105,7 @@ def _price_list() -> dict[str, int]:
 
 def test_eng09_item_prices_and_tonic_heal_match_their_homes() -> None:
     prices = _price_list()
-    items = yaml.safe_load(_text("data/items.yaml"))
+    items = read_yaml(_text("data/items.yaml"))
     wrong = {}
     for item in items:
         if item.get("oath_item"):  # Bound to an Oath, never sold, so it has no market price (D-059).
@@ -119,7 +119,7 @@ def test_eng09_item_prices_and_tonic_heal_match_their_homes() -> None:
             wrong[item["id"]] = (item["value_cp"], prices.get(key))
     assert wrong == {}
     tonic = next(i for i in items if i["id"] == "healing_tonic")
-    assert tonic["heal_percent"] == yaml.safe_load(_text("data/rewards.yaml"))["heal_percent"]["aid"]
+    assert tonic["heal_percent"] == read_yaml(_text("data/rewards.yaml"))["heal_percent"]["aid"]
 
 
 @pytest.mark.parametrize(

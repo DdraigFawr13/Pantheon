@@ -2053,3 +2053,20 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Left, seen in S5a:** a minion one Tier up pays 190 XP though two of them cost far more HP than two standard foes of the character's own Tier (33.6 % against 6.1 % at Level 6; 311 XP each). The owner approved a raise for standard foes only, so it stays.
 - **Assumed:** the measuring for Danger, Openings and (6) is one piece of work, because each changes the others. If it shows that a recommendation does not hold, the owner gets a form with the numbers before anything is built.
 - **Why:** `docs/playtests/2026-12-25-blind-ordinary.md`. The slices, and what each waits on, are in `docs/roadmap.md` MF13.
+
+## D-241 The full test run is about 15 % shorter
+
+- **Status:** Assumed (2026-12-25; upkeep the coordinator asked for after MF13.S1 measured 99 s in its container). No rule, number or screen changes, so RULES_VERSION stays. The budget stays 90 s (D-219), and no test was removed, skipped or loosened.
+- **Decision:** (1) `tests/conftest.py` puts the parse-once reader in `yamlio` itself before any other module is imported, so a new reader of canon cannot be missed; the tests that read `world/` with PyYAML's slow parser use `read_yaml`. (2) `tests/test_session.py` plays each kind of start once a process and puts its files back for the later tests that ask for the same one. A test that changes a rule, or starts a second game, plays its own. (3) The engine asks fewer questions when it makes a character: the Talent draw (`talent_draw`, `own_talents`, `own_paths`), the class skills on offer (`progression`) and the deeds nobody watches (`deeds.note`). (4) `scripts/balance_kits.py` makes the character of a given class, seed and level once and copies it for each kit.
+- **Measured** (one cloud container, 4 cores, Python 3.14, with coverage, old and new in turn, three runs each):
+
+  | | before (7,118 tests) | after (7,127 tests) |
+  |---|---|---|
+  | time | 141, 140, 132 s | 114, 122, 114 s |
+  | mean | 137.6 s | 116.6 s |
+  | processor time (user), mean | 464 s | 385 s |
+
+  Coverage is 97 % before and after. This container is slow: the code of D-229, 79.7 s in its own container, took 125.6 s here. So these seconds do not show whether the 90 s budget is met; the 15 % does carry over. **Estimate:** 99 s becomes about 84 s in MF13.S1's container.
+- **Checked against the old code:** 6,804 fights with 491,535 events, and 5,995 characters with their offers and Talents: identical. All 133 reused starts matched a freshly played one but for ids and times. `tests/test_test_speed_d241.py` holds the new shortcuts to the plain way of asking. Of 13 planted bugs one fails no test: it needs a Talent with a rule of its own that is also tied to an affinity, and canon has none. One bug (a Trial's fight that earned a title) had no test before this either; it has one now.
+- **Tried and left out:** test folders in memory (no clear gain), and keeping the own-thing paths between questions (tests that swap the rules in mid-fight caught it).
+- **What is left:** the simulated kit fights are still the largest part. Taking them off the every-push run needs the owner's yes (D-229).

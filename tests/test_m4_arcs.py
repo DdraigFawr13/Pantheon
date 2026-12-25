@@ -18,6 +18,7 @@ from pantheon.narrator.assemble import due_material
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.arcs import ArcError, arc_problems, load_arcs
 from pantheon.world.schemas import Arc
+from pantheon.world.yamlio import read_yaml
 from tests.conftest import WORLD
 from tests.engine.test_tools import RULES, sworn
 
@@ -62,7 +63,7 @@ def test_the_fixture_loads_in_place_of_canon_arcs() -> None:
 
 
 def _raw() -> dict[str, Any]:
-    loaded: dict[str, Any] = yaml.safe_load((FIXTURE / "test_arc.yaml").read_text(encoding="utf-8"))
+    loaded: dict[str, Any] = read_yaml((FIXTURE / "test_arc.yaml").read_text(encoding="utf-8"))
     return loaded
 
 

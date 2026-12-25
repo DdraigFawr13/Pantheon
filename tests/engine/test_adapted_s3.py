@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from pantheon.engine import affinity, own, talent_days
 from pantheon.engine.checks import Outcome
@@ -18,6 +17,7 @@ from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.words import skill_words
 from pantheon.world import adapted
 from pantheon.world.loader import _effect_problems, _magic_problems
+from pantheon.world.yamlio import read_yaml
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
 from tests.engine.test_own import CLASSES, NAMES, attack, awake, facing, struck
@@ -73,7 +73,7 @@ def replayed(sim: Simulation) -> GameState:
 def test_the_twelve_are_those_of_the_spec() -> None:
     spec = {
         r["id"]: r
-        for r in yaml.safe_load((SPEC / "abilities.yaml").read_text(encoding="utf-8"))
+        for r in read_yaml((SPEC / "abilities.yaml").read_text(encoding="utf-8"))
         if r.get("slice") == "S3"
     }
     assert set(spec) == {*NEW, *(c.id for c in FILE.changes)} == set(adapted_s3.RULES)

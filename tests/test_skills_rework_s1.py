@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 from rich.console import Console
 
 from pantheon.engine.commands import choose_class, create_character
@@ -16,13 +15,14 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.ui.cli.app import sheet
 from pantheon.world.loader import CanonError, World, load_data
 from pantheon.world.schemas import Evolution
+from pantheon.world.yamlio import read_yaml
 from tests.engine.test_combat import RULES
 from tests.engine.test_magic import CHOICES
 from tests.world.test_data import ADAPTED
 
 SPEC = Path(__file__).resolve().parents[1] / "docs" / "specs" / "skills-rework"
-EXPORT: list[dict[str, Any]] = yaml.safe_load((SPEC / "skills.yaml").read_text(encoding="utf-8"))
-PATHS: list[dict[str, Any]] = yaml.safe_load((SPEC / "paths.yaml").read_text(encoding="utf-8"))
+EXPORT: list[dict[str, Any]] = read_yaml((SPEC / "skills.yaml").read_text(encoding="utf-8"))
+PATHS: list[dict[str, Any]] = read_yaml((SPEC / "paths.yaml").read_text(encoding="utf-8"))
 DATA = RULES.data
 
 

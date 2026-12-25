@@ -16,7 +16,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 
 - Every push: `node .claude/master/sync.mjs --check`.
 - From M0 on: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -n auto --cov --cov-report= --cov-fail-under=90` (`--cov-report=` skips the table, not the 90 % gate; drop it to see the table).
-- Time budget: the full pytest run stays under 90 s on a cloud container, on Python 3.14 as CI has it (75 to 86 s over three runs of 6,469 tests with coverage, 4 cores, 2026-12-25; far slower on 3.13, where coverage costs more; D-219, D-229). `uv sync --python 3.14` once in a fresh container. `-n auto` runs one process a core (D-186); leave it off for a single test file. A slice that adds tests times the full run before it merges and says the time in its PR (LESSONS checks ×2); find the slow ones with `--durations=10`. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it.
+- Time budget: the full pytest run stays under 90 s on a cloud container, on Python 3.14 as CI has it (containers differ by half: 114 to 122 s for 7,127 tests on a slow one, 2026-12-25, so time old and new code in turn on one machine; far slower on 3.13; D-219, D-229, D-241). `uv sync --python 3.14` once in a fresh container. `-n auto` runs one process a core (D-186); leave it off for a single test file. A slice that adds tests times the full run before it merges and says the time in its PR (LESSONS checks ×2); find the slow ones with `--durations=10`. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it. Read canon with `yamlio.read_yaml`, never `yaml.safe_load`, so a run parses it once (LESSONS speed ×2).
 
 ## What CI runs
 

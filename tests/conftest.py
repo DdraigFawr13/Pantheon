@@ -16,22 +16,12 @@ if "PYTEST_XDIST_WORKER" in os.environ and (_spare := coverage.Coverage.current(
     # it (D-229). The one that counts starts after this file.
     _spare.stop()
 
-from pantheon.engine import foe_hp
-from pantheon.engine.state import Foe, GameState
-from pantheon.evals import calibration, scenario
-from pantheon.world import arcs, companions, feats, jobs, loader, yamlio
-from pantheon.world.loader import World
-from pantheon.world.schemas import GameData
-
-settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
-settings.load_profile("pantheon")
-
-WORLD_DIR = Path(__file__).resolve().parents[1] / "world"
+from pantheon.world import yamlio
 
 
 @cache
 def _parsed(text: str) -> bytes:
-    return pickle.dumps(yamlio.read_yaml(text))
+    return pickle.dumps(_REAL_READ(text))
 
 
 def _read_yaml(text: str) -> Any:
@@ -42,8 +32,19 @@ def _read_yaml(text: str) -> Any:
     return pickle.loads(_parsed(text))
 
 
-for _module in (arcs, calibration, companions, feats, jobs, loader, scenario):
-    _module.read_yaml = _read_yaml
+_REAL_READ = yamlio.read_yaml
+yamlio.read_yaml = _read_yaml  # Before any module takes it by name below, so that none can be missed.
+
+from pantheon.engine import foe_hp  # noqa: E402
+from pantheon.engine.state import Foe, GameState  # noqa: E402
+from pantheon.world import loader  # noqa: E402
+from pantheon.world.loader import World  # noqa: E402
+from pantheon.world.schemas import GameData  # noqa: E402
+
+settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
+settings.load_profile("pantheon")
+
+WORLD_DIR = Path(__file__).resolve().parents[1] / "world"
 
 
 def _set_hits(foe: Foe, hits: int) -> None:
@@ -100,6 +101,7 @@ def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     from pantheon.ui.cli import app, eval_play, evals, session
 
+    _RUNNING["patches"], _RUNNING["started"] = monkeypatch, False
     real: Callable[[Path], World] = _REAL_LOAD
     cache = _WORLD_CACHE
 
@@ -114,6 +116,24 @@ def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(evals, "load_world", cached)
     monkeypatch.setattr(eval_play, "load_world", cached)
     monkeypatch.setattr(loader, "load_world", cached)
+
+
+_RUNNING: dict[str, Any] = {}  # The running test's patches, and whether it has had a start.
+_KNOWN = {"load_world", "hit"}  # What this file patches: the same world for all, and `even_hits`.
+
+
+def reusable() -> frozenset[str] | None:
+    """Under which patches this test may take a start that an earlier one played (D-241), or None if it may
+    not: it has patched something of its own, which could change how a start goes, or it has had one
+    already, since two copies are one and the same timeline. A patch made in a `monkeypatch.context()` or by
+    hand is not seen here: a test that does so plays its start before it."""
+    patches = _RUNNING["patches"]
+    names = frozenset(name for _, name, _ in patches._setattr)
+    return None if _RUNNING["started"] or patches._setitem or not names <= _KNOWN else names
+
+
+def had_a_start() -> None:
+    _RUNNING["started"] = True
 
 
 _REAL_LOAD = loader.load_world

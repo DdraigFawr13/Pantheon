@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main, rules_for
 from pantheon.world.schemas import OUTSIDE_KINDS
-from tests.conftest import WORLD
+from tests.conftest import WORLD, had_a_start, reusable
 from tests.trial_scene import open_session, tell
 
 pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
@@ -38,6 +39,9 @@ CLIMB = json.dumps({"stat": "agility", "difficulty": "hard", "challenge_tier": 0
 
 # A fixed seed: `--seed 0` means "draw a random one", which made these tests roll new dice every run.
 SEED = 42
+
+
+_KEPT: dict[tuple[str, int, frozenset[str]], dict[str, bytes]] = {}  # The files each start leaves.
 
 
 class Game:
@@ -98,6 +102,20 @@ class Game:
         assert self("choose", "talent", state.talent_offers[0])[0] == 0
         assert self("choose", "talent_name", "Salt Luck")[0] == 0
 
+    def _start(self, name: str, seed: int, play: Callable[[], None]) -> None:
+        """Play a start, or put back the files the same one left in an earlier test (D-241). About 150 tests
+        begin with one, and every step is some 20 ms. Each process plays each of them itself once."""
+        folder, patched = self.db.parent, reusable()
+        if any(folder.iterdir()) or patched is None:
+            play()
+        elif (name, seed, patched) in _KEPT:
+            for file, content in _KEPT[name, seed, patched].items():
+                (folder / file).write_bytes(content)
+        else:
+            play()
+            _KEPT[name, seed, patched] = {p.name: p.read_bytes() for p in folder.iterdir()}
+        had_a_start()
+
     def opening(self, *, create: bool = True, seed: int = SEED, old: bool = False) -> None:
         if create:
             self.create(seed)
@@ -110,7 +128,7 @@ class Game:
 
     def started(self, seed: int = SEED) -> None:
         """The opening, then the class and profession it leads to (D-059: no Oath is offered)."""
-        self.opening(seed=seed)
+        self._start("started", seed, lambda: self.opening(seed=seed))
 
     def sworn(self, seed: int = SEED) -> None:
         """An old save (before D-059; needs `old_save`): the Dual Offer, then class and profession."""
@@ -126,6 +144,9 @@ class Game:
 
     def aftermath(self) -> None:
         """A talking turn after the opening, whose options can carry checks."""
+        self._start("aftermath", SEED, self._aftermath)
+
+    def _aftermath(self) -> None:
         self.started()
         assert self("begin", "[Narrate the aftermath.]")[0] == 0
         assert (
