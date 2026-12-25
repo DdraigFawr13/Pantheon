@@ -13,6 +13,7 @@ from typing import Literal, cast
 from pantheon.engine import mixes, own_paths, talent_limits
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
+from pantheon.world.lookup import row_of
 from pantheon.world.schemas import AffinityRules, Effect, GameData, Rarity, Skill, Stat
 
 AFFINITY = "affinity"
@@ -376,8 +377,8 @@ def closed_to(state: GameState, data: GameData, skill: Skill) -> str | None:
     if path is not None and not own_paths.is_open(state, data, path):
         return f"{skill.name} belongs to a path that is not open yet: {path.name}"
     if skill.needs is not None and skill.needs not in state.skills:
-        first = next((s.name for s in data.skills if s.id == skill.needs), skill.needs)
-        return f"{skill.name} needs {first} first"
+        first = row_of(data.skills, skill.needs)
+        return f"{skill.name} needs {first.name if first is not None else skill.needs} first"
     return None
 
 

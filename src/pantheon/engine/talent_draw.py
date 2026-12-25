@@ -7,6 +7,8 @@ By a chance of its own, one of the three is a Legendary instead (docs/specs/lege
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pantheon.engine import affinity
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
@@ -20,6 +22,7 @@ LEGENDARY = "legendary"
 _HITS = ("bolt", "strike")
 _GUARDS = ("ward", "guard", "wall")
 _NONE: frozenset[str] = frozenset()
+_OWN_RULE = ("two_rivers", "master_day", "equal_strength", "beast_bond")  # Kinds `fits` asks more of.
 _BINDS_FOE = ("condition", "spread", "tether")  # Signature kinds that put a condition on a foe.
 
 
@@ -45,14 +48,25 @@ def _ties(
 
 
 @once
-def _by_id(rows: tuple[Talent, ...]) -> tuple[Talent, ...]:
-    return tuple(sorted(rows, key=lambda t: t.id))
+def _offered(rows: tuple[Talent, ...]) -> tuple[Talent, ...]:
+    return tuple(sorted((t for t in rows if t.offered), key=lambda t: t.id))
+
+
+@once
+def _places(rows: tuple[Skill, ...]) -> dict[str, int]:
+    return {s.id: i for i, s in enumerate(rows)}
 
 
 def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
     """Whether a Talent can work for the character's affinities (D-080 (12)): one built on an affinity (a
     second element's `from`, a `target`) needs it; one tagged with affinities, or with `affinities` (D-156),
     needs one of them; one with no affinity fits anyone."""
+    return (
+        _fits_by_rule(state, data, chosen) if chosen.kind in _OWN_RULE else _suits(state, data, [chosen])[0]
+    )
+
+
+def _fits_by_rule(state: GameState, data: GameData, chosen: Talent) -> bool:
     if chosen.kind == "two_rivers":  # An attack of one that takes the other's mark (D-197).
         pair, skills = affinity.strongest(state), in_reach(state, data) or []
         marks = {a for c in data.conditions for a in c.applied_by}
@@ -64,19 +78,23 @@ def fits(state: GameState, data: GameData, chosen: Talent) -> bool:
         return state.profession is None or state.profession in data.crafts.trades
     if chosen.kind == "equal_strength":
         return affinity.evens_out(state)
-    if chosen.kind == "beast_bond":
-        from pantheon.engine import legend_people  # Here: it reads rules that read the Talents.
+    from pantheon.engine import legend_people  # Here: it reads rules that read the Talents.
 
-        return legend_people.beast_fits(state, data)
+    return legend_people.beast_fits(state, data)
+
+
+def _suits(state: GameState, data: GameData, several: Sequence[Talent]) -> list[bool]:
+    """For each of these, whether the character has the affinities it is tied to."""
     known = data.affinities
-    rows = data.talents.talents if data.talents is not None else ()
-    row, needed, tagged = _ties(rows, known.basic, known.rare).get(chosen.id, (None, _NONE, _NONE))
-    if row is not chosen:  # A changed copy of one, as a test or a tool may hold.
-        needed, tagged = _tied_to(chosen, frozenset(known.all_named()))
-    if not needed and not tagged:
-        return True
+    ties = _ties(data.talents.talents if data.talents is not None else (), known.basic, known.rare)
     mine = {a for a, rank in state.affinities.items() if rank >= 1}
-    return needed <= mine if needed else not tagged.isdisjoint(mine)
+    found = []
+    for chosen in several:
+        row, needed, tagged = ties.get(chosen.id, (None, _NONE, _NONE))
+        if row is not chosen:  # A changed copy of one, as a test or a tool may hold.
+            needed, tagged = _tied_to(chosen, frozenset(known.all_named()))
+        found.append(needed <= mine if needed else not tagged or not tagged.isdisjoint(mine))
+    return found
 
 
 def in_reach(state: GameState, data: GameData) -> list[Skill] | None:
@@ -86,7 +104,9 @@ def in_reach(state: GameState, data: GameData) -> list[Skill] | None:
         return None
     ids = {*state.skills, *(s for offer in state.skill_offers for s in offer)}
     rows = data.skills_on(affinity.on(state))
-    return [s for s in rows if s.id in ids] + [s for i, s in state.invented.items() if i in ids]
+    places = _places(rows)  # In the order of the rows, without reading all of them.
+    known = sorted(places[i] for i in ids if i in places)
+    return [rows[i] for i in known] + [s for i, s in state.invented.items() if i in ids]
 
 
 def in_fights(data: GameData, skill: Skill) -> bool:
@@ -209,17 +229,18 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
 
     base, skills = base_class(state, data), in_reach(state, data)
     closed = data.adapted.closed_talents if affinity.on(state) else {}  # Replaced by another (MF7, D-216).
+    offered, paths = _offered(data.talents.talents), own_talents.near(state, data, skills or [])
     return [
         t
-        for t in _by_id(data.talents.talents)
-        if t.offered
+        for t, suits in zip(offered, _suits(state, data, offered), strict=True)
+        if (suits or t.kind in _OWN_RULE)
         and t.id != state.talent
         and t.id not in closed
         and (t.excludes_trait is None or t.excludes_trait != base)
-        and fits(state, data, t)
+        and (t.kind not in _OWN_RULE or _fits_by_rule(state, data, t))
         and (skills is None or works(data, t, skills))
-        and own_talents.fits(state, data, t, skills or [])
-        and mix_talents.fits(state, data, t, skills or [])
+        and (t.kind not in own_talents.KINDS or own_talents.fits(state, data, t, skills or [], paths))
+        and (t.kind not in mix_talents.KINDS or mix_talents.fits(state, data, t, skills or []))
         and not (
             t.kind == "choose_find" and state.profession and not data.crafts.gathering_of(state.profession)
         )
@@ -282,7 +303,7 @@ def draw(
             break
         pick = slot[rng.roll("world", len(slot)) - 1]
         picks.append(pick.id)
-        pool.remove(pick)
+        pool = [t for t in pool if t is not pick]
         kinds.add(pick.kind)
     if featured:
         return picks

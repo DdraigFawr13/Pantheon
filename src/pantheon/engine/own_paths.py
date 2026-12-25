@@ -72,6 +72,16 @@ def _joined_among(rows: tuple[Skill, ...]) -> tuple[Skill, ...]:
     return tuple(s for s in rows if s.joins is not None)
 
 
+@once
+def _pairs_among(rows: tuple[Skill, ...]) -> frozenset[frozenset[str]]:
+    return frozenset(frozenset(s.affinities) for s in rows)
+
+
+def may_join(state: GameState, data: GameData) -> bool:
+    """Whether the character has both affinities of any joined skill."""
+    return any(state.affinities.keys() >= pair for pair in _pairs_among(joined_skills(data)))
+
+
 def joined_skills(data: GameData) -> tuple[Skill, ...]:
     """Every joined skill in the data."""
     return _joined_among(data.skills)

@@ -26,7 +26,7 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.lookup import once
+from pantheon.world.lookup import once, row_of
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
@@ -158,15 +158,24 @@ def offer_missed_picks(sim: Simulation) -> None:
             return
 
 
+@once
+def _by_class(rows: tuple[Skill, ...]) -> dict[str, list[Skill]]:
+    """The skills a class may offer, by class. A cut one is never offered, but stays held (D-099 (6))."""
+    found: dict[str, list[Skill]] = {}
+    for s in rows:
+        for c in () if s.cut else s.classes:
+            found.setdefault(c, []).append(s)
+    return found
+
+
 def _offer_class_skills(sim: Simulation) -> None:
     state = sim.state
     mine = _class_ids(state, sim.rules.data)  # An evolved character keeps its base class's skills (D-099).
+    lists = _by_class(sim.rules.data.skills)
     open_skills = [
         s
-        for s in sim.rules.data.skills
-        if not mine.isdisjoint(s.classes)
-        and not s.cut  # Never offered, though held ones stay (D-099 (6)).
-        and (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
+        for s in {s.id: s for c in mine for s in lists.get(c, ())}.values()
+        if (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
         and (s.evolution is None or s.evolution == state.class_id)  # Only that evolution's (D-128).
         and s.id not in (*state.skills, *state.forgotten)
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
@@ -207,7 +216,8 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     if not pool:
         return
     ids, data = sorted(s.id for s in pool), sim.rules.data
-    rows = [skill_data(sim.state, data, i) for i in ids]  # The affinity rules change what some skills do.
+    table = data.skills_on(on_affinity_rules(sim.state))  # The affinity rules change what some skills do.
+    rows = [row_of(table, i) for i in ids]
     strikes = [s.id for s in rows if s is not None and usable.attacks(data, s)]
     options = list(sim.rng.choose_distinct("world", tuple(ids), min(_OFFER_SIZE, len(ids))))
     if strikes and not set(options) & set(strikes):

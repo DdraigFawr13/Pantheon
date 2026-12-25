@@ -2,17 +2,17 @@
 (docs/specs/pathfinder.md) draws the same cards, so one without a card is a paragraph on both."""
 
 import pytest
-import yaml
 
 from pantheon.engine.own import adapted_s1
 from pantheon.ui.cli import cards, skill_cards, talent_cards
 from pantheon.ui.cli.adapted_cards_s1 import WRITTEN
+from pantheon.world.yamlio import read_yaml
 from tests.engine.test_magic import DATA
 from tests.engine.test_own import awake
 from tests.test_rules_cards import check_text
 from tests.world.test_data import WORLD
 
-LIST = yaml.safe_load((WORLD.parent / "docs/specs/pathfinder/abilities.yaml").read_text(encoding="utf-8"))
+LIST = read_yaml((WORLD.parent / "docs/specs/pathfinder/abilities.yaml").read_text(encoding="utf-8"))
 
 
 def test_d216_every_ability_of_mf7_has_a_clear_card() -> None:

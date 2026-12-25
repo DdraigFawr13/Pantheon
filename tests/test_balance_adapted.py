@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
+
+from pantheon.world.yamlio import read_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
@@ -25,7 +26,7 @@ def report(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def test_every_ability_with_a_use_in_a_fight_is_played(report: Any) -> None:
     text = (ROOT / "docs/specs/pathfinder/abilities.yaml").read_text(encoding="utf-8")
-    skills = {r["id"] for r in yaml.safe_load(text) if r["form"] != "talent" and r["slice"] != "S1"}
+    skills = {r["id"] for r in read_yaml(text) if r["form"] != "talent" and r["slice"] != "S1"}
     played = {s for kit in report.EVERY.values() for s in kit.skills}
     assert skills - played == NO_KIT
 

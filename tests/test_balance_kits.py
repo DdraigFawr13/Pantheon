@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import sys
 from dataclasses import replace
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -18,14 +19,24 @@ ONE_MORE = ADAPTED | PROMISED  # Each has a kit that is another kit and this ski
 SEEDS = 20  # The full report uses 200 (docs/playtests/kits-*.md).
 
 
+@cache
+def _loaded() -> dict[str, Any]:
+    """The two scripts, loaded once, so that the kits share the characters they start from (D-241)."""
+    names = ("balance_sim", "balance_kits")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(SCRIPTS))
+        for name in names:  # Another test may have loaded the first by its path.
+            patch.delitem(sys.modules, name, raising=False)
+        return {name: importlib.import_module(name) for name in names}
+
+
 @pytest.fixture
 def kits(monkeypatch: pytest.MonkeyPatch) -> Any:
+    found = _loaded()
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    for name in ("balance_sim", "balance_kits"):  # Another test may have loaded the first by its path.
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    found = importlib.import_module("balance_kits")
-    monkeypatch.setitem(sys.modules, "balance_kits", found)
-    return found
+    for name, module in found.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    return found["balance_kits"]
 
 
 def test_frost_kits_hold(kits: Any) -> None:

@@ -32,6 +32,7 @@ from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STATS, GameState
 from pantheon.engine.timeline import Rules, Simulation
+from pantheon.world.schemas import GameData
 
 # From Level 5 a Tier 1 fight is nearly always won, which tells no two kits apart. The reports since MF9.S5
 # are run with BALANCE_LEVEL=1, where the lines mean what they did before MF9 (D-222).
@@ -1066,13 +1067,25 @@ def _plain_luck(rules: Rules) -> Rules:
     )
 
 
-def build(rules: Rules, kit: Kit, seed: int, level: int = LEVEL) -> Simulation:
-    """A fresh character on the affinity ruleset who holds only the kit, at rank 1."""
+_Made = tuple[GameData, Callable[[], Simulation]]
+_MADE: dict[tuple[int, str, int, int], _Made] = {}  # By the tables, the first stat, the seed and the level.
+
+
+def _character(rules: Rules, stat: str, seed: int, level: int) -> Simulation:
+    """The character of this seed before any kit, the reader's own to change. Every kit with the same first
+    stat starts from the same one, so it is made once and copied (D-241). The tables are kept with it, so no
+    others can take their place in memory."""
+    key = (id(rules.data), stat, seed, level)
+    if key not in _MADE:
+        _MADE[key] = (rules.data, bench.fresh_copies(_made(rules, stat, seed, level)))
+    sim = _MADE[key][1]()
+    sim.rules = rules
+    return sim
+
+
+def _made(rules: Rules, stat: str, seed: int, level: int) -> Simulation:
     data = rules.data
-    order = [
-        kit.stat,
-        *(s for s in ("vigor", "agility", "intellect", "resolve", "presence") if s != kit.stat),
-    ]
+    order = [stat, *(s for s in ("vigor", "agility", "intellect", "resolve", "presence") if s != stat)]
     assert set(order) == set(STATS)
     array = sorted(data.origins.stat_array, reverse=True)
     sim = Simulation(GameState(), RngStreams.from_seed(seed), _plain_luck(rules), 1)
@@ -1088,6 +1101,12 @@ def build(rules: Rules, kit: Kit, seed: int, level: int = LEVEL) -> Simulation:
     while sim.state.level < level:
         level_up(sim)
     sim.state.skill_offers.clear()
+    return sim
+
+
+def build(rules: Rules, kit: Kit, seed: int, level: int = LEVEL) -> Simulation:
+    """A fresh character on the affinity ruleset who holds only the kit, at rank 1."""
+    data, sim = rules.data, _character(rules, kit.stat, seed, level)
     for skill_id in kit.skills:
         rarity = next(s.rarity for s in data.skills if s.id == skill_id)
         sim.emit("skill_gained", {"skill": skill_id, "rank": 1, "rarity": rarity})

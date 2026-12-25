@@ -22,7 +22,7 @@ ARMED, SPENT = "armed", "spent"  # `GameState.own_early`.
 STEPS = ("own_start", "own_on_miss", "own_from_any", "own_carry")
 JOINS = ("join_free", "join_again")
 _ATTACKS = ("bolt", "strike")
-_MINE = frozenset((*STEPS, *JOINS, "own_empty", "own_heal", "own_early"))  # The kinds `fits` answers for.
+KINDS = frozenset((*STEPS, *JOINS, "own_empty", "own_heal", "own_early"))  # The kinds `fits` answers for.
 
 
 def _held(state: GameState, data: GameData, kind: str) -> dict[str, Any] | None:
@@ -49,19 +49,31 @@ def _step(sim: Simulation, row: OwnThing, steps: int, foe: Foe | None, start: bo
 # Which of them an offer may hold ----------------------------------------------------------------------------
 
 
-def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skill]) -> bool:
+def near(state: GameState, data: GameData, skills: Sequence[Skill]) -> list[OwnThing]:
+    """The paths with a rule that run now, or that one of these skills would start."""
+    ids, up = {s.id for s in skills}, own.running(state, data)
+    return [t for t in data.own_things if t.id in own.RULES and (t.id in up or not ids.isdisjoint(t.skills))]
+
+
+def fits(
+    state: GameState,
+    data: GameData,
+    chosen: Talent,
+    skills: Sequence[Skill],
+    paths: Sequence[OwnThing] | None = None,
+) -> bool:
     """Whether one of these Talents would do something for the character; any other kind does not ask. As for
     every Talent (D-197), `skills` are those held and those on open offers, so a path that one of them starts
-    counts as carried: the only offer comes before the first skill is picked."""
+    counts as carried: the only offer comes before the first skill is picked. `paths` are those `near` finds,
+    for a caller that asks about many Talents."""
     kind = chosen.kind
-    if kind not in _MINE:
+    if kind not in KINDS:
         return True
     if not affinity.on(state):
         return False
     if kind in JOINS:
-        return any(all(a in state.affinities for a in s.affinities) for s in own_paths.joined_skills(data))
-    near, up = {s.id for s in skills}, own.running(state, data)
-    rows = [t for t in data.own_things if t.id in own.RULES and (t.id in up or near & set(t.skills))]
+        return own_paths.may_join(state, data)
+    rows = near(state, data, skills) if paths is None else paths
     match kind:
         case "own_empty":
             return any(t.stock is not None for t in rows)
