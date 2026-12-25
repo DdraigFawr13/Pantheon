@@ -288,7 +288,7 @@ Approved 2026-12-25 (D-240; evidence for each note in `docs/playtests/2026-12-25
 - S3 rules that keep their word (`ambush`, `second-target`, `whole-move`, `names`): no strike in the first exchange after an ambush, both targets named by the player, a check still open after a spell with no roll, no first name twice. Moves RULES_VERSION. **Built** 2026-12-25 (D-240 "S3 as built"); it frees S4 and S5a.
 - S4 the narrator (`narrator-habits`): three rules in the prompt and the play skill, and the odds shown again when they are worse than those last shown, with one eval run. **Waits on:** S3; not beside the voice build (D-235).
 - S5a measure (`danger`, `openings`, `villain-pay`): who turns up from about Level 5, 10 more chances in 100 against a helpless foe, and pay for a foe one Tier up, together, against HP lost in a fight, its length and the XP pace. A form only if the numbers speak against a recommendation. **Done** 2026-12-25 (D-240 "S5a measured"): the numbers support all three, no form.
-- S5 builds it, all three together: who turns up at Levels 5 to 10, also in small rifts; the pay; 10 more chances in 100. What to build and when it is done: D-240 "For S5". Moves RULES_VERSION. **Waits on:** nothing (S5a is done).
+- S5 builds it, all three together: who turns up at Levels 5 to 10, also in small rifts; the pay; 10 more chances in 100. What to build and when it is done: D-240 "For S5". Moves RULES_VERSION. **Done** 2026-12-25 (D-240 "S5 as built").
 
 Later, not planned: a Trial fight that ends in one blow (seen once; watch it in the next playtests).
 

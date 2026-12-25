@@ -73,11 +73,15 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MF12 high stats outside fights** (D-239):
   - Does your best stat now show in the odds outside fights, and does anything still go wrong often enough to matter?
   - Did you ever fail, or roll for, something that felt basic?
+- **MF13 tougher fights from Level 5** (D-240):
+  - Are fights at Levels 5 to 10 dangerous now, without feeling unfair, and does a light one still show how strong you have become?
+  - Did a small rift ask for a rest or a retreat, and was it worth it?
 
 ## Check in the saves, not with the owner
 
 - How often the narrator calls `remember_deed` and `introduce_npc` (S5).
 - How well it matches a typed vow to a kind of proof (S9), says a vow's deed is done neither too soon nor too late (D-190), tells a week (S10), and brings in a companion's story step (S6).
+- Whether who turns up at Levels 5 to 10 keeps near the 3, 5 and 2 in ten of `turns_up`, and what a fight costs there (D-240 S5): the narrator picks, so nothing holds it to them.
 - Whether game days pass. Run `main` was still on day 0 after 22 turns, so visits, grudges, trouble at a home and small rifts, which all wait on days, had hardly any chance to happen (S4, S5, S7, S8).
 - Whether the narrator uses `settle` when the player talks in a fight, and not `end_fight`, which pays nothing (D-189).
 - How often a lasting spell is used before it ends, and whether answers to `speak` stay inside the brief (MP.S3).

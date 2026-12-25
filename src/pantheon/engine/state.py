@@ -691,6 +691,7 @@ class SmallRift(BaseModel):
     opened: int
     stirred: int  # The day it opened, last grew or last fed its clock.
     grown: int = 0
+    level: int = 0  # The character's as it opened, which its foes go by (D-240); 0 before that rule.
 
 
 class Casting(BaseModel):

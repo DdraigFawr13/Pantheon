@@ -27,6 +27,10 @@ shard_sale: {buy_percent: 50, shard_cp: {common: 10000, uncommon: 50000, rare: 2
 tier_time_growth: 1.5
 foe_xp: {minion: 127, standard: 311, elite: 748}
 foe_xp_above_percent: 50
+# A foe one Tier up costs more HP than an elite of the character's own Tier, so it pays at least as much (D-240):
+# which threat pays at least which. Up to this Tier of the character's: past it nothing was measured.
+foe_xp_one_up: {standard: elite}
+foe_xp_one_up_max_tier: 1
 foe_xp_below_percent: 25
 foe_drop_percent: 50  # A fallen foe kind leaves one of its drops this often (foes.yaml; D-118, first guess).
 elite_shard_percent: 5  # A fallen elite leaves an Uncommon skill shard (owner's form prof1, D-123; first guess).

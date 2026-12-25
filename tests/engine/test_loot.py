@@ -75,7 +75,10 @@ def test_eng09_foe_xp_is_more_above_the_characters_tier_and_very_little_below() 
     base = DATA.rewards.foe_xp["standard"]
     at = Foe(id="f1", name="Hound", tier=1, threat="standard", hits_left=0, intent="strike")
     assert foe_xp(state, DATA, at) == base
-    assert foe_xp(state, DATA, at.model_copy(update={"tier": 2})) == base * 150 // 100
+    two_up = foe_xp(state, DATA, at.model_copy(update={"tier": 3}))
+    assert two_up == base * 2  # One Tier up, a standard foe pays as an elite: test_danger_d240.py.
+    minion = at.model_copy(update={"tier": 2, "threat": "minion"})
+    assert foe_xp(state, DATA, minion) == DATA.rewards.foe_xp["minion"] * 150 // 100
     assert foe_xp(state, DATA, at.model_copy(update={"tier": 0})) == base * 25 // 100
 
 

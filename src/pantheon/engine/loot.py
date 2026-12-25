@@ -67,7 +67,18 @@ def xp_cap(state: GameState, data: GameData) -> int:
 
 def foe_xp(state: GameState, data: GameData, foe: Foe) -> int:
     """XP for one foe brought down: more above the character's tier, very little below (power_tiers.md)."""
-    return gap_xp(state, data, data.rewards.foe_xp.get(foe.worth, 0), foe.tier)
+    return threat_xp(state, data, foe.worth, foe.tier)
+
+
+def threat_xp(state: GameState, data: GameData, threat: str, tier: int) -> int:
+    """XP for a foe of this threat. One Tier up, a standard foe pays at least an elite of the character's own
+    Tier, since it costs more to beat (D-240)."""
+    table = data.rewards
+    amount = gap_xp(state, data, table.foe_xp.get(threat, 0), tier)
+    least = table.foe_xp_one_up.get(threat)
+    if least is None or tier != state.tier + 1 or state.tier > table.foe_xp_one_up_max_tier:
+        return amount
+    return max(amount, gap_xp(state, data, table.foe_xp[least], state.tier))
 
 
 def gap_xp(state: GameState, data: GameData, base: int, tier: int) -> int:
@@ -103,7 +114,7 @@ def pay_kills(sim: Simulation) -> None:
 def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
     """Half of what beating it pays, for a foe with a grudge talked round on one roll (D-189)."""
     state, data = sim.state, sim.rules.data
-    amount = gap_xp(state, data, data.rewards.foe_xp.get(threat, 0), tier) // 2
+    amount = threat_xp(state, data, threat, tier) // 2
     if amount and (state.level > 0 or state.unwritten):
         sim.xp_this_turn += amount
         gain_xp(sim, amount, "foes", f"settled with {name}")

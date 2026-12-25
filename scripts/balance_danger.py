@@ -1,11 +1,11 @@
-"""How dangerous a fight is from Level 5 on, by who turns up (MF13.S5a, D-240).
+"""How dangerous a fight is from Level 5 on, by who turns up (MF13.S5a and S5, D-240).
 
 Real characters, read from playtest saves, meet the same groups of foes at several levels. Each plays the
 move that did best in a few tries of this turn only; it uses no tonic, no rarer ability and no spell held
 before the fight, so it can lose more HP than a player: hold a row against another row here, never against a
 playtest.
-The fights a save met at Levels 6 to 10 stand beside `ASKED`, who D-240 asks for in their place.
-`--openings` adds `OPEN` more chances in 100 against a foe that is knocked down, held or blinded.
+The fights a save met at Levels 6 to 10 stand beside `turns_up` in `world/data/combat.yaml`, who D-240
+asks for in their place. `--openings` also plays them with no more chances in 100 against a helpless foe.
 `--rows <file>.jsonl` keeps each row as it is done and skips those it holds, so a stopped run goes on.
 Run: `uv run python scripts/balance_danger.py --saves <save>.db ... --date 2026-12-25 --jobs 4`.
 It is not in CI: a full run plays for minutes.
@@ -34,13 +34,15 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import WON, GameState, apply_event
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool
+from pantheon.engine.turns_up import foes_in as roles
+from pantheon.engine.turns_up import from_level
 from pantheon.storage.db import Database
+from pantheon.world.schemas import FoeGroup, GameData
 
 Rows = dict[tuple[str, int, str], dict[str, float]]  # By character, level and group.
 Group = str  # Such as "E1+2S1": an elite and two standard foes of Tier 1.
 THREATS = {"M": "minion", "S": "standard", "E": "elite"}
 TRIES = 3  # Tries of each move before one is picked.
-OPEN = 10
 HELPLESS = ("prone", "held", "blinded")
 WORTH = 0.05  # What leaving a foe helpless counts for beside the share of HP a move takes or saves.
 
@@ -97,11 +99,10 @@ def rested(rules: Rules, state: GameState, seed: int, whole: bool = True) -> Sim
     return Simulation(state, RngStreams.from_seed(seed), rules, 10**6)
 
 
-def opened(rules: Rules, more: int = OPEN) -> Rules:
-    """The rules with `more` chances in 100 against a helpless foe."""
+def shut(rules: Rules) -> Rules:
+    """The rules as they were before D-240: a helpless foe is no easier to hit."""
     rows = tuple(
-        c.model_copy(update={"check_bonus": c.check_bonus + more}) if c.id in HELPLESS else c
-        for c in rules.data.conditions
+        c.model_copy(update={"check_bonus": 0}) if c.id in HELPLESS else c for c in rules.data.conditions
     )
     return replace(rules, data=rules.data.model_copy(update={"conditions": rows}))
 
@@ -187,17 +188,12 @@ def fight(group: Group, sim: Simulation, seed: int) -> dict[str, float]:
     return {"wins": 100.0 * won, "turns": turns, "lost": lost}
 
 
-def pay(rules: Rules, level: int, group: Group, villain: bool = False) -> int:
-    """The XP for the whole group. With `villain`, a standard foe one Tier up pays what an elite of the
-    character's own Tier does (D-240 (6))."""
+def pay(rules: Rules, level: int, group: Group, before: bool = False) -> int:
+    """The XP for the whole group, as the engine pays it; with `before`, as it did before D-240 (6)."""
     data, state = rules.data, GameState(level=level, tier=1 + (level > 10))
-    worth, total = data.rewards.foe_xp, 0
-    for threat, tier in foes_in(group):
-        one = loot.gap_xp(state, data, worth[threat], tier)
-        if villain and threat == "standard" and tier == state.tier + 1:
-            one = max(one, loot.gap_xp(state, data, worth["elite"], state.tier))
-        total += one
-    return total
+    if before:
+        return sum(loot.gap_xp(state, data, data.rewards.foe_xp[t], tier) for t, tier in foes_in(group))
+    return sum(loot.threat_xp(state, data, threat, tier) for threat, tier in foes_in(group))
 
 
 Job = tuple[Rules, Path, int, Group, range]
@@ -241,48 +237,36 @@ def measure(
 
 # Who turns up -----------------------------------------------------------------------------------------------
 
-# By the character's level: how many fights of ten are of each size, and the groups of that size. A light one
-# stays, so that growth shows. A villain of the story may be an elite one Tier up before Level 9.
-Band = dict[str, tuple[int, tuple[Group, ...]]]
-ASKED: dict[int, Band] = {
-    5: {
-        "light": (3, ("2S1", "E1")),
-        "usual": (5, ("S2", "E1+2M1")),
-        "hard": (2, ("2M2", "S2+2M1")),
-    },
-    7: {
-        "light": (3, ("2S1", "E1")),
-        "usual": (5, ("S2", "S2+2M1", "2M2")),
-        "hard": (2, ("3M2", "S2+M2")),
-    },
-    9: {
-        "light": (3, ("2S1", "E1")),
-        "usual": (5, ("S2+M2", "3M2")),
-        "hard": (2, ("2S2", "E2")),
-    },
-}
+Band = dict[str, tuple[int, tuple[Group, ...]]]  # Each size: how many fights of ten, and its groups.
 AT = (5, 6, 7, 8, 9, 10)
 
 
-def band(level: int) -> Band:
-    return ASKED[max(first for first in ASKED if first <= level)]
+def named(group: FoeGroup, tier: int = 1) -> Group:
+    """A group of the game's data as this script writes one."""
+    return group_of([(threat, up) for threat, up, count in roles(group, tier) for _ in range(count)])
 
 
-def shares(level: int) -> dict[Group, float]:
+def band(data: GameData, level: int) -> Band:
+    return {s.size: (s.share, tuple(map(named, s.groups))) for s in from_level(data.combat.turns_up, level)}
+
+
+def shares(data: GameData, level: int) -> dict[Group, float]:
     """How often each group turns up at this level."""
-    return {group: weight / 10 / len(groups) for weight, groups in band(level).values() for group in groups}
+    sizes = band(data, level).values()
+    return {group: weight / 10 / len(groups) for weight, groups in sizes for group in groups}
 
 
-# A small rift: the groups an ordinary floor draws from, its guardian and a hard one's.
-RIFT_NOW = (("2M1", "S1"), "S1", "E1")  # `small_rifts._floor`.
-RIFTS: dict[int, tuple[tuple[Group, ...], Group, Group]] = {
-    5: (("2S1", "E1"), "S2", "2M2"),
-    7: (("2S1", "E1"), "S2", "3M2"),
-    9: (("E1", "S2"), "3M2", "E2"),
-}
+Plan = tuple[tuple[Group, ...], Group, Group]
 
 
-def rift_run(rules: Rules, plan: Any, level: int, seed: int, state: GameState) -> dict[str, float]:
+def rift_plan(data: GameData, level: int) -> Plan:
+    """A small rift: the groups an ordinary floor draws from, its guardian and a hard one's."""
+    assert data.jobs is not None
+    row = from_level(data.jobs.rifts.fights, level)
+    return tuple(map(named, row.floors)), named(row.guardian), named(row.hard_guardian)
+
+
+def rift_run(rules: Rules, plan: Plan, level: int, seed: int, state: GameState) -> dict[str, float]:
     """A small rift from its first floor to its guardian with no rest: closed or not, turns, HP lost, XP."""
     floors, guardian, hard = plan
     terms, rng = rules.data.jobs.rifts, random.Random(seed)
@@ -295,11 +279,11 @@ def rift_run(rules: Rules, plan: Any, level: int, seed: int, state: GameState) -
         turns += int(got["turns"])
         if not got["wins"]:
             return {"wins": 0.0, "turns": turns, "lost": 100.0, "xp": xp}
-        xp += pay(rules, level, group, villain=True)
+        xp += pay(rules, level, group)
     return {"wins": 100.0, "turns": turns, "lost": 100 * state.wounds / state.max_hp, "xp": xp}
 
 
-def _rift_part(job: tuple[Rules, Any, int, Path, range]) -> list[dict[str, float]]:
+def _rift_part(job: tuple[Rules, Plan, int, Path, range]) -> list[dict[str, float]]:
     rules, plan, level, path, seeds = job
     return [rift_run(rules, plan, level, seed, saved(path)[0][level]) for seed in seeds]
 
@@ -328,20 +312,19 @@ def told(path: Path) -> tuple[int, int, int]:
 
 def pace(rules: Rules, rows: Rows, who: str, path: Path) -> list[float]:
     """The turns Levels 6 to 10 take, an estimate: as many fights to a turn of story as in the save, with the
-    foes met there and today's pay, with the raised pay, then with who D-240 asks for, both ways."""
+    foes met there and the pay before D-240, with today's, then with who D-240 asks for, both ways."""
     met = [(level, group) for level, group in saved(path)[1] if FIRST <= level <= LAST]
     quiet, story, foes = told(path)
     asked = [
         (level, group, share / (LAST - FIRST + 1))
         for level in range(FIRST, LAST + 1)
-        for group, share in shares(level).items()
+        for group, share in shares(rules.data, level).items()
     ]
     found = []
     for fights in ([(level, group, 1 / len(met)) for level, group in met], asked):
-        for villain in (False, True):
+        for before in (True, False):
             xp = sum(
-                n * pay(rules, level, g, villain) * rows[who, level, g]["wins"] / 100
-                for level, g, n in fights
+                n * pay(rules, level, g, before) * rows[who, level, g]["wins"] / 100 for level, g, n in fights
             )
             turns = sum(n * rows[who, level, g]["turns"] for level, g, n in fights)
             found.append((story + foes) / (xp + story / len(met)) * (turns + quiet / len(met)))
@@ -355,8 +338,8 @@ def _table(head: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
     return ["", *(f"| {' | '.join(row)} |" for row in (head, ["---"] * len(head), *rows))]
 
 
-def _mean(rows: Rows, who: str, level: int, key: str) -> float:
-    return sum(share * rows[who, level, group][key] for group, share in shares(level).items())
+def _mean(data: GameData, rows: Rows, who: str, level: int, key: str) -> float:
+    return sum(share * rows[who, level, group][key] for group, share in shares(data, level).items())
 
 
 def report(
@@ -368,13 +351,13 @@ def report(
         for level, group in saved(path)[1]
         if FIRST <= level <= LAST
     ]
-    wide = [(who, level, group) for who in people for level in AT for group in shares(level)]
+    wide = [(who, level, group) for who in people for level in AT for group in shares(rules.data, level)]
     paid = [(who, level, group) for who in people for level in (6, 8, 10) for group in ("S2", "E1")]
     rows = measure(rules, people, [*met, *wide, *paid], runs, jobs, kept)
     lines = [
         f"# How dangerous fights are at Levels 5 to 10, {date}",
         "",
-        f"Written by `scripts/balance_danger.py` (MF13.S5a, D-240), rules {bench._version()}: {runs} seeds a "
+        f"Written by `scripts/balance_danger.py` (MF13, D-240), rules {bench._version()}: {runs} seeds a "
         "fight. The characters are read from playtest saves and start each fight whole. HP lost is in % of "
         "max HP. `2S1` is two standard foes of Tier 1, `M` a minion, `E` an elite.",
         "",
@@ -392,9 +375,14 @@ def report(
     lines += ["", "## Who D-240 asks for"]
     cells = []
     for level in AT:
-        sizes = [f"{name} {n} in 10: {', '.join(groups)}" for name, (n, groups) in band(level).items()]
-        got = [statistics.fmean(_mean(rows, w, level, k) for w in people) for k in ("wins", "turns", "lost")]
-        each = [f"{_mean(rows, who, level, 'lost'):.0f}" for who in people]
+        sizes = [
+            f"{name} {n} in 10: {', '.join(groups)}" for name, (n, groups) in band(rules.data, level).items()
+        ]
+        got = [
+            statistics.fmean(_mean(rules.data, rows, w, level, k) for w in people)
+            for k in ("wins", "turns", "lost")
+        ]
+        each = [f"{_mean(rules.data, rows, who, level, 'lost'):.0f}" for who in people]
         row = [str(level), "; ".join(sizes), f"{got[0]:.1f} %", f"{got[1]:.1f}", f"{got[2]:.1f} %"]
         cells.append([*row, " / ".join(each)])
     lines += _table(["Level", "Fights", "Wins", "Turns", "HP lost", f"Each ({', '.join(people)})"], cells)
@@ -404,19 +392,19 @@ def report(
         for group in ("S2", "E1"):
             mine = [rows[who, level, group] for who in people]
             got = [statistics.fmean(m[k] for m in mine) for k in ("turns", "lost")]
-            xp = [str(pay(rules, level, group, v)) for v in (False, True)]
+            xp = [str(pay(rules, level, group, b)) for b in (True, False)]
             cells.append([str(level), group, f"{got[0]:.1f}", f"{got[1]:.1f} %", *xp])
-    lines += _table(["Level", "Foe", "Turns", "HP lost", "XP now", "XP raised"], cells)
+    lines += _table(["Level", "Foe", "Turns", "HP lost", "XP before", "XP now"], cells)
     lines += ["", f"## Turns that Levels {FIRST} to {LAST} take (an estimate)"]
     cells = []
     for who, path in people.items():
         first, *rest = pace(rules, rows, who, path)
         cells.append([who, f"{first:.0f}", *(f"{t:.0f} ({100 * (t / first - 1):+.0f} %)" for t in rest)])
-    head = ["Character", "As met", "As met, raised pay", "As asked, today's pay", "As asked, raised pay"]
+    head = ["Character", "As met, pay before", "As met", "As asked, pay before", "As asked"]
     lines += _table(head, cells)
     lines += ["", "## Small rifts, floor after floor with no rest and nobody turning back"]
-    plans = [(RIFT_NOW, "now") for _ in (6, 8, 10)] + [
-        (RIFTS[max(f for f in RIFTS if f <= level)], "asked") for level in (6, 8, 10)
+    plans = [(rift_plan(rules.data, 0), "before") for _ in (6, 8, 10)] + [
+        (rift_plan(rules.data, level), "now") for level in (6, 8, 10)
     ]
     parts = [
         (rules, plan, level, path, range(1, runs + 1))
@@ -436,12 +424,15 @@ def report(
         )
     lines += _table(["Level", "Rift", "Closed", "Each", "Turns", "HP lost", "XP from foes"], cells)
     if openings:
-        lines += ["", f"## {OPEN} more chances in 100 against a helpless foe: the fights D-240 asks for"]
-        now = measure(opened(rules), people, wide, runs, jobs, kept, "open")
+        lines += [
+            "",
+            "## Without and with 10 more chances in 100 against a helpless foe: the fights D-240 asks for",
+        ]
+        old = measure(shut(rules), people, wide, runs, jobs, kept, "shut")
         cells = []
         for who in people:
             pairs = [
-                [statistics.fmean(_mean(r, who, level, k) for level in AT) for r in (rows, now)]
+                [statistics.fmean(_mean(rules.data, r, who, level, k) for level in AT) for r in (old, rows)]
                 for k in ("wins", "turns", "lost")
             ]
             cells.append([who, *(f"{a:.1f} to {b:.1f}" for a, b in pairs)])
