@@ -521,10 +521,12 @@ class _Turn:
                     continue
                 data = self.sim.rules.data  # A cast's purpose fixes its difficulty before and after the lock.
                 locked = settle(data, lock(trial, settle(data, call.args)))
-                if needs_preview(locked):
+                if needs_preview(locked, self.sim.state):
                     self.preview = settle(
                         data, lock(self.locks, settle(data, call.args))
                     )  # Only its stat is fixed.
+                    if self.preview.get("weave"):  # The player's yes to it is what confirms a weave.
+                        self.preview = {**self.preview, "confirmed": True}
                     return None
                 call = replace(call, args=locked)
             calls.append(call)

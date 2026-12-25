@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import offers, trust
+from pantheon.engine import affinity, offers, trust
 from pantheon.engine.checks import CheckOdds, odds_band, reason_words, stat_edge
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
@@ -24,11 +24,17 @@ _MARKER_AND_SPACE = re.compile(r"(\s*)<<ODDS (\d+)>>")
 _LOCKED = ("difficulty", "challenge_tier")
 
 
-def needs_preview(check: dict[str, Any]) -> bool:
+def needs_preview(check: dict[str, Any], state: GameState | None = None) -> bool:
     """Only Hard checks or harder wait for the player to go ahead; Routine ones roll at once (D-051).
-    A weave always waits: its price is shown first (MA.S4). So does a check with something grave at stake,
-    and one on top of a move offered with no roll (MF8.S4)."""
-    return bool(check.get("weave")) or offers.asks_first(check) or check.get("difficulty") != "routine"
+    A weave the character in `state` has not cast before waits too: its price is shown first (MA.S4, D-232).
+    So does a check with something grave at stake, and one on top of a move offered with no roll (MF8.S4)."""
+    return new_weave(check, state) or offers.asks_first(check) or check.get("difficulty") != "routine"
+
+
+def new_weave(check: dict[str, Any], state: GameState | None) -> bool:
+    """Whether a check has a weave the character has not cast before, so its price is asked for (D-232)."""
+    ids = check.get("weave") or []
+    return bool(ids) and (state is None or not affinity.knows_weave(state, check.get("skill"), ids))
 
 
 def never_rolls(data: GameData, check: Any) -> bool:

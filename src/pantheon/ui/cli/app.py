@@ -76,7 +76,7 @@ from pantheon.engine.oaths import (
 )
 from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_name, path_style
-from pantheon.engine.preview import chance, preview_text, reason_lines
+from pantheon.engine.preview import chance, new_weave, preview_text, reason_lines
 from pantheon.engine.progression import choose_evolution, evolution_options, offer_missed_picks, pick_skill
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
@@ -109,6 +109,7 @@ from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import tier_cards
 from pantheon.ui.cli.cards import plain
+from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
 from pantheon.world.lookup import names_of
@@ -2154,6 +2155,8 @@ class Game:
         self.console.print(f"Preview: {escape(preview_text(self.state, self.world.data, check))}")
         for line in reason_lines(self.state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
+        for line in woven_lines(self.state, self.world.data, check):
+            self.console.print(f"  {escape(line)}")
         if stakes := offers.stakes(check):
             self.console.print(f"  At stake: {escape(stakes)}.")
 
@@ -2168,19 +2171,30 @@ class Game:
         self.console.print("You back off. Nothing was rolled or saved.")
         return False
 
+    def _go_ahead(self, check: dict[str, Any]) -> bool:
+        """Show what waits and ask; with no yes, nothing has happened."""
+        self.show_preview(check)
+        self.console.print("  Nothing has been rolled yet.")
+        if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
+            return True
+        self.console.print("You back off. Nothing was rolled or saved.")
+        return False
+
     def turn(
         self, player_input: str, chosen_check: dict[str, Any] | None = None, breaks: str | None = None
     ) -> None:
         turn = self.db.last_turn(self.tid) + 1
         if self.locks_turn != turn:
             self.locks, self.locks_turn = {}, turn
+        if chosen_check is not None and chosen_check.get("weave"):
+            asks = breaks is None and new_weave(chosen_check, self.state)  # A Breach has shown it already.
+            if asks and not self._go_ahead(chosen_check):
+                return
+            chosen_check = {**chosen_check, "confirmed": True}  # Its price is asked for only once (D-232).
         outcome = self._take(player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks)
         spent = (0, 0, 0)
         if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
-            self.show_preview(outcome.preview)
-            self.console.print("  Nothing has been rolled yet.")
-            if self.ask(_GO_AHEAD).strip().lower() not in ("y", "yes"):
-                self.console.print("You back off. Nothing was rolled or saved.")
+            if not self._go_ahead(outcome.preview):
                 return
             spent = (outcome.tokens_in, outcome.tokens_cached, outcome.tokens_out)
             outcome = self._take(player_input, turn, outcome.preview, previewed=True, breaks=breaks)

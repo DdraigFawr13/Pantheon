@@ -130,6 +130,7 @@ div.pick { cursor: pointer; gap: 6px; }
 .choice > .about { grid-column: 1 / -1; margin: 0; padding: 2px 12px 12px; font-size: .92rem; line-height: 1.45; }
 .cardrow > summary::-webkit-details-marker { display: none; }
 .cardrow > .about { padding: 2px 0 10px; }
+.cardrow > .wname { font-weight: 600; } /* D-232: one way to change a spell, above its card. */
 .stat.more { grid-template-columns: 6.5em 1fr 2.5em 1em; }
 .stat.more::after { content: "▾"; color: var(--brass); text-align: right; }
 .cardrow[open] > .stat.more::after, .cardrow[open] > .rrow .rtop::after { content: "▴"; }
@@ -870,8 +871,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", odds: "", ...s.trial_row, tag: "TRIAL", n: null }, "Pantheon trial"));
-      // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved).
-      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.rule, n: null }, `Pantheon move: weave ${w.n}`)));
+      // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved). Its card says what it gives (D-232).
+      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.about ? w.price : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
@@ -1783,12 +1784,18 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     aff.append(list(words(s.affinities).map(([a, r]) => {
       const li = el("li", null, `${a[0].toUpperCase() + a.slice(1)}${a in values ? " · " + values[a] : ""} · rank ${r}`);
       // MA.S4: what this affinity can add to its own skills, and how many at once (its rank).
-      if (weavable[a]) li.append(el("div", "sub", `Weave up to ${r} at once: ${weavable[a].join(", ")}`));
+      const changes = (s.weave_changes || {})[a];
+      if (changes) {
+        const row = el("div", "skillrow"); row.append(el("div", null, "Ways to change its spells"), el("div", "sub", `Up to ${r} at once: ${changes.map((c) => c.name).join(", ")}`));
+        const box = cardRow(`weave:${a}`, row, { does: [] });
+        changes.forEach((c) => box.append(el("div", "wname", c.name), about(c.about)));
+        li.append(box);
+      } else if (weavable[a]) li.append(el("div", "sub", `Weave up to ${r} at once: ${weavable[a].join(", ")}`));
       return li;
     }), "None yet."));
     const weaves = s.ruleset === "affinity" && (s.known_weaves || []).length ? card("Weaves you have cast", "", "Spells you changed in your own words. The newest is first, and the page keeps 12. In a fight, tap one to use it again.") : null;
     if (weaves) weaves.append(list((s.known_weaves || []).map((w) => {
-      const li = el("li", null, w.label); li.append(el("div", "sub", w.price)); return li;
+      const li = el("li", null, w.label); li.append(w.about ? about(w.about) : el("div", "sub", w.price)); return li;
     }), "None yet. In a fight, type how a spell should change, such as \"make the fire spread\"."));
     const titles = (s.titles || []).length ? card("Titles") : null;
     if (titles) titles.append(list(s.titles.map((t) => { const li = el("li"); li.append(el("strong", null, t.name)); if (t.about) li.append(about(t.about)); return li; }), ""));

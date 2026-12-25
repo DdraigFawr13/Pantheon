@@ -102,6 +102,7 @@ from pantheon.engine.preview import (
     lock,
     needs_preview,
     never_rolls,
+    new_weave,
     preview_text,
     reason_lines,
     reasons,
@@ -222,6 +223,7 @@ from pantheon.ui.cli.rare_cards import screen as rare_screen
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
+from pantheon.ui.cli.weave_cards import change_cards, weave_card, woven_card, woven_choice, woven_lines
 from pantheon.ui.cli.words import STAT_WORDS, move_rule
 from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import GameData
@@ -330,6 +332,12 @@ def god_codex_lines(world: World) -> dict[str, str]:
 
 
 _FATES = {"goes": "Gone", "dies": "Died"}  # On the People list; anyone else out of reach is Lost.
+
+
+def _pill(data: GameData, tag: str | None) -> str:
+    """The word on a choice's pill: a skill by its name, never by an id such as `y_douse`."""
+    skill = next((s for s in data.skills if tag and s.id == tag.lower()), None)
+    return (skill.name.replace(" ", "_") if skill is not None else tag or "").upper()
 
 
 class SessionError(RuntimeError):
@@ -783,6 +791,7 @@ class Session:
         chosen = None
         breaks = None
         preview_only = False
+        price_first = False
         tap = WEAVE_TAP.fullmatch(player_input.strip()) if option is None and data else None
         if tap is not None:  # A known weave's row: its price and odds were on it, so it rolls (MA.S4).
             assert data is not None
@@ -807,6 +816,8 @@ class Session:
                 )
             ):
                 preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
+            if chosen is not None and chosen.get("weave"):  # Its price is asked for only once (D-232).
+                chosen, price_first = {**chosen, "confirmed": True}, new_weave(chosen, state)
             breaks = action.breaks
             if player_input and option in dict(offers.free(state)):
                 raise SessionError(
@@ -831,16 +842,22 @@ class Session:
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
             locked = self._locked(pending, chosen)
-            if self.needs_preview(locked):
+            if needs_preview(locked, state):
                 pending.preview = locked
             else:
                 pending.chosen_check = locked  # A Routine check rolls at once (D-051).
+        elif price_first and chosen is not None and self.still_works(chosen):
+            pending.chosen_check, pending.preview = None, chosen
         run = self.replay(pending)
         if chosen is not None and not run.outcomes and not run.downed:
             pending.chosen_check = None  # The check no longer applies; the referee may roll a fresh one.
             run = self.replay(pending)
         self.save_pending(pending)
         self.brief(pending, run)
+
+    def still_works(self, chosen: dict[str, Any]) -> bool:
+        """Whether a picked move can be made now, tried on a copy of the save."""
+        return apply_tool(self.command_sim(), check_tool(chosen), chosen).accepted
 
     def brief(self, pending: Pending, run: Replay) -> None:
         """What the API narrator would see this turn, minus the canon prefix (`session prompt`)."""
@@ -990,8 +1007,13 @@ class Session:
             raise SessionError(f"{name} is not available now. Tools now: {', '.join(names) or 'none'}.")
         if file is not None:  # Taken or refused, the next step needs its own.
             self.mark_used(Path(file))
-        if name in ("fight_move", "cast") and isinstance(args, dict) and args.get("weave"):
-            self.weave_tool(pending, run, name, args)  # The price waits for the player's go (MA.S4).
+        if (
+            name in ("fight_move", "cast")
+            and isinstance(args, dict)
+            and args.get("weave")
+            and not self.known_weave(run.sim.state, args)
+        ):
+            self.weave_tool(pending, run, name, args)  # A new one's price waits for the player's go (MA.S4).
             return
         assert self.world.data is not None
         if (
@@ -1012,7 +1034,7 @@ class Session:
                     f"[yellow]{escape(self.reject(pending, name, refusal_words(exc), args))}[/yellow]"
                 )
                 return
-            if self.needs_preview(locked):
+            if needs_preview(locked, run.sim.state):
                 pending.preview = locked
             else:
                 self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
@@ -1035,9 +1057,20 @@ class Session:
             self.console.print(f"  {line}")
         self.next_step(pending, self.replay(pending))
 
+    @staticmethod
+    def known_weave(state: GameState, args: dict[str, Any]) -> bool:
+        """Whether this call's weave was cast before, so it is a move like any other (D-232)."""
+        skill, ids = args.get("skill"), args["weave"]
+        return (
+            isinstance(skill, str)
+            and isinstance(ids, list)
+            and all(isinstance(i, str) for i in ids)
+            and affinity.knows_weave(state, skill, ids)
+        )
+
     def weave_tool(self, pending: Pending, run: Replay, name: str, args: dict[str, Any]) -> None:
-        """A weave never rolls on the narrator's word: its price and odds wait for the player's go, so it is
-        the turn's first check and comes without `confirmed` (MA.S4, D-050)."""
+        """A new weave never rolls on the narrator's word: its price and odds wait for the player's go, so it
+        is the turn's first check and comes without `confirmed` (MA.S4, D-050)."""
         reason = None
         if args.get("confirmed"):
             reason = (
@@ -1350,10 +1383,6 @@ class Session:
         self._write_side(self.previews_path, pending.timeline, pending.turn, seen)
         return locked
 
-    @staticmethod
-    def needs_preview(check: dict[str, Any]) -> bool:
-        return needs_preview(check)
-
     def chance(self, state: GameState, check: dict[str, Any]) -> str:
         assert self.world.data is not None
         return chance(state, self.world.data, check)
@@ -1383,6 +1412,8 @@ class Session:
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         assert self.world.data is not None
         for line in reason_lines(state, self.world.data, pending.preview):
+            self.console.print(f"  {escape(line)}")
+        for line in woven_lines(state, self.world.data, pending.preview):
             self.console.print(f"  {escape(line)}")
         if stakes:
             self.console.print(f"  At stake: {escape(stakes)}. Nothing has been rolled yet.")
@@ -1438,6 +1469,7 @@ class Session:
             "stakes": offers.stakes(pending.preview),
             "for": why.for_you,
             "against": why.against,
+            **({"about": card} if (card := woven_card(state, self.world.data, pending.preview)) else {}),
         }
 
     def reroll(self) -> None:
@@ -2146,13 +2178,14 @@ class Session:
                 {
                     "n": number,
                     "label": action.label,
-                    "tag": action.tag.upper() if action.tag else "",
+                    "tag": _pill(self.world.data, action.tag),
                     "odds": odds,
                     "why": reason_lines(state, self.world.data, action.check, bare=False)
                     if action.check is not None
                     else [],
                     "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
                     **({"about": now} if now else {"rule": move_rule(state, self.world.data, action.check)}),
+                    **woven_choice(state, self.world.data, action.check),
                     "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
                 }
             )
@@ -2391,10 +2424,15 @@ class Session:
             "foresee": self.foresee_options(state),
             "affinity_room": self.affinity_room(state),
             "weavable": {label: [n for _, n, _ in rows] for label, rows in weavable(state, data).items()},
+            "weave_changes": change_cards(state, data),
             "known_weaves": [
-                {**row, "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)}
-                if row["odds"]
-                else row
+                {
+                    **row,
+                    "about": weave_card(state, data, row["skill"], row["weave"], row["cost"]),
+                    "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)
+                    if row["odds"]
+                    else [],
+                }
                 for row in (known_weave_rows(state, data) if affinity.on(state) else [])
             ],
         }
