@@ -117,14 +117,14 @@ def _offer(sim: Simulation, actions: list[dict[str, Any]]) -> Any:
 def test_the_check_wants_exactly_one_action_on_the_due_thread() -> None:
     sim = _due_toll()
     assert way_back(sim.state, DATA) is not None
-    toll = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": "beat:test_toll"}]
-    assert "leads_to 'beat:test_toll'" in _offer(sim, ACTIONS).reason
-    wrong = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": "beat:test_road"}]
+    toll = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": "story:test_ferry"}]
+    assert "leads_to 'story:test_ferry'" in _offer(sim, ACTIONS).reason
+    wrong = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": "story:test_road"}]
     assert not _offer(sim, wrong).accepted
-    twice = [{**a, "leads_to": "beat:test_toll"} for a in toll]
+    twice = [{**a, "leads_to": "story:test_ferry"} for a in toll]
     assert not _offer(sim, twice).accepted
     assert _offer(sim, toll).accepted
-    assert sim.state.suggested[2].leads_to == "beat:test_toll"
+    assert sim.state.suggested[2].leads_to == "story:test_ferry"
     quiet = sworn()
     assert way_back(quiet.state, CANON) is None
     assert _offer(quiet, ACTIONS).accepted
@@ -141,7 +141,7 @@ def test_most_urgent_first_beat_then_hook_then_clock() -> None:
         update={"hooks": [h.model_copy(update={"due_day": state.day}) for h in state.hooks]}
     )
     assert way_back(hooked, DATA) is not None
-    assert way_back(state, DATA).id == "beat:test_toll"  # type: ignore[union-attr]
+    assert way_back(state, DATA).id == "story:test_ferry"  # type: ignore[union-attr]
     # No beat due: nothing else is due on a fresh character, so the clocks speak.
     plain = _sim().state
     assert way_back(plain, DATA) is None
@@ -189,9 +189,9 @@ def test_ensure_keeps_three_offered_actions_and_adds_the_template() -> None:
     wayback.ensure(sim)
     labels = [a.label for a in sim.state.suggested]
     assert labels[:3] == ["Option a", "Option b", "Option c"]
-    assert sim.state.suggested[3].leads_to == "beat:test_toll"
+    assert sim.state.suggested[3].leads_to == "story:test_ferry"
     assert labels[3] == "Turn back to Trouble at the test ferry"
     before = len(sim.events)
     wayback.ensure(sim)  # Already offered: nothing new.
     assert len(sim.events) == before
-    assert "Way back: beat:test_toll" in due_material(sim.state, ARC_WORLD)
+    assert "Way back: story:test_ferry" in due_material(sim.state, ARC_WORLD)

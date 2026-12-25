@@ -14,7 +14,7 @@ from typing import Any
 from pantheon.engine import foe_hp
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.magic import INSIGHT_CAST
-from pantheon.engine.own import CAP
+from pantheon.engine.own import CAP, second_rolls
 from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import path_cards, tier_cards
@@ -53,6 +53,18 @@ def _block(state: GameState, data: GameData) -> list[str]:
         "On a Triumph or a Success, this turn's attacks do no damage to you. On a Success at a cost, they do "
         f"{less['success_at_cost']} % less damage. On a Failure, they do full damage.",
         "Some skills block better than this.",
+    ]
+
+
+def _roll(state: GameState, data: GameData) -> list[str]:
+    number = "The number beside your odds is your chance, out of 100, of a Success or a Triumph. "
+    cost = "Up to 10 more in 100 give a Success at a cost."
+    twice = "When a skill gives you a second roll, the number counts it, and up to 19 more in 100 do."
+    return [
+        "The game rolls dice to see how well a move goes.",
+        "The four results, from best to worst: Triumph, Success, Success at a cost (a weaker success), "
+        "Failure.",
+        number + cost + (f" {twice}" if second_rolls(state, data) else ""),
     ]
 
 
@@ -281,14 +293,7 @@ WORDS: dict[str, tuple[str, Says]] = {
             "It lasts until it is used up or the fight ends. You can have one shell at a time.",
         ),
     ),
-    "roll": (
-        "Roll",
-        _always(
-            "The game rolls dice to see how well a move goes.",
-            "The four results, from best to worst: Triumph, Success, Success at a cost (a weaker success), "
-            "Failure.",
-        ),
-    ),
+    "roll": ("Roll", _roll),
     "turn": ("Turn", _always("You make one move, then the foes attack. That is one turn.")),
     "hits": ("HP", _hits),
     "companion_hits": ("A companion's hits", _companion_hits),

@@ -91,7 +91,7 @@ def test_d232_a_fragment_says_what_it_is_for() -> None:
         two[0]["about"].startswith("3 of these make a Storm skill shard") and "You have 2" in two[0]["about"]
     )
     assert "raises your Water" in two[1]["about"] and "You have 1" in two[1]["about"]
-    assert "about" not in two[2]
+    assert "make" not in two[2]["about"] and "raises" not in two[2]["about"]  # Only its price (D-237).
     ready = _held(*[("skill", "storm", True)] * 3)[0]["about"]
     assert "You have enough" in ready
     few = next(c for c in DATA.evolutions if c.fragments_to_fuse == 2)

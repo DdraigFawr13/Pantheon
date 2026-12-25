@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine.checks import odds_band, shown_chance
+from pantheon.engine.checks import odds_words, shown_chance
 from pantheon.engine.leftoff import LeftOff
 from pantheon.engine.preview import preview_text, reasons
 from pantheon.engine.state import GameState
@@ -32,11 +32,21 @@ def earlier_turns(rows: list[tuple[int, str, str]]) -> list[dict[str, Any]]:
     ]
 
 
-def roll_moment(events: list[tuple[str, dict[str, Any]]]) -> dict[str, str] | None:
-    """The turn's first check at Hard or harder outside a fight, for the page's short reveal (D-069 (2)).
-    It shows the odds as a word and the outcome, never the roll (D-080 (18)). A fight move's check is
-    followed by its `exchange_ended` before any other check, and gets no reveal: the move list already
-    showed its odds. A Fair Wager reroll's outcome is the one that binds (D-059)."""
+def _in_fight(events: list[tuple[str, dict[str, Any]]], at: int, fight_on: bool) -> bool:
+    """Whether a fight was on at the event `at` of a turn that ends with one on or not (`fight_on`)."""
+    turns = ("fight_started", "fight_ended")
+    if before := [t for t, _ in events[:at] if t in turns]:
+        return before[-1] == "fight_started"
+    after = next((t for t, _ in events[at + 1 :] if t in turns), None)
+    return fight_on if after is None else after == "fight_ended"
+
+
+def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dict[str, Any] | None:
+    """The turn's first check at Hard or harder that is no fight move, for the page's result card (D-069 (2)).
+    It shows the odds and the outcome, never the roll (D-080 (18)). A fight move's check is followed by its
+    `exchange_ended` before any other check, and gets no card: the move list already showed its odds.
+    A Fair Wager reroll's outcome is the one that binds (D-059). `in_fight` keeps the card above the scene;
+    any other stands below it, also when the roll started a fight (D-237)."""
     rerolls = {p.get("check_id"): p for t, p in events if t == "check_rerolled"}
     for i, (type_, payload) in enumerate(events):
         if type_ != "check_resolved" or payload.get("difficulty") == "routine" or payload.get("automatic"):
@@ -50,9 +60,10 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]]) -> dict[str, str] | No
         )
         return {
             "label": f"{str(payload['difficulty']).capitalize()} {str(payload['stat']).capitalize()} check",
-            "chance": odds_band(shown_chance(int(payload["chance"]))),
+            "chance": odds_words(shown_chance(int(payload["chance"]), int(payload.get("second_adds", 0)))),
             "result": outcome,
             "rerolled": "yes" if final is not payload else "",
+            "in_fight": _in_fight(events, i, fight_on),
         }
     return None
 

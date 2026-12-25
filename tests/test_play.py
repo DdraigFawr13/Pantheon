@@ -158,7 +158,7 @@ def test_a_suggested_action_becomes_the_players_turn_and_the_ledger_shows_result
         assert db.recent_turns(tid, 1)[0][0] == "Ask what it wants"
     assert state.wounds > 0
     out = capsys.readouterr().out
-    for expected in ("Agility check", "falling rocks", "Standing with kaul", "Rumour", "The stones remember"):
+    for expected in ("Agility check", "falling rocks", "Standing with Kaul", "Rumour", "The stones remember"):
         assert expected in out
     assert "A giant wakes" not in out  # The narrator's own note stays with it (D-183).
 
@@ -210,7 +210,7 @@ def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path,
         saved = db.recent_turns(tid, 1)[0][1]
         assert db.last_turn(tid) == 1  # The bare number and inspect used no turn.
     # Level 1 means Tier 1: routine 60, (30 - 35) // 5 for Presence 30, and +20 against a Tier 0 obstacle.
-    assert "ask what it wants (Presence likely), or back away (no roll)." in saved
+    assert "ask what it wants (Presence likely 79%), or back away (no roll)." in saved
     out = capsys.readouterr().out
     assert "1. Ask what it wants" not in out and "[PRESENCE" not in out  # No list outside a fight.
     assert "Type what you do" in out and "There is no list outside a fight" in out

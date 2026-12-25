@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine import stories
 from pantheon.engine.arcs import run_effects
 from pantheon.engine.calendar import pass_time
 from pantheon.engine.checks import Outcome
@@ -157,6 +158,7 @@ def test_g46_every_canon_clock_changes_the_world_when_full() -> None:
 
 
 def _turn(db: Database, tid: str, sim: Simulation, text: str) -> None:
+    stories.settle(sim)
     mark_due(sim)
     db.commit_turn(tid, TurnRecord(sim.turn, text, text), sim.events, sim.rng.state(), sim.state)
 
@@ -171,8 +173,8 @@ def test_m4_forks_diverge_in_clocks_and_beats(tmp_path: Path) -> None:
     with Database.open(tmp_path / "game.db") as db:
         main = db.create_timeline(seed=1, rng_state=base.rng.state(), events=base.events)
         sim = _next(db, main, DATA)
-        pass_time(sim, DAY, "day", "a day at the ford")
-        _turn(db, main, sim, "wait a day")
+        sim.emit("story_begun", {"story": "test_ferry", "name": "x", "adopted": False, "turn": sim.turn})
+        _turn(db, main, sim, "take the story up")
         assert "test_toll" in db.load_state(main).beats_due
         branch = db.fork(main, 1)
 

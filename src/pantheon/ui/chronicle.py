@@ -74,7 +74,8 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
     events = db.events(timeline_id)
     for event in events:
         by_turn[event["turn"]].extend(
-            plain(line) for line in ledger_lines([(event["type"], event["payload"])], world.data)
+            plain(line)
+            for line in ledger_lines([(event["type"], event["payload"])], world.data, explain=False)
         )
     entries = [
         Entry(t.turn, t.player_input, t.narration, by_turn.get(t.turn, []), t.is_fallback, t.taken_back)

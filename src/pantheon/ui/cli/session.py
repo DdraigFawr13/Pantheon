@@ -53,6 +53,7 @@ from pantheon.engine import (
     rare_finds,
     rare_foes,
     rare_story,
+    stories,
     talents,
     threads,
     titles,
@@ -196,6 +197,7 @@ from pantheon.ui.cli import (
     phone,
     rolls,
     shard_cards,
+    standing_text,
     tier_cards,
 )
 from pantheon.ui.cli.app import (
@@ -239,7 +241,7 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import option_card
+from pantheon.ui.cli.fight_cards import option_card, resting
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -284,6 +286,7 @@ SCREEN_STEPS = frozenset(
         "foresee",
         "companion",
         "beast",
+        "story",
         "carry",
         "learn",
         "ready",
@@ -548,6 +551,7 @@ class Session:
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
         titles.settle(sim, award=False)
+        stories.settle(sim, story=False)
         mark_due(sim)
         release(sim)
         if sim.events:
@@ -1275,6 +1279,7 @@ class Session:
         rare_story.settle(run.sim)
         companion.settle(run.sim)
         vows.settle(run.sim)
+        stories.settle(run.sim)
         threads.settle(run.sim)  # After all that pays by itself (D-226).
         home.settle(run.sim)
         past.settle(run.sim)
@@ -2132,6 +2137,20 @@ class Session:
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
 
+    def story_step(self, word: str) -> None:
+        """`session story yes|no`: take a story up or not now, or go on with it or let it go (D-236)."""
+        self.no_pending()
+        sim = self.command_sim()
+        try:
+            text = stories.answer(sim, word == "yes")
+        except Rejected as exc:
+            raise SessionError(str(exc)) from exc
+        self.commit_commands(sim)
+        for line in ledger_lines(sim.events, self.world.data):
+            self.console.print(f"  {line}")
+        if text:
+            self.console.print(f'Next: `session begin "{text}"`', markup=False, highlight=False)
+
     def week(self, picks: str, go: bool) -> None:
         """`session week "<two picks>"`: take a week (MF.S10). With a warning or a cut in store it only says
         so, until `--go`. Saved before any prose, as a Trial is."""
@@ -2489,7 +2508,8 @@ class Session:
             "affinity_values": {data.affinities.label(a): v for a, v in affinity.awake(state).items()},
             "skills": state.usable_skills,
             "oaths": [oaths[o] for o in state.oaths],
-            "standing": {self.pretty(e).capitalize(): v for e, v in state.standing.items()},
+            "standing": {standing_text.name_of(data, e): v for e, v in state.standing.items()},
+            "standing_list": standing_text.rows(state, data),
             "titles": [
                 {"name": t.name, "about": title_card(t)} if t is not None else {"name": key}
                 for key in state.titles
@@ -2501,7 +2521,7 @@ class Session:
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
-            "roll": phone.roll_moment(events),
+            "roll": phone.roll_moment(events, state.fight is not None),
             # A Trial's own card waits below its scene, so nothing opens before the scene is read (D-223).
             "trial_end": ended,
             "moment": phone.big_moment(events, trial=ended is not None),
@@ -2729,6 +2749,7 @@ class Session:
                 *own.chips(state, self.world.data),
                 *rare_foes.chips(state),
                 *rare_field.chips(state, self.world.data),
+                *resting(state, self.world.data),
             ],
             "companion": self.companion_row(state),
             "foes": [
@@ -3164,6 +3185,8 @@ def add_parser(sub: Any) -> None:
     one.add_argument("ability", help='by name or id, such as "Tree Road"')
     town = steps.add_parser("learn", help="in a town, pay for a lesson in a Common skill (D-214)")
     town.add_argument("skill", help='by name or id, such as "Clear Mind"')
+    tale = steps.add_parser("story", help="answer a written story's card (MF11.S2)")
+    tale.add_argument("word", choices=["yes", "no"])
     two = steps.add_parser("carry", help="after a full rest, the two paths to carry (D-199)")
     two.add_argument("paths", nargs=2, help='each by name or id, such as "On the Wind" hidden')
     for verb, about in (
@@ -3330,6 +3353,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.foresee(args.foe)
         case "companion":
             session.companion_step(args.word)
+        case "story":
+            session.story_step(args.word)
         case "beast":
             session.beast_step(args.words)
         case "ready":
@@ -3405,6 +3430,8 @@ def _offer_command(state: GameState, choice_id: str) -> str:
         return f"`session beast {choice_id.removeprefix('beast:')}`"
     if choice_id.startswith("beast:"):
         return f"`session beast trick {choice_id.removeprefix('beast:')}`"
+    if choice_id.startswith("story:"):
+        return f"`session story {choice_id.removeprefix('story:')}`"
     if choice_id.startswith("housemate:"):
         return f"`session home welcome {choice_id.removeprefix('housemate:')}`"
     if choice_id == "refuse" or choice_id in state.opening_gods:

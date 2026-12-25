@@ -60,6 +60,7 @@ from pantheon.engine import (
     rifts,
     rival,
     settle,
+    stories,
     talent_days,
     talent_moves,
     talents,
@@ -92,7 +93,6 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
-    odds_band,
     resolve_check,
     risk_band,
     second_roll,
@@ -131,7 +131,7 @@ from pantheon.engine.progression import (
     settle_levels,
 )
 from pantheon.engine.rare import RareUse
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, Foe, GameState, Hook
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, Action, Foe, GameState, Hook, Shard
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -940,6 +940,20 @@ class RecordBeat(_Args):
     way: str | None = Field(
         default=None, description="For a story beat done that lists ways through: the id of the way taken."
     )
+    chosen: str = Field(
+        default="",
+        max_length=200,
+        description="For a story's step that a choice closes, when no roll settled it: the piece of the "
+        "player's own move that did, word for word. An approach they picked counts.",
+    )
+
+
+class OfferStory(_Args):
+    """Somebody in the scene has asked the character to take up the story the due material says may start
+    here, or, with leave, the player says they are done with the one under way. The game asks the player."""
+
+    story: str = Field(description="The story's id from the due material.")
+    leave: bool = Field(default=False, description="True when the player wants to let the story go.")
 
 
 class FoeArg(_Args):
@@ -1518,19 +1532,22 @@ def _roll(
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The roll, with a second one where a skill gives it: twice and the better counts, or again after a
     failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
-    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
+    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill, and
+    say what the second roll added to the odds even when it was not needed, as the odds did (D-237)."""
     result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
     lucky = _luck(sim.state, sim.rules.data, args, move, target)
     if lucky is None or result.automatic:
         return result, {}
     kind, rule, row = lucky
+    odds = check_odds(request)
+    adds = {} if odds.chance is None else {"second_adds": second_roll(odds.chance, twice=kind == own.TWICE)}
     if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
-        return result, {}
+        return result, adds
     other = resolve_check(sim.rng, request)
     rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
     order = [*Outcome]  # Worst first.
     best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
-    return best, {"second": {"name": row.name, "kind": kind}}
+    return best, {"second": {"name": row.name, "kind": kind}, **adds}
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
@@ -2054,16 +2071,12 @@ def _take_bounty(sim: Simulation, args: TakeBounty) -> dict[str, Any]:
     return {"hook_id": hook_id, "days": bounty.days}
 
 
-def _paid_off(sim: Simulation) -> bool:
-    """A check this turn that did not fail, or a won fight: the evidence a bounty or a beat is done."""
-    won = any(t == "fight_ended" and p["result"] in WON for t, p in sim.events)
-    return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
-
-
 def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     state = sim.state
     if args.way is not None and sim.rules.data.beat_of(args.beat_id) is None:
         raise Rejected("only a story beat that lists ways through takes a way")
+    if args.chosen and sim.rules.data.beat_of(args.beat_id) is None:
+        raise Rejected("only a story's step takes chosen")
     if rival.is_scene(sim.rules.data, args.beat_id):
         if state.fight is not None:
             raise Rejected("end the fight first")
@@ -2072,12 +2085,8 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         trace.check(sim, args.outcome)
         sim.count_call("record_beat", 1)
         return trace.record(sim)
-    if sim.rules.data.beat_of(args.beat_id) is not None:  # An arc beat (M4.S2): same evidence as a bounty.
-        if state.fight is not None:
-            raise Rejected("end the fight first")
-        if args.outcome == "done" and not _paid_off(sim):
-            raise Rejected("a beat is done only after a check that paid off or a won fight this turn")
-        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way)
+    if sim.rules.data.beat_of(args.beat_id) is not None:  # A story's step says itself what closes it.
+        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way, args.chosen)
     job = jobs.held(state, args.beat_id)
     if job is not None:
         if state.fight is not None:
@@ -2091,7 +2100,7 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         raise Rejected(f"{args.beat_id} is not a taken, open bounty or a held job")
     if state.fight is not None:
         raise Rejected("end the fight first")
-    if args.outcome == "done" and not _paid_off(sim):
+    if args.outcome == "done" and not arcs.paid_off(sim):
         raise Rejected("a bounty is done only after a check that paid off or a won fight this turn")
     sim.count_call("record_beat", 1)
     bounty = next(b for b in sim.rules.data.bounties if b.id == args.beat_id)
@@ -2249,6 +2258,10 @@ def _offer_companion(sim: Simulation, args: OfferCompanion) -> dict[str, Any]:
 
 def _offer_beast(sim: Simulation, args: OfferBeast) -> dict[str, Any]:
     return beasts.offer(sim, args.kind, args.way)
+
+
+def _offer_story(sim: Simulation, args: OfferStory) -> dict[str, Any]:
+    return stories.offer(sim, args.story, args.leave)
 
 
 def _offer_housemate(sim: Simulation, args: OfferHousemate) -> dict[str, Any]:
@@ -2651,21 +2664,28 @@ def _buy_shard(sim: Simulation, args: BuyShard) -> dict[str, Any]:
     return {"skill": skill.id, "paid": format_cp(price), "purse": format_cp(state.purse_cp)}
 
 
+def shard_price(state: GameState, data: GameData, shard: Shard) -> int | None:
+    """G-37: what the Tallyhouse pays, in copper: half the list price (world/economy.md). None: not bought."""
+    sale = data.rewards.shard_sale
+    prices = sale.fragment_cp if shard.fragment else sale.shard_cp
+    if shard.rarity not in prices:
+        return None
+    perk = data.crafts.perks.get(state.profession or "")  # The Merchant's Haggler (D-123).
+    share = perk.shard_sale_percent if perk and perk.shard_sale_percent is not None else sale.buy_percent
+    return prices[shard.rarity] * share // 100
+
+
 def _sell_shard(sim: Simulation, args: SellShard) -> dict[str, Any]:
-    """G-37: the Tallyhouse buys shards and fragments at half the list price (world/economy.md)."""
-    state, sale = sim.state, sim.rules.data.rewards.shard_sale
+    """The Tallyhouse buys a shard or a fragment (`shard_price`)."""
+    state = sim.state
     if state.fight is not None:
         raise Rejected("nobody trades in a fight")
     if args.index >= len(state.shards):
         raise Rejected("there is no such shard")
     shard = state.shards[args.index]
-    prices = sale.fragment_cp if shard.fragment else sale.shard_cp
-    kind = "fragment" if shard.fragment else "shard"
-    if shard.rarity not in prices:
+    kind, paid = "fragment" if shard.fragment else "shard", shard_price(state, sim.rules.data, shard)
+    if paid is None:
         raise Rejected(f"a {shard.rarity} {kind} is not sold openly; no Tallyhouse buys it")
-    perk = sim.rules.data.crafts.perks.get(state.profession or "")  # The Merchant's Haggler (D-123).
-    share = perk.shard_sale_percent if perk and perk.shard_sale_percent is not None else sale.buy_percent
-    paid = prices[shard.rarity] * share // 100
     sim.emit("shard_used", {"index": args.index})
     sim.emit("currency_changed", {"delta_cp": paid, "reason": f"sold a {shard.rarity} {shard.target} {kind}"})
     return {"paid": format_cp(paid), "purse": format_cp(state.purse_cp)}
@@ -3218,13 +3238,6 @@ def _weave_skill(state: GameState, data: GameData, name: str | None, ids: list[s
     return skill
 
 
-def _odds_word(odds: CheckOdds) -> str:
-    """The odds as the player sees them (D-080 (18)), as `preview.chance` words them."""
-    if odds.shown is not None:
-        return odds_band(odds.shown)
-    return "certain" if odds.outcome in magic.CLEAN else "no chance"
-
-
 def asks_price(state: GameState, args: FightMove | Cast) -> bool:
     """A weave shows its price and waits, but only the first time it is used (D-232)."""
     return bool(args.weave) and not args.confirmed and not affinity.knows_weave(state, args.skill, args.weave)
@@ -3274,7 +3287,7 @@ def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> s
     return (
         f"{skill.name} + {names}: {cost or 'no cost'}. "
         f"{request.stat.capitalize()} check, {request.difficulty.value}: "
-        f"{_odds_word(odds)}. Light backlash: {risk_band(risk)}."
+        f"{odds.words}. Light backlash: {risk_band(risk)}."
     )
 
 
@@ -3361,7 +3374,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
             try:
                 move = FightMove.model_validate(weave_move(state, data, n))
                 cost = _woven_cost(state, data, skill, move)
-                odds = _odds_word(check_preview(state, data, move.model_dump()))
+                odds = check_preview(state, data, move.model_dump()).words
             except (Rejected, ValueError):
                 odds = ""
         price = f"{cost} · backlash {risk}" if cost else f"backlash {risk}"
@@ -4375,6 +4388,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_companion": (OfferCompanion, _offer_companion),
     "offer_beast": (OfferBeast, _offer_beast),
     "offer_housemate": (OfferHousemate, _offer_housemate),
+    "offer_story": (OfferStory, _offer_story),
     "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (

@@ -40,6 +40,7 @@ from pantheon.engine import (
     rare,
     rare_field,
     rare_foes,
+    stories,
     talents,
     titles,
     trials,
@@ -114,8 +115,8 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, tier_cards
-from pantheon.ui.cli.cards import chances, plain
+from pantheon.ui.cli import foe_lines, standing_text, tier_cards
+from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
@@ -672,6 +673,23 @@ def _housemate_lines(type_: str, p: dict[str, Any]) -> list[str]:
     return [f"[bold]{name} moves out:[/bold] {why}"]
 
 
+def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
+    """The Ledger lines of a written story (MF11.S2, D-236): its name, and how it ended."""
+    match type_:
+        case "story_begun" if not p["adopted"]:
+            return [f"[bold]Story begun:[/bold] {p['name']}"]
+        case "beat_recorded" if p["outcome"] == "done":
+            return [f"{p['name']} moves on"]
+        case "beat_recorded" if p["outcome"] == "failed":
+            return [f"{p['name']} takes a bad turn"]
+        case "story_ended" if p["left"]:
+            return [f"You let {p['name']} go"]
+        case "story_ended" if p["ending"] and data is not None and (arc := data.arc_of(p["story"])):
+            shown = next((e.shown for e in arc.endings if e.id == p["ending"]), "")
+            return [f"[bold]Story over:[/bold] {p['name']}. {shown}".rstrip()]
+    return []  # A step missed happened off-screen; its rumour, if any, carries the news.
+
+
 def _beast_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """The beast's own Ledger lines (MF.S6c); fights, hurt and searches are a companion's."""
     match type_:
@@ -910,9 +928,24 @@ def _found_on(source: str) -> str:
     return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
 
 
-def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> list[str]:
+def _new_rank(p: dict[str, Any], data: GameData) -> str:
+    """The rank an affinity's value has reached and what that opens (D-237)."""
+    name, rank, rules = data.affinities.label(p["affinity"]), p["rank"], data.affinity_rules
+    old = rules.bands[p["from_rank"] - 1] if p["from_rank"] else 0
+    gates = [r.capitalize() for r, gate in rules.rarity_gate.items() if old < gate <= p["value"]]
+    opens = [
+        *([f"learn {' and '.join(gates)} {name} skills"] if gates else []),
+        f"raise your {name} skills to rank {rank}",
+        f"change a {name} spell in up to {count(rank, 'way')} at once",
+    ]
+    return f"[bold]{name} is now rank {rank}.[/bold] You can now {listed(opens)}."
+
+
+def ledger_lines(events: list[EventRecord], data: GameData | None = None, explain: bool = True) -> list[str]:
     """What the engine decided this turn, shown beside the prose (GAME-04). Given the game data, Oath lines
-    name gods, Oaths and gifts as the player sees them; without it they show ids."""
+    name gods, Oaths and gifts as the player sees them; without it they show ids. `explain`: say what a
+    Standing changes, once for gods and once for factions."""
+    explained: set[str] = set()
 
     def kept(p: dict[str, Any]) -> str:
         known = data.condition_of(p["condition"]) if data is not None else None
@@ -962,14 +995,16 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{sign}{p['amount']} HP ({skill(p['reason']) if for_skill else p['reason']})")
             case "downed":
                 lines.append("[red bold]Downed[/red bold]")
+            case "standing_changed" if data is not None:
+                line, means = standing_text.ledger_line(p, data), standing_text.meaning(data, p["entity"])
+                lines.append(f"{line} {means}" if explain and means not in explained else line)
+                explained.add(means)
             case "standing_changed":
                 lines.append(
                     f"Standing with {p['entity']}: {p['delta']:+d}, now {p['value']:+d} ({p['reason']})"
                 )
-            case "beat_recorded" if p.get("arc") and p["outcome"] == "missed":
-                pass  # It happened off-screen (M4.S2); its rumour, if any, carries the news.
             case "beat_recorded" if p.get("arc"):
-                lines.append(f"[bold]Story {p['outcome']}:[/bold] {p['name']}")
+                lines += _story_lines(type_, p, data)
             case "beat_recorded" if "job" in p:
                 lines.append(f"[bold]Job {p['outcome']}:[/bold] {p['name']} (rank {p['rank']})")
             case "job_progressed":
@@ -1000,6 +1035,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines += _vow_lines(type_, p)
             case str() if type_.startswith("housemate_"):
                 lines += _housemate_lines(type_, p)
+            case str() if type_.startswith("story_"):
+                lines += _story_lines(type_, p, data)
             case str() if type_.startswith("beast_"):
                 lines += _beast_lines(type_, p, data)
             case "ally_part":
@@ -1150,17 +1187,18 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
                 lines.append(f"{rite} The Ledger reads: {read}.{sign}".strip())
             case "affinity_woke" if p.get("reason") != "rite":  # The rite's line already names them.
                 lines.append(f"[bold]{_element(data, p['affinity'])}[/bold] wakes in you: {p['value']}.")
-            case "affinity_value_changed" if (
-                p["reason"] != "use" and p["rank"] is not None
-            ):  # Awake only (J2).
-                lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+            case "affinity_value_changed" if p["rank"] is not None:  # Awake only (J2).
+                if p["reason"] != "use":
+                    lines.append(f"{_element(data, p['affinity'])} rises to {p['value']}.")
+                if "from_rank" in p and data is not None:
+                    lines.append(_new_rank(p, data))
             case "teacher_named":
                 taught = ", ".join(skills.get(s, s) for s in p["skills"])
                 lines.append(f"{p['name']} will teach {taught}.")
             case "affinity_raised":
-                lines.append(
-                    f"[bold]Affinity:[/bold] {_element(data, p['affinity']).lower()} rank {p['rank']}"
-                )
+                name, rank = _element(data, p["affinity"]), p["rank"]
+                opens = f": your {name} skills can now rise to rank {rank}" if rank > 1 else ""
+                lines.append(f"[bold]Affinity:[/bold] {name.lower()} rank {rank}{opens}")
             case "shard_gained":
                 kind = "fragment" if p.get("fragment") else "shard"
                 what = (
@@ -1924,7 +1962,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     """The Oath choices only the player makes, as (choice id, label): an old save's Dual Offer, or the
     offers gods make on notice (D-059), then someone's offer to come along (MF.S6) or move in (MF.S8). Ids
     carry no spaces: `<oath>`, `<oath>:<weapon|shield>`, `refuse:<oath>`, `companion:<yes|no>`,
-    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `vow:<swear|leave|finish|carry>`."""
+    `housemate:<yes|no>`, `beast:<yes|no|trick id>`, `story:<yes|no>`, `vow:<swear|leave|finish|carry>`."""
     assert world.data is not None
     gods = {g.id: g for g in world.data.gods}
     oaths = {o.id: o for o in world.data.oaths}
@@ -1950,6 +1988,7 @@ def offer_choices(state: GameState, world: World) -> list[tuple[str, str]]:
     choices += [(i, label) for i, label, _ in companion.offer_choices(state, world.data)]
     choices += [(i, label) for i, label, _ in home.offer_choices(state, world.data)]
     choices += [(i, label) for i, label, _ in beasts.offer_choices(state, world.data)]
+    choices += [(i, label) for i, label, _ in stories.offer_choices(state, world.data)]
     vow = vows.card(state, world.data)  # The player's own vow, once nothing else waits (MF.S9).
     choices += [(f"vow:{c['id']}", c["label"]) for c in vow["choices"]] if vow else []
     return choices
@@ -1992,6 +2031,7 @@ def offer_terms(state: GameState, world: World) -> dict[str, str]:
     terms |= {i: text for i, _, text in companion.offer_choices(state, data)}
     terms |= {i: text for i, _, text in home.offer_choices(state, data)}
     terms |= {i: text for i, _, text in beasts.offer_choices(state, data)}
+    terms |= {i: text for i, _, text in stories.offer_choices(state, data)}
     vow = vows.card(state, data)
     if vow is not None:
         yes, no = (f"vow:{c['id']}" for c in vow["choices"])
@@ -2032,6 +2072,8 @@ def settle_offer(sim: Simulation, choice: str) -> str:
     if choice.startswith("beast:"):
         word = choice.removeprefix("beast:")
         return tell_beast(sim, [word] if word in ("yes", "no") else ["trick", word])
+    if choice.startswith("story:"):
+        return stories.answer(sim, choice == "story:yes")
     if choice in ("vow:swear", "vow:leave"):
         vows.answer(sim, choice == "vow:swear")
         return ""  # The scene that holds the vow is already told.
@@ -2172,6 +2214,7 @@ class Game:
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
         titles.settle(sim, award=False)
+        stories.settle(sim, story=False)
         mark_due(sim)
         release(sim)
         if sim.events:

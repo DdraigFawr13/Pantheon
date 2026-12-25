@@ -1,6 +1,7 @@
 """MF.S10 (D-178, ENG-01, ENG-02): a week the player spends on two things, settled and paid by the engine
 while the world moves. Spec: docs/specs/downtime.md."""
 
+import dataclasses
 import inspect
 from typing import Any
 
@@ -754,10 +755,17 @@ def rules_with_start(value: int) -> Any:
 
 
 def test_warnings_name_no_hidden_beat() -> None:
-    arc, beat = next((a, b) for a in DATA.arcs for b in a.beats if b.expires is not None)
-    assert beat.expires is not None
+    """No story in canon has a step that runs out, so the first one is given a last day (D-236)."""
+    arc = DATA.arcs[0]
+    beat = arc.beats[0].model_copy(update={"expires": 3})
+    arc = arc.model_copy(update={"beats": (beat, *arc.beats[1:])})
     sim = ready()
-    sim.emit("beat_due", {"beat": beat.id, "arc": arc.id, "day": 2 - beat.expires})
+    sim.rules = dataclasses.replace(sim.rules, data=DATA.model_copy(update={"arcs": (arc,)}))
+    due = {"beat": beat.id, "arc": arc.id, "day": -1, "turn": sim.turn}
+    sim.emit("beat_due", due)
+    assert card(sim)["warns"] == []  # No story is under way, so nothing of it can run out.
+    sim.emit("story_begun", {"story": arc.id, "name": arc.name, "adopted": False, "turn": sim.turn})
+    sim.emit("beat_due", due)
     lines = card(sim)["warns"]
     assert lines == ["Something in the story will not wait a week."]
     assert beat.id not in str(card(sim)) and arc.name not in str(card(sim))

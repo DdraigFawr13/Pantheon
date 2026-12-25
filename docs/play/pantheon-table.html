@@ -687,7 +687,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.created && screen.turn ? (screen.trial_end ? ["story"] : ["waits", "roll", "story"]).map($).find((n) => !n.hidden) : null;
+    const first = screen.created && screen.turn ? (screen.trial_end ? ["story"] : ["waits", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"]).map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   function noteTurn(s) {
@@ -912,7 +912,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved). Its card says what it gives (D-232).
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.about ? w.price : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }
-    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
+    if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast|story):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
       const row = choiceRow({ label: s.week.label, tag: "WEEK", odds: s.week.hint, n: null }, "week");
       const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);
@@ -1441,19 +1441,24 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     box.append(link);
   }
 
-  // The odds as a word first, then the outcome about a second later; the new prose waits for it.
+  // D-237: outside a fight the result stands below its scene, which does not wait for it. In a fight it stays
+  // above: the odds first, then the outcome about a second later, and the new prose waits for it.
   // Once per turn (remembered for this tab); at once with reduced motion. Never the d100 (D-080 (18)).
   function renderRoll(s) {
     const box = $("roll"), r = s.roll;
     box.hidden = !r;
     if (!r) { box.replaceChildren(); box.dataset.key = ""; box.classList.remove("rolling"); return false; }
+    const story = $("story"), below = !r.in_fight;
+    if (below && story.nextElementSibling !== box) story.after(box);
+    if (!below && story.previousElementSibling !== box) story.before(box);
     const key = `${s.timeline}:${s.turn}`;
     if (box.dataset.key === key) return box.classList.contains("rolling");
     box.dataset.key = key; box.replaceChildren();
     const good = r.result.startsWith("success") || r.result.startsWith("triumph");
     box.append(el("div", "rlabel", r.label), el("div", "rchance", `odds ${r.chance}`),
       el("div", "rresult " + (good ? "good" : "bad"), r.result[0].toUpperCase() + r.result.slice(1) + (r.rerolled ? " (rerolled)" : "")));
-    if (seen("roll", key) || calm()) return false;
+    box.classList.remove("rolling");
+    if (below || seen("roll", key) || calm()) return false;
     mark("roll", key);
     box.classList.add("rolling");
     setTimeout(() => { box.classList.remove("rolling"); $("story").classList.remove("waiting"); if (screen) renderLeftOff(screen); }, REVEAL_MS);
@@ -1967,8 +1972,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       li.append(el("strong", null, `${p.name} · ${p.region}`), el("div", "sub", p.description));
       return li;
     }), "No new places yet."));
-    const standing = card("Standing");
-    standing.append(list(words(s.standing).map(([e, v]) => `${e[0].toUpperCase() + e.slice(1)} ${v > 0 ? "+" : ""}${v}`), "No one knows your name yet."));
+    const standing = card("Standing", "", "How much gods and groups like you, from -100 to 100. With a group, it changes how they treat you in the story, but no roll and no price. With a god, it opens that god's Oath.");
+    standing.append(list((s.standing_list || []).map((x) => { const li = el("li", null, `${x.name} ${x.value > 0 ? "+" : ""}${x.value} · ${x.word}`); li.append(el("div", "sub", x.about)); return li; }), ""));
     const rumours = card("Rumours");
     rumours.append(list(s.rumours || [], "No rumours heard."));
     const empty = [];
@@ -1979,7 +1984,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       keep(hooks, s.hooks, "Threads", ""),
       keep(people, s.cast, "People", ""),
       keep(places, s.places, "Places", ""),
-      keep(standing, words(s.standing), "Standing", ""),
+      keep(standing, s.standing_list, "Standing", ""),
       keep(rumours, s.rumours, "Rumours", ""),
     ].filter(Boolean));
     if ((s.clocks || []).length) {

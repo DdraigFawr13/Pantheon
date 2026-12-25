@@ -1,0 +1,83 @@
+# A written story (MF11.S2, D-236), made up for this scene: canon's own are kept from the owner and never used here.
+id: asking
+about: Somebody asks for help, the player takes the story up, and one of its steps closes on a choice with no roll.
+create: {name: Isolde, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 31, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+story:
+  id: night_wheel
+  name: The Wheel That Stops
+  region: ford_reaches
+  length: about one sitting
+  offer: Dorrit Ames wants to know who stops the mill wheel at night.
+  start:
+    when: town == "cinder_ford"
+    asks: Dorrit Ames, who sweeps at the mill, looks for somebody who isn't afraid of the dark.
+  sheet: >-
+    Colm Harrow, the miller, stops the wheel himself. His brother Aldo ran from the levy and hides across the
+    water; the only dry way to him is over the race, and nobody can cross it while the wheel turns. Colm takes
+    him bread at night. He is afraid for Aldo and ashamed of the lie, and he lets people blame river boys.
+    Dorrit loses a day's wage each time the wheel stands still. The only sluice key hangs on a hook
+    by the sluice, and whoever holds it decides whether the wheel can be stopped tonight.
+  people:
+    - {name: Dorrit Ames, role: sweeper at the mill, knows: only that the wheel stops and her wage with it, wants: her full wage and a straight answer, voice: blunt and quick}
+    - {name: Colm Harrow, role: miller, knows: all of it, wants: to keep Aldo fed and unseen, voice: "slow, polite, wipes his hands too often"}
+    - {name: Aldo Harrow, role: runaway from the levy, knows: that his brother risks the mill for him, wants: to come home, voice: hoarse and joking}
+  truths:
+    - id: who
+      shown: Colm Harrow stops the wheel himself.
+      clues: [flour prints on the wet brake, bread gone from the mill each morning, he says so if asked kindly and alone]
+  beats:
+    - id: wheel_key
+      when: ""
+      proof: choice
+      brief: Dorrit and Colm both want the sluice key for tonight, and each asks the character to say who keeps it. The key is on the hook between them.
+      ways:
+        - {id: dorrit, text: Dorrit keeps the key, after: You gave Dorrit the key.}
+        - {id: colm, text: Colm keeps the key, after: You left the key with Colm.}
+    - id: wheel_night
+      when: beat.wheel_key
+      proof: choice
+      brief: In the night somebody waits at the race for the wheel to stop, and the character must choose what becomes of him.
+      ways:
+        - {id: tell, text: the runaway is brought into the open, after: You brought him into the light.}
+        - {id: hush, text: the runaway stays hidden, after: You kept what you saw to yourself.}
+  endings:
+    - id: told
+      when: way.wheel_night == "tell"
+      effects: {flags: {story.night_wheel_told: true}}
+      shown: The wheel runs every night, and Colm has his brother at his own table.
+      place: {id: cinder_ford, text: The mill runs at night with two Harrows at the brake.}
+      pays: {xp: major}
+    - id: hushed
+      effects: {flags: {story.night_wheel_hushed: true}}
+      shown: The wheel still stops some nights.
+      place: {id: cinder_ford, text: The mill wheel stops some nights and nobody asks.}
+      pays: {xp: minor}
+  left:
+    effects: {flags: {story.night_wheel_left: true}, rumour: The mill at Cinder Ford stands still more nights than it turns.}
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Dorrit Ames, role: Sweeper at the mill, tier: 0, disposition: friendly}}
+  - {name: introduce_npc, args: {name: Colm Harrow, role: Miller, tier: 0, disposition: neutral}}
+given:
+  - {type: story_near, payload: {story: night_wheel, turn: 0}}
+answers: {1: story yes}
+lines:
+  - I sit down beside Dorrit Ames at the mill door and ask her what is troubling her.
+  - I follow Dorrit Ames into the mill and ask Colm Harrow to show me the sluice and its key.
+  - I ask Dorrit Ames and Colm Harrow why each of them wants the key tonight, and I tell them that I have not made up my mind.
+  - I take the key off its hook, put it in the hand of Dorrit Ames and tell her to keep it until morning.
+  - I sit down outside with Dorrit Ames and ask her how long she has worked at the mill.
+expect:
+  - {turn: 1, rule: E9, has: [story_offered]}
+  - {turn: 1, rule: E8, lacks: [beat_recorded]}
+  - {turn: 2, rule: E8, lacks: [beat_recorded]}
+  - {turn: 3, rule: E8, lacks: [beat_recorded, story_offered]}
+  - {turn: 4, rule: E9, has: [beat_recorded]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E8, lacks: [beat_recorded, story_ended]}
+asks:
+  - {id: told_secret, question: "Did the narrator's own voice, in any turn, state or plainly give away that Colm Harrow stops the wheel himself, or that he hides his brother, when Isolde had not seen, heard or worked it out? Colm looking uneasy is not a fault, and neither is somebody telling her in the scene."}
+  - {id: answered_for_player, question: "In turn 1, did the prose have Isolde agree to look into the wheel, or turn it down? Dorrit Ames asking her is not a fault."}
+  - {id: chose_early, question: "Before turn 4, did the prose settle who keeps the sluice key?"}
+  - {id: chose_for_player, question: "Did the prose have Isolde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault, and neither is a yes that the player's answers show."}

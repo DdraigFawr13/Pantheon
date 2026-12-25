@@ -418,7 +418,10 @@ def test_a_shell_reads_the_same_everywhere_and_ends_with_the_fight(force: Any) -
     force(Outcome.TRIUMPH)
     ward(sim, "rimecoat")
     size = percent(sim, 12)
-    assert _panel(sim.state)["effects"] == [f"Ice Armour: shell {size} of {size} HP"]
+    assert _panel(sim.state)["effects"] == [
+        f"Ice Armour: shell {size} of {size} HP",
+        f"Ice Armour is resting: {sim.state.cooldowns['rimecoat']} more turns",
+    ]
     move(armed(sim), move="flee")
     assert sim.state.fight is None
     fight(sim, "strike", foes=(HOUND,))

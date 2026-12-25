@@ -210,7 +210,7 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 
 - S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
 - S2a the gear list (a form, **approved** 2026-12-25). S2b better gear turns up. **Built** 2026-12-25 (D-230 "S2b as built"); it frees S3 and MF10.S4.
-- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance.
+- S3a the fight page with HP (a mock-up, **approved** 2026-12-25), S3 monster HP. **Built** 2026-12-25 (D-222 "S3 as built"); it frees S4, S5 and MF8.S10. S4 hand-written text. **Built** 2026-12-25 (D-222 "S4 as built"). S5 the rebalance. **Built** 2026-12-25 (D-222 "S5 as built"); it is the last slice, and it frees MF8.S10b and MF12.S4, S5 and S6a.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
 
@@ -233,7 +233,7 @@ That the player chooses how to face the Trial goes into MF8.S10's design. Later,
 Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told without spoilers). The full designs are in `docs/research/spoilers/`, kept from the owner. One PR a slice, each in a fresh thread; a reviewer agent checks every story text against secret and sealed canon.
 
 - S1 the groundwork's spec (docs only): **done** (D-236, `docs/specs/written-stories.md`): a start from a place, level or deed; yes or no; one written story at a time; a hidden story sheet; steps that close without a roll; clues in the Journal; an ending that pays and shows what changed. **Waits on:** nothing.
-- S2 the groundwork in the engine: everything but the Journal, the ending and its pay, with the toll story repaired (J1 to J9 in the spec). **Waits on:** MF8.S10a (both edit the narrator's tools, the saved state and the prompt).
+- S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing.
 - S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
 - S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
@@ -253,8 +253,9 @@ Tone: warm and funny, with real losses. A bad ending stays in the world, and fai
 Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25-blind-numbers.md`). One PR a slice, each in a fresh thread.
 
 - S1 rifts (`guardian`, `rift-facts`): a core whose floor is still clear counts its guardian as beaten, however often the character leaves and comes back; the narrator's brief gives every rift's number of floors and which one the character is on. **Built 2026-12-25** (D-237 "S1 as built").
-- S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Waits on:** MF8.S10a (both edit `app.py`, `session.py` and the Table page file).
-- S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. S3 builds it. **Waits on:** S3a's approval and S2 (the same page).
+- S2 say it on the page (`sell-price`, `rank-up`, `standing`, `weakness`, `resting`): what a shard sells for, an affinity's new rank and what it opens, who a Standing is with and what it changes, the foe's weakness on the choice that uses it, and which skills are resting and for how long. Words only. **Built 2026-12-25** (D-237 "S2 as built").
+- S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. **Approved 2026-12-25**, round `mockup-approval-odds-number-1`: https://claude.ai/artifact/2SwxWnjkPXJxUtmMsWpePx (D-237 "S3a").
+- S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Waits on:** MF8.S10a (the same turn steps and Trial state) and MF9.S5 (fight numbers).
 - S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Waits on:** nothing; it takes its gear steps from D-230. S5 builds it. **Waits on:** S5a's approval and MF9.S5.
 - S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Waits on:** MF9.S5. S6 builds it. **Waits on:** S6a's approval.

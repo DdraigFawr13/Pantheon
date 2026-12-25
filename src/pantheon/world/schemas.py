@@ -1652,29 +1652,105 @@ class BeatWay(_Strict):
 
     id: str = Field(pattern=_ID)
     text: str = Field(min_length=1)  # One line for the narrator: what the player does.
+    after: str = Field(min_length=1)  # What the player did, for the end card (MF11.S3).
+    needs: tuple[str, ...] = ()  # Truths the character must know first (MF11.S3).
     effects: BeatEffects = Field(default_factory=BeatEffects)
 
 
 class Beat(_Strict):
-    """One authored beat of an arc: due when `when` holds, missed `expires` days later (None: never)."""
+    """One step of a story: open when `when` holds, missed `expires` days later (None: never)."""
 
     id: str = Field(pattern=_ID)
-    when: str  # A precondition in the M4 language (`engine/due.py`), checked by `world/arcs.py`.
+    when: str  # Empty: open from the start. Else the M4 language (`engine/due.py`), checked by `world/arcs.py`.
     expires: int | None = Field(default=None, gt=0)
     brief: str = Field(min_length=1)  # One line for the narrator while the beat is due.
+    proof: Literal["choice", "roll", "happens"]  # What closes it as done (D-236, R8).
     on_done: BeatEffects = Field(default_factory=BeatEffects)
     on_failed: BeatEffects | None = None  # None: a failed beat runs `on_missed`.
     on_missed: BeatEffects = Field(default_factory=BeatEffects)
     ways: tuple[BeatWay, ...] = ()  # With ways, done needs one of them (M4.S6).
 
 
-class Arc(_Strict):
-    """A story arc from `world/arcs/` (M4, D-135): kept from the owner like sealed canon (WLD-04)."""
+class StoryStart(_Strict):
+    """Where a story may begin, and who asks (D-236)."""
+
+    when: str = Field(min_length=1)
+    asks: str = Field(min_length=1)  # For the narrator.
+
+
+class StoryPerson(_Strict):
+    """Somebody in a story's sheet. A name from `regions.yaml` means that person."""
+
+    name: str = Field(min_length=1)
+    role: str = Field(min_length=1)
+    knows: str = Field(min_length=1)
+    wants: str = Field(min_length=1)
+    voice: str = Field(min_length=1)
+
+
+class Truth(_Strict):
+    """One thing the character can find out, and the three clues that show it (MF11.S3)."""
 
     id: str = Field(pattern=_ID)
-    name: str
+    shown: str = Field(min_length=1)  # The Journal's line.
+    clues: tuple[str, ...] = Field(min_length=3, max_length=3)
+
+
+class StoryPlace(_Strict):
+    id: str = Field(pattern=_ID)
+    text: str = Field(min_length=1)
+
+
+class StoryPay(_Strict):
+    """What an ending pays: XP by its reward kind, and an item or a title, or neither (MF11.S3)."""
+
+    xp: Literal["minor", "major", "milestone"]
+    item: str | None = None
+    title: str | None = None
+
+
+class StoryEnding(_Strict):
+    """How a story closes. The first whose `when` holds is taken; the last has none."""
+
+    id: str = Field(pattern=_ID)
+    when: str = ""
+    effects: BeatEffects = Field(default_factory=BeatEffects)
+    shown: str = Field(min_length=1)  # The Ledger's line.
+    place: StoryPlace  # What changed there for good (MF11.S3).
+    pays: StoryPay
+
+
+class StoryLeft(_Strict):
+    effects: BeatEffects
+
+
+class Arc(_Strict):
+    """A written story from `world/arcs/` (M4, D-135, D-236), kept from the owner like sealed canon (WLD-04).
+    The player may read only `name`, `length`, `offer`, a truth's `shown`, a way's `after`, an ending's
+    `shown` and `place`, and what a `rumour` or `hook` effect says."""
+
+    id: str = Field(pattern=_ID)
+    name: str = Field(min_length=1)
     region: str
+    length: str = Field(min_length=1)  # On the card, in words.
+    offer: str = Field(min_length=1)  # On the card: what is asked.
+    start: StoryStart
+    sheet: str = Field(min_length=1)  # The hidden truth, for the narrator from the moment the story is near.
+    people: tuple[StoryPerson, ...] = ()
+    truths: tuple[Truth, ...] = ()
     beats: tuple[Beat, ...] = Field(min_length=1)
+    endings: tuple[StoryEnding, ...] = Field(min_length=1)
+    left: StoryLeft  # What the player's letting it go does to the world.
+
+
+class StoryRules(_Strict):
+    """When written stories come near and ask (`stories.yaml`, D-236), all in turns."""
+
+    first_turn: int = Field(gt=0)
+    gap_turns: int = Field(gt=0)  # From one story's end to the next coming near.
+    again_turns: int = Field(gt=0)  # Before a refused story may come back.
+    unasked_turns: int = Field(gt=0)  # Near this long with no card: it becomes the way back.
+    quiet_turns: int = Field(gt=0)  # A running story that did not move for this long asks.
 
 
 class Region(_Strict):
@@ -2246,6 +2322,7 @@ class GameData(_Strict):
     written_people: tuple[WrittenPerson, ...] = ()  # From the same folder (D-184).
     vows: Vows | None = None  # MF.S9; None in canon without them: no vow can be sworn.
     arcs: tuple[Arc, ...] = ()  # From `world/arcs/*.yaml` (M4.S2), loaded by `world/arcs.py`.
+    stories: StoryRules | None = None  # D-236; None in canon without them: no written story comes near.
     jobs: JobRules | None = None
     home: HomeRules | None = None
     weeks: Weeks | None = None  # MF.S10; None in canon without them: there is no week to take.
@@ -2257,6 +2334,9 @@ class GameData(_Strict):
     def beat_of(self, beat_id: str) -> tuple[Arc, Beat] | None:
         """The arc beat with this id, and its arc; None for bounties, rival scenes and unknown ids."""
         return next(((a, b) for a in self.arcs for b in a.beats if b.id == beat_id), None)
+
+    def arc_of(self, arc_id: str | None) -> Arc | None:
+        return row_of(self.arcs, arc_id)
 
     def skills_on(self, affinity_rules: bool) -> tuple[Skill, ...]:
         """Every skill's row as the character's ruleset has it: the affinity rules change some (MF7)."""
