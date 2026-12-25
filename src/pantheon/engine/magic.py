@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from pantheon.engine import affinity, bestiary, own_paths, rare_story, talents
+from pantheon.engine import affinity, bestiary, foe_hp, own_paths, rare_story, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -327,7 +327,7 @@ def wake(sim: Simulation, foe: Foe) -> None:
         if known is not None and known.ends_on_hit and foe.conditions[name] > 0:
             left = foe.conditions[name]
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": name})
-            if known.wakes_to is not None and foe.hits_left:
+            if known.wakes_to is not None and foe.hp:
                 apply_condition(sim, foe, known.wakes_to, left, exact=True)
 
 
@@ -482,18 +482,16 @@ def tick_conditions(
     burned = 0
     for foe in fight.standing:
         if has_effect(data, foe, "lose_hit") and not (foe.away or foe.under):
-            sim.emit(
-                "foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": lose_hit_source(data, foe)}
-            )
-            burned += 0 if foe.hits_left else 1
+            foe_hp.land(sim, foe, 1, source=lose_hit_source(data, foe))
+            burned += 0 if foe.hp else 1
     counts: dict[str, dict[str, int]] = {}
     held_ended: list[str] = []
     for foe in fight.foes:
         if not foe.conditions:
             continue
-        ticked = {c: n - counts_down(foe, c) for c, n in foe.conditions.items()} if foe.hits_left else {}
+        ticked = {c: n - counts_down(foe, c) for c, n in foe.conditions.items()} if foe.hp else {}
         left = {c: n for c, n in ticked.items() if n > 0}
-        for condition in sorted(set(foe.conditions) - set(left)) if foe.hits_left else []:
+        for condition in sorted(set(foe.conditions) - set(left)) if foe.hp else []:
             sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": condition})
             if condition in (HELD, AWAY):
                 held_ended.append(foe.id)

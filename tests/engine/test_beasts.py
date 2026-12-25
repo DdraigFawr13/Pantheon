@@ -19,6 +19,8 @@ from tests.engine.test_companion import FIND, VALUES, WOLF, intents, now, rig, t
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 from tests.engine.test_trust import next_day, who
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 ANIMAL = {"kind": "marsh wolf", "way": "fang"}
 SEARCH = {"stat": "resolve", "difficulty": "hard", "challenge_tier": 1}
 
@@ -187,7 +189,7 @@ def test_beast_fights_by_the_companion_rules(way: str, act: str, hits: int) -> N
     intents(sim, "guard", "guard", "guard")
     rig(sim, 1)
     said = resolve_exchange(sim, "attack", "f2", Outcome.FAILURE)["summary"]
-    assert "Marsh Wolf lands a hit on the scarred wolf" in said and now(sim).foes[1].hits_left == 1
+    assert "Marsh Wolf hits the scarred wolf for 32 HP" in said and now(sim).foes[1].hits_left == 1
     call(sim, "fight_move", move="guard", stat="vigor", order="back")
     assert ally.act == "back"
     companion.order(sim, "strike")

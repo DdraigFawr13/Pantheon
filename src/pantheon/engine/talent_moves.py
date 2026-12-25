@@ -11,7 +11,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import adapted_talents, effects, legend_fights, own, talents
+from pantheon.engine import adapted_talents, effects, foe_hp, legend_fights, own, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
 from pantheon.engine.state import Foe, GameState
@@ -236,7 +236,7 @@ def own_effect(sim: Simulation, skill: Skill, outcome: Outcome, hitters: list[Fo
     if skill.form in GUARDS:
         return effects.on_cast(sim, skill, outcome, acts, hitters, True)[0]
     foe = max(hitters or state.fight.reachable, key=lambda f: _shown_blow(data, f), default=None)
-    if foe is None or not foe.hits_left:
+    if foe is None or not foe.hp:
         return []
     said = effects.tie_first(sim, foe, acts)
     said += [
@@ -254,9 +254,9 @@ def turn_blow(sim: Simulation, foe: Foe) -> str:
     state = sim.state
     name = talents.label(state, sim.rules.data)
     sim.emit("talent_used", {"talent": state.talent, "name": name, "act": "turn", "foe": foe.id})
-    sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": 1, "source": "talent"})
-    end = "is down." if not foe.hits_left else f"has {foe.hits_left} left."
-    return f"{name} turns the blow back: {foe.name} takes 1 hit and {end}"
+    lost = foe_hp.land(sim, foe, 1, source="talent").damage
+    end = "is down." if not foe.hp else f"has {foe.hp} left."
+    return f"{name} turns the blow back: {foe.name} loses {lost} HP and {end}"
 
 
 # The ones that run by themselves ----------------------------------------------------------------------------
@@ -270,9 +270,7 @@ def jumps(sim: Simulation) -> list[tuple[Foe, str, str | None]]:
         return []
     condition = str(talents.params(state, data)["condition"])
     fallen = [
-        f
-        for f in state.fight.foes
-        if not f.hits_left and not f.settled and f.conditions.get(condition, 0) > 0
+        f for f in state.fight.foes if not f.hp and not f.settled and f.conditions.get(condition, 0) > 0
     ]
     free = [f for f in state.fight.reachable if not f.conditions.get(condition)]
     return [(foe, condition, was.left_by.get(condition)) for was, foe in zip(fallen, free, strict=False)]
@@ -344,9 +342,9 @@ def wild(sim: Simulation, skill: Skill, outcome: Outcome, target: str | None) ->
     dropped, tail = 0, ""
     match row.does:
         case "hit":
-            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": row.amount, "source": "talent"})
-            dropped = 0 if foe.hits_left else 1
-            tail = f"{foe.name} takes {row.amount} hit" + (" and is down." if dropped else ".")
+            lost = foe_hp.land(sim, foe, row.amount, source="talent").damage
+            dropped = 0 if foe.hp else 1
+            tail = f"{foe.name} loses {lost} HP" + (" and is down." if dropped else ".")
         case "condition":
             tail = apply_condition(sim, foe, str(row.condition), row.amount) or ""
         case "mend" | "hurt":

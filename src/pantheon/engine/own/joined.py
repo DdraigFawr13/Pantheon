@@ -64,7 +64,7 @@ def _every(sim: Simulation, a: Active, foe: Foe | None) -> list[str]:
 
 def _stop(sim: Simulation, a: Active, foe: Foe | None) -> list[str]:
     """Puts a condition that stops a foe on the one that was hit, under the rule against locking one."""
-    return [_put(sim, a, foe)] if foe is not None and foe.hits_left else []
+    return [_put(sim, a, foe)] if foe is not None and foe.hp else []
 
 
 def _mend(sim: Simulation, a: Active, foe: Foe | None) -> list[str]:
@@ -183,7 +183,7 @@ class WallOfRoots(Joined):
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         turns = row.params["exchanges"]
         for foe in turn.hitters if marked(sim.state, row.id) else ():
-            if foe.hits_left > 0:
+            if foe.hp > 0:
                 put(sim, foe, HELD, turns, f"{row.name}: {HELD} ({turns})")
 
 

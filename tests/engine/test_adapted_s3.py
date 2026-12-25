@@ -26,6 +26,8 @@ from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
 from tests.world.test_data import WORLD
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 TOP, HIT, COST, MISS = Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE
@@ -222,7 +224,7 @@ def test_a_companions_hit_does_not_end_it(force: Any) -> None:
     sim = facing("do_no_harm")
     force(HIT)
     guard(sim, "do_no_harm")
-    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "source": "companion"})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 32, "source": "companion"})
     move(armed(sim), move="guard")
     assert bonus(sim, "settle", "f1") == 10
 
@@ -234,7 +236,7 @@ def test_final_mercy_needs_a_foe_on_its_last_hit() -> None:
     sim = facing("final_mercy", hits=2)
     mana = sim.state.mana
     why = no(sim, "fight_move", move="attack", target="f1", skill="final_mercy", stat="resolve")
-    assert "1 hit left" in why and sim.state.mana == mana
+    assert "at 32 HP or less" in why and sim.state.mana == mana
 
 
 @pytest.mark.parametrize("intent", ["strike", "guard"])

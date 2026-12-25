@@ -3,12 +3,16 @@
 from dataclasses import replace
 from typing import Any
 
+import pytest
+
 from pantheon.engine import effects
 from pantheon.engine.checks import Outcome
 from pantheon.engine.tools import check_preview
 from pantheon.world.loader import _effect_problems
 from tests.engine.test_magic import DATA, HOUND, RULES, character, damage, fight, force, move, of
 from tests.test_effects import BRUTE
+
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
 
 __all__ = ["force"]
 

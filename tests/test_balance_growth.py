@@ -37,7 +37,7 @@ def test_a_level_ten_character_is_felt_to_be_stronger(growth: Any, monkeypatch: 
 
 def test_a_row_off_the_spec_is_named(growth: Any) -> None:
     rows = {
-        growth.key(row): {"wins": wanted or 50.0, "turns": 3.0, "left": 50.0}
+        growth.key(row): {"wins": wanted or 50.0, "turns": 2.0, "left": 50.0}
         for row, wanted in growth.ROWS.items()
     }
     assert growth.problems(rows, rows) == []
@@ -47,6 +47,9 @@ def test_a_row_off_the_spec_is_named(growth: Any) -> None:
     first, second = growth.problems(now, rows)
     assert first.startswith(early) and second.startswith(late)
     assert f"- {second}" in growth.report(now, rows, 1, "2026-12-25")
+    long = growth.key(("Elite", 1, 10))
+    (slow,) = growth.problems(rows | {long: rows[long] | {"turns": 5.5}}, rows)
+    assert slow == f"{long}: 5.5 turns, the spec allows 4.3."  # What it took before MF9.S3.
 
 
 def test_it_writes_and_reads_its_rows(growth: Any, monkeypatch: Any, tmp_path: Path, capsys: Any) -> None:

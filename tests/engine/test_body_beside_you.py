@@ -27,6 +27,8 @@ from tests.engine.test_talent_moves_d197 import held as talented
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NEW = {
@@ -61,7 +63,7 @@ def fallen(sim: Simulation) -> Simulation:
     """A foe that has fallen lies in the fight."""
     assert sim.state.fight is not None
     first = sim.state.fight.foes[0]
-    down = first.model_copy(update={"id": "f9", "name": "Fallen", "hits_left": 0}, deep=True)
+    down = first.model_copy(update={"id": "f9", "name": "Fallen", "hp": 0}, deep=True)
     sim.state.fight.foes.append(down)
     return sim
 
@@ -204,7 +206,7 @@ def test_its_strike_passes_a_guard_and_can_end_the_fight(force: Any) -> None:
     xp = sim.state.xp
     done = swing(sim, "guard")
     assert "Titan is down." in done["result"]["summary"] and done["result"]["fight_over"]
-    assert "Titan takes 1 hit (your wolf)" in lines(done)
+    assert "Titan loses 32 HP (your wolf) and is out of the fight" in lines(done)
     assert sim.state.fight is None and sim.state.xp > xp
 
 
@@ -350,7 +352,7 @@ def test_a_burst_corpse_costs_every_other_foe(force: Any) -> None:
     done = hit(sim, "corpse_burst")  # An Uncommon Bolt reaches Birch too.
     assert left(sim) == [29, 28, 0, 30] and body(sim) is None
     assert "Cedar is down." in done["result"]["summary"]
-    assert "Cedar takes 1 hit (Corpse Burst)" in lines(done)
+    assert "Cedar loses 32 HP (Corpse Burst) and is out of the fight" in lines(done)
     alone = beside(stood("corpse_burst"), "raise_the_dead")
     assert taken(hit(armed(alone, "strike"), "corpse_burst")) == 1 and body(alone) is not None
 

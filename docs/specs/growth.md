@@ -207,6 +207,7 @@ One PR each, each with a new `RULES_VERSION`. Every slice that adds tests times 
 - **Mock-up approved** (owner, 2026-12-25): `mockups/fight-hp.html`, https://claude.ai/artifact/GaxtdbJox1aUTMPHx1P3gf, round `mockup-approval-fight-hp-1`. S3 builds it as drawn, on the page and card words of its day. It adds two things to this note, both approved: a beaten foe stays one turn with an empty bar, and each foe's intent says how much HP the character would lose.
 
 ### MF9.S3 Monster HP
+- **Built** 2026-12-25 (D-222 "S3 as built"; measured in `docs/playtests/growth-2026-12-25-s3.md`).
 - **Tries:** a fight on the page: bars go down by your damage.
 - **Checks:** J4 to J7. **Waits on:** S1, S2b, S3a's approval, and MF8's card fixes (the same files).
 - **Covers:** the engine, the page, the play skill's wording, and all text the game builds from the rules. Hand-written text keeps the word "hit" until S4, and the word's pop-up says what one of your hits does now.

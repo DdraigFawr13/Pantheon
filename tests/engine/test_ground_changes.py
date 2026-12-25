@@ -34,6 +34,8 @@ from tests.engine.test_stances_that_do_more import MENDING
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 LAYS = {
@@ -453,8 +455,8 @@ def test_a_foe_is_thrown_into_the_next(force: Any) -> None:
     sim = foes(pair("knock_together"), 30, 30, 30)
     done = hit(armed(sim), "knock_together")
     assert lost(done, "f2") == 1 and lost(done, "f3") == 0
-    assert "Ash is thrown into Birch, which loses 1 hit." in done["result"]["summary"]
-    assert "Birch takes 1 hit (Knock Together)" in lines(done)
+    assert "Ash is thrown into Birch, which loses 32 HP." in done["result"]["summary"]
+    assert "Birch loses 32 HP (Knock Together), 896 left" in lines(done)
     sim = foes(pair("knock_together"), 1, 3, intents=("strike", "guard"))  # A body can be thrown too,
     xp = sim.state.xp
     done = hit(sim, "knock_together")  # and a guard does not help.

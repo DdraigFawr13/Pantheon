@@ -25,6 +25,8 @@ from tests.engine.test_weaves import DATA, MOVE, SHOT, _woven_sim
 from tests.test_play import narration, scripted
 from tests.test_session import WORLD, _affinity_fight
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 WOVEN = {
     "move": "attack",
     "stat": "intellect",

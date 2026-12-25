@@ -20,6 +20,8 @@ from tests.conftest import WORLD
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, WOLF, force, move, of
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 S, COST, FAIL, TRIUMPH = Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE, Outcome.TRIUMPH
 ELITE = {"name": "Old Boar", "tier": 1, "threat": "elite", "person": True}

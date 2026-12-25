@@ -47,7 +47,7 @@ class RustRain(Lasting):
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in turn.hitters if self.left(sim.state, row) else ():
-            if foe.hits_left:
+            if foe.hp:
                 note(sim, RUST, min(row.params["most"], foe.own.get(RUST, 0) + 1), foe)
 
     def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
@@ -64,7 +64,7 @@ class BuriedInSand(Lasting):
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         for foe in turn.hitters if self.left(sim.state, row) else ():
-            if foe.hits_left:
+            if foe.hp:
                 note(sim, SAND, min(row.params["needs"], foe.own.get(SAND, 0) + 1), foe)
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
@@ -208,12 +208,12 @@ class CirclingCrows(Lasting):
         return len(fallen)
 
     def _fresh(self, state: GameState) -> list[Foe]:
-        return [f for f in fight_of(state).foes if not f.hits_left and not f.settled and not f.own.get(FED)]
+        return [f for f in fight_of(state).foes if not f.hp and not f.settled and not f.own.get(FED)]
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         foes = fight_of(sim.state).reachable if self.left(sim.state, row) else []
         if foes:
-            lose(sim, min(foes, key=lambda f: f.hits_left), row.params["hits"], row.name)
+            lose(sim, min(foes, key=lambda f: f.hp), row.params["hits"], row.name)
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
         """Whoever fell this turn, to the crows or to what burned it after them."""

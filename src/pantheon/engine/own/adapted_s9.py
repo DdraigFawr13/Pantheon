@@ -23,6 +23,7 @@ from pantheon.engine.own.parts import (
     fight_of,
     heal,
     lose,
+    lose_hp,
     note,
     put,
     remember,
@@ -40,7 +41,7 @@ ATTACK, FALL = "attack", "fall"  # What a foe that is moved may be told to do.
 SEES = "until"  # In See All's notes: the minute it ends in.
 FEAR = "worst_fear"  # On a foe: the last turn in which it fights what only it can see.
 DISCORD = "turned_on_each_other"  # On the fight: the last turn of the song.
-HURT = "hit_by_friends"  # On a foe: the attacks of its friends that hit it this turn.
+HURT = "hurt_by_friends"  # On a foe: the HP that a hit of each friend that attacked it this turn takes.
 SHUT = "nothing_gets_through"  # On the fight: the last turn in which nothing passes.
 ANCESTOR = "ancestor"  # On the fight: who came.
 CAME = "ancestor_came"  # On the fight: the turn they came in.
@@ -55,7 +56,8 @@ def _last_floor(sim: Simulation) -> bool:
 
 
 def _half(foe: Foe) -> int:
-    return (foe.hits_left + 1) // 2
+    """Half the HP it has left, rounded up."""
+    return (foe.hp + 1) // 2
 
 
 # Light ------------------------------------------------------------------------------------------------------
@@ -222,12 +224,14 @@ class CallThemBack(Joined):
 
 class TouchOfTheGrave(Joined):
     def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
-        return f"{foe.name} has only 1 hit left, and this never takes the last" if foe.hits_left < 2 else None
+        """Refused where it would leave a foe no weaker than it is."""
+        low = f"{foe.name} is at {foe.hp} HP, and this works only on a foe with more than {foe.hit_hp}"
+        return low if foe.hits_left < 2 else None
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         foe = blow.foe
-        most = _half(foe) if foe.threat == "elite" else foe.hits_left
-        lose(sim, foe, min(most, foe.hits_left - 1), row.name)
+        lost = _half(foe) if foe.threat == "elite" else foe.hp - foe.hit_hp
+        lose_hp(sim, foe, max(0, min(lost, foe.hp - 1)), row.name)
         return []
 
 
@@ -244,7 +248,7 @@ def _told(sim: Simulation, foe: Foe, choice: str | None) -> Foe:
 
 def _made_to_attack(sim: Simulation, foe: Foe, choice: str | None, hits: int) -> str:
     at = _told(sim, foe, choice)
-    lose(sim, at, hits, f"{foe.name}'s attack")
+    lose(sim, at, hits, f"{foe.name}'s attack", foe.hit_hp)
     return f"{foe.name} attacks {'itself' if at is foe else at.name}."
 
 
@@ -269,7 +273,7 @@ class TakeControl(Joined):
         fight = fight_of(sim.state)
         for foe in [f for f in fight.standing if f.ours]:
             if (at := helped_at(fight)) is not None:
-                lose(sim, at, row.params["hits"], f"{foe.name}'s attack")
+                lose(sim, at, row.params["hits"], f"{foe.name}'s attack", foe.hit_hp)
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
         """With none but its own kind of helper left, it runs. A rift's last guardian never gets away so."""
@@ -303,16 +307,16 @@ class TurnThemOnEachOther(Joined):
         if others:
             hit = near[(near.index(foe) + 1) % len(near)] if foe in near else others[0]
             said = f"{foe.name} attacks {hit.name}"
-            note(sim, HURT, hit.own.get(HURT, 0) + 1, hit)
+            note(sim, HURT, hit.own.get(HURT, 0) + foe.hit_hp, hit)
         sim.emit("blow_strayed", {"foe": foe.id, "name": foe.name, "tag": said})
         return f"{said}."
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         """They lose their hits once every attack has been counted."""
         for foe in [f for f in fight_of(sim.state).foes if f.own.get(HURT)]:
-            times = foe.own[HURT]
+            size = foe.own[HURT]
             note(sim, HURT, None, foe)
-            lose(sim, foe, times * row.params["hits"], "its friends")
+            lose(sim, foe, row.params["hits"], "its friends", size)
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         left = self._left(state)
@@ -492,7 +496,7 @@ class SendItHome(Joined):
             said = put(sim, foe, HELD, turns, f"{row.name}: its spirit is out of its body")
             return [f"{foe.name}'s spirit steps out of its body.", said]
         if foe.threat == "elite" or _last_floor(sim):
-            lose(sim, foe, _half(foe), row.name)
+            lose_hp(sim, foe, _half(foe), row.name)
             return []
         settle.give_in(sim, foe)
         return [f"{foe.name} goes back to where it came from."]

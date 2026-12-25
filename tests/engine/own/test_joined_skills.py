@@ -19,6 +19,8 @@ from tests.engine.test_own import attack, facing, struck
 from tests.engine.test_play_types_outside import no
 from tests.test_effects import BRUTE, armed
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE

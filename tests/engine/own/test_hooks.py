@@ -26,6 +26,8 @@ from tests.engine.test_play_types_outside import no
 from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 HIT, COST, MISS = Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE
@@ -147,7 +149,7 @@ def test_what_a_first_move_did_is_told_between(monkeypatch: pytest.MonkeyPatch, 
     sim = one(monkeypatch, watch, foes=TWO, hits=1)
     force(HIT)
     begun = len(sim.events)
-    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1})
+    sim.emit("foe_hit", {"foe": "f1", "name": "Brute", "hits": 1, "damage": 32})
     own.between(sim, begun)
     begun = len(sim.events)
     own.end(sim, "attack", 0, (), begun)
@@ -337,7 +339,7 @@ def test_the_order_when_the_cap_bites_and_what_is_needed(monkeypatch: pytest.Mon
     def settled(hits_left: int, base: int, *spends: Spend) -> list[tuple[str, int, int]]:
         sim = one(monkeypatch, Hits(*spends), hits=hits_left)
         state, data = sim.state, sim.rules.data
-        found = own.spending(state, data, the(sim).foes[0], None, [], base)
+        found = own.spending(state, data, the(sim).foes[0], None, [], base, hits_left)
         return [(s.by, s.spent, s.hits) for s in found]
 
     assert settled(9, 1, NEEDED, ALL, FREE) == [("Free", 0, 2), ("All", 3, 1), ("One", 0, 0)]

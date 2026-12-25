@@ -41,7 +41,7 @@ def _step(sim: Simulation, row: OwnThing, steps: int, foe: Foe | None, start: bo
     words = []
     for _ in range(steps):
         near = fight.reachable or fight.standing
-        on = foe if foe is not None and foe.hits_left else next(iter(near), None)
+        on = foe if foe is not None and foe.hp else next(iter(near), None)
         words += own.RULES[row.id].step(sim, row, on, start)
     return words
 

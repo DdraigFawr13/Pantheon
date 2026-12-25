@@ -3531,11 +3531,20 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     asks = asks and bool(own.asks(state, sim.rules.data, used, args.target))
     if asks and used is not None and args.target is not None:
         begun = own.ordered(sim, args.choice)
-        resolved = answers.ask(sim, used, args.target, outcome, act, opened)  # MF7.
+        resolved = answers.ask(sim, used, args.target, outcome, act, opened, request.stat)  # MF7.
         resolved["summary"] = " ".join([*begun, resolved["summary"]])
     else:
         resolved = resolve_exchange(
-            sim, args.move, args.target, outcome, used, act, in_own_form, args.choice, opened
+            sim,
+            args.move,
+            args.target,
+            outcome,
+            used,
+            act,
+            in_own_form,
+            args.choice,
+            opened,
+            stat=request.stat,
         )
     resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
@@ -3583,7 +3592,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         shared = own.shared_wait(state, data, skill) if wait else []
         waits = {"waits": [skill.id, *shared], "cooldown": wait} if wait else {}
         deeds.note_cast(sim, skill, outcome in magic.CLEAN)  # Before it lands, as that may end the fight.
-        with sim.done_by(skill.id if affinity.on(state) else None):
+        with sim.done_by(skill.id if affinity.on(state) else None), sim.rolling(request.stat):
             done = land_long(sim, skill, args.target, outcome, waits)
     else:
         checked, outcome = {"check_id": None}, None

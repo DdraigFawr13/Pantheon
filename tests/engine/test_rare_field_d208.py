@@ -19,6 +19,8 @@ from tests.engine.test_legendary_d207 import days
 from tests.engine.test_magic import HOUND, force, move, of
 from tests.engine.test_talent_moves_d197 import DATA, fight, held, hurt, refused
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 SUCCESS, TRIUMPH, FAILURE = Outcome.SUCCESS, Outcome.TRIUMPH, Outcome.FAILURE
 KIT = ("cinder_shot", "ember_mantle")  # A bolt and a guard.

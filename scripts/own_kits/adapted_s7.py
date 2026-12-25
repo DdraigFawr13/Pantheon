@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from kit_base import Kit, Move, first, heavy, hit, step
 
-from pantheon.engine.own.adapted_s7 import FLOWERED, WHOLE
+from pantheon.engine.own.adapted_s7 import FLOWERED
 from pantheon.engine.timeline import Simulation
 
 from .joined import (
@@ -53,9 +53,9 @@ def _fallen(sim: Simulation) -> bool:
 
 
 def _whole_crowd(sim: Simulation) -> bool:
-    """Two foes or more that have lost no hit."""
+    """Two foes or more that are not hurt."""
     assert sim.state.fight is not None
-    whole = [f for f in sim.state.fight.reachable if f.hits_left >= f.own.get(WHOLE, 9)]
+    whole = [f for f in sim.state.fight.reachable if f.hp == f.max_hp]
     return len(whole) > 1
 
 

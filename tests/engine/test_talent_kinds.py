@@ -20,6 +20,8 @@ from pantheon.world.schemas import OUTSIDE_KINDS, Talents
 from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
 from tests.engine.test_talents import T_RULES, character, given
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 
 BEAR = {"name": "Cave Bear", "tier": 1, "threat": "elite", "person": True}

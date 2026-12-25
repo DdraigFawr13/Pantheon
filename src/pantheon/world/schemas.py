@@ -1769,6 +1769,9 @@ class Combat(_Strict):
     blow_hp: dict[int, int]
     blow_hp_more: int = Field(ge=0)
     blow_cap_percent: int = Field(gt=0, le=100)
+    hit_hp: dict[int, int]
+    hit_hp_more: int = Field(ge=0)
+    hit_per_level: int = Field(ge=0)
     max_foes: int = Field(gt=0)
     max_tier_above: int = Field(ge=0)
     attack_hits: dict[str, int]
@@ -1800,6 +1803,17 @@ class Combat(_Strict):
         """The HP that a blow's points are percents of, at this tier (D-222)."""
         last = max(self.blow_hp)
         return self.blow_hp[min(tier, last)] + self.blow_hp_more * max(0, tier - last)
+
+    @model_validator(mode="after")
+    def _hit_hp_has_every_tier(self) -> Combat:
+        if sorted(self.hit_hp) != list(range(1, len(self.hit_hp) + 1)) or min(self.hit_hp.values()) < 2:
+            raise ValueError("hit_hp names every tier from 1 up, each with 2 HP or more")
+        return self
+
+    def hit_hp_at(self, tier: int) -> int:
+        """The HP a foe of this tier has for each of its threat's hits (MF9.S3)."""
+        last = max(self.hit_hp)
+        return self.hit_hp[min(max(1, tier), last)] + self.hit_hp_more * max(0, tier - last)
 
     def blow_cost(self, tier: int, points: int) -> int:
         """The HP that a blow of these points takes from a character of this tier, rounded up."""

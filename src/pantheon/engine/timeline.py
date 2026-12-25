@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field
 from typing import Any
@@ -68,6 +69,22 @@ class _DoneBy:
         self.sim.by = self.was
 
 
+def foes_grown(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """What gives HP to the foes of a fight begun before they had any (MF9.S3): each keeps its share of the
+    hits it had. None when there is nothing to do."""
+    if state.fight is None or all(f.hit_hp > 1 for f in state.fight.foes):
+        return None
+    table, foes = data.combat, {}
+    for f in state.fight.foes:
+        size = table.hit_hp_at(f.tier)
+        foes[f.id] = {
+            "hp": f.hp * size,
+            "max_hp": max(f.hp, table.threats[f.threat].hits) * size,
+            "hit_hp": size,
+        }
+    return {"foes": foes}
+
+
 class Simulation:
     def __init__(self, state: GameState, rng: RngStreams, rules: Rules, turn: int) -> None:
         self.state = own_copy(state)
@@ -82,6 +99,7 @@ class Simulation:
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
         self.last_roll: str | None = None  # The check it rolled, whatever the call was: a fight move, a cast.
+        self.rolled: str | None = None  # The stat rolled for the move under way: its hits' size (MF9.S3).
         self.by: str | None = None  # The skill whose doing this is, on the affinity rules (MF7).
         self.put_away: set[str] = set()  # Good rolls the player put away for later (Saved Luck, D-207).
         self.rerolled = False  # One reroll a turn (D-059 Fair Wager).
@@ -112,6 +130,8 @@ class Simulation:
         self.beat_causes: set[str] = set()  # Clocks a failed or lapsed beat this turn lets advance.
         self.summary_due: SummaryDue | None = None  # The summary this turn's scribe step owes (M3).
         self.summaries: list[dict[str, Any]] = []  # Accepted ones; the commit stores them, never as events.
+        if (grown := foes_grown(self.state, rules.data)) is not None:  # Before anything can touch a foe.
+            self.emit("foes_grown", grown)
 
     def count_call(self, name: str, limit: int) -> None:
         """Refuse a narrator call past its per-turn limit (D-031)."""
@@ -146,6 +166,15 @@ class Simulation:
         apply_event(self.state, type_, payload)
         self.events.append((type_, payload))
         deeds.note(self, type_, payload)
+
+    @contextmanager
+    def rolling(self, stat: str | None) -> Iterator[None]:
+        """The character's hits in here are of this stat; with None, of their best (`foe_hp.hit`)."""
+        was, self.rolled = self.rolled, stat
+        try:
+            yield
+        finally:
+            self.rolled = was
 
     def done_by(self, skill: str | None) -> _DoneBy:
         """What happens in here is this skill's doing; with None, no skill's."""

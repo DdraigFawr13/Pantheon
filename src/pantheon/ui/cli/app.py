@@ -28,6 +28,7 @@ from pantheon.engine import (
     beasts,
     casting,
     companion,
+    foe_hp,
     home,
     lasting,
     legend_back,
@@ -114,7 +115,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import tier_cards
+from pantheon.ui.cli import foe_lines, tier_cards
 from pantheon.ui.cli.cards import chances, plain
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
@@ -871,7 +872,10 @@ def _tougher(p: dict[str, Any]) -> list[str]:
     strike, grown = p["strike"], p.get("max_hp")
     more = f"Max HP {grown[0]} to {grown[1]}. " if grown else ""
     worn = " through your armour" if strike.get("armour") else ""
-    return [f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."]
+    line = f"{more}A plain strike from a Tier {strike['tier']} foe takes {strike['hp']}{worn}."
+    if hits := p.get("attack"):
+        line += f" Your attack does {hits[0]} to {hits[1]} damage."
+    return [line]
 
 
 def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
@@ -883,7 +887,8 @@ def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
 
     def does(gives: dict[str, int]) -> str:
         if "chance" in gives:
-            return f"gives your attacks {chances(gives['chance'])}"
+            more = f" and {gives['damage']} more damage" if gives.get("damage") else ""
+            return f"gives your attacks {chances(gives['chance'])}{more}"
         return f"takes {gives['less_hp']} HP off each attack on you"
 
     weapon, used = "chance" in p["gives"], p["in_use"]
@@ -1427,13 +1432,11 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None) -> lis
             case "talent_facet_gained" if data is not None:
                 lines.append(_facet_line(p, data))
             case "foe_hit":
-                lines.append(
-                    f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{_hit_reason(p, data)}"
-                )
+                lines.append(foe_lines.hit_line(p, _hit_reason(p, data)))
             case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "foe_settled" if p["left"]:
-                lines.append(f"{p['name']} wavers ({p['left']} to go)")
+                lines.append(foe_lines.settle_line(p))
             case "foe_settled":
                 paid = ": you settled with them before, so no experience" if p.get("again") else ""
                 lines.append(f"[bold]{p['name']} gives in[/bold]{paid}")
@@ -1781,6 +1784,12 @@ def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) 
             console.print(f"  {line}")
 
 
+def promised(state: GameState, world: World, action: Action) -> str:
+    """What the action would take from its foe, to go after its odds; empty when nothing or unknown."""
+    short = foe_lines.promise(state, rules_for(world), action.check).short
+    return f" · {short}" if short else ""
+
+
 def odds_text(state: GameState, world: World, action: Action) -> str:
     """The odds on a suggested action, from the same calculation as the roll (D-036)."""
     assert world.data is not None
@@ -1793,10 +1802,14 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
     if state.fight is None:
         return
     console.print(f"[bold]Exchange {state.fight.exchange}[/bold]")
+    state = foe_hp.current(state, world.data)
+    assert state.fight is not None
     for foe in state.fight.standing:
-        hits = f"{foe.hits_left} hit{'s' if foe.hits_left > 1 else ''} left"
+        shown = intent_label(world.data, foe.intent, foe.kind)
+        row = foe_lines.hp_row(state, world.data, foe, 0)
+        blow = f", you lose {row['blow']} HP" if row["blow"] else ""
         console.print(
-            f"  {foe.name} (Tier {foe.tier}, {hits}) shows {intent_label(world.data, foe.intent, foe.kind)}"
+            f"  {foe.name} (Tier {foe.tier}, {foe.hp}/{foe.max_hp} HP) shows {shown}{blow}", highlight=False
         )
     data = world.data
     if (
@@ -1828,7 +1841,7 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
     if state.fight is None:
         return  # No menu outside a fight: the scene's closing thought carries the odds (D-050).
     for number, action in enumerate(state.suggested, 1):
-        odds = odds_text(state, world, action)
+        odds = odds_text(state, world, action) + promised(state, world, action)
         tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
         console.print(f"  {number}. {tag}{escape(action.label)}{menu_price(world, action)}")
         if action.check is not None and world.data is not None:
@@ -1882,6 +1895,8 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
         lines.append(
             f"{stat.capitalize()} {state.stats[stat]}{skill} · {terms}{odds}"
         )  # None once it has rolled.
+        if full := foe_lines.promise(state, rules_for(world), check).full:
+            lines.append(escape(full))
         lines += [escape(line) for line in reason_lines(state, world.data, check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")

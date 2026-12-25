@@ -217,7 +217,7 @@ def _rout(sim: Simulation) -> str:
     able = [f for f in fight.reachable if f.threat != "elite"]
     if not able or settle.last_guardian(sim.state, sim.rules.data):
         return ""
-    foe = min(able, key=lambda f: f.hits_left)
+    foe = min(able, key=lambda f: f.hp)
     settle.give_in(sim, foe)
     return f"{foe.name} runs, and does not come back to this fight."
 

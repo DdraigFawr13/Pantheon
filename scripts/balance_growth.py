@@ -38,29 +38,31 @@ GROUPS = {
     "One standard": ("standard",),
     "2 standard and a minion": ("standard", "standard", "minion"),
 }
-# (fight, the foes' tier, the character's level): the wins that the spec measured for MF9.S1.
+Row = tuple[str, int, int]
+# (fight, the foes' tier, the character's level): the wins that the spec measured for MF9.S3.
 ROWS: dict[tuple[str, int, int], float | None] = {
     ("Standard and 2 minions", 1, 1): 55.8,
     ("Standard and 2 minions", 1, 5): 84.0,
-    ("Standard and 2 minions", 1, 10): 96.5,
+    ("Standard and 2 minions", 1, 10): 98.2,
     ("Standard and 2 minions", 2, 11): 60.8,
     ("Standard and 2 minions", 2, 15): 74.8,
     ("Standard and 2 minions", 2, 20): 88.2,
     ("Elite", 1, 1): 76.5,
-    ("Elite", 1, 5): 96.2,
+    ("Elite", 1, 5): 98.5,
     ("Elite", 1, 10): 99.8,
     ("One standard", 1, 1): None,
     ("One standard", 1, 10): None,
-    ("One standard", 2, 5): 83.0,
+    ("One standard", 2, 5): 68.8,
     ("One standard", 2, 10): 96.2,
     ("Elite", 2, 1): None,
     ("Elite", 2, 5): None,
     ("Elite", 2, 10): None,
 }
+# The most turns a fight may take (J6), so that a stronger hit is felt.
+TURNS: dict[Row, float] = {("One standard", 1, 10): 2.0, ("Elite", 1, 10): 4.3}
 
 # The levels at which a step comes due, for `--gear`: the spec's own table, "The list (S2a)".
 STEPS = [("2 standard and a minion", 1 + (level > 10), level) for level in range(2, 21, 3)]
-Row = tuple[str, int, int]
 
 
 def stat_at(level: int) -> int:
@@ -151,6 +153,9 @@ def problems(now: dict[str, dict[str, float]], before: dict[str, dict[str, float
         same_tier = (row[2] + 9) // 10 == row[1]
         if row[2] == 1 and same_tier and name in before and abs(wins - before[name]["wins"]) > AS_BEFORE:
             found.append(f"{name}: {wins:.1f} % wins, {before[name]['wins']:.1f} % before.")
+    for row, most in TURNS.items():
+        if row in ROWS and (turns := now[key(row)]["turns"]) > most:
+            found.append(f"{key(row)}: {turns:.1f} turns, the spec allows {most:.1f}.")
     return found
 
 
@@ -164,9 +169,10 @@ def report(now: dict[str, Any], before: dict[str, Any], runs: int, date: str) ->
     lines = [
         f"# Growth with levels, {date}",
         "",
-        f"Written by `scripts/balance_growth.py` (MF9.S1, D-222), rules {bench._version()}: {runs} seeds a "
-        "fight, a standard error of up to 2.5 points at 400. One Song attack, a guard on heavy blows, a "
-        f"dagger, no armour; Vigor {VIGOR} at every level. HP is what is left at the end, in % of full HP.",
+        f"Written by `scripts/balance_growth.py` (MF9.S1 and S3, D-222), rules {bench._version()}: {runs} "
+        "seeds a fight, a standard error of up to 2.5 points at 400. One Song attack, a guard on heavy "
+        f"blows, a dagger, no armour; Vigor {VIGOR} at every level. HP is what is left at the end, in % of "
+        "full HP.",
         "",
         "| Fight | Wins before | Wins now | The spec | Turns before | Turns now | HP before | HP now |",
         "|---|---|---|---|---|---|---|---|",
@@ -179,6 +185,8 @@ def report(now: dict[str, Any], before: dict[str, Any], runs: int, date: str) ->
         lines.append(f"| {' | '.join(cells)} |")
     wrong = problems(now, before)
     asked = f"Level 1 within {AS_BEFORE:.0f} points of before, Level 5 and up within {WITHIN:.0f} of the spec"
+    slow = [f", {key(row)} in at most {most:.1f} turns" for row, most in TURNS.items()]
+    asked += "".join(slow)
     lines += ["", f"Not as asked ({asked}):" if wrong else f"All as asked: {asked}."]
     return "\n".join([*lines, *(f"- {w}" for w in wrong)]) + "\n"
 
@@ -193,7 +201,7 @@ def gear_report(rules: Rules, runs: int, jobs: int, date: str) -> str:
         f"Written by `scripts/balance_growth.py --gear` (MF9.S2b, D-230), rules {bench._version()}: {runs} "
         "seeds a fight, a standard error of up to 2.5 points at 400. The same character as in "
         "`growth-2026-12-25.md`, with a dagger and no armour, then with every step found and put on as it "
-        "comes due. Until MF9.S3 a weapon gives only its chance. HP is what is left at the end, in % "
+        "comes due. HP is what is left at the end, in % "
         "of full HP.",
         "",
         "| Fight | Block | Weapon | Wins, dagger | Wins, found gear | Turns, dagger | Turns, found gear "

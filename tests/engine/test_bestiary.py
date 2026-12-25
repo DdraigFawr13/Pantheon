@@ -22,6 +22,8 @@ from tests.engine.test_magic import force  # noqa: F401
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 from tests.engine.test_rifts import RAT_ARG, inside
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 # The owner's own fight (saves branch, turn 7): two crawlers and their matriarch.
 CRAWLER = {"name": "Stair-crawler", "tier": 1, "threat": "minion", "creature": "stair-crawler"}
 MATRIARCH = {"name": "Stair-crawler matriarch", "tier": 1, "threat": "standard", "creature": "Stair Crawlers"}
@@ -64,7 +66,10 @@ def down(sim: Simulation, *targets: str) -> None:
     assert fighting is not None
     for foe in fighting.foes:
         if foe.id in targets:
-            sim.emit("foe_hit", {"foe": foe.id, "name": foe.name, "hits": foe.hits_left})
+            sim.emit(
+                "foe_hit",
+                {"foe": foe.id, "name": foe.name, "hits": foe.hits_left, "damage": foe.hp, "left": 0},
+            )
 
 
 def test_mfs3_the_owners_crawlers_count_as_one_creature() -> None:

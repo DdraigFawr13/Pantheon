@@ -21,6 +21,8 @@ from tests.engine.test_play_types_outside import do, no, rest
 from tests.test_effects import BRUTE, armed
 from tests.test_rules_cards import check_text, somebody
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 TOP, HIT, COST, MISS = Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE
@@ -126,7 +128,7 @@ def test_final_mercy_as_its_card_says() -> None:
     assert "elite" in words and "Triumph or a Success" in words
     the(sim).foes[0].threat = "standard"
     aim = {"move": "attack", "target": "f1", "skill": "final_mercy", "stat": "resolve"}
-    assert "1 hit left" in words and "1 hit left" in no(sim, "fight_move", **aim)
+    assert "1 hit left" in words and "32 HP or less" in no(sim, "fight_move", **aim)
     the(sim).foes[0].hits_left, sim.state.wounds = 1, 30
     heals = next(int(w) for w in words.split("You heal ")[1].split() if w.isdigit())
     done = attack(sim, "final_mercy")
@@ -193,7 +195,7 @@ def test_boil_the_blood_as_its_card_says(force: Any, outcome: Outcome) -> None:
     sim = facing("boil_the_blood", foes=(BRUTE,), hits=30)
     words, foe = says(sim, "boil_the_blood"), the(sim).foes[0]
     assert "For 3 turns (this turn and the next 2), the foe loses 1 hit" in words and "25 % more" in words
-    assert "loses no hits and now loses hits when it attacks" in choice(sim, "attack", "boil_the_blood")
+    assert "loses no HP and now loses HP when it attacks" in choice(sim, "attack", "boil_the_blood")
     whole, lost = blow(sim), []
     foe.conditions["bleeding"] = 1
     force(outcome)

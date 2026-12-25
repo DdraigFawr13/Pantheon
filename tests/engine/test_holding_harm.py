@@ -30,6 +30,8 @@ from tests.engine.test_talent_moves_d197 import held as talented
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NEW = {

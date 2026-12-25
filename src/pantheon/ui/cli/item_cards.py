@@ -72,7 +72,9 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
         return ["You use no weapon now." if item.kind == "weapon" else "You wear no armour now."]
     does = gear.gives(state, data, worn)
     if item.kind == "weapon":
-        return [f"The one you use now, {worn.name}, gives {chances(does['chance'])}."]
+        return [
+            f"The one you use now, {worn.name}, gives {chances(does['chance'])} and {does['damage']} damage."
+        ]
     return [f"What you wear now, {worn.name}, takes about {does['less_hp']} HP off."]
 
 
@@ -86,10 +88,11 @@ def _priced(words: str) -> str:
 
 
 def _weapon(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
-    gives = chances(item.attack_bonus + oaths.boon_growth(state, data, item.id))
+    does = gear.gives(state, data, item)
+    more = f"Each one that hits takes {does['damage']} more [[hits|HP]] from the foe."
     return (
-        "A weapon. Your attacks succeed more often.",
-        [f"While you use it, each of your [[attack|attacks]] gets {gives}."],
+        "A weapon. Your attacks succeed more often and do more damage.",
+        [f"While you use it, each of your [[attack|attacks]] gets {chances(does['chance'])}. {more}"],
     )
 
 

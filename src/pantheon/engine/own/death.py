@@ -126,7 +126,7 @@ class Hour(Path):
                 continue
             note(sim, HOUR, None, foe, tag=f"{foe.name}'s hour has come")
             lose(sim, foe, row.params["toll"], "its hour")
-            if both and not foe.hits_left:
+            if both and not foe.hp:
                 note(sim, ON_TIME, 1, foe)
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
@@ -136,7 +136,7 @@ class Hour(Path):
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
         """Set as Set the Hour sets it, or brought 1 closer, never to its last turn's end."""
         sets = sim.rules.data.effect_of("own_set_the_hour")
-        if foe is None or not foe.hits_left or sets is None:
+        if foe is None or not foe.hp or sets is None:
             return []
         left = foe.own.get(HOUR)
         to = int(str(sets.params["turns"])) if left is None else max(1, left - 1)

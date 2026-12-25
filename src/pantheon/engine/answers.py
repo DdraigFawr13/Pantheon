@@ -24,7 +24,7 @@ from pantheon.world.schemas import GameData, Skill
 if TYPE_CHECKING:
     from pantheon.engine.tools import FightMove
 
-ASKED = "asked"  # On the fight: the skill, the target, the result and the Talent called on with it.
+ASKED = "asked"  # On the fight: the skill, target, result, the Talent called on with it and the stat.
 # What an answer may not bring along: it is the end of a move that is already made.
 EXTRAS = ("rare", "trait", "talent", "weave", "order", "long", "item", "ally_trait")
 PRICES = ("overspend", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
@@ -36,6 +36,7 @@ class Asked:
     target: str
     outcome: Outcome
     act: str | None
+    stat: str | None = None  # The one it rolled; a save from before foes had HP doesn't say.
 
 
 def asked(state: GameState) -> Asked | None:
@@ -43,8 +44,8 @@ def asked(state: GameState) -> Asked | None:
     held = state.fight.own_words.get(ASKED) if state.fight is not None else None
     if held is None:
         return None
-    skill, target, outcome, act = held.split("|")
-    return Asked(skill, target, Outcome(outcome), act or None)
+    skill, target, outcome, act, *stat = held.split("|")
+    return Asked(skill, target, Outcome(outcome), act or None, stat[0] if stat else None)
 
 
 def chips(state: GameState, data: GameData) -> list[str]:
@@ -110,18 +111,18 @@ def check_offers(state: GameState, data: GameData, offers: Sequence[FightMove | 
 
 
 def ask(
-    sim: Simulation, skill: Skill, target: str, outcome: Outcome, act: str | None, opened: int
+    sim: Simulation, skill: Skill, target: str, outcome: Outcome, act: str | None, opened: int, stat: str
 ) -> dict[str, Any]:
     """The roll is clean: the move stops here until the player has chosen."""
     state, data = sim.state, sim.rules.data
-    held = Asked(skill.id, target, outcome, act)
-    note(sim, ASKED, "|".join((held.skill, held.target, held.outcome.value, held.act or "")))
+    held = Asked(skill.id, target, outcome, act, stat)
+    note(sim, ASKED, "|".join((held.skill, held.target, held.outcome.value, held.act or "", stat)))
     own.between(sim, opened)  # Its events come before those the second half reads.
     assert state.fight is not None
     foe = next(f for f in state.fight.foes if f.id == target)
     return {
         "hits": 0,
-        "foe_hits_left": foe.hits_left,
+        "foe_hp_left": foe.hp,
         "block_percent": 0,
         "damage": 0,
         "hp": state.hp,
@@ -141,7 +142,9 @@ def answer(sim: Simulation, args: FightMove) -> dict[str, Any]:
     skill = check(sim.state, sim.rules.data, args, held)
     note(sim, ASKED, None)
     choose(sim, skill, str(args.choice))
-    done = resolve_exchange(sim, "attack", held.target, held.outcome, skill, held.act, None, None, opened)
+    done = resolve_exchange(
+        sim, "attack", held.target, held.outcome, skill, held.act, opened=opened, stat=held.stat
+    )
     if sim.state.fight is not None:
         note(sim, f"{CHOSEN}{skill.id}", None)
     return {"check_id": None, "outcome": held.outcome.value, **done}

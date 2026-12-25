@@ -18,6 +18,8 @@ from tests.engine.test_legendary_d207 import days
 from tests.engine.test_magic import HOUND, WOLF, force, move, of
 from tests.engine.test_talent_moves_d197 import DATA, fight, held, hurt, refused
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 _ = force  # The fixture, re-exported for pytest.
 THIRD = {"name": "Marsh Adder", "tier": 1, "threat": "standard", "person": True}
 KIT = ("cinder_shot", "ember_mantle")  # A bolt and a guard.
@@ -225,7 +227,7 @@ def test_d207_all_or_nothing_needs_more_than_one_hit_left(force: Any) -> None:
     move(sim, move="attack", target="f1", talent=True)
     move(sim, move="attack", target="f1", talent=True)  # As often as the player likes.
     sim.state.fight.foes[0].hits_left = 1
-    assert "more than 1 hit left" in refused(sim, move="attack", target="f1", talent=True)
+    assert "more than 32 HP left" in refused(sim, move="attack", target="f1", talent=True)
     assert refused(sim, move="guard", talent=True)
 
 

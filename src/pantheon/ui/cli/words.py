@@ -86,7 +86,7 @@ def _move_rule(
         return got + _signatures(state, data, skill)
     if move == "settle":
         return (
-            "Each pass takes one of its hits, a Triumph two, and it gives in at none: full experience, no "
+            "Each pass takes HP from it, a Triumph twice as much, and it gives in at 0: full experience, no "
             "body to search. A clean pass stops its blow"
             + ("." if rare_foes.in_step(state) else "; the others land.")
         )
@@ -135,7 +135,9 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
         if form == "bolt" and sized.get("extra_targets") and not bare:
             text += f" Also hits {sized['extra_targets']} more foe."
         text += _signatures(state, data, skill)
-    shed, given, spends = would_spend(state, data, foe, skill) if foe is not None else (None, None, [])
+    shed, given, spends = (
+        would_spend(state, data, foe, skill, stat=check.get("stat")) if foe is not None else (None, None, [])
+    )
     if fight is not None and foe is not None:
         text += _shed_words(fight, effects.active(state, data, skill), shed)
         text += _body_words(fight, effects.active(state, data, skill), given)

@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, foe_hp
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, RareSkill, RareSkills
@@ -120,7 +120,7 @@ def beaten(sim: Simulation) -> None:
     counts for nothing (D-170)."""
     fight = sim.state.fight
     for foe in fight.foes if fight is not None else []:
-        if foe.threat == "elite" and foe.hits_left <= 0 and not foe.extra:
+        if foe.threat == "elite" and foe.hp <= 0 and not foe.extra:
             find(sim, "elite")
 
 
@@ -257,18 +257,12 @@ def mark(sim: Simulation, marks: Mapping[str, int], tag: str = "") -> None:
     sim.emit("rare_marked", {"set": dict(marks), **({"tag": tag} if tag else {})})
 
 
-def hit(sim: Simulation, foe: Foe, hits: int, skill: RareSkill) -> int:
-    """Hits that nothing turns, no more than the foe has left. Returns how many landed."""
-    landed = min(hits, foe.hits_left)
-    if landed > 0:
-        sim.emit(
-            "foe_hit",
-            {"foe": foe.id, "name": foe.name, "hits": landed, "source": "rare", "tag": skill.name},
-        )
-    return landed
+def hit(sim: Simulation, foe: Foe, hits: int, skill: RareSkill, size: int | None = None) -> int:
+    """Hits that nothing turns, the character's or of a `size`. Returns the HP they took."""
+    return foe_hp.land(sim, foe, hits, size, source="rare", tag=skill.name).damage
 
 
-def taken(foe: Foe, hits: int) -> str:
-    """ "The wolf takes 1 hit and falls", for a summary."""
-    hurt = f"{foe.name} takes {hits} hit{'' if hits == 1 else 's'}"
-    return f"{hurt} and falls" if foe.hits_left <= 0 else f"{hurt}, {foe.hits_left} left"
+def taken(foe: Foe, lost: int) -> str:
+    """ "The wolf loses 40 HP and falls", for a summary."""
+    hurt = f"{foe.name} loses {lost} HP"
+    return f"{hurt} and falls" if foe.hp <= 0 else f"{hurt}, {foe.hp} left"

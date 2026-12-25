@@ -1,0 +1,146 @@
+"""A foe's HP as the player reads it (MF9.S3, D-222): the lines when it loses some, its row on the fight page,
+and the damage beside a choice's odds. Every number is the engine's: `foe_hp`, or `combat.foretell` on a copy.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any, NamedTuple
+
+from pantheon.engine import foe_hp, own, settle
+from pantheon.engine.checks import Outcome
+from pantheon.engine.combat import blow_percent, foretell
+from pantheon.engine.own.adapted_s8 import snowing
+from pantheon.engine.own_paths import no_hit
+from pantheon.engine.state import EventRecord, Fight, Foe, GameState, own_copy
+from pantheon.engine.timeline import Rules
+from pantheon.engine.traits import skill_data
+from pantheon.ui.cli.cards import blow_hp
+from pantheon.world.schemas import GameData
+
+# What a check may call on that changes the hits of its attack, or whom it lands on.
+ASKS = ("weave", "talent", "trait", "choice")
+OUT, GAVE_UP = "Out of the fight", "Gave up"
+
+
+# When it loses HP -------------------------------------------------------------------------------------------
+
+
+def hit_line(p: dict[str, Any], why: str = "") -> str:
+    """The Ledger line of a `foe_hit`. One from before foes had HP keeps its count of hits."""
+    if "damage" not in p:
+        return f"{p['name']} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''}{why}"
+    if p["left"] <= 0:
+        return f"{p['name']} loses {p['damage']} HP{why} and is out of the fight"
+    return f"{p['name']} loses {p['damage']} HP{why}, {p['left']} left"
+
+
+def settle_line(p: dict[str, Any]) -> str:
+    """The Ledger line of a `foe_settled` that did not finish it."""
+    if "damage" not in p:
+        return f"{p['name']} wavers ({p['left']} to go)"
+    return f"{p['name']} wavers: loses {p['damage']} HP, {p['left']} left"
+
+
+# Its row on the page ----------------------------------------------------------------------------------------
+
+
+def last_losses(fight: Fight, events: Sequence[EventRecord]) -> dict[str, int]:
+    """The HP each foe lost in the last turn, whose events these are."""
+    lost: dict[str, int] = {}
+    sizes = {f.id: f.hit_hp for f in fight.foes}
+    for kind, p in events:
+        if kind == "fight_started":
+            lost = {}
+        elif kind in ("foe_hit", "foe_settled") and p["foe"] in sizes:
+            was = p.get("damage", p["hits"] * sizes[p["foe"]])  # A turn from before foes had HP.
+            lost[p["foe"]] = lost.get(p["foe"], 0) + was
+    return lost
+
+
+def fell_now(events: Sequence[EventRecord], foe: Foe) -> bool:
+    """Whether this foe, now at 0 HP, went down in the last turn: its row stays on the page for one turn."""
+    return any(
+        (kind in ("foe_hit", "foe_settled") and p["foe"] == foe.id)
+        or (kind == "foes_swept" and foe.id in p["foes"])
+        for kind, p in events
+    )
+
+
+def hp_row(state: GameState, data: GameData, foe: Foe, lost: int) -> dict[str, Any]:
+    """The foe's HP for its bar, and the HP its shown attack would take from the character."""
+    row = {"hp": foe.hp, "max_hp": foe.max_hp, "lost": lost}
+    if foe.hp <= 0:
+        return {**row, "down": GAVE_UP if foe.settled and not foe.swept else OUT}
+    return {**row, "blow": blow_hp(state, data, blow_percent(state, data, foe))}
+
+
+# Beside a choice's odds -------------------------------------------------------------------------------------
+
+
+class Promise(NamedTuple):
+    """What a choice's roll would take from its foe: beside the odds, and in full behind the `?`."""
+
+    short: str = ""
+    full: str = ""
+
+
+def _parts(state: GameState, data: GameData, stat: str, armed: bool) -> str:
+    """What one hit is the sum of, in the character's own numbers."""
+    worn = data.item_of(state.equipped.get("weapon", ""))
+    said = [f"{stat.capitalize()} {state.stats.get(stat, 0)}"]
+    if armed and worn is not None and (does := foe_hp.weapon(state, data)):
+        said.append(f"{worn.name} {does}")
+    step = f"Level {state.level}" if state.level else f"Renown {state.renown}"
+    if grown := foe_hp.for_level(state, data):
+        said.append(f"{grown} for {step}")
+    return " + ".join(said)
+
+
+def _damage(state: GameState, rules: Rules, target: str, outcome: Outcome, check: dict[str, Any]) -> int:
+    """The damage this result does to its foe, were it to have HP enough: the commit's own code on a copy."""
+    copy = own_copy(state)
+    assert copy.fight is not None
+    foe = next(f for f in copy.fight.foes if f.id == target)
+    foe.hp = foe.max_hp = foe.max_hp * 100
+    skill = skill_data(state, rules.data, check.get("skill"))
+    after, _ = foretell(copy, rules, target, outcome, skill, check.get("stat"))
+    assert after.fight is not None
+    return foe.hp - next(f for f in after.fight.foes if f.id == target).hp
+
+
+def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Promise:
+    """The damage of an attack, or the HP a talk takes, for a choice in a fight. Empty for any other choice,
+    and for an attack whose foe or whose blow is not known yet."""
+    if not check or "stat" not in check or check.get("rare") or check.get("long"):
+        return Promise()
+    state, data, stat = foe_hp.current(state, rules.data), rules.data, str(check["stat"])
+    fight, target = state.fight, check.get("target")
+    foe = next((f for f in fight.standing if f.id == target), None) if fight is not None else None
+    if foe is None:
+        return Promise()
+    if check.get("move") == "settle":
+        n = foe_hp.talk(state, data, foe, stat)
+        whole = state.stats.get(stat, 0) + foe_hp.for_level(state, data)
+        parts = f"{_parts(state, data, stat, False)} = {n}" if whole == n else f"{n}, the least it can take"
+        top = n * settle.PASSES[Outcome.TRIUMPH]
+        return Promise(f"takes {n} HP", f"HP it loses: {parts}. A Triumph takes {top}.")
+    skill = skill_data(state, data, check.get("skill"))
+    if check.get("move") != "attack" or no_hit(data, skill) or any(check.get(c) for c in ASKS):
+        return Promise()
+    if own.asks(state, data, skill, foe.id) or snowing(state):
+        return Promise()
+    one = foe_hp.hit(state, data, stat)
+    n = _damage(state, rules, foe.id, Outcome.SUCCESS, check)
+    top = _damage(state, rules, foe.id, Outcome.TRIUMPH, check)
+    parts = f"Damage: {_parts(state, data, stat, True)} = {one}"
+    if n != one:  # It takes more than one hit's worth, or the foe's guard takes some off.
+        parts += f" for each hit. A Success does {n}" if n else ". This foe is blocking: a Success does none"
+    parts += f". A Triumph does {top}."
+    if 0 < n < top:
+        parts += (
+            f" If {n} is enough to beat the foe, the other {top - n} goes to the next foe."
+            if n == one and top == 2 * n
+            else " What a Triumph has left over goes to the next foe."
+        )
+    return Promise(f"{n} damage" if n else f"{top} damage on a Triumph" if top else "no damage", parts)

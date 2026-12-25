@@ -16,9 +16,12 @@ if "PYTEST_XDIST_WORKER" in os.environ and (_spare := coverage.Coverage.current(
     # it (D-229). The one that counts starts after this file.
     _spare.stop()
 
+from pantheon.engine import foe_hp
+from pantheon.engine.state import Foe, GameState
 from pantheon.evals import calibration, scenario
 from pantheon.world import arcs, companions, feats, jobs, loader, yamlio
 from pantheon.world.loader import World
+from pantheon.world.schemas import GameData
 
 settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
 settings.load_profile("pantheon")
@@ -42,6 +45,15 @@ def _read_yaml(text: str) -> Any:
 for _module in (arcs, calibration, companions, feats, jobs, loader, scenario):
     _module.read_yaml = _read_yaml
 
+
+def _set_hits(foe: Foe, hits: int) -> None:
+    foe.hp = hits * foe.hit_hp
+    foe.max_hp = max(foe.max_hp, foe.hp)
+
+
+# A test may say how tough a foe is in hits, as the rules' texts do; in the game only damage moves its HP.
+Foe.hits_left = Foe.hits_left.setter(_set_hits)  # type: ignore[assignment, method-assign, attr-defined]
+
 WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test session
 
 
@@ -49,6 +61,20 @@ WORLD = loader.load_world(WORLD_DIR)  # loaded and validated once per test sessi
 def world() -> World:
     """The canon world, shared by every test."""
     return WORLD
+
+
+@pytest.fixture
+def even_hits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The character's hit takes just what a hit was before foes had HP (MF9.S3), whatever their stats.
+
+    For tests of a rule counted in hits (a guard takes one off, a Triumph does two, a count is spent for each
+    one the foe still needs): there `hits_left` goes down by the hits the rule gives. How big a hit really is
+    has its own tests, in `tests/engine/test_foe_hp_d222.py`."""
+
+    def even(state: GameState, data: GameData, stat: str | None = None) -> int:
+        return state.fight.foes[0].hit_hp if state.fight is not None else data.combat.hit_hp_at(state.tier)
+
+    monkeypatch.setattr(foe_hp, "hit", even)
 
 
 @pytest.fixture

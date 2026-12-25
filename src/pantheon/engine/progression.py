@@ -5,11 +5,11 @@ Each command validates first, then emits events. A refusal changes nothing and u
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Any
 
-from pantheon.engine import affinity, changes, mixes, own_paths, rare, talents, usable
+from pantheon.engine import affinity, changes, foe_hp, mixes, own_paths, rare, talents, usable
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -607,11 +607,16 @@ def plain_strike(state: GameState, data: GameData, tier: int) -> dict[str, Any]:
     return {**found, "armour": True} if block else found
 
 
-def _tougher(sim: Simulation, tier: int, vigor: int = 0) -> dict[str, Any]:
-    """What one more step does to the character's HP, for the player to see (D-222)."""
+def _tougher(sim: Simulation, tier: int, gains: Mapping[Any, int] | None = None) -> dict[str, Any]:
+    """What one more step does to the character's HP and to their attack, for the player to see (D-222)."""
+    vigor = (gains or {}).get("vigor", 0)
     was = sim.state.max_hp
     grown = was + HP_PER_VIGOR * vigor + HP_PER_STEP
-    return {"max_hp": [was, grown], "strike": plain_strike(sim.state, sim.rules.data, tier)}
+    return {
+        "max_hp": [was, grown],
+        "strike": plain_strike(sim.state, sim.rules.data, tier),
+        "attack": foe_hp.next_hit(sim.state, sim.rules.data, gains or {}),
+    }
 
 
 def renown_up(sim: Simulation) -> None:
@@ -660,7 +665,7 @@ def level_up(sim: Simulation) -> None:
             "xp_spent": xp_to_next(state.level),
             "gains": gains,
             "free_points": table.level_gains.free_points,
-            **_tougher(sim, tier_at(state.level + 1), gains.get("vigor", 0)),
+            **_tougher(sim, tier_at(state.level + 1), gains),
             **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )

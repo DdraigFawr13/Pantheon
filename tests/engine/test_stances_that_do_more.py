@@ -29,6 +29,8 @@ from tests.engine.test_talent_moves_d197 import held
 from tests.test_effects import armed
 from tests.test_skills_rework_s3 import CANON, _panel
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 NEW = {
@@ -78,7 +80,7 @@ def test_burning_costs_the_striker_its_hit_at_once_and_can_end_the_fight(force: 
     sim = stood("wickskin", hits=2)
     force(Outcome.FAILURE)
     done = ward(sim, "wickskin")
-    assert taken(done) == 1 and "takes 1 hit from burning and has 1 left" in done["result"]["summary"]
+    assert taken(done) == 1 and "loses 32 HP from burning and has 32 left" in done["result"]["summary"]
     done = move(armed(sim), move="attack", target="f1")
     assert sim.state.fight is None and done["result"]["fight_over"]
     assert "burns and is down" in done["result"]["summary"]

@@ -23,6 +23,8 @@ from tests.test_effects import BRUTE, armed
 from tests.test_rules_cards import check_text, somebody
 from tests.test_skills_rework_s3 import CANON
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 ALL = (Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE)
@@ -158,7 +160,7 @@ def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> N
     assert "The other foes still attack you." in choice(sim, "flee", "sidestep")
     assert "The foes still attack you." in choice(sim, "flee", "rolling_fall")
     wild = choice(sim, "attack", "wild_swing")
-    assert "Brute loses 3 hits" in wild and "On a Triumph or a Success, everything" not in wild
+    assert "Brute loses 96 HP" in wild and "On a Triumph or a Success, everything" not in wild
 
 
 def test_the_numbers_on_the_cards_are_the_rules_own() -> None:

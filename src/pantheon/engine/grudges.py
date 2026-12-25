@@ -95,7 +95,7 @@ def _form(sim: Simulation, foes: Sequence[Foe], cause: str) -> None:
     standing = [f for f in foes if not f.extra]
     if len(state.grudges) >= MAX_OPEN or not standing:
         return
-    foe = max(standing, key=lambda f: (f.tier, order.index(f.threat), f.hits_left))
+    foe = max(standing, key=lambda f: (f.tier, order.index(f.threat), f.hp))
     person = foe.creature is None
     if rival.named(sim.rules.data, foe.name) or held_by(state, foe.name):
         return

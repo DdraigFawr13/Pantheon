@@ -439,17 +439,17 @@ def heard(state: GameState, data: GameData) -> list[str]:
 
 
 def spending(
-    state: GameState, data: GameData, foe: Foe, skill: Skill | None, acts: list[Active], base: int
+    state: GameState, data: GameData, foe: Foe, skill: Skill | None, acts: list[Active], base: int, needs: int
 ) -> list[Spend]:
     """The hits the paths add to a clean attack that already does `base`, `CAP` at most, and what each takes.
 
     Free ones come first, then what spends a whole count, then what spends one for each hit the foe still
-    needs. A hit that does nothing, such as one a guard took, gets and spends nothing."""
+    needs (`needs` in all). A hit that does nothing, such as one a guard took, gets and spends nothing."""
     found = _spends_all(fight_of(state), acts)
     found += [s for p, row in _paths(state, data) for s in p.extra_hits(state, data, row, foe, skill, acts)]
     if base < 1:
         return [Spend(s.by, s.kind, 0, 0) for s in found if s.kind]
-    room, need, settled = CAP, max(0, foe.hits_left - base), []
+    room, need, settled = CAP, max(0, needs - base), []
     for s in sorted(found, key=lambda s: (s.as_needed, bool(s.kind))):
         hits = min(s.hits, room, need) if s.as_needed else min(s.hits, room)
         spent = hits if s.as_needed and s.kind else s.spent  # Hits a foe's own mark gives take no count.
@@ -634,7 +634,7 @@ def scan(sim: Simulation, begun: int) -> Found:
         tied = tied or (type_ == "foe_hit" and p.get("source") in ("tie", "tether") and p["hits"] > 0)
         if type_ == "condition_ended":
             ended.append((by_id[p["foe"]], str(p["condition"])))
-        elif type_ == "foe_hit" and by_id[p["foe"]].hits_left <= 0 and by_id[p["foe"]] not in fell:
+        elif type_ == "foe_hit" and by_id[p["foe"]].hp <= 0 and by_id[p["foe"]] not in fell:
             fell.append(by_id[p["foe"]])
         elif type_ == "skill_spent":
             used.append(str(p["skill"]))
@@ -691,7 +691,7 @@ def land(sim: Simulation, later: Sequence[Later]) -> None:
     """The exchange is closed and the fight goes on: what `after_tick` left goes on the foes, and each path
     sees what they show next."""
     for x in later:
-        if x.foe.hits_left:
+        if x.foe.hp:
             with sim.done_by(x.by):
                 put(sim, x.foe, x.condition, x.exchanges, x.tag)
     for p, row in _acting(sim):

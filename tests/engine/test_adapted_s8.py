@@ -24,6 +24,8 @@ from tests.test_effects import BRUTE, armed
 from tests.test_skills_rework_s3 import CANON
 from tests.world.test_data import WORLD
 
+pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
+
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 ALL = (Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE)

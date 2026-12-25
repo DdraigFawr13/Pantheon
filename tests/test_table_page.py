@@ -9,14 +9,14 @@ from typing import Any
 import pytest
 
 from pantheon.engine.state import VIOLENCE_LEVELS, Creature
-from pantheon.storage.db import Database
+from pantheon.storage.db import Database, TurnRecord
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.rolls import AFFINITY_WORDS
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
 from tests.conftest import WORLD
-from tests.test_session import Game, _start_a_fight
+from tests.test_session import FIGHT_SUGGEST, Game, _start_a_fight
 
 
 @pytest.fixture
@@ -34,9 +34,58 @@ def test_d211_each_fight_move_shows_what_it_does_now(game: Game, tmp_path: Path)
     assert game("screen", str(page))[0] == 0
     attack, guard, shout = json.loads(page.read_text(encoding="utf-8"))["options"]
     rows = dict(attack["about"]["rolls"]["rows"])
-    assert "Ash Hound loses " in rows["Triumph"] and rows["Failure"].startswith("No foe loses a hit.")
+    assert "Ash Hound loses " in rows["Triumph"] and rows["Failure"].startswith("No foe loses HP.")
     assert guard["about"]["rolls"]["rows"][0] == ["Triumph or Success", "You take no damage"]
     assert "rule" not in attack and "about" not in shout and shout["rule"] == ""  # Not a fight move.
+
+
+def test_eng12_the_page_gets_each_foes_hp_its_attack_and_the_damage_of_a_choice(
+    game: Game, tmp_path: Path
+) -> None:
+    """D-222: the bar, the HP you would lose, and the damage beside the odds; the page draws them."""
+    _start_a_fight(game, tmp_path)
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    shown = json.loads(page.read_text(encoding="utf-8"))
+    for foe in shown["fight"]["foes"]:
+        assert foe["hp"] == foe["max_hp"] > 0 and foe["lost"] == 0 and "hits_left" not in foe
+        assert foe["blow"] > 0 or "strike" not in foe["intent"]
+    attack = shown["options"][0]
+    found = re.search(r" · (\d+) damage$", attack["odds"])
+    assert found and f"= {found[1]}. A Triumph does" in attack["detail"]
+    html = (Path(__file__).parents[1] / "docs" / "play" / "pantheon-table.html").read_text(encoding="utf-8")
+    for used in ("foe.hp", "foe.max_hp", "foe.lost", "foe.blow", "foe.down"):
+        assert used in html
+    assert "foe.hits_left" not in html
+
+
+def test_eng12_a_beaten_foe_stays_on_the_page_for_its_last_turn_only(game: Game, tmp_path: Path) -> None:
+    """D-222, the approved page: an empty bar and what it lost, then it is gone."""
+    game.aftermath()
+    assert game("begin", "I step out")[0] == 0 and game.narrate("Two shapes on the bank.")[0] == 0
+    foes = [{"name": n, "tier": 1, "threat": "minion", "person": True} for n in ("Rift Rat", "Bank Rat")]
+    tool = tmp_path / "tool.json"
+    tool.write_text(json.dumps({"foes": foes, "reason": "they lunge"}), encoding="utf-8")
+    assert "Rejected" not in game("tool", "start_fight", "--file", str(tool))[1]
+    assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0 and game("commit")[0] == 0
+    hit = {"foe": "f2", "name": "Bank Rat", "hits": 1, "damage": 32, "left": 0}
+    rows = []
+    for events in ([("foe_hit", hit)], []):
+        with Database.open(game.db) as db:
+            tid = db.latest_timeline() or ""
+            state, turn = db.load_state(tid), db.last_turn(tid) + (not events)
+            record = TurnRecord(turn, "I wait", "Water runs.")
+            if events:
+                db.commit_events(tid, turn, events, db.rng_state(tid))
+            else:
+                db.commit_turn(tid, record, events, db.rng_state(tid), state)
+        assert game("screen", str(tmp_path / "s.json"))[0] == 0
+        rows.append(json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["fight"]["foes"])
+    assert [(f["name"], f["hp"], f["lost"], f.get("down")) for f in rows[0]] == [
+        ("Rift Rat", 32, 0, None),
+        ("Bank Rat", 0, 32, "Out of the fight"),
+    ]
+    assert [f["name"] for f in rows[1]] == ["Rift Rat"]
 
 
 def test_d080_free_points_ask_for_every_point_with_what_each_stat_does(world: World, game: Game) -> None:

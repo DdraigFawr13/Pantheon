@@ -94,14 +94,14 @@ def gives(state: GameState, data: GameData, item: Item) -> dict[str, int]:
     """What a weapon or armour does for this character now, as the player reads it."""
     grown = boon_growth(state, data, item.id)
     if item.kind == "weapon":
-        return {"chance": item.attack_bonus + grown}
+        return {"chance": item.attack_bonus + grown, "damage": item.damage + grown}
     return {"less_hp": data.combat.blow_cost(state.tier, item.block_percent + grown)}
 
 
 def _earns(state: GameState, foe: Foe) -> bool:
     """An elite brought down or settled. One that paid no experience does not count: a companion's extra foe,
     one a wave carried off, a person settled with before."""
-    if foe.threat != "elite" or foe.hits_left > 0 or foe.extra or foe.swept:
+    if foe.threat != "elite" or foe.hp > 0 or foe.extra or foe.swept:
         return False
     return not (foe.settled and foe.creature is None and settled_before(state, foe.name))
 

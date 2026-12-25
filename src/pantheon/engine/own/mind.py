@@ -72,14 +72,14 @@ class Thought(Path):
                 note(sim, THOUGHT, left, foe)
                 continue
             lose(sim, foe, row.params["hits"], "the thought in it")
-            said = put(sim, foe, "held", row.params["hold"], "The thought: held") if foe.hits_left else ""
+            said = put(sim, foe, "held", row.params["hold"], "The thought: held") if foe.hp else ""
             note(sim, THOUGHT, None, foe, tag=f"The thought breaks {foe.name}. {said}".rstrip(". "))
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
         return {"thought, turns left": foe.own[THOUGHT]} if foe.own.get(THOUGHT) else {}
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
-        if foe is None or not foe.hits_left or foe.own.get(THOUGHT):
+        if foe is None or not foe.hp or foe.own.get(THOUGHT):
             return []
         return [_plant(sim, row, foe)]
 
@@ -91,7 +91,7 @@ class StepAhead(Path):
     def _say(self, sim: Simulation, acts: list[Active], foe: Foe | None) -> list[str]:
         """Say what a foe will do. The last thing said in a turn counts."""
         said = doing(acts, "predict")
-        if said is None or foe is None or not foe.hits_left:
+        if said is None or foe is None or not foe.hp:
             return []
         what = str(said.params["what"])
         note(sim, GUESS, what, tag=f"{foe.name} will {what} next, the character says")

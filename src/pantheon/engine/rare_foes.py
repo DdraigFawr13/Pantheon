@@ -145,7 +145,7 @@ def _borrow(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> l
     words.append(f"{foe.name} strikes {'itself' if struck is foe else struck.name}.")
     if worn is None:
         note(sim, WORN, fight.exchange, struck)  # Struck, it lands no blow, as with the character's own hit.
-    return words + _hit(sim, struck, hits, BORROW)
+    return words + _hit(sim, struck, hits, BORROW, foe.hit_hp)
 
 
 def _kneel(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> list[str]:
@@ -210,7 +210,7 @@ def end(sim: Simulation, act: str, hitters: Sequence[Foe]) -> tuple[int, int]:
         params, law = rare.params(sim.rules.data, LAW), fight.own_words[_BANNED]
         guards = [f for f in fight.reachable if guarding(sim.rules.data, f)]
         broke = {"striking": hitters, "guarding": guards}.get(law, [])
-        for foe in [f for f in broke if f.hits_left][:1]:
+        for foe in [f for f in broke if f.hp][:1]:
             lose(sim, foe, int(params["hits"]), "the law it broke")
         mine = {"attack": "striking", "guard": "guarding", "run": "running"}.get(act)
         breach = int(params["self_percent"]) if mine == law else 0
@@ -422,13 +422,12 @@ def _resists(sim: Simulation, foe: Foe, params: Params) -> bool:
     return foe.threat == "elite" and sim.rng.roll("world", 100) <= int(params["elite_resists"])
 
 
-def _hit(sim: Simulation, foe: Foe, hits: int, skill: str) -> list[str]:
-    hits = min(max(0, hits), foe.hits_left)
-    if not hits:
+def _hit(sim: Simulation, foe: Foe, hits: int, skill: str, size: int | None = None) -> list[str]:
+    if hits <= 0:
         return [f"{foe.name}'s guard turns it."]
     row = rare.row(sim.rules.data, skill)
     assert row is not None
-    told = rare.taken(foe, rare.hit(sim, foe, hits, row))
+    told = rare.taken(foe, rare.hit(sim, foe, hits, row, size))
     wake(sim, foe)
     return [f"{told}."]
 
