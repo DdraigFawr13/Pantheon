@@ -162,9 +162,10 @@ NARRATE_FIGHT = (  # The fight way opens (MF8.S10b).
     "Witness, up to the foe's first move. Nobody has moved yet.]"
 )
 NARRATE_FIGHT_END = (
-    "[The fight ended, and the {name} with it. After the result, say plainly how it ended and what it does "
-    "to the character, as the engine told it. Nobody dies of a Trial: the foe yields, breaks off or is "
-    "stopped, and a character who fell gets up again. End as any other scene.]"
+    "[The fight ended, and the {name} with it. Let nothing before the "
+    f"{CHECK_MARKER} line give the result away, not even that a blow lands. After it, say plainly how the "
+    "fight ended and what that does to the character, as the engine told it. Nobody dies of a Trial: the foe "
+    "yields, breaks off or is stopped, and a character who fell gets up again. End as any other scene.]"
 )
 NARRATE_STEP = (  # The player has read none of it yet: the scene comes before the result (D-223).
     "[That was a step of the {name}. Tell the step first, as a scene, and let nothing before the "
