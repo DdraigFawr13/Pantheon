@@ -66,6 +66,9 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Did better weapons and armour turn up often enough, and did they feel worth putting on?
   - Did Tier 2 feel hard again when you reached it, or too easy with the gear you had?
   - Do a foe's HP bar and the damage beside an attack help you choose?
+- **MF12 high stats outside fights** (D-239):
+  - Does your best stat now show in the odds outside fights, and does anything still go wrong often enough to matter?
+  - Did you ever fail, or roll for, something that felt basic?
 
 ## Check in the saves, not with the owner
 

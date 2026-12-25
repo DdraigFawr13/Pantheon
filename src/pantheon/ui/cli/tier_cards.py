@@ -12,7 +12,7 @@ from pantheon.engine import affinity, progression, rare, talents, trial_fight, t
 from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
 from pantheon.engine.combat import INJURY_AMOUNT
-from pantheon.engine.state import GameState, renown_cost, xp_to_next
+from pantheon.engine.state import STATS, GameState, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rules
 from pantheon.ui.cli.cards import Card, card, chances
 from pantheon.world.schemas import GameData
@@ -289,7 +289,13 @@ def changes(state: GameState, data: GameData, tier: int) -> list[str]:
     was, now = _at(state, tier - 1), _at(state, tier)
     stat, easy = par(tier), Difficulty.ROUTINE
     more = base_chance(easy, stat, 0, tier, 0) - base_chance(easy, stat, 0, tier - 1, -1)
-    lines = [f"Your rolls against the same people and dangers get {chances(more)}."]
+    top = max(STATS, key=lambda s: state.stats.get(s, 0))  # A tie takes the sheet's order.
+    best = state.stats.get(top, 0)
+    out = base_chance(easy, best, 0, tier, 0, True) - base_chance(easy, best, 0, tier - 1, -1, True)
+    lines = [
+        f"Your rolls in fights, against the same people and dangers, get {chances(more)}. Outside fights, "
+        f"your {top.capitalize()} rolls get {out} more."
+    ]
     if tier > 1:
         lines.append("Foes of a lower Tier than yours pay less XP.")
     rank_was, rank_now = (progression.skill_rank_cap(s, None) for s in (was, now))

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import affinity, offers, trust
-from pantheon.engine.checks import reason_words, stat_edge
+from pantheon.engine.checks import reason_words
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import GameState
 from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
@@ -114,8 +114,7 @@ def parts(state: GameState, data: GameData, terms: CheckTerms) -> list[tuple[str
         used = skill_data(state, data, args.skill)
         name = used.name if used else str(args.skill).replace("_", " ").capitalize()
         found.append((f"{name} rank {request.skill_rank}", 5 * request.skill_rank))
-    edge = stat_edge(request.stat, request.actor_tier)
-    found.append((f"{'high' if edge > 0 else 'low'} {args.stat.capitalize()}", edge))
+    found.append((f"{'high' if request.edge > 0 else 'low'} {args.stat.capitalize()}", request.edge))
     gap = request.actor_tier - request.challenge_tier
     below, above = _TIER_WORDS[:2] if tier_in_sight(state, terms) else _TIER_WORDS[2:]
     found.append((below if gap > 0 else above, 20 * gap))
