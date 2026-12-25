@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, professions
 from pantheon.engine.checks import OUTSIDE_MOST, outside_edge, par
 from pantheon.engine.state import HP_PER_VIGOR, STATS, GameState
+from pantheon.ui.cli import improve_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, card, chances, listed
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.world.schemas import GameData, Gathering, Item, Recipe
@@ -223,6 +224,27 @@ def _used_by(data: GameData, finds: list[str]) -> list[tuple[str, str]]:
     return [("Used for", " ".join(f"{listed(who).capitalize()} use {f}." for f, who in uses.items() if who))]
 
 
+def _improving(state: GameState, data: GameData, name: str) -> list[str]:
+    """What a trade does with salvage and rare parts, and what the character has of them (D-238)."""
+    terms, does = data.crafts.improve, []
+    if terms is None:
+        return []
+    if name in improve_words.makers(data):
+        have = professions.salvage_held(state, data)
+        does.append(
+            f"Add {terms.fine_salvage} salvage, the useful pieces of beaten foes, and a Success makes the "
+            f"[[fine|fine]] one. You have {have} salvage."
+        )
+    if works := data.crafts.trades[name].works:
+        kinds = listed(["a weapon" if k == "weapon" else k for k in works], "or")
+        does += [
+            "After a great deed, such as beating an elite foe, you may find a rare part. With it you can "
+            f"improve {kinds} you carry. It keeps its name.",
+            *improve_words.needs(state, data),
+        ]
+    return does
+
+
 def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe], perk: list[str]) -> Card:
     first, lose = recipes[0], data.rewards.profession.failure_lose_percent
     ready = [r for r in recipes if r.level <= 1]
@@ -235,6 +257,7 @@ def _crafting(state: GameState, data: GameData, name: str, recipes: list[Recipe]
         "In a town with a job board, you buy the common materials you don't have as you work.",
         f"At first you can make {listed(list(dict.fromkeys(_one(data, r.output) for r in ready)))}. "
         f"{one.capitalize()} {takes} {needs}. {it} {_does(state, data, made, it)}.",
+        *_improving(state, data, name),
         *perk,
         _level_line(data, name, "make things"),
     ]

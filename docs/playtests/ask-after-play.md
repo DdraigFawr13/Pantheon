@@ -66,6 +66,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
   - Did better weapons and armour turn up often enough, and did they feel worth putting on?
   - Did Tier 2 feel hard again when you reached it, or too easy with the gear you had?
   - Do a foe's HP bar and the damage beside an attack help you choose?
+- **MF12.S5 crafting** (D-238), for a character with a crafting trade: did you make anything between fights? Does a better piece every two levels come often enough, and does it matter that it stays the same piece?
 - **MF12 high stats outside fights** (D-239):
   - Does your best stat now show in the odds outside fights, and does anything still go wrong often enough to matter?
   - Did you ever fail, or roll for, something that felt basic?
@@ -80,3 +81,4 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - Whether the narrator gives `was` for a foe a plan weakened, and whether that foe then pays in full (D-232 S4): not seen in play yet.
 - How many fights a game day holds (D-208): the balance rule for rarer abilities counts one. With fewer, Gathering Storm and Fall Upward are too strong.
 - Whether the narrator closes a hunt's part when it is done, and gives its hard check when one is due (D-208).
+- Whether a rare part won in play gets used, how long it waits, and whether anyone makes and sells in a loop (D-238).

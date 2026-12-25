@@ -1059,6 +1059,7 @@ class GameState(BaseModel):
     coin_cp: int = 0  # Copper beyond the silver, 0 to 99 (100 cp = 1 sp, D-150).
     inventory: dict[str, int] = Field(default_factory=dict)  # Item id to count.
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
+    own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
     wounds: int = 0
     downed: bool = False
@@ -1794,8 +1795,23 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.inventory[payload["item"]] = count
             else:
                 state.inventory.pop(payload["item"], None)
+                state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
             state.gear_step = payload.get("step", state.gear_step)
+        case "gear_improved" if payload["to"] is not None:  # The named copy becomes the step's item (D-238).
+            old, new = payload["from"], payload["to"]
+            if old is not None:
+                state.own_names.pop(old, None)
+                state.inventory[old] -= 1
+                if not state.inventory[old]:
+                    del state.inventory[old]
+            state.inventory[new] = state.inventory.get(new, 0) + 1
+            if payload["in_use"]:
+                state.equipped[payload["slot"]] = new
+            if payload["own_name"] is not None:
+                state.own_names[new] = payload["own_name"]
+        case "gear_improved":
+            pass  # A failed try: what it cost follows as its own events.
         case "item_equipped":
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":

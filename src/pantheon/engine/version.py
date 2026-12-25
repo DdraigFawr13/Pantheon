@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.166"  # D-239: a high stat counts for more outside fights, and basic tasks never fail
+RULES_VERSION = "2026.12.167"  # D-238 S5c: rare parts, and a crafter improves the gear they carry
 SCHEMA_VERSION = 4

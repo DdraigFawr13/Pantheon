@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, gear
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.magic import INSIGHT_CAST
 from pantheon.engine.own import CAP, second_rolls
@@ -76,7 +76,7 @@ def _hits(state: GameState, data: GameData) -> list[str]:
     each = data.combat.hit_per_level_at(tier)  # Of the levels in this tier; the ones before it gave less.
     own, unit = (f"Level {state.level}", "level") if state.level else ("your Renown", "step")
     step = f"{own} ({each} more each {unit})"
-    more = [f"plus {held} for your {worn.name}"] if held and worn is not None else []
+    more = [f"plus {held} for your {gear.called(state, worn)}"] if held and worn is not None else []
     more += [f"plus {grown} for {step}"] if grown else []
     talk = f", plus {grown} for {step.split(' (')[0]}" if grown else ""
     return [

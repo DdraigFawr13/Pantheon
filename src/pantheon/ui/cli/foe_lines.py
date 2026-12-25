@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, own, settle
+from pantheon.engine import foe_hp, gear, own, settle
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell
 from pantheon.engine.own.adapted_s8 import snowing
@@ -90,7 +90,7 @@ def _parts(state: GameState, data: GameData, stat: str, armed: bool) -> str:
     worn = data.item_of(state.equipped.get("weapon", ""))
     said = [f"{stat.capitalize()} {state.stats.get(stat, 0)}"]
     if armed and worn is not None and (does := foe_hp.weapon(state, data)):
-        said.append(f"{worn.name} {does}")
+        said.append(f"{gear.called(state, worn)} {does}")
     step = f"Level {state.level}" if state.level else f"Renown {state.renown}"
     if grown := foe_hp.for_level(state, data):
         said.append(f"{grown} for {step}")
