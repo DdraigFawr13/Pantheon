@@ -96,4 +96,9 @@ def test_a_weaves_rule_says_what_must_be_true_of_the_foe() -> None:
     assert said["light_smite"] == "Smite: +1 hit, if the foe's affinity is shadow or death"
     assert said["death_drain"] == "Drain: heal 5 % per hit"
     needs = {e.id for e in DATA.effects if e.id in said and e.params.get("when")}
-    assert len(needs) == 8 and needs == {i for i, words in said.items() if ", if the foe" in words}
+    assert (
+        said["storm_arc"] == "Arc: jumps to 1 more foe, if another foe has a condition"
+    )  # As it runs (F32).
+    assert said["flame_spread"] == "Spread: to 1 more foe, if the foe is burning"
+    needs |= {"flame_spread"}
+    assert len(needs) == 9 and needs == {i for i, words in said.items() if ", if the foe" in words}

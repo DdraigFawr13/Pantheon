@@ -1054,7 +1054,8 @@ class FightMove(_Args):
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
-        "added to this one use. Without confirmed nothing happens: the engine returns the price to show.",
+        "added to this one use. One in `known_weaves` goes at once. Any other, without confirmed, does "
+        "nothing yet: the engine returns the price to show.",
     )
     confirmed: bool = Field(
         default=False, description="True once the player saw the weave's price and goes on."
@@ -1170,7 +1171,8 @@ class Cast(_Warned):
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
-        "added to this one use. Without confirmed nothing happens: the engine returns the price to show.",
+        "added to this one use. One in `known_weaves` goes at once. Any other, without confirmed, does "
+        "nothing yet: the engine returns the price to show.",
     )
     confirmed: bool = Field(
         default=False, description="True once the player saw the weave's price and goes on."
@@ -3223,21 +3225,54 @@ def _odds_word(odds: CheckOdds) -> str:
     return "certain" if odds.outcome in magic.CLEAN else "no chance"
 
 
+def asks_price(state: GameState, args: FightMove | Cast) -> bool:
+    """A weave shows its price and waits, but only the first time it is used (D-232)."""
+    return bool(args.weave) and not args.confirmed and not affinity.knows_weave(state, args.skill, args.weave)
+
+
+def weave_price(state: GameState, data: GameData, skill: Skill, ids: list[str]) -> str:
+    """What a weave costs now, in words; empty when it costs nothing."""
+    base = skill_cost(state, data, skill) if skill.pool else 0
+    cost = base + affinity.weave_extra(data.affinity_rules, base, len(ids))
+    worn = [row.kind for i in (*skill.effects, *ids) if (row := data.effect_of(i)) is not None]
+    return _with_overdrive(state, data, skill, "hp" if "blood_price" in worn else skill.pool, cost)
+
+
+def _woven_cost(state: GameState, data: GameData, skill: Skill, args: FightMove | Cast) -> str:
+    """The same for one move or cast, by the sum that takes it (GAME-02)."""
+    if isinstance(args, FightMove):
+        pool, cost, _ = _skill_cost(state, data, args)
+    else:
+        pool, cost = _cast_price(state, data, skill, args)
+    return _with_overdrive(state, data, skill, pool, cost)
+
+
+def woven_cost(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    """What a stored fight move or cast with a weave costs now; Rejected if it can't be made now."""
+    args = FightMove.model_validate(check) if "move" in check else Cast.model_validate(check)
+    return _woven_cost(state, data, _weave_skill(state, data, args.skill, args.weave), args)
+
+
+def _with_overdrive(state: GameState, data: GameData, skill: Skill, pool: str | None, cost: int) -> str:
+    """The price in words, with the HP an `overdrive` skill takes on top; empty when it is free."""
+    more = effects.overdrive_cost(state, data, skill)
+    said = [_price_words(pool, cost)] if pool and cost else []
+    return " and ".join([*said, *([f"{more} HP"] if more else [])])
+
+
 def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> str:
     """A weave's price and odds before anything rolls (MA.S4, J6): the same sums as the cast."""
     skill = _weave_skill(state, data, args.skill, args.weave)
     names = " + ".join(row.name for i in sorted(args.weave) if (row := data.effect_of(i)) is not None)
+    cost = _woven_cost(state, data, skill, args)
     if isinstance(args, FightMove):
-        pool, cost, _ = _skill_cost(state, data, args)
         request = _fight_terms(state, data, args)
-        odds = check_preview(state, data, args.model_dump())
     else:
         request, _, _ = _cast_terms(state, data, args)
-        pool, cost = _cast_price(state, data, skill, args)
-        odds = check_preview(state, data, args.model_dump())
+    odds = check_preview(state, data, args.model_dump())
     risk = affinity.weave_risk(data.affinity_rules, len(args.weave))
     return (
-        f"{skill.name} + {names}: {_price_words(pool, cost)}. "
+        f"{skill.name} + {names}: {cost or 'no cost'}. "
         f"{request.stat.capitalize()} check, {request.difficulty.value}: "
         f"{_odds_word(odds)}. Light backlash: {risk_band(risk)}."
     )
@@ -3270,6 +3305,17 @@ def weavable(state: GameState, data: GameData) -> dict[str, list[tuple[str, str,
         rows = [e for e in data.effects if e.affinity == name and affinity.signature(e)]
         if rows:
             found[data.affinities.label(name)] = [(e.id, e.name, effects.rule_words(e)) for e in rows]
+    return found
+
+
+def weave_takers(state: GameState, data: GameData, effect_id: str) -> list[Skill]:
+    """The skills on the sheet that take this change, by the rules that refuse a weave (D-232)."""
+    found = []
+    for name in state.skills:
+        try:
+            found.append(_weave_skill(state, data, name, [effect_id]))
+        except Rejected:
+            continue
     return found
 
 
@@ -3309,20 +3355,22 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
             continue
         names = [(row.name, effects.rule_words(row)) for i in woven.effects if (row := data.effect_of(i))]
         risk = risk_band(affinity.weave_risk(data.affinity_rules, len(woven.effects)))
-        base = skill_cost(state, data, skill) if skill.pool else 0
-        cost = base + affinity.weave_extra(data.affinity_rules, base, len(woven.effects))
-        price = f"{cost} {skill.pool} · backlash {risk}" if skill.pool and cost else f"backlash {risk}"
+        cost = weave_price(state, data, skill, woven.effects)
         odds = ""
         if state.fight is not None:
             try:
                 move = FightMove.model_validate(weave_move(state, data, n))
-                _skill_cost(state, data, move)
+                cost = _woven_cost(state, data, skill, move)
                 odds = _odds_word(check_preview(state, data, move.model_dump()))
             except (Rejected, ValueError):
                 odds = ""
+        price = f"{cost} · backlash {risk}" if cost else f"backlash {risk}"
         rows.append(
             {
                 "n": n,
+                "skill": skill.id,
+                "weave": list(woven.effects),
+                "cost": cost,
                 "label": " + ".join([skill.name, *(name for name, _ in names)]),
                 "odds": odds,
                 "price": price,
@@ -3407,7 +3455,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
     if answers.asked(state) is not None:
         return answers.answer(sim, args)
-    if args.rare is not None and not (args.weave and not args.confirmed):  # A weave's price comes first.
+    if args.rare is not None and not asks_price(state, args):  # A weave's price comes first.
         ability = args.rare
         return _undone_if_refused(sim, lambda: _fight_rare(sim, args, ability))
     if args.move == "rare":
@@ -3421,7 +3469,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if args.long is not None:
         return _fight_long(sim, args, args.long)
     opened = len(sim.events)
-    if args.weave and not args.confirmed:
+    if asks_price(state, args):
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
     if args.order is not None:
@@ -3753,7 +3801,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     if args.purpose.lower() == USE:
         return _use(sim, args)
     state, data = sim.state, sim.rules.data
-    if args.weave and not args.confirmed:
+    if asks_price(state, args):
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
     offers.refuse_roll(state, sim.said)
     offers.check_added(state, sim.said, args.added)
