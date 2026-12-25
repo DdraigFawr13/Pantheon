@@ -1891,6 +1891,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-233 MF8.S10: a Trial you play
 
-- **Status:** Proposed (2026-12-25, round `spec-approval-played-trial-1` on the form inbox). Will amend D-037, D-119 and D-223 S8 (1), and the Ascension Trial line in `world/power_tiers.md`.
+- **Status:** Accepted (owner, 2026-12-25, round `spec-approval-played-trial-1`: every recommendation picked, no veto). Once built, amends D-037, D-119 and D-223 S8 (1), and the Ascension Trial line in `world/power_tiers.md`.
 - **Decision:** `docs/specs/played-trial.md`. (1) The player chooses how to face a Trial: a scene in steps, where two passed of three win, or a fight with one elite foe of the next Tier. No way asks for both. (2) A near miss costs a quarter of the bar and what was won counts for the next try; a failure costs the same quarter and an Injury. (3) A success at a cost passes a step, as elsewhere. (4) The character's own people, Oaths, titles, vows, gear and plans help. (5) It is free to leave before the first roll, and yielding later is allowed.
 - **Why:** all three blind testers faulted the one-roll Trial, two as the low point of their run. A near miss cost all the XP, about 43 simulated turns, while a failure cost an Injury that mends for 5 gp.

@@ -1,8 +1,8 @@
 # A Trial you play (MF8.S10)
 
-- **Status:** Draft, waits for the owner's round `spec-approval-played-trial-1` on the form inbox.
+- **Status:** Approved by the owner 2026-12-25 (round `spec-approval-played-trial-1`): every recommendation picked, no veto. Not built yet.
 - **Planned in:** D-223 (2) and D-232 ("For MF8.S10"); findings F236, F239 (`docs/playtests/2026-12-24-blind-tier2.md`) and F75, F79 (`docs/playtests/2026-12-25-blind-fighter.md`). **Decisions:** D-233.
-- **(form)** marks what the owner answers there, **(default)** what stands on its veto list. Every number is a first guess (Assumed), kept in data.
+- **(form)** marks what the owner picked there, **(default)** what stood on its veto list and was kept. Every number is a first guess (Assumed), kept in data.
 
 Terms: a **Trial** is the test between two Tiers, at Level 10, 20 and so on with the XP bar full. A **Crossing** is the same for the Unwritten, who have no levels; all below holds for it too. The **Witness** is who judges it (canon: a god, a Sovereign or the rift itself; people at a Crossing). A **full rest** is a night's sleep.
 
@@ -54,7 +54,7 @@ Three things found while measuring:
 | **Yield** | the player stops | the same quarter, no Injury | the same, but nothing counts |
 | **Breaking**, a failure | two failed steps and none passed in this try, or the character falls with the foe above half | the same quarter, and an Injury as today | the same, from nothing |
 
-- One price covers all three. If the owner picks another for a near miss: half applies to all three; the whole bar applies to a Setback and a yield, and a Breaking stays as today; "only the sleep" leaves a yield and a Breaking at a quarter.
+- One price covers all three (the owner picked a quarter).
 - XP past the full bar counts. The fighter had 4,085 of 3,162 at the Trial: after a near miss 3,295 are left, enough to try again after one night.
 - **What counts next time (form).** The next Trial is a new scene with the same Witness. After a near miss of either kind it starts with one step passed; if the player fights, the foe starts at three quarters of its HP. It counts for one try only: in the scene way one more passed step then wins, and two failed ones are a Breaking.
 - **No Trial kills (default).** Falling in its fight ends it at once: no Last Breath marks, no Reckoning, 1 HP left. Canon names only these three ends.
@@ -139,7 +139,7 @@ The kits play without mistakes, so a player will win less often. An elite is the
 
 ### MF8.S10a The scene way
 - **Tries:** face the Trial in the run at Level 10, choose approaches, yield or go on.
-- **Checks:** J1 to J5, J7, J8, and J9's scene part. All but the fight way: `foe` is not asked for, and no card, prompt or canon line mentions a fight yet. A Trial left open under S10a gets its foe in S10b when it is opened again. Updates `pacing_sim.py`'s Trial. **Waits on:** the owner's approval.
+- **Checks:** J1 to J5, J7, J8, and J9's scene part. All but the fight way: `foe` is not asked for, and no card, prompt or canon line mentions a fight yet. A Trial left open under S10a gets its foe in S10b when it is opened again. Updates `pacing_sim.py`'s Trial. **Waits on:** nothing.
 
 ### MF8.S10b The fight way
 - **Tries:** pick the fight at the opening.
