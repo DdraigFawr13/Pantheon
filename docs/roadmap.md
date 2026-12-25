@@ -236,7 +236,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
 - S3 the Journal's clues and the paying ending (J10 to J13). **Waits on:** S2, S3a's approval, and MF9.S5 for the size of the pay.
-- S4 the slow mystery. **Waits on:** S3 and the new narrator voice.
+- S4 the slow mystery. **Waits on:** S3 and the new narrator voice (MV.S3).
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
 - S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.
@@ -247,6 +247,17 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 Tone: warm and funny, with real losses. A bad ending stays in the world, and failing always leads to an ending.
 
 **Acceptance:** each slice's checks pass; every story can be finished without a fight and without waiting for a date; no other written story asks for attention while one runs; a save from before loads and plays.
+
+## MV: One narrator voice
+
+Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, each in a fresh thread, and none beside another slice that edits the narrator prompt.
+
+- S1 the skill and the prompt: `adventure-narration`, read by the game's narrator, from `docs/research/narrator-voice/voices/mid-4.md`; one way of talking for each god. Off by default. **Waits on:** nothing.
+- S2 the habits check and the choices: worn habits counted after each scene, and another way to bring up the choices named for the next one. **Waits on:** S1.
+- S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Waits on:** S2.
+- S4 the owner's copy: the general part as a skill to save. **Waits on:** S3.
+
+**Acceptance:** the test's pass marks in the spec, and a save from before loads and plays.
 
 ## MF12: Fixes from the numbers and gear playtest
 
