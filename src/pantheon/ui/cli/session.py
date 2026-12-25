@@ -213,7 +213,7 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import fight_card
+from pantheon.ui.cli.fight_cards import option_card
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -2124,7 +2124,7 @@ class Session:
         options, rules = [], rules_for(self.world)
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
             odds = odds_text(state, self.world, action).strip()
-            now = fight_card(state, rules, action.check)
+            now = option_card(state, rules, action)
             options.append(
                 {
                     "n": number,
@@ -2625,6 +2625,8 @@ class Session:
         notes += adapted_talents.foe_notes(state, data, foe)
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
+        if foe.extra:  # D-170.
+            notes.append("here because of your companion: it pays no experience or loot")
         if notes:
             shown["intent_note"] = "; ".join(notes)
         return shown

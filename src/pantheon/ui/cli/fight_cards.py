@@ -11,14 +11,25 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import ally_parts, answers, casting, effects, grudges, own, rare_foes, settle
+from pantheon.engine import (
+    ally_parts,
+    answers,
+    casting,
+    effects,
+    grudges,
+    own,
+    rare,
+    rare_field,
+    rare_foes,
+    settle,
+)
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
 from pantheon.engine.companion import full_hits
 from pantheon.engine.magic import CLEAN as CLEAN_ROLLS
 from pantheon.engine.magic import guarding, size_of
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import Foe, GameState
+from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli import own_lines
@@ -26,6 +37,7 @@ from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, listed
 from pantheon.ui.cli.promise_cards import LEAVES
+from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.skill_cards import (
     BLOCKS,
     LINES,
@@ -47,7 +59,7 @@ from pantheon.world.schemas import GameData, Skill
 CLEAN = "On a Triumph or a Success, "
 SAY = "Your [[roll|roll]] decides what happens:"
 # What else a move may call on: such a move does more than its skill, so its old line stays.
-CALLS = ("rare", "weave", "talent", "trait", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
+CALLS = ("weave", "talent", "trait", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
 # An attack's effects that outlast it: its results, worked out for this turn, don't show them.
 LASTING = ("bonus", "tether", "tie")
 # What a path leaves on a foe (`own.foe_marks`), in the words of its card: when there is more of it, and when
@@ -75,6 +87,18 @@ MARKS = {
 ALL_OF_IT = "everything below here happens. The results already count these hits."
 COUNTED = "The results already count these hits:"  # One whose results differ only in hits.
 THE_REST = "everything below here happens too."
+NONE_ATTACKS = "No foe attacks you this turn."
+# While every foe does what the character does (`rare_foes.in_step`).
+IN_STEP = "Every foe does what you do, so none of them attacks you this turn."
+ALL_ATTACK = "Every foe does what you do, so all of them attack and none of them blocks."
+ON_TOP = "You make your own move this turn as well. The odds are for that move."
+
+
+def option_card(state: GameState, rules: Rules, action: Action) -> Card | None:
+    """The card under a fight choice: a rarer ability's own when that is the whole move, else the move's."""
+    if action.rare is not None:
+        return _rarer(state, rules.data, action.rare)
+    return fight_card(state, rules, action.check)
 
 
 def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Card | None:
@@ -82,11 +106,14 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if state.fight is None or not check or "move" not in check or any(check.get(c) for c in CALLS):
         return None
     data, move = rules.data, str(check["move"])
+    if check.get("rare"):
+        return _rarer(state, data, str(check["rare"]["skill"]))
     skill = skill_data(state, data, check.get("skill"))
     if skill is None and check.get("skill"):
         return None
     if skill is not None and check.get("long"):
-        return _long(state, rules, skill, check)
+        long = _long(state, rules, skill, check)
+        return long and _with(long, _heeds(state, data, move, skill))
     if skill is not None and by_hand(state, data, skill):
         return None
     if answers.asked(state) is not None:
@@ -111,11 +138,47 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         made = _cast(state, data, skill, foe)
     elif move in ("study", "settle") and foe is not None:
         made = _study(state, data, foe) if move == "study" else _settle(state, data, foe)
-    note = rare_foes.move_note(state, data, move, skill.form if skill is not None else None)
-    if note or made is None:
+    if made is None:
         return None
-    first = [*snowed(state), *_while_casting(state, move, skill)]
-    return {**made, "does": [*first, *made["does"], *chosen]} if first or chosen else made
+    first = [*_heeds(state, data, move, skill), *snowed(state), *_while_casting(state, move, skill)]
+    return _with(made, first, chosen)
+
+
+def _with(made: Card, first: Sequence[str], last: Sequence[str] = ()) -> Card:
+    """The card with more lines before and after its own, none of them said twice."""
+    does = [line for line in made["does"] if line != NONE_ATTACKS or IN_STEP not in first]
+    return {**made, "does": [*first, *does, *last]}
+
+
+def _rarer(state: GameState, data: GameData, skill_id: str) -> Card | None:
+    """A rarer ability on a choice (D-208): its own card, and whether the character's own move comes too."""
+    row, made = rare.row(data, skill_id), rare_card(state, data, skill_id)
+    if row is None or made is None:
+        return None
+    # False Death ends the fight, so no move is left to make.
+    more = [ON_TOP] if row.takes == "free" and skill_id != "false_death" else []
+    facts = [f for f in made["facts"] if f[0] != "When"]
+    return {"lead": "", "does": [made["lead"], *made["does"], *more], "facts": facts}
+
+
+def _heeds(state: GameState, data: GameData, move: str, skill: Skill | None) -> list[str]:
+    """What is on in the fight that changes this move, whatever it is."""
+    fight, said = state.fight, []
+    assert fight is not None
+    if lost := rare_foes.breach_cost(state, data, move, skill.form if skill is not None else None):
+        said.append(f"This is forbidden now, so it costs you {lost} HP.")
+    if rare_foes.in_step(state):
+        said.append(ALL_ATTACK if move == "attack" else IN_STEP)
+    if rare_field.still(state):
+        said.append("Time stands still, so no foe attacks you after this move.")
+    elif fight.free_move:
+        said.append("You get one more move after this one. Foes attack only after that.")
+    return said
+
+
+def _unanswered(state: GameState) -> bool:
+    """No foe attacks after this move, whatever it is: another one follows it first."""
+    return state.fight is not None and (state.fight.free_move or rare_field.still(state) > 0)
 
 
 def _answer(state: GameState, rules: Rules, skill: Skill | None, check: dict[str, Any]) -> Card | None:
@@ -193,15 +256,27 @@ def _while_casting(state: GameState, move: str, skill: Skill | None) -> list[str
 
 
 def _attackers(state: GameState, data: GameData) -> list[Foe]:
-    if state.fight is None:
+    """The foes that attack after a move that is no attack."""
+    if state.fight is None or _unanswered(state) or rare_foes.in_step(state):
         return []
+    return _able(state, data)
+
+
+def _able(state: GameState, data: GameData) -> list[Foe]:
+    """The foes whose shown move is an attack that can reach the character."""
+    assert state.fight is not None
     able = [f for f in state.fight.standing if blow_percent(state, data, f) > 0]
     return effects.reaching(state.fight, able)
 
 
-def _still(foes: Sequence[Foe]) -> str:
+def _blocks(state: GameState, data: GameData, foe: Foe) -> bool:
+    """Whether the foe is on its guard as an attack comes."""
+    return guarding(data, foe) and not rare_foes.in_step(state)
+
+
+def _still(foes: Sequence[Foe], state: GameState) -> str:
     if not foes:
-        return "No foe attacks you this turn."
+        return "No foe attacks you after this move." if _unanswered(state) else NONE_ATTACKS
     return f"{listed([f.name for f in foes])} still attack{'s' if len(foes) == 1 else ''} you."
 
 
@@ -245,7 +320,7 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
             for o in CLEAN_ROLLS
         }
         rolls |= {o.value: _after(state, rules, foe, o, skill) for o in Outcome if o not in CLEAN_ROLLS}
-        blocks = [f"{foe.name} is [[blocking|blocking]] this turn."] if guarding(data, foe) else []
+        blocks = [f"{foe.name} is [[blocking|blocking]] this turn."] if _blocks(state, data, foe) else []
         return card("", [*blocks, *rule_card(state, data, skill)["does"]], (SAY, rolls))
     if snowed(state) and len(state.fight.reachable) > 1:  # type: ignore[union-attr]
         return _in_the_snow(state, data, skill)
@@ -260,10 +335,10 @@ def _attack(state: GameState, rules: Rules, foe: Foe, skill: Skill | None) -> Ca
             rest = [CLEAN + ALL_OF_IT if all_of_it else COUNTED, *made["does"]]
         else:
             rest = [line for a in use.acts if a.kind == "own" for line in LINES["own"](use, a)]
-            shut = guarding(data, foe) and skill.form != "strike" and not use.has("ignore_guard")
+            shut = _blocks(state, data, foe) and skill.form != "strike" and not use.has("ignore_guard")
             when = "On a Triumph, " if shut and any(own_lines.needs_a_hit(a) for a in use.acts) else CLEAN
             rest = [when + THE_REST, *rest] if rest else []
-    now = [f"{foe.name} is [[blocking|blocking]] this turn."] if guarding(data, foe) else []
+    now = [f"{foe.name} is [[blocking|blocking]] this turn."] if _blocks(state, data, foe) else []
     does = [CLEAN + line[0].lower() + line[1:] for line in does]
     return card("", [*now, *does, *_ally(state, data, skill), *rest], (SAY, rolls))
 
@@ -300,7 +375,9 @@ def _result(
     """The difference between the fight now and after the move, and who still attacks."""
     was, now = state.fight, after.fight
     assert was is not None and now is not None
-    could = {f.id for f in _attackers(state, data)}
+    unanswered = _unanswered(state)
+    could = set() if unanswered else {f.id for f in _able(state, data)}
+    attacking = {} if unanswered else attacking
     later = {f.id: f for f in now.foes}
     said, lost = [], [f for f in was.standing if later[f.id].hits_left < f.hits_left]
     for foe in sorted(was.standing, key=lambda f: f.id != target.id):
@@ -318,7 +395,7 @@ def _result(
         return " ".join([*said, "No foe is left."])
     if not any(attacking.values()) and (could & set(attacking) or {f.id for f in now.standing} <= could):
         return " ".join(said)  # Said above, foe by foe.
-    return " ".join([*said, _still([f for f in now.standing if attacking.get(f.id)])])
+    return " ".join([*said, _still([f for f in now.standing if attacking.get(f.id)], state)])
 
 
 def _befalls(data: GameData, foe: Foe, later: Foe) -> list[str]:
@@ -406,10 +483,14 @@ def _block(state: GameState, data: GameData, skill: Skill | None) -> Card | None
     if skill is not None and skill.form not in BLOCKS:
         return None
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
+    nothing = rare_foes.in_step(state) and not _unanswered(state)
+    if skill is None and nothing:
+        return card("", ["There is no attack to block, so your [[roll|roll]] changes nothing."])
     if skill is None:
         return card("", [], (say, block_results(state, data, None)))
     use, made = in_use(state, data, skill), rule_card(state, data, skill)
-    return _bare(made, [*_now(state, data, use), *_ally(state, data, skill)])
+    none = ["There is no attack to block this turn."] if nothing else []
+    return _bare(made, [*none, *_now(state, data, use), *_ally(state, data, skill)])
 
 
 def _bare(made: Card, more: Sequence[str] = ()) -> Card:
@@ -431,11 +512,11 @@ def _run(state: GameState, data: GameData, skill: Skill | None) -> Card | None:
             when = [t.removeprefix("In a fight.").strip() for name, t in made["facts"] if name == "When"]
             return _bare(made, [t for t in when if t])
         safe = use.has("slip") or use.has("extra_move")
-        return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers)])])
+        return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers, state)])])
     if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
         does = lines(in_use(state, data, skill)) if skill is not None else []
         return card("", ["You get out of the fight. It always works. You don't roll for it.", *does])
-    stay = "You stay in the fight. " + _still(attackers)
+    stay = "You stay in the fight. " + _still(attackers, state)
     gone = "You get out of the fight."
     return card("", [], (SAY, {o.value: stay if o is Outcome.FAILURE else gone for o in Outcome}))
 
@@ -446,7 +527,7 @@ def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None) -> Ca
     if skill.form == "mend":
         made = rule_card(state, data, skill)
         spare = [f"You are missing {state.wounds} HP now, so you can't heal more than that."]
-        return _bare(made, [*spare, *_ally(state, data, skill), _still(attackers)])
+        return _bare(made, [*spare, *_ally(state, data, skill), _still(attackers, state)])
     if foe is None:
         return None
     if skill.form == "bind":
@@ -454,7 +535,7 @@ def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None) -> Ca
         again = foe.id in fight.held_last
         note = [f"{foe.name} stopped being Held last turn, so this can't make it Held now."] if again else []
         others = [f for f in attackers if f.id != foe.id]
-        more = [_still(others)] if others else []
+        more = [_still(others, state)] if others else []
         return _bare(made, [*note, *_ally(state, data, skill), *more])
     if skill.form == "sense" and written(state, skill) is not None:  # It leaves the turn's move (D-218).
         return _bare(rule_card(state, data, skill), [LEAVES, *_ally(state, data, skill)])
@@ -464,7 +545,7 @@ def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None) -> Ca
         rolls = {
             o.value: good if o in (Outcome.TRIUMPH, Outcome.SUCCESS) else "Nothing happens" for o in Outcome
         }
-        return card("", [*_ally(state, data, skill), _still(attackers)], (SAY, rolls))
+        return card("", [*_ally(state, data, skill), _still(attackers, state)], (SAY, rolls))
     return None
 
 
@@ -472,7 +553,7 @@ def _study(state: GameState, data: GameData, foe: Foe) -> Card:
     learn = f"You learn something about {foe.name}."
     rolls = {o.value: "You learn nothing" if o is Outcome.FAILURE else learn for o in Outcome}
     why = f"Once you know enough, your rolls against foes like {foe.name} get more chances to succeed."
-    return card("", [why, _still(_attackers(state, data))], (SAY, rolls))
+    return card("", [why, _still(_attackers(state, data), state)], (SAY, rolls))
 
 
 def _settle(state: GameState, data: GameData, foe: Foe) -> Card:
@@ -486,9 +567,14 @@ def _settle(state: GameState, data: GameData, foe: Foe) -> Card:
         does = [f"loses {hits_word(n)}"] if n else ["loses no hits"]
         does += ["gives up"] if out else []
         does += ["can't attack you this turn"] if good and not out and foe in attackers else []
-        rolls[o.value] = f"{foe.name} {listed(does)}. {_still(others if good or out else attackers)}"
+        rolls[o.value] = f"{foe.name} {listed(does)}. {_still(others if good or out else attackers, state)}"
+    pays = (  # One more foe, for a companion's sake, pays nothing (D-170).
+        "This foe pays no experience and no loot. It is here only because a companion fights beside you."
+        if foe.extra
+        else "You get as much experience as for beating it, but there is no body to search."
+    )
     why = (
         f"You don't fight {foe.name}. You talk to it, calm it, trick it or scare it. With 0 hits left it "
-        "gives up: you get as much experience as for beating it, but there is no body to search."
+        f"gives up. {pays}"
     )
     return card("", [why], (SAY, rolls))

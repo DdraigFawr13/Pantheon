@@ -111,7 +111,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         paid["xp"] = amount
     table = small_rifts.FLOOR_LOOT if small_rifts.find(state, rift.id) else FLOOR_LOOT
     if table in data.rewards.loot:
-        paid["loot"] = roll_loot(sim, table, f"rift_floor:{rift.id}:{floor.n}", rift.affinity)
+        paid["loot"] = roll_loot(sim, table, floor.name, rift.affinity)
     return {**_floor_payload(rift, floor), **paid}
 
 
@@ -157,7 +157,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     for item in rift.core.items:
         sim.emit("item_changed", {"item": item, "quantity": 1, "reason": f"{rift.name}'s core"})
     paid = (
-        roll_loot(sim, CORE_LOOT, f"rift_core:{rift.id}", rift.affinity)
+        roll_loot(sim, CORE_LOOT, f"{rift.name}'s core", rift.affinity)
         if CORE_LOOT in data.rewards.loot
         else {}
     )
