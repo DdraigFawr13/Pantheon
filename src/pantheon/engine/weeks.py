@@ -19,6 +19,7 @@ from pantheon.engine import (
     companion,
     grudges,
     home,
+    improve,
     jobs,
     legend_people,
     own,
@@ -73,7 +74,7 @@ class Choice:
 
     pick: str
     target: str = ""
-    cost: int = 0  # A teacher's fee or a healer's price, in copper.
+    cost: int = 0  # A teacher's fee, a healer's price or a first try's materials, in copper.
 
 
 @dataclass(frozen=True)
@@ -215,7 +216,10 @@ def _check_trade(state: GameState, data: GameData, target: str, days: int, funds
     if not target:
         professions.gathering_for(state, data)
         return Choice("trade")
-    return Choice("trade", professions.recipe_for(state, data, target)[0].id)
+    recipe, _ = professions.recipe_for(state, data, target, funds)
+    return Choice(
+        "trade", recipe.id, professions.material_cost(data, professions.lacking(state, data, recipe))
+    )
 
 
 def _beside(state: GameState, data: GameData, person: Npc) -> bool:
@@ -307,7 +311,8 @@ def _candidates(state: GameState, data: GameData, pick: str) -> list[str]:
             everyday = [s for s in data.everyday_ids() if s not in state.skills]
             return [*state.skills, *state.specialities, *taught, *everyday]
         case "trade":
-            return [r.id for r in data.crafts.recipes if r.profession == state.profession]
+            own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
+            return own + improve.ids(state, data)
         case "person":
             return [n.id for n in state.npcs]
         case "thread":
@@ -361,9 +366,13 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
             rank, then, _ = tools.training_gain(state, data, skill, days)
             return f"{name}: rank {rank}, would reach rank {then}" if then > rank else name
         case "trade":
-            recipe = data.crafts.recipe_of(target)
+            recipe = professions.named_recipe(state, data, target)
             assert recipe is not None
-            return _item_name(data, recipe.output)
+            cost = professions.material_cost(data, professions.lacking(state, data, recipe))
+            kind = improve.KINDS.get(target)
+            name = improve.label(state, data, kind) if kind else _item_name(data, recipe.output)
+            name = name[:1].upper() + name[1:]
+            return f"{name} ({format_cp(cost)} for materials)" if cost else name
         case "person":
             return next(n.name for n in state.npcs if n.id == target)
         case "thread":
@@ -390,7 +399,7 @@ def _off(state: GameState, data: GameData, pick: str, span_: Span) -> str:
         case "trade":
             if state.profession is None:
                 return "You have no profession yet."
-            return f"{state.profession.capitalize()}: you have no materials to work with."
+            return f"{state.profession.capitalize()}: you have no materials, and can't pay for any."
         case "person":
             return "Nobody you know is here to spend it with."
         case "thread":
@@ -427,7 +436,8 @@ def _gives(state: GameState, data: GameData, pick: str, span_: Span) -> str:
                 if _gathers(state, data)
                 else ("try at one recipe", "tries at one recipe")
             )
-            return f"{f'One {one}' if tries == 1 else f'Two {two}'}, rolled and paid as today."
+            buys = "" if _gathers(state, data) else " You buy the common materials you lack."
+            return f"{f'One {one}' if tries == 1 else f'Two {two}'}, rolled and paid as today.{buys}"
         case "person":
             less = "as after a small kindness." if cut else "as much as if you had done them a real favour."
             return f"They trust you more, {less}"
@@ -616,14 +626,18 @@ def _coin(sim: Simulation, delta: int, reason: str) -> None:
 
 
 def _trade(sim: Simulation, choice: Choice, tries: int, reason: str) -> str:
-    """The trade's tries, each rolled and paid; the next is skipped once the materials run out."""
+    """The trade's tries, each rolled and paid; what is lacking is bought for each, and the next
+    is skipped once neither the pack nor the purse can supply it."""
     state, data, done = sim.state, sim.rules.data, []
     for _ in range(tries):
         try:
             if choice.target:
-                recipe, trade = professions.recipe_for(state, data, choice.target)
-                made = tools.craft_once(sim, recipe, trade, reason)["made"]
-                done.append(f"made {_item_name(data, made)}" if made else "a failed try")
+                recipe, trade = professions.recipe_for(state, data, choice.target, state.purse_cp)
+                result = tools.craft_once(sim, recipe, trade, reason)
+                bought = f"bought {result['bought']}, and " if "bought" in result else ""
+                made = f"made {_item_name(data, result['made'])}" if result["made"] else "a failed try"
+                made = f"improved your {result['called']}" if "called" in result else made
+                done.append(bought + made)
             else:
                 gathering, trade = professions.gathering_for(state, data)
                 found = tools.gather_once(sim, gathering, trade, reason)["found"]

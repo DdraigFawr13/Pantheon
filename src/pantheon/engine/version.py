@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.164"  # D-233 S10b: a Trial can be fought, against one elite foe a Tier up
+RULES_VERSION = "2026.12.167"  # D-238 S5c: rare parts, and a crafter improves the gear they carry
 SCHEMA_VERSION = 4

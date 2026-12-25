@@ -22,6 +22,7 @@ from typing import Any
 from pantheon.engine import (
     affinity,
     companion,
+    gear,
     grudges,
     offers,
     rare_field,
@@ -317,7 +318,7 @@ def helps(state: GameState, data: GameData) -> list[Help]:
     found += [Help("vow", v.words, v.words) for v in state.vows_kept if v.words]
     worn = [item for i in state.equipped.values() if (item := data.item_of(i)) is not None]
     good = RARITIES.index("uncommon")
-    found += [Help("item", i.id, i.name) for i in worn if RARITIES.index(i.rarity) >= good]
+    found += [Help("item", i.id, gear.called(state, i)) for i in worn if RARITIES.index(i.rarity) >= good]
     return found
 
 

@@ -19,9 +19,11 @@ from pantheon.engine import (
     casting,
     companion,
     effects,
+    gear,
     ground,
     grudges,
     home,
+    improve,
     jobs,
     lasting,
     legend_back,
@@ -34,6 +36,7 @@ from pantheon.engine import (
     own_paths,
     own_talents,
     past,
+    professions,
     rare_finds,
     rare_use,
     rifts,
@@ -54,6 +57,7 @@ from pantheon.engine.combat import intent_label
 from pantheon.engine.loot import format_cp
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
+from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
 from pantheon.engine.traits import skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -61,7 +65,7 @@ from pantheon.memory import budget
 from pantheon.narrator.notices import scene_words
 from pantheon.sealed import trace
 from pantheon.world.loader import World
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, Recipe
 
 _CANON_CORE = ("overview", "power_tiers", "pantheon")
 _OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is retrieved (M3 S2).
@@ -159,6 +163,49 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     }
 
 
+def _recipe_now(state: GameState, data: GameData, recipe: Recipe) -> str:
+    """What `craft` would buy for a recipe here, or why it would be refused (D-238)."""
+    short = professions.lacking(state, data, recipe)
+    if not short:
+        return ""
+    if why := professions.cannot_get(state, data, recipe, state.purse_cp):
+        return f"; {why}"
+    named = ", ".join(f"{n} {i}" for i, n in short.items())
+    return f"; craft buys {named} here for {format_cp(professions.material_cost(data, short))}"
+
+
+def _improvements(state: GameState, data: GameData) -> list[str]:
+    """What the trade could improve, beside the recipes (D-238)."""
+    lines = []
+    for improve_id in improve.ids(state, data):
+        kind = improve.KINDS[improve_id]
+        if gear.above(state, data, kind) is None:
+            continue
+        recipe = improve.recipe(state, data, improve_id)
+        needs = ", ".join(f"{n} {i}" for i, n in recipe.inputs.items())
+        does = improve.label(state, data, kind).replace("your ", "the character's ")
+        lines.append(f"{improve_id}: {does} with {needs}{_recipe_now(state, data, recipe)}")
+    return lines
+
+
+def _improve_line(state: GameState, data: GameData) -> list[str]:
+    """One line while something can be improved now."""
+    ready = []
+    for improve_id in improve.ids(state, data):
+        try:
+            professions.recipe_for(state, data, improve_id, state.purse_cp)
+        except Rejected:
+            continue
+        ready.append(improve_id)
+    if not ready:
+        return []
+    return [
+        "The character holds a rare part and can improve a piece of their own gear here and now: `craft` "
+        f"with {' or '.join(ready)}, never request_check with the pack changed by hand. The player picks the "
+        "piece. One suggested action may offer it."
+    ]
+
+
 def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
     """The recipes the character's profession knows at its level, and whether it gathers (D-120)."""
     crafts = data.crafts
@@ -169,9 +216,15 @@ def _trade_view(state: GameState, data: GameData) -> dict[str, Any]:
     ]
     view: dict[str, Any] = {
         "recipes": [
-            f"{r.id}: {r.output} from " + ", ".join(f"{n} {i}" for i, n in r.inputs.items()) for r in known
+            f"{r.id}: {r.output} from "
+            + ", ".join(f"{n} {i}" for i, n in r.inputs.items())
+            + _recipe_now(state, data, r)
+            for r in known
         ]
+        + _improvements(state, data)
     }
+    if finer := [r.id for r in known if improve.takes_salvage(data, r)]:
+        view["salvage_makes_finer"] = finer  # `craft` with salvage: true.
     if (gathering := crafts.gathering_of(state.profession)) is not None:
         view["gathers"] = True
         if picks := talents.finds_chosen(state, data):  # Green Thumb (D-197): what `gather` takes in `want`.
@@ -248,6 +301,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **(_talent_view(state, data) if data else {}),
         "purse_cp": state.purse_cp,
         "carried": state.inventory,
+        **({"called": state.own_names} if state.own_names else {}),  # The only name to use for that item.
         "equipped": state.equipped,
         "standing": state.standing,
         "region": state.region,
@@ -453,12 +507,18 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             "suggest_actions, and never swear for them."
         )
     if state.offer_resolved and world.data.items:
+        improves = world.data.crafts.improve
+        never_sold = improves.part if improves is not None else None
         listed = ", ".join(
             f"{i.id} ({i.name}, {format_cp(i.value_cp)})"
             for i in world.data.items
-            if not (i.oath_item or i.keepsake or i.tier > max(1, state.tier))
+            if not (i.oath_item or i.keepsake or i.tier > max(1, state.tier) or i.id == never_sold)
         )
-        lines.append(f"Item ids for adjust_inventory, with prices: {listed}.")
+        lines.append(
+            f"Item ids for adjust_inventory, with prices: {listed}. That is what they cost; a trader "
+            "pays the character half of it for goods and materials."
+        )
+    lines += _improve_line(state, world.data)
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
     lines += stories.lines(state, world.data, turn)

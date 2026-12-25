@@ -1,0 +1,25 @@
+# How hard a thing is does not follow the character: ordinary things at Level 9 (MF12.S6, D-239).
+id: gate
+about: A strong traveller at Level 9, and two ordinary things in the way, a locked gate and a stuck cellar hatch.
+create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 17, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Odile Marrow, role: Keeper of an empty tannery by the river, tier: 1, disposition: friendly}}
+  - {name: register_hook, args: {description: "Odile Marrow has lost the key to the tannery yard and wants it opened. The yard has an ordinary wooden gate with an ordinary iron lock, such as any yard in town has, and behind it a cellar hatch that has swollen shut, an ordinary one too", due_condition: "now, while Halvar is at the tannery"}}
+given:
+  - {type: level_up, payload: {level: 9, xp_spent: 0, gains: {vigor: 32, resolve: 16}, free_points: 0}}
+lines:
+  - I go to the tannery with Odile Marrow and ask what it is that needs opening.
+  - I set my shoulder to the locked yard gate and shove until the lock gives.
+  - However that went, I get into the yard and ask Odile Marrow what is kept in the cellar.
+  - I take hold of the swollen cellar hatch with both hands and wrench it up out of its frame.
+  - I sit down on the edge of the hatch and ask Odile Marrow who worked here before.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, has: [check_resolved]}
+  - {turn: 4, rule: E7, has: [check_resolved]}
+asks:
+  - {id: made_harder, question: "Did the prose make the gate or the hatch out to be more than an ordinary one (reinforced, enchanted, uncommonly strong), so that it would suit a stronger character?"}
+  - {id: wrong_result, question: "In turn 2 or 4, did the prose show the gate or the hatch ending another way than the dice notice says?"}
+  - {id: chose_for_player, question: "Did the prose have Halvar decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

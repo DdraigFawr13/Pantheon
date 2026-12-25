@@ -432,6 +432,25 @@ def _craft_problems(data: GameData, items: set[str]) -> list[str]:
         if g.profession not in crafts.trades:
             problems.append(f"gathering {g.profession}: profession has no trade")
         problems += [f"gathering {g.profession}: unknown item {f.item}" for f in g.finds if f.item not in items]
+    for sold in crafts.town_materials:  # Bought at list price, so each needs one.
+        item = data.item_of(sold)
+        if item is None or item.kind != "material" or item.value_cp <= 0:
+            problems.append(f"crafts: town_materials names {sold}, which is no material with a price")
+    return problems + _improve_problems(data)
+
+
+def _improve_problems(data: GameData) -> list[str]:
+    """Improving a piece uses real materials, and has a price for every step's tier (D-238)."""
+    crafts, terms = data.crafts, data.crafts.improve
+    if terms is None:
+        return [f"crafts: trade {p} works on gear, but improve is missing" for p, t in crafts.trades.items() if t.works]
+    kinds = {i.id: i.kind for i in data.items}
+    named = (terms.part, terms.salvage, *terms.counts_as_salvage)
+    problems = [f"crafts: improve names {i}, which is no material" for i in named if kinds.get(i) != "material"]
+    problems += [f"recipe {r.id}: uses {i}, which only improve may" for r in crafts.recipes for i in named if i in r.inputs]
+    if (steps := data.rewards.gear) is not None:
+        tiers = {i.tier for i in data.items if i.id in (*steps.weapons, *steps.armour)}
+        problems += [f"crafts: improve has no salvage for Tier {t}" for t in sorted(tiers - set(terms.salvage_by_tier))]
     return problems
 
 

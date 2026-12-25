@@ -1212,6 +1212,7 @@ class GearTerms(_Strict):
 
     first_level: int = Field(ge=1)
     every_levels: int = Field(ge=1)
+    part_every_levels: int = Field(default=2, ge=1)  # For who improves gear: a rare part, not a find (D-238).
     weapons: tuple[str, ...]
     armour: tuple[str, ...]
     no_armour_skills: tuple[str, ...] = ()  # Who has one finds weapons first, as with a `defence_stats` trait.
@@ -2196,6 +2197,18 @@ class Trade(_Strict):
 
     stat: Stat
     category: str  # An everyday skill (check category).
+    works: tuple[Literal["weapon", "armour"], ...] = ()  # What this trade can improve (D-238).
+
+
+class Improve(_Strict):
+    """What improving a piece of gear takes, and what salvage adds to a tonic or meal (MF12.S5c, D-238)."""
+
+    part: str  # An item id: one improves one piece by one step.
+    salvage: str  # An item id.
+    counts_as_salvage: tuple[str, ...] = ()  # Drops that no recipe uses: 1 salvage each, spent first.
+    salvage_by_tier: dict[int, int]  # The step's tier to how much it takes.
+    hours: int = Field(gt=0)
+    fine_salvage: int = Field(gt=0)  # On top of a consumable's recipe: a success then makes the fine one.
 
 
 class Recipe(_Strict):
@@ -2239,6 +2252,8 @@ class Crafts(_Strict):
     perks: dict[str, Perk] = Field(default_factory=dict)  # Profession id to its signature perk.
     recipes: tuple[Recipe, ...] = ()
     gathering: tuple[Gathering, ...] = ()
+    town_materials: tuple[str, ...] = ()  # What a board town sells a crafter as they work (D-238).
+    improve: Improve | None = None
 
     def recipe_of(self, recipe_id: str) -> Recipe | None:
         return next((r for r in self.recipes if r.id == recipe_id), None)

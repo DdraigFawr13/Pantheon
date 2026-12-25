@@ -38,6 +38,8 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | Skill or affinity shard (Rare) | about 24 gp; rarely sold openly |
 | Rat pelt | 33 cp |
 | Crawler plate | 1 sp |
+| Salvage | 1 sp |
+| Rare part | 0 cp |
 | Moth dust (vial) | 2 sp |
 | Eel skin | 250 cp |
 | Drowned iron | 5 sp |
@@ -108,4 +110,4 @@ tags: [currency, coin, prices, shards, economy, tallyhouse]
 | Plate armour | 400 sp |
 | Rune plate | 600 sp |
 
-Sunken Stair goods (rows from Rat pelt to Eelskin coat) are what the Tallyhouse lists for rift drops and tools; a drowned rifter's tally-book is not sold but returned. Profession goods (rows from Healing herbs to Fine rifter's supper) are what crafters and gatherers make and find; common materials can be bought in any town at list price. Tier 2 weapons and armour (rows from Longsword to Rune plate) are sold in towns to people of Tier 2 and up. The Tallyhouse sells Common skill shards at list price but never affinity shards. Shards above Rare are not sold; they are traded between houses, stolen, or fought over.
+Sunken Stair goods (rows from Rat pelt to Eelskin coat) are what the Tallyhouse lists for rift drops and tools; a drowned rifter's tally-book is not sold but returned. Profession goods (rows from Healing herbs to Fine rifter's supper) are what crafters and gatherers make and find; common materials can be bought in any town at list price, and so can stairglass and salvage. A rare part is never sold: it comes from a deed. Traders pay half the list price for goods and materials. Tier 2 weapons and armour (rows from Longsword to Rune plate) are sold in towns to people of Tier 2 and up. The Tallyhouse sells Common skill shards at list price but never affinity shards. Shards above Rare are not sold; they are traded between houses, stolen, or fought over.

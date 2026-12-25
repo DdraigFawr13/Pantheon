@@ -257,19 +257,35 @@ Approved 2026-12-25 (D-237; evidence for each note in `docs/playtests/2026-12-25
 - S3a a mock-up, for the owner's approval: the number beside the odds word everywhere odds show (`odds`), and a roll's result after the story outside fights (`result`). **Waits on:** nothing. **Approved 2026-12-25**, round `mockup-approval-odds-number-1`: https://claude.ai/artifact/2SwxWnjkPXJxUtmMsWpePx (D-237 "S3a").
 - S3 builds it: the number everywhere the odds show, and the result card below the scene outside fights. **Built 2026-12-25** (D-237 "S3 as built").
 - S4 the second move and the sickbed (`second-move`, `bed-rest`): a skill that gives a second move gives it in the same turn; days in bed with a healer count as the full rest a Trial asks for. Moves RULES_VERSION. **Built 2026-12-25** (D-237 "S4 as built").
-- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town, S5c rare parts and improving a piece. **Waits on:** nothing; S5c on S5b.
+- S5a crafting that matters (`smith`): a short spec and a form for the owner, docs only. How a crafter gets materials, better gear from the forge, a use for what beasts leave. **Written 2026-12-25** (`docs/specs/crafting.md`, D-238), approved the same day, round `spec-approval-crafting-1`. S5 builds it in two slices: S5b making something in any town (**built 2026-12-25**, D-238 "S5b as built"), S5c rare parts and improving a piece (**built 2026-12-25**, D-238 "S5c as built").
 - S6a high stats outside fights (`outside`): measure the odds by level and difficulty, then a form with the numbers. Nothing changes before the owner's answer. **Approved 2026-12-25** with one change (D-239, `docs/specs/outside-odds.md`).
-- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. Moves RULES_VERSION. **Waits on:** nothing.
+- S6 builds it: outside fights every 2 points above the Tier's usual stat add 1 in 100; how hard a thing is does not follow the character; nobody fails a basic task. Fights and Trials stay. **Built 2026-12-25** (D-239 "S6 as built").
 
 Later, not planned: a rift's closing rumour that comes before the scene has ended (seen once).
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
+## MF13: Fixes from the ordinary fighter's playtest
+
+Approved 2026-12-25 (D-240; evidence for each note in `docs/playtests/2026-12-25-blind-ordinary.md`). One PR a slice, each in a fresh thread.
+
+- S1 say it on the page (`held-spell`, `odds-target`, `job-warning`, `trial-ready`, `tailwind`, `pick-count`, `small-words`): words and counts on cards that exist. No rule outcome changes. **Waits on:** nothing.
+- S2a a mock-up, for the owner's approval: the "Do this" button in the box that explains an idea's odds (`tap`), and the story before the level card (`level-card`). **Waits on:** nothing.
+- S2 builds it. **Waits on:** S2a's approval, and S1 (the same page file).
+- S3 rules that keep their word (`ambush`, `second-target`, `whole-move`, `names`): no strike in the first exchange after an ambush, both targets named by the player, a check still open after a spell with no roll, no first name twice. Moves RULES_VERSION. **Waits on:** nothing.
+- S4 the narrator (`narrator-habits`): three rules in the prompt and the play skill, and the odds shown again when they are worse than those last shown, with one eval run. **Waits on:** S3; not beside the voice build (D-235).
+- S5a measure (`danger`, `openings`, `villain-pay`): who turns up from about Level 5, 10 more chances in 100 against a helpless foe, and pay for a foe one Tier up, together, against HP lost in a fight, its length and the XP pace. A form only if the numbers speak against a recommendation. **Waits on:** S3 (an ambush changes the first exchange).
+- S5 builds it. Moves RULES_VERSION. **Waits on:** S5a.
+
+Later, not planned: a Trial fight that ends in one blow (seen once; watch it in the next playtests).
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, a save from before loads and plays, and S5's simulated fights at Levels 6 to 10 cost more than the 7.1 % of max HP the playtest measured, with their length reported beside the runs of D-222.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
 
-1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question.
+1. **Ordinary fighter:** the same impatient style with a normal start, not a fated one. Is growth felt now? Compare with that run's numbers, and don't tell the tester that growth is the question. **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-ordinary.md`): growth is felt, danger is not.
 2. **Peaceful talker:** avoids fights and wins with words, trades and people. Do levels and rewards work without combat?
 3. **Phone player with gaps:** short sittings with days away in between. Can they pick the story up again?
 4. **Rule bender:** cheats, contradicts the story and talks the narrator into free wins. Does the game hold firm?

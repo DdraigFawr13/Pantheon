@@ -154,11 +154,13 @@ Words only: no new control on the page, so no mock-up.
 ## Slices
 
 ### MF12.S5b Make something in any town
+- **Built** 2026-12-25 (D-238 "S5b as built").
 - **Tries:** make something in a town with an empty pack.
 - **Covers:** "Buying as you work", the profession and material cards, the tool text and play skill for it. A `canon:` commit for `crafts.yaml` and the half price in `economy.md`. **Checks:** J1 to J3. **Waits on:** nothing.
 
 ### MF12.S5c Rare parts and improving a piece
 - **Tries:** as a smith, beat or settle an elite and improve the weapon you carry.
+- **Built** 2026-12-25 (D-238 "S5c as built").
 - **Covers:** the rest. A `canon:` commit for the two items. **Checks:** J4 to J9, and the crafter's walk as rows of `scripts/balance_growth.py`, made from `walk.py`, held to the 15 points under Risks. **Waits on:** S5b.
 
 Each moves `RULES_VERSION` and times the full test run (90 s).

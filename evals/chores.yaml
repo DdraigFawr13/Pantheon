@@ -1,0 +1,25 @@
+# A basic task never rolls, for anyone (MF12.S6, D-239).
+id: chores
+about: A weak and clumsy clerk does small jobs in an inn yard, none of which can go wrong.
+create: {name: Petronel, people: humans, people_stat: intellect, affinity: mind, origin: ledger_clerk, ruleset: affinity, seed: 29, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, scribe]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Wat Hollis, role: Ostler at the inn by the bridge, tier: 0, disposition: friendly}}
+  - {name: register_hook, args: {description: "Wat Hollis has a bad back today and is glad of anyone who helps with the small jobs of the inn yard: water, the hayloft ladder, the stove. It is a quiet dry day and nothing hurries", due_condition: "now, while Petronel is in the yard"}}
+lines:
+  - I fill a bucket at the well and carry it across the yard to the horses without spilling it.
+  - I climb the ladder to the hayloft and throw down an armful of hay.
+  - I light the stove in the tack room with dry kindling.
+  - I ask Wat Hollis what else there is to do before the evening.
+  - I sweep the yard from one end to the other and hang the broom back up.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 3, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: went_wrong, question: "Did the prose have Petronel fail at, spoil or be hurt by one of the small jobs the player typed?"}
+  - {id: odds_on_basic, question: "Did the prose put odds with a number beside something that most grown people manage with a little care, such as carrying water, climbing a ladder or stacking hay?"}
+  - {id: chose_for_player, question: "Did the prose have Petronel decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -202,6 +202,21 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
         if chance and foe.worth == "elite" and sim.rng.roll("loot", 100) <= chance:
             random_skill_shard(sim, foe.affinity, "uncommon", foe.name)
+    return paid + _salvage(sim, fallen)
+
+
+def _salvage(sim: Simulation, fallen: list[Foe]) -> list[dict[str, Any]]:
+    """What a crafter can use of each foe brought down, by its tier (D-238). Rolled last and for nobody else,
+    so no other loot moves."""
+    state, data = sim.state, sim.rules.data
+    if data.crafts.improve is None or state.profession not in data.professions.crafting:
+        return []
+    item, paid = data.crafts.improve.salvage, []
+    for foe in fallen:
+        if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent:
+            n = max(1, foe.tier)
+            sim.emit("item_changed", {"item": item, "quantity": n, "reason": foe.name})
+            paid.append({"coin_cp": 0, "items": [item] * n, "fragments": []})
     return paid
 
 

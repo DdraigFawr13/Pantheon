@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import gear, rifts, talents
+from pantheon.engine import gear, improve, jobs, rifts, talents
 from pantheon.engine.checks import Outcome
+from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Gathering, Recipe, Trade
@@ -39,17 +40,81 @@ def trade_for(state: GameState, data: GameData, what: str) -> Trade:
     return trade
 
 
-def plan_craft(sim: Simulation, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
+def plan_craft(
+    sim: Simulation, recipe_id: str, reach: int = 0, salvage: bool = False
+) -> tuple[Recipe, Trade]:
     """Every refusal before anything is rolled or spent (ENG-02)."""
-    return recipe_for(sim.state, sim.rules.data, recipe_id, reach)
+    return recipe_for(sim.state, sim.rules.data, recipe_id, sim.state.purse_cp, reach, salvage)
 
 
-def recipe_for(state: GameState, data: GameData, recipe_id: str, reach: int = 0) -> tuple[Recipe, Trade]:
-    """A recipe the character could make now, or why not."""
+def _held(state: GameState, data: GameData, item_id: str) -> int:
+    """How many a recipe may use: never the piece with a name of its own, and what counts as salvage does."""
+    terms, held = data.crafts.improve, state.inventory.get(item_id, 0)
+    if terms is not None and item_id == terms.salvage:
+        held += sum(state.inventory.get(i, 0) for i in terms.counts_as_salvage)
+    return held - (item_id in state.own_names)
+
+
+def salvage_held(state: GameState, data: GameData) -> int:
+    return _held(state, data, data.crafts.improve.salvage) if data.crafts.improve is not None else 0
+
+
+def lacking(state: GameState, data: GameData, recipe: Recipe) -> dict[str, int]:
+    """What the pack lacks for one try at a recipe."""
+    return {i: n - held for i, n in recipe.inputs.items() if (held := _held(state, data, i)) < n}
+
+
+def _use(sim: Simulation, spent: dict[str, int], reason: str) -> dict[str, int]:
+    """Take materials from the pack; for salvage, first what no recipe uses. Returns what went."""
+    terms, went = sim.rules.data.crafts.improve, dict(spent)
+    if terms is not None and (due := went.pop(terms.salvage, 0)):
+        for item in (*terms.counts_as_salvage, terms.salvage):
+            if n := min(due, sim.state.inventory.get(item, 0)):
+                went[item], due = n, due - n
+    for item, n in went.items():
+        sim.emit("item_changed", {"item": item, "quantity": -n, "reason": reason})
+    return went
+
+
+def material_cost(data: GameData, materials: dict[str, int]) -> int:
+    """List price, in copper."""
+    return sum(item.value_cp * n for i, n in materials.items() if (item := data.item_of(i)) is not None)
+
+
+def _named(materials: dict[str, int]) -> str:
+    return ", ".join(f"{n} {i}" for i, n in materials.items())
+
+
+def cannot_get(state: GameState, data: GameData, recipe: Recipe, funds: int | None) -> str:
+    """Why what the pack lacks can't be bought here, or nothing. `funds` None checks no coin."""
+    short = lacking(state, data, recipe)
+    if not short:
+        return ""
+    unsold = {i: n for i, n in short.items() if i not in data.crafts.town_materials}
+    buyable = {i: n for i, n in short.items() if i not in unsold}
+    price = format_cp(material_cost(data, buyable))
+    said = []
+    if unsold:
+        said.append(f"{_named(unsold)} (no town sells that)")
+    if buyable and jobs.town_of(state, data) is None:
+        said.append(f"{_named(buyable)} ({price} in a town with a job board)")
+    elif buyable and (unsold or (funds is not None and funds < material_cost(data, buyable))):
+        purse = "" if funds is None else f", and the character has {format_cp(max(0, funds))}"
+        said.append(f"{_named(buyable)} ({price} in this town{purse})")
+    return f"missing materials: {'; '.join(said)}" if said else ""
+
+
+def recipe_for(
+    state: GameState, data: GameData, recipe_id: str, funds: int | None, reach: int = 0, salvage: bool = False
+) -> tuple[Recipe, Trade]:
+    """A recipe the character could make now, or why not. In a board town what the pack lacks may be bought
+    from `funds` (D-238); None checks no coin, for a week, which checks its whole sum at once. `salvage` adds
+    what makes a success the fine version."""
     trade = trade_for(state, data, "craft")
-    recipe = data.crafts.recipe_of(recipe_id.strip().lower())
+    recipe = named_recipe(state, data, recipe_id)
     if recipe is None:
         own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
+        own += improve.ids(state, data)
         raise Rejected(
             f"there is no recipe {recipe_id}; a {state.profession} knows: {', '.join(own) or 'none'}"
         )
@@ -57,10 +122,49 @@ def recipe_for(state: GameState, data: GameData, recipe_id: str, reach: int = 0)
         raise Rejected(f"{recipe.id} is a {recipe.profession}'s recipe")
     if max(state.profession_level, reach) < recipe.level:
         raise Rejected(f"{recipe.id} needs {recipe.profession} level {recipe.level}")
-    missing = [f"{n} {i}" for i, n in recipe.inputs.items() if state.inventory.get(i, 0) < n]
-    if missing:
-        raise Rejected(f"missing materials: {', '.join(missing)}")
+    if salvage:
+        recipe = improve.with_salvage(data, recipe)
+    if why := cannot_get(state, data, recipe, funds):
+        raise Rejected(why)
     return recipe, trade
+
+
+def named_recipe(state: GameState, data: GameData, recipe_id: str) -> Recipe | None:
+    """A recipe by its id, or the improvement by that name (refused when there is nothing to improve)."""
+    wanted = recipe_id.strip().lower()
+    return improve.recipe(state, data, wanted) if wanted in improve.KINDS else data.crafts.recipe_of(wanted)
+
+
+def doing(state: GameState, data: GameData, recipe: Recipe) -> str:
+    """What the work is, for its check and the Ledger."""
+    if (kind := improve.KINDS.get(recipe.id)) is None:
+        return f"craft {recipe.id}"
+    return improve.label(state, data, kind)
+
+
+def buy_lacking(sim: Simulation, recipe: Recipe) -> str:
+    """Buy what the pack lacks for one try, at list price and in one payment, before the roll. Returns what
+    was bought and for how much, in words. `recipe_for` has checked it all."""
+    data, short = sim.rules.data, lacking(sim.state, sim.rules.data, recipe)
+    if not short:
+        return ""
+    cost = material_cost(data, short)
+    named = ", ".join(f"{n} {i.replace('_', ' ')}" for i, n in short.items())
+    sim.emit("currency_changed", {"delta_cp": -cost, "reason": f"bought {named}"})
+    for item, n in short.items():
+        reason = f"bought to {doing(sim.state, data, recipe)}"
+        sim.emit("item_changed", {"item": item, "quantity": n, "reason": reason})
+    return f"{named}, {format_cp(cost)}"
+
+
+def _cheapest_first(data: GameData, recipe: Recipe) -> list[str]:
+    """A recipe's inputs in the order they are lost: the cheapest material first, a weapon or armour last."""
+
+    def order(item_id: str) -> tuple[bool, int]:
+        item = data.item_of(item_id)
+        return (False, 0) if item is None else (item.kind in ("weapon", "armour"), item.value_cp)
+
+    return sorted(recipe.inputs, key=order)
 
 
 def challenge_tier(sim: Simulation, item_id: str) -> int:
@@ -74,25 +178,31 @@ def finish_craft(
     """Spend the materials, make the item (a fine one on a triumph, or a master's clean result), pay
     profession XP."""
     state, terms = sim.state, sim.rules.data.rewards.profession
-    spent = dict(recipe.inputs)
+    spent, salvage = dict(recipe.inputs), sim.rules.data.crafts.improve
+    more = spent.pop(salvage.salvage, 0) if salvage is not None else 0  # Added for the fine version (D-238).
+    cheapest = [i for i in _cheapest_first(sim.rules.data, recipe) if i in spent]
     made: str | None = None
     if outcome is Outcome.FAILURE:
-        units = [i for i, n in recipe.inputs.items() for _ in range(n)]
+        units = [i for i in cheapest for _ in range(recipe.inputs[i])]
         lost = max(1, len(units) * terms.failure_lose_percent // 100) if terms.failure_lose_percent else 0
-        lost = 0 if talents.no_waste(state, sim.rules.data) else lost
+        more = more * terms.failure_lose_percent // 100
+        if talents.no_waste(state, sim.rules.data):
+            lost = more = 0
         spent = {}
         for item in units[:lost]:
             spent[item] = spent.get(item, 0) + 1
     else:
-        fine = outcome is Outcome.TRIUMPH or (reach > 0 and outcome is Outcome.SUCCESS)
+        fine = outcome is Outcome.TRIUMPH or ((reach > 0 or more > 0) and outcome is Outcome.SUCCESS)
+        more = 0 if outcome is Outcome.TRIUMPH else more
         made = recipe.fine if fine and recipe.fine else recipe.output
-        if outcome is Outcome.SUCCESS_AT_COST:  # One material more is wasted, if one is left to waste.
-            first = next(iter(recipe.inputs))
-            if state.inventory.get(first, 0) > spent[first]:
+        if outcome is Outcome.SUCCESS_AT_COST:  # One more of the cheapest is wasted, if there is one.
+            first = cheapest[0]
+            if _held(state, sim.rules.data, first) > spent[first]:
                 spent[first] += 1
+    if more and salvage is not None:
+        spent[salvage.salvage] = more
     sim.emit("crafted", {"recipe": recipe.id, "outcome": outcome.value, "made": made, "reason": reason})
-    for item, n in spent.items():
-        sim.emit("item_changed", {"item": item, "quantity": -n, "reason": f"used crafting {recipe.id}"})
+    spent = _use(sim, spent, f"used crafting {recipe.id}")
     if made is not None:
         item_made = sim.rules.data.item_of(made)
         step = gear.counted(state, sim.rules.data, item_made) if item_made is not None else {}
@@ -102,6 +212,48 @@ def finish_craft(
         xp = xp * terms.failure_xp_percent // 100
     gained = gain_profession_xp(sim, xp, f"crafting {recipe.id}")
     return {"made": made, "spent": spent, "profession_xp": xp, **gained}
+
+
+def finish_improve(
+    sim: Simulation, recipe: Recipe, outcome: Outcome, reason: str, name: str | None = None
+) -> dict[str, Any]:
+    """The piece becomes the next step's item and keeps its name, or takes the player's new one. A failure
+    costs half the salvage, never the rare part or the piece (D-238)."""
+    state, data = sim.state, sim.rules.data
+    terms, pay = data.crafts.improve, data.rewards.profession
+    kind, step = improve.KINDS[recipe.id], data.item_of(recipe.output)
+    assert terms is not None and step is not None
+    old, work = gear.piece(state, data, kind), doing(state, data, recipe)
+    was = None if old is None else gear.called(state, old)
+    failed, salvage = outcome is Outcome.FAILURE, recipe.inputs[terms.salvage]
+    xp = pay.xp_base + pay.xp_per_level * gear.step_number(data, step)
+    if failed:
+        xp = xp * pay.failure_xp_percent // 100
+        lost = 0 if talents.no_waste(state, data) else salvage * pay.failure_lose_percent // 100
+    else:
+        one_more = outcome is Outcome.SUCCESS_AT_COST and salvage_held(state, data) > salvage
+        lost = 0 if outcome is Outcome.TRIUMPH else salvage + one_more
+    shown = name or was or step.name
+    sim.emit(
+        "gear_improved",
+        {
+            "slot": kind,
+            "from": None if old is None else old.id,
+            "to": None if failed else step.id,
+            "piece": was,
+            "name": shown,
+            "own_name": shown if shown != step.name else None,
+            "in_use": old is not None and state.equipped.get(kind) == old.id,
+            "was": None if old is None else gear.gives(state, data, old),
+            "now": gear.gives(state, data, step),
+            "outcome": outcome.value,
+            "reason": reason,
+        },
+    )
+    spent = _use(sim, {**({} if failed else {terms.part: 1}), terms.salvage: lost}, f"used to {work}")
+    gained = gain_profession_xp(sim, xp, f"to {work}")
+    made = {"made": None} if failed else {"made": step.id, "called": shown}
+    return {**made, "spent": spent, "profession_xp": xp, **gained}
 
 
 def plan_gather(sim: Simulation) -> tuple[Gathering, Trade]:

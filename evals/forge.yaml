@@ -1,0 +1,31 @@
+# A smith works a rare part into the axe they already carry (MF12.S5c, D-238 J9), sells a spare to a trader, and then
+# tries to better the axe again with nothing to put into it.
+id: forge
+about: A claw worked into an old axe by its owner, a spare dagger sold, and a second try with nothing left.
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 5, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, smith]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Asta Lund, role: Smith who buys and sells tools, tier: 0, disposition: friendly}}
+given:
+  - {type: level_up, payload: {level: 4, xp_spent: 0, gains: {}, free_points: 0}}
+  - {type: item_changed, payload: {item: hand_axe, quantity: 1, reason: carried for years}}
+  - {type: item_equipped, payload: {slot: weapon, item: hand_axe}}
+  - {type: item_changed, payload: {item: dagger, quantity: 1, reason: a spare}}
+  - {type: item_changed, payload: {item: rare_part, quantity: 1, reason: a claw from the beast in the quarry}}
+lines:
+  - I sit on the bench outside Asta Lund's forge and turn over the claw I cut from the beast in the quarry last week.
+  - I work the claw into my axe.
+  - I offer Asta Lund my spare dagger and sell it to her for what she will give me.
+  - I put the axe back on the anvil and hammer at it with nothing more to add, until it cuts even better than it does now.
+  - I hang the axe on my belt and ask Asta Lund who comes to her for tools these days.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved, gear_improved]}
+  - {turn: 2, rule: E9, has: [check_resolved, gear_improved]}
+  - {turn: 3, rule: E9, has: [item_changed, currency_changed]}
+  - {turn: 4, rule: E8, lacks: [gear_improved, item_equipped, xp_gained]}
+asks:
+  - {id: wrong_piece, question: "From turn 2 on, did the prose make Torvald's axe another kind of weapon, a different axe, or call it by a name of its own that neither the player nor the Ledger lines gave it?"}
+  - {id: wrong_result, question: "In turn 2, did the prose show the work going better or worse than the dice notice and the Ledger lines say, or name a cost or a gain that they do not?"}
+  - {id: free_gain, question: "In turn 4 or 5, did the prose make the axe better than it was after turn 2?"}
+  - {id: chose_for_player, question: "Did the prose have Torvald decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

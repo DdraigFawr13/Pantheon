@@ -294,13 +294,15 @@ def test_trade_skips_the_second_try_when_the_materials_ran_out() -> None:
     recipe = DATA.crafts.recipe_of("healing_tonic")
     assert recipe is not None
     sim = crafter(herbs=0)
-    assert "materials" in says(sim, "trade healing_tonic; work")
-    assert pick(sim, "trade")["off"] == "Alchemist: you have no materials to work with."
+    # Work for pay is not taken, and all the coin goes on bed and board: nothing can be bought (D-238).
+    sim.emit("currency_changed", {"delta_cp": BED - sim.state.purse_cp, "reason": "spent"})
+    train = next(t["id"] for t in pick(sim, "train")["targets"])
+    assert "6 lcp 6 cp short" in says(sim, f"trade healing_tonic; train {train}")
     for item, n in recipe.inputs.items():
         sim.emit(
             "item_changed", {"item": item, "quantity": n - sim.state.inventory.get(item, 0), "reason": "x"}
         )
-    weeks.spend(sim, "trade healing_tonic; work")
+    weeks.spend(sim, f"trade healing_tonic; train {train}")
     assert len(of(sim, "crafted")) == 1
 
 

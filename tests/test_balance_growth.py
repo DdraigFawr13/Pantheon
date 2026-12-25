@@ -1,5 +1,7 @@
 """The growth script of MF9 (docs/specs/growth.md J6, D-222): it plays, and it names a row that is off."""
 
+from __future__ import annotations
+
 import importlib
 import json
 import sys
@@ -102,3 +104,34 @@ def test_the_steps_report_says_which_levels_are_felt(growth: Any, monkeypatch: A
     turns[4] = 4.8
     growth.main(["--date", "2026-12-25", "--steps"])
     assert "| yes |" not in capsys.readouterr().out
+
+
+def test_a_crafter_is_held_against_a_finder(growth: Any, monkeypatch: Any, capsys: Any) -> None:
+    """D-238: the smith's gear is the engine's own parts and ladders, and a lead past the limit is named."""
+    rules = growth.bench.load_rules()
+
+    def worn(level: int, plan: str) -> dict[str, str]:
+        found: dict[str, str] = growth.made_by(growth.ready(rules, level, 1), level, growth.PLANS[plan])
+        return found
+
+    assert worn(4, "Crafter") == {"armour": "padded_jerkin", "weapon": "sword"}
+    assert worn(4, "Armour first") == {"armour": "chain_shirt"}
+    assert worn(13, "Weapon first") == {"armour": "chain_shirt", "weapon": "rune_sword"}
+    monkeypatch.setattr(growth, "CRAFTER_AT", (13,))
+    monkeypatch.setattr(growth, "CRAFTER_FIGHTS", ("Elite",))
+    for lead, said in ((100.0, ": as asked."), (-101.0, ": NOT as asked.")):
+        monkeypatch.setattr(growth, "LEAD", lead)
+        monkeypatch.setattr(growth, "ProcessPoolExecutor", _OneAfterAnother)
+        growth.main(["--runs", "2", "--date", "2026-12-25", "--crafter"])
+        assert said in capsys.readouterr().out
+
+
+class _OneAfterAnother:
+    def __init__(self, jobs: int) -> None: ...
+
+    def __enter__(self) -> _OneAfterAnother:
+        return self
+
+    def __exit__(self, *_: object) -> None: ...
+
+    map = staticmethod(map)
