@@ -31,6 +31,16 @@ def needs_preview(check: dict[str, Any]) -> bool:
     return bool(check.get("weave")) or offers.asks_first(check) or check.get("difficulty") != "routine"
 
 
+def never_rolls(data: GameData, check: Any) -> bool:
+    """A cast for what is no check at all, `use` or `hold`: it has no difficulty and no odds, so nothing waits
+    for the player and it runs as an ordinary call (MF7, D-227)."""
+    return (
+        isinstance(check, dict)
+        and "purpose" in check
+        and data.purpose_of(str(check["purpose"]).lower()) is None
+    )
+
+
 def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
     """A cast's difficulty is its purpose's, whatever the call said (magic S5), so the preview shows it."""
     purpose = data.purpose_of(str(check.get("purpose", "")).lower()) if "purpose" in check else None

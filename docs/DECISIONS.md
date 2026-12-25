@@ -1813,3 +1813,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Pacing simulation** (2,000 runs; thread ends at the rate counted in those saves, an estimate for other players): Tier 1 takes a median 9.2 hours, 9.6 before; Tier 2 takes 13.9, 14.5 before, still about 1.5 times Tier 1. With jobs and small rifts too, Level 10 ends at turn 178, 191 before; nothing but small rifts takes 203, 225 before, so it is still no shortcut.
 - **Left:** a big deed in a thread under 5 turns old still pays nothing without a roll (F102). The narrator check has not been run on `faded`.
 - **Why:** the end of a whole story paid nothing while a carter's tip paid 161 (F158, F217), and a closed rift paid 0 XP though canon says it pays (F213).
+
+## D-227 A use with no roll never waits at a preview, and a weave's rule names its condition
+
+- **Status:** Assumed in a bug fix from the numbers playtest (2026-12-25). Amends D-050 and D-216. No rule of the game changes, so RULES_VERSION stays.
+- **Decision:** (1) A `cast` with purpose `use` or `hold` has no difficulty and no odds, so it shows no "Before you act" card: it runs at once, as an ordinary call of the turn. (2) A check in the same turn after such a use still waits for the player when it is Hard, and rolls after the use, from the state the use left. In `pantheon play`, where a reply can hold both, the use is done and the check waits for a later turn. (3) The list of weaves and the known weaves say what must be true of the foe ("Feed: heal 5 % per hit, if the foe is bleeding"), in the words the fight preview already used.
+- **Not changed:** the Odd Gift and Always Another Way name a real purpose, so they keep their card before they are spent. In a fight only `fight_move` is offered, so Healing Berries can't be eaten there though its text says so; left for its own fix.
+- **Why:** all 32 skills with a `use` crashed the session's preview (`KeyError: 'difficulty'`), and only `session abandon` cleared it. The engine tests called the tool directly and never went through the session. Eight of the weaves left their condition out.

@@ -101,6 +101,7 @@ from pantheon.engine.preview import (
     chance,
     lock,
     needs_preview,
+    never_rolls,
     preview_text,
     reason_lines,
     reasons,
@@ -992,13 +993,15 @@ class Session:
         if name in ("fight_move", "cast") and isinstance(args, dict) and args.get("weave"):
             self.weave_tool(pending, run, name, args)  # The price waits for the player's go (MA.S4).
             return
+        assert self.world.data is not None
         if (
             name in ("request_check", "cast")
             and not run.fighting
-            and pending.chosen_check is None
-            and not pending.calls
+            and not run.outcomes
+            and not (
+                name == "cast" and never_rolls(self.world.data, args)
+            )  # It runs below, as a call of its own (D-227).
         ):
-            assert self.world.data is not None
             try:  # Validate before locking, so a refused check fixes nothing.
                 check_preview(run.sim.state, self.world.data, args)
                 check_said(run.sim.state, self.world.data, pending.player_input, args)
@@ -1012,7 +1015,7 @@ class Session:
             if self.needs_preview(locked):
                 pending.preview = locked
             else:
-                pending.chosen_check = locked  # A Routine check rolls at once, odds in its notice (D-051).
+                self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
                 run = self.replay(pending)
             self.save_pending(pending)
             self.next_step(pending, run)
@@ -1360,7 +1363,7 @@ class Session:
         return preview_text(state, self.world.data, check)
 
     def show_preview(self, pending: Pending) -> None:
-        state = self.db.load_state(pending.timeline)
+        state = self.preview_state(pending)
         if pending.breaks is not None:
             assert self.world.data is not None
             self.console.print(
@@ -1420,7 +1423,7 @@ class Session:
         pending = self.load_pending()
         if pending is None or not pending.waiting:
             return None
-        state = self.db.load_state(pending.timeline)
+        state = self.preview_state(pending)
         assert self.world.data is not None
         if pending.trial:
             shown = tier_cards.before_trial(state, self.world.data)
@@ -1570,10 +1573,24 @@ class Session:
         if not pending.waiting:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
         pending.break_go, pending.trial_go = pending.breaks is not None, pending.trial
-        pending.chosen_check, pending.preview = pending.preview, None
+        check, pending.preview = pending.preview, None
+        if check is not None:
+            self.roll(pending, check)
         run = self.replay(pending)
         self.save_pending(pending)
         self.next_step(pending, run)
+
+    @staticmethod
+    def roll(pending: Pending, check: dict[str, Any]) -> None:
+        """Set the turn's check to roll: first in the turn, or after what was used with no roll (D-227)."""
+        if pending.calls:
+            pending.calls.append({"name": check_tool(check), "args": check})
+        else:
+            pending.chosen_check = check
+
+    def preview_state(self, pending: Pending) -> GameState:
+        """The state a waiting check will roll from: the save, and what was used with no roll before it."""
+        return self.replay(pending).sim.state if pending.calls else self.db.load_state(pending.timeline)
 
     def stamp_odds(self, narration: str, state: GameState) -> tuple[str, list[int]]:
         """Print each marked approach's odds where the narrator put it, by the same sum as the roll."""

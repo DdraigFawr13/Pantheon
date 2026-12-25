@@ -36,7 +36,7 @@ from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
-from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, settle, stamp_odds
+from pantheon.engine.preview import ODDS_MARKER, lock, needs_preview, never_rolls, settle, stamp_odds
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
@@ -347,7 +347,7 @@ class _Turn:
                     if "outcome" in result.data:
                         self.outcomes.append(result.data["outcome"])
                         self.details += [result.data["summary"]] if "summary" in result.data else []
-                    elif call.name in ("use_rare_skill", "fight_move") and "summary" in result.data:
+                    elif call.name in ("use_rare_skill", "fight_move", "cast") and "summary" in result.data:
                         self.details.append(result.data["summary"])  # Nothing rolled, but it is settled.
                 elif call.name not in offered:  # Not this step's tool: refused, not counted (D-053).
                     self.log.append(f"rejected {call.name}: {result.reason}")
@@ -493,6 +493,11 @@ class _Turn:
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
         assert self.locks is not None
+        used = tuple(
+            c for c in reply.tool_calls if c.name == "cast" and never_rolls(self.sim.rules.data, c.args)
+        )
+        if used:  # It never rolls, so it is the whole move; a check beside it waits for a later turn (D-227).
+            return replace(reply, tool_calls=used)
         trial = dict(self.locks)  # Kept only if nothing stops, so an unrolled check fixes no stat.
         calls = []
         for call in reply.tool_calls:
