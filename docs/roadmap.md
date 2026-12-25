@@ -206,7 +206,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 
 ## MF9: Growth you can feel
 
-Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
+**Closed 2026-12-25** (round `milestone-close-mf9-1`, D-222 "MF9 closed"). Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage grows with stat, weapon and level, and better gear turns up.
 
 - S1 your HP counts. **Built** 2026-12-25 (D-222 "S1 as built").
 - S2a the gear list (a form, **approved** 2026-12-25). S2b better gear turns up. **Built** 2026-12-25 (D-230 "S2b as built"); it frees S3 and MF10.S4.
