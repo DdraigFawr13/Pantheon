@@ -101,6 +101,74 @@ In the blind playtest (254 turns, Level 1 to 11) Presence went from 33 to 57 and
 - **Tier 2** gets its own weapons and armour. The owner sees the whole list, with numbers and prices, on a form before it is built (a default they kept).
 - A weapon gets a `damage` number beside its chance bonus. S2a sets both (Tier 1: the same number, as measured above); `damage` counts from S3.
 
+### The list (S2a)
+
+**Status: Approved 2026-12-25** (D-230; owner, in the project chat: "Go with all as recommended", to a post that named round `spec-approval-gear-1`; nothing filled in or vetoed there). Swords for everyone now, fitting weapons later if missed. The numbers are first guesses, measured below and tuned in S5. The owner prefers not to be spoiled on items: the form shows the steps by number and folds the names.
+
+**The ladder.** "Now" marks an item the game already has, unchanged. Chance is `attack_bonus`, block is `block_percent`. The price is the list price, in `world/economy.md` and as `value_cp`.
+
+| Weapon step | Item | Tier | Rarity | Chance | Damage | Price |
+|---|---|---|---|---|---|---|
+| (start) | Dagger, hand axe, spear (now) | 1 | common | 5 | 5 | 3, 4 and 6 sp |
+| W1 | Sword (now) | 1 | common | 10 | 10 | 15 sp |
+| W2 | Keen sword (now) | 1 | uncommon | 12 | 12 | 40 sp |
+| W3 | Longsword | 2 | common | 14 | 20 | 150 sp |
+| W4 | Rune sword | 2 | uncommon | 15 | 30 | 300 sp |
+| W5 | Core glass sword | 2 | uncommon | 16 | 40 | 500 sp |
+
+| Armour step | Item | Tier | Rarity | Block | HP off each attack | Price |
+|---|---|---|---|---|---|---|
+| (start) | None, or a hide vest (2, now) | 1 | common | 0 or 2 | 0 or 1 | 6 sp |
+| A1 | Padded jerkin (now) | 1 | common | 3 | 2 | 20 sp |
+| A2 | Chain shirt (now) | 1 | common | 5 | 3; 8 in Tier 2 | 60 sp |
+| A3 | Breastplate | 2 | common | 7 | 11 | 200 sp |
+| A4 | Plate armour | 2 | uncommon | 9 | 14 | 400 sp |
+| A5 | Rune plate | 2 | uncommon | 10 | 16 | 600 sp |
+
+- **Ids for the new ones:** `longsword`, `rune_sword`, `core_glass_sword`, `breastplate`, `plate_armour`, `rune_plate`. None is rare: `_adjust_inventory` refuses to hand over a rare item, so a rare step could not be bought.
+- **`damage` for every other weapon** is its chance bonus: 5 for Kaul's Blade, 7 for a fine dagger or hand axe, 12 for a fine sword, 14 for a fine keen sword. An Oath's growth adds to both.
+- **HP off** is block x `blow_hp` of the character's tier, before what else cuts the attack: 60 in Tier 1, 160 in Tier 2.
+
+**Which step is paid.** This makes "the next step in the list where the character stands lower" exact:
+
+1. A place counts every step whose number (damage for weapons, block for armour) the best item owned equals or beats. So items off the ladder count: a fine sword stands at W2, a warded chain shirt (7) at A3, Kaul's Shield (10) at A5.
+2. The next step is the one after that place, but never below the first step of the character's tier. From Tier 2 on, no find is a Tier 1 item.
+3. A step above the character's tier is not paid. If the lower ladder has no step left, the other one pays. If neither has, the step stays due until the next tier.
+4. A tie goes to armour, as above. **Exception:** a character who loses something by wearing armour (a trait with `defence_stats`, or the skill Iron Body, `x_fistsworn_iron_body`) gets weapon steps first, and armour only when no weapon step is left.
+
+Walked by script, with every step paid when due:
+
+| Player | Level 2 | 5 | 8 | 11 | 14 | 17 | 20 |
+|---|---|---|---|---|---|---|---|
+| Buys nothing | A1 | W1 | A2 | W3 | A3 | A4 | W4 |
+| Unarmoured | W1 | W2 | A1 | W3 | W4 | W5 | A3 |
+| Kaul's Shield | W1 | W2 | none left | W3 | W4 | W5 | none left |
+
+A player who buys nothing is paid seven steps. W2, W5 and A5 are for those who buy or make some, so coin has a use. A step is paid by an event, so in play each comes a little after it is due, and a slow one moves the later ones back.
+
+**Where they turn up.** Found: an elite beaten or settled, a rift floor cleared, a bounty paid. Bought: from a trader in a town, up to the character's tier. The new six have no recipe yet; crafters keep the recipes they have. Today's random drops stay.
+
+**Prices.** The Tier 2 playtest earned 59 sp in all by Level 10 (measured; one player, who mostly talked). So in Tier 1 a sword is an early buy and a chain shirt takes all of it. `tier_scale` pays 2.89 times as much coin in Tier 2, over about 1.5 times the play, so about 250 sp (estimate): one step bought, not a set. Each new step costs more than the crafted item it beats (a fine keen sword is 120 sp, a fine warded chain shirt 360).
+
+**Measured.** 400 fights a row (standard error up to 2.5 points), the character and rules of "Measured" above with S1 and S3 on, two standard foes and a minion of the character's tier. Scripts: `/mnt/project-files/pantheon-plan/tools/gear-list/` (throwaway).
+
+| Level | Step found | Wins before | Wins after | HP left before | HP left after |
+|---|---|---|---|---|---|
+| 2 | A1 | 46.2 | 56.0 | 19.4 | 26.6 |
+| 5 | W1 | 79.5 | 82.5 | 42.6 | 45.5 |
+| 8 | A2 | 97.2 | 98.2 | 71.8 | 76.9 |
+| 11 | W3 | 63.0 | 66.0 | 33.2 | 35.0 |
+| 14 | A3 | 78.0 | 86.0 | 43.9 | 52.2 |
+| 17 | A4 | 91.2 | 94.2 | 60.6 | 65.6 |
+| 20 | W4 | 96.2 | 99.0 | 71.3 | 82.2 |
+
+- **Weapons shorten fights more than they win them.** At Level 20, W4 takes the fight from 9.8 to 6.2 turns, because one hit then fells a standard foe (79 + 30 + 40 = 149 of 144 HP). W3 is felt two levels late: at Level 13 a Tier 2 elite falls in 3.1 turns, not 5.1.
+- **For S5:** with the steps, Tier 2 starts easier than the table under "Measured" says, because Tier 1 armour goes on working: a standard foe and 2 minions at Level 11 go from 60.8 (dagger only) to 86.8 with A2 and W3. Two standard foes and a minion (66.0) or an elite with two minions (43.8) are the real fights there. S5 should judge "Tier 2 starts hard again" with the gear a player has by then.
+- **Until S3** a weapon step gives only its chance: at Level 5, W1 moves the wins of a standard foe and 2 minions from 92.2 to 93.2.
+- **Not measured:** other affinities and classes, companions, crafted gear, and a player who buys.
+
+**What S2b builds from this:** the six rows in `items.yaml` and `economy.md` (`canon:` commit), a `damage` field on weapons, the two ladders as data, the rule above with a test for each numbered point and for the walks in the table, and the card that compares the find with what is worn.
+
 ## What it touches
 
 625 of 1,196 skill cards and 380 of 1,204 skills' effect lines mention hits, and 225 lines of `src/pantheon` read `hits_left`. 112 test files mention hits. Nine `scripts/balance*.py` and their reports run again.
