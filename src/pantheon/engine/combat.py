@@ -123,8 +123,10 @@ def start_fight(
     kinds: Sequence[str | None] = (),
     creatures: Sequence[str | None] = (),
     grudge: Grudge | None = None,
+    was: Sequence[str | None] = (),
 ) -> dict[str, Any]:
-    """`creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
+    """`was` is each foe's threat before the character's plan weakened it (D-232).
+    `creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
     `grudge` marks the one foe as come back, with its extra hits (MF.S7)."""
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
@@ -183,6 +185,7 @@ def start_fight(
                 else {}
             ),
             **({"grudge": grudge.id} if grudge else {}),
+            **({"was": was[number - 1]} if number <= len(was) and was[number - 1] else {}),
         }
         for number, (name, tier, threat) in enumerate(listed, 1)
     ]

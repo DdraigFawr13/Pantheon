@@ -57,6 +57,7 @@ class Beaten(BaseModel):
     creature: str | None = None
     kind: str | None = None
     affinity: str | None = None
+    was: str | None = None  # Its threat before the character's plan weakened it (D-232).
 
 
 class Wonders(BaseModel):
@@ -98,6 +99,7 @@ def note_beaten(state: GameState) -> None:
             creature=state.creatures[f.creature].name if f.creature in state.creatures else f.creature,
             kind=f.kind,
             affinity=f.affinity,
+            was=f.was,
         )
         for f in state.fight.foes
         if not f.extra and not f.swept

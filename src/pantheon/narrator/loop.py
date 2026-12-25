@@ -56,7 +56,7 @@ from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import fallback
+from pantheon.narrator import fallback, foe_moves
 from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
@@ -161,7 +161,8 @@ SCRIBE_PROMPT = (
     "happens in the story, or at a board when the due material says a held job is proved (the engine pays "
     "both; never pay one yourself, and never call a job done before that). start_fight "
     "when foes attack or the player attacks them (give a foe that is plainly of an element its "
-    "affinity; name each creature's sort in creature, or person: true for people; for a foe on a "
+    "affinity; name each creature's sort in creature, or person: true for people; was, with the next "
+    "threat down as threat, for a foe that the character's own plan weakened first; for a foe on a "
     "Grudge line that has come, only its grudge number), and "
     "end_fight only if the story ends one early (got_away: true if the foe slips off unsettled), never "
     "because the player is winning a foe over: that is the fight move settle, which pays; "
@@ -178,8 +179,10 @@ SCRIBE_PROMPT = (
     "a check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
     "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
-    "is often settle. The game refuses a longer label, a vow in one, a digit in a label or a cost, and "
-    "leads_to during a fight.]"
+    "is often settle, and one of them is the best answer to what the foes show next, never pointed out as "
+    "such. In the turn a fight starts nobody has seen that yet: offer a guard, and an attack that gets past "
+    "a guard if the character has one. The game refuses a longer label, a vow in one, a digit in a label "
+    "or a cost, and leads_to during a fight.]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
@@ -248,7 +251,8 @@ SUGGEST_PROMPT = (
     "non-violent action and one with a visible cost or risk in its cost field. Give an uncertain action a "
     "check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
     "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
-    "During a fight, give each action a fight (move, target, stat) instead of a check. Use no digits. Write "
+    "During a fight, give each action a fight (move, target, stat) instead of a check, and make one the "
+    "best answer to what the foes show next. Use no digits. Write "
     "no more prose.]"
 )
 
@@ -751,7 +755,8 @@ def take_turn(
             if any(type_ == "reckoning" for type_, _ in sim.events):  # The dead earn nothing for dying.
                 names = ("suggest_actions",)
             if not sim.state.dead:
-                prompt = scribe_prompt(names, owed, turn - len(recent))
+                answers = foe_moves.words(state, sim.rules.data)
+                prompt = "\n\n".join(filter(None, [answers, scribe_prompt(names, owed, turn - len(recent))]))
                 run.scribe(messages, narration, names, max_rounds, prompt)
     except LLMUnavailable as exc:
         run.log.append(f"model unavailable: {exc}")

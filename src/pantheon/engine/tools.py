@@ -134,7 +134,7 @@ from pantheon.engine.progression import (
     settle_levels,
 )
 from pantheon.engine.rare import RareUse
-from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, GameState, Hook
+from pantheon.engine.state import CP_PER_SP, START_SHRINE, STATS, WON, Action, Foe, GameState, Hook
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -945,6 +945,11 @@ class FoeArg(_Args):
     )
     person: bool = Field(
         default=False, description="True when the foe is a person of any people, not a creature."
+    )
+    was: Literal["standard", "elite"] | None = Field(
+        default=None,
+        description="Only when something the character did before the fight, shown in the story, made this "
+        "foe weaker: the threat it had before, one step above threat. The engine pays for it as that.",
     )
 
 
@@ -2837,6 +2842,9 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     return done
 
 
+ONE_DOWN = {"elite": "standard", "standard": "minion"}  # What a plan leaves of a foe (D-232).
+
+
 def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
     if args.ambush:
@@ -2861,7 +2869,12 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         kind = data.foe_of(foe.kind) if foe.kind else None
         if foe.kind and kind is None:
             raise Rejected(f"unknown foe kind {foe.kind}")
-        if kind is not None and (kind.tier, kind.threat) != (foe.tier, foe.threat):
+        if foe.was is not None and ONE_DOWN[foe.was] != foe.threat:
+            raise Rejected(
+                f"{foe.name}: a plan makes a foe one step weaker, so was: {foe.was} goes with threat "
+                f"{ONE_DOWN[foe.was]}"
+            )
+        if kind is not None and (kind.tier, kind.threat) != (foe.tier, foe.was or foe.threat):
             raise Rejected(f"a {kind.name} is Tier {kind.tier} {kind.threat}")
         affinities.append(foe.affinity or (kind.affinity if kind else None))
         if foe.person and (foe.kind or foe.creature):
@@ -2883,6 +2896,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         affinities,
         [f.kind for f in args.foes],
         creatures,
+        was=[f.was for f in args.foes],
     )
 
 
@@ -2977,6 +2991,15 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         skill=args.skill,
         stakes=f"{args.move} in the fight",
     )
+
+
+def can_attack(state: GameState, data: GameData, foe: Foe, skill: str) -> bool:
+    """Whether an attack with this skill on this foe would be accepted now: known, rested, paid for."""
+    try:
+        _fight_terms(state, data, FightMove(move="attack", target=foe.id, stat="vigor", skill=skill))
+    except Rejected:
+        return False
+    return True
 
 
 def _check_long(state: GameState, skill: Skill | None, args: FightMove, long: str) -> None:

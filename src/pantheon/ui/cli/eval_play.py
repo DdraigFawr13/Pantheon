@@ -31,6 +31,7 @@ from pantheon.ui.cli.session import Session, SessionError
 from pantheon.world.loader import World, load_world
 
 FIRST = "first"  # Takes the first option offered, so a changed offer list does not break a scene.
+TRIAL = "trial"  # A line that is this word is the player's own command, not something they type (D-223).
 # What a narrator needs for its turns. Everything else is the player's, or reaches another save.
 STEPS = frozenset(
     {
@@ -48,7 +49,7 @@ STEPS = frozenset(
         "finish",
         "commit",
     }
-    | {"early", "carry", "ready", "backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect"}
+    | {"early", "carry", "ready", "backfill", "choose", "swear", "refuse", "sheet", "hooks", "inspect", TRIAL}
 )
 # The player's answers to someone who offers to come along or move in (D-170, D-176). The rest of these two
 # commands, such as parting ways or selling the home, is no answer.
@@ -212,6 +213,8 @@ def next_line(scenario: Scenario, config: Config) -> str:
     line = _due_line(scenario, path)
     if line is None:
         return "Done. Every line is played."
+    if line == TRIAL:
+        return f"eval play {scenario.id} {TRIAL}"
     return f"eval play {scenario.id} begin" + (f' "{line}"' if line else "")
 
 
@@ -223,11 +226,13 @@ def play(scenario: Scenario, rest: list[str], config: Config, config_file: str |
         raise ScenarioError(f"A scene takes only these steps: {', '.join(sorted((*STEPS, *answers)))}.")
     where = ["--db", str(path), *(["--config", config_file] if config_file else [])]
     args = session_args([*where, *rest])
-    if args.step == "begin":
+    if args.step in ("begin", TRIAL):
         line = _due_line(scenario, path)
         if line is None:
             raise ScenarioError("Every line is played.")
-        if args.option is not None or args.text != line:
+        if (args.step == TRIAL) != (line == TRIAL) or (
+            args.step == "begin" and (args.option is not None or args.text != line)
+        ):
             raise ScenarioError(f"Take the line from `pantheon eval next {scenario.id}`, word for word.")
     return session.run(args, Console(soft_wrap=True, highlight=False), scene_world(scenario, config))
 

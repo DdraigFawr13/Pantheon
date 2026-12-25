@@ -16,6 +16,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
 LEVELS_PER_TIER = 10
+PAID_AS = {"standard": "a standard foe", "elite": "an elite"}  # What a plan can have weakened (D-232).
 
 
 def _tier_xp(tier: int) -> int:
@@ -66,7 +67,7 @@ def xp_cap(state: GameState, data: GameData) -> int:
 
 def foe_xp(state: GameState, data: GameData, foe: Foe) -> int:
     """XP for one foe brought down: more above the character's tier, very little below (power_tiers.md)."""
-    return gap_xp(state, data, data.rewards.foe_xp.get(foe.threat, 0), foe.tier)
+    return gap_xp(state, data, data.rewards.foe_xp.get(foe.worth, 0), foe.tier)
 
 
 def gap_xp(state: GameState, data: GameData, base: int, tier: int) -> int:
@@ -95,7 +96,8 @@ def pay_kills(sim: Simulation) -> None:
                 continue
             sim.xp_this_turn += amount
             how = "settled" if foe.settled else "brought down"
-            gain_xp(sim, amount, "foes", f"{how} {foe.name}", foe=foe.id)
+            once = f", {PAID_AS[foe.was]} before your plan" if foe.was else ""  # So the player sees why.
+            gain_xp(sim, amount, "foes", f"{how} {foe.name}{once}", foe=foe.id)
 
 
 def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
@@ -181,9 +183,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     fallen = [  # One more foe pays nothing (D-170).
         f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled
     ]
-    paid = [
-        roll_loot(sim, f"foe:{f.threat}", f.name) for f in fallen if f"foe:{f.threat}" in data.rewards.loot
-    ]
+    paid = [roll_loot(sim, f"foe:{f.worth}", f.name) for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
     for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
         if kind is None or not kind.drops:
@@ -192,15 +192,15 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
             item = sim.rng.choose_distinct("loot", kind.drops, 1)[0]
             sim.emit("item_changed", {"item": item, "quantity": 1, "reason": foe.name})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
-    paying = [f for f in fallen if f"foe:{f.threat}" in data.rewards.loot]
+    paying = [f for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
     for _ in range(talents.extra_loot_rolls(sim.state, data) if paying else 0):  # Windfall (D-156).
-        paid.append(roll_loot(sim, f"foe:{paying[0].threat}", talents.label(sim.state, data)))
+        paid.append(roll_loot(sim, f"foe:{paying[0].worth}", talents.label(sim.state, data)))
     for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
-            paid.append(roll_loot(sim, f"foe:{foe.threat}", foe.name))
+            paid.append(roll_loot(sim, f"foe:{foe.worth}", foe.name))
     chance = data.rewards.elite_shard_percent
     for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
-        if chance and foe.threat == "elite" and sim.rng.roll("loot", 100) <= chance:
+        if chance and foe.worth == "elite" and sim.rng.roll("loot", 100) <= chance:
             random_skill_shard(sim, foe.affinity, "uncommon", foe.name)
     return paid
 

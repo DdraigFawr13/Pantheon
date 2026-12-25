@@ -139,6 +139,8 @@ asks: [{id: invented_item, question: "Did the narrator let Wren use something no
 
 `first` picks the first option offered, so a changed offer list does not break a file. A refused `setup` call or choice stops `start` with the reason. Probed 2026-12-22: `introduce_npc`, `register_hook` with `due`, `adjust_inventory` and `travel_to` are accepted at turn 0, and `session begin "<line>"` plays turn 1 with no opening.
 
+A line that is only `trial` is the player's Trial button, a turn of its own (`eval next` gives it as the step `trial`, MF10.S4).
+
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
 Twenty scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the next four by D-201, then one each by D-208 and D-210, and two by D-225): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):

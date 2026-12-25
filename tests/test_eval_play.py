@@ -10,7 +10,7 @@ import pytest
 from pantheon.config import Config
 from pantheon.engine import own_paths, own_talents
 from pantheon.evals.scenario import load_suite
-from pantheon.storage.db import Database
+from pantheon.storage.db import Database, TurnRecord
 from pantheon.ui.cli.app import main
 from pantheon.ui.cli.eval_play import STEPS, scene_world
 from pantheon.world.loader import load_world
@@ -59,7 +59,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_twenty_scenes_of_five_turns() -> None:
+def test_the_suite_is_the_twenty_three_scenes_of_five_turns() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {
@@ -71,6 +71,9 @@ def test_the_suite_is_the_twenty_scenes_of_five_turns() -> None:
         "casting",
         "stakes",
         "passing",
+        "answer",
+        "doused",
+        "trial",
     }
     assert {s.turns for s in suite.values()} == {5}
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
@@ -142,6 +145,22 @@ def test_the_affinity_path_scenes_start_with_what_they_test(tmp_path: Path, caps
     assert [t.id for t in own_paths.carried(states["paths"], data)] == ["hidden", "momentum"]
     assert states["joined"].talent == "repeat_combination" and own_paths.ruled(states["joined"], data)
     assert own_talents.can_spend_early(states["early"], data)
+
+
+def test_a_trial_in_a_scene_is_the_players_own_command(tmp_path: Path, capsys: Any) -> None:
+    """MF8.S8: a line that is the word `trial` runs `session trial`, and only when it is due."""
+    table = Table(tmp_path, capsys, ROOT / "evals")
+    assert table("start", "trial")[0] == 0
+    assert "word for word" in table("play", "trial", "trial")[1]  # The first line is typed.
+    with Database.open(table.save("trial")) as db:
+        tid = db.latest_timeline() or ""
+        state = db.load_state(tid)
+        assert state.trial_ready
+        db.commit_turn(tid, TurnRecord(1, "x", "x"), [], db.rng_state(tid), state)
+    assert table("next", "trial")[1].strip() == "eval play trial trial"
+    assert "word for word" in table("play", "trial", "begin", "trial")[1]
+    code, out = table("play", "trial", "trial")
+    assert code == 0 and "Preview: Ascension Trial." in out, out
 
 
 def test_the_player_of_a_scene_may_change_paths_after_a_rest(tmp_path: Path, capsys: Any) -> None:

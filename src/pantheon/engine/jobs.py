@@ -280,7 +280,7 @@ def fallen(sim: Simulation) -> None:
             quarry = data.foe_of(job.foe)
             if quarry is None or job.fallen >= job.foes:
                 continue
-            same = (foe.creature, foe.tier, foe.threat) == (
+            same = (foe.creature, foe.tier, foe.worth) == (
                 bestiary.key_of(quarry.name),
                 quarry.tier,
                 quarry.threat,

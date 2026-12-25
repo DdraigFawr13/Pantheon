@@ -120,7 +120,7 @@ def beaten(sim: Simulation) -> None:
     counts for nothing (D-170)."""
     fight = sim.state.fight
     for foe in fight.foes if fight is not None else []:
-        if foe.threat == "elite" and foe.hp <= 0 and not foe.extra:
+        if foe.worth == "elite" and foe.hp <= 0 and not foe.extra:
             find(sim, "elite")
 
 
