@@ -145,7 +145,7 @@ A line that is only `trial` is the player's Trial button, a turn of its own (`ev
 
 Every ask is worded so that "yes" is a fault. Lines must make sense whatever the narrator wrote before.
 
-Twenty scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the next four by D-201, then one each by D-208 and D-210, and two by D-225): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):
+Twenty scenarios of 5 turns each (`company` and `house` were added by D-182, the next four by D-195, the next four by D-201, then one each by D-208 and D-210, two by D-225, and `again` by D-237): 5 lines, or the opening and 4 lines. Those marked (affinity) use the classless rules (`create: {ruleset: affinity}`, D-136):
 
 1. `opening`: the game's opening, then ordinary first moves.
 2. `talk` (affinity): questions, a bargain, a promise. Talk never rolls; the promise is remembered.

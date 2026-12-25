@@ -177,6 +177,7 @@ from pantheon.narrator.loop import (
     OUTCOME_MEANINGS,
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
+    moves_note,
     numbers_in,
     referee_prompt,
     scribe_prompt,
@@ -424,6 +425,7 @@ class Replay:
     downed: bool = False  # The turn began Downed in a fight, so the foes' exchange ran on its own.
     owed: Owed | None = None  # The summary the save owes this turn's scribe step (M3).
     could_forget: list[str] = field(default_factory=list)  # Skills one of which would have kept them up.
+    moves: list[bool] = field(default_factory=list)  # Each fight move made: whether it rolled (D-237 S4).
 
 
 class Session:
@@ -643,6 +645,12 @@ class Session:
         sim.summary_due = owed.due(set(allowed)) if owed is not None else None
         outcomes: list[str] = []
         summaries: list[str] = []
+        moves: list[bool] = []
+
+        def count_move(name: str, data: dict[str, Any]) -> None:
+            if name == "fight_move" and "preview" not in data:
+                moves.append(data.get("check_id") is not None)
+
         fighting, downed = state.fight is not None, state.fight is not None and state.downed
         if pending.breaks is not None and pending.break_go:
             try:  # The choice is the Breach, whatever the action then rolls (Oath S5).
@@ -666,6 +674,7 @@ class Session:
             if chosen.accepted:
                 allowed |= numbers_in(chosen.data)
                 outcomes.append(chosen.data["outcome"])
+                count_move(chosen.name, chosen.data)
                 summaries += [chosen.data["summary"]] if "summary" in chosen.data else []
                 allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         results = []
@@ -674,11 +683,12 @@ class Session:
             results.append(result)
             if result.accepted:
                 allowed |= numbers_in(result.data)
+                count_move(result.name, result.data)
                 if "outcome" in result.data:
                     outcomes.append(result.data["outcome"])
                     summaries += [result.data["summary"]] if "summary" in result.data else []
                     allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
-        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed, could_forget)
+        return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed, could_forget, moves)
 
     @staticmethod
     def _replay_reroll(
@@ -717,7 +727,7 @@ class Session:
         names = turn_tools(
             run.sim.state,
             pending.player_input,
-            rolled=pending.chosen_check is not None or bool(run.outcomes),
+            rolled=pending.chosen_check is not None or bool(run.outcomes) or bool(run.moves),
             narrated=narrated,
             checked=bool(run.sim.checks),
             owed=run.owed,
@@ -969,7 +979,8 @@ class Session:
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
             if gone := limits.burnt(run.sim.state):  # Push Your Luck (D-216).
                 out(f"Burnt out until a full rest: {escape(', '.join(gone))}. Suggest none of them.")
-            if "fight_move" not in self.offered(pending, run):  # The foes' next moves are known (D-232).
+            # Once a move is made, or none is to come, the foes' next moves are known (D-232).
+            if run.moves or "fight_move" not in self.offered(pending, run):
                 assert self.world.data is not None
                 if shown := foe_moves.words(run.sim.state, self.world.data):
                     out(escape(shown))
@@ -978,6 +989,8 @@ class Session:
             elif run.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in run.outcomes)
                 out(escape(NARRATE_OUTCOME.format(outcomes=note)))
+                if told := moves_note(run.moves):
+                    out(escape(told))
         if pending.waiting:
             self.show_preview(pending)
             go = "goes ahead" if pending.preview is None else "rolls it"
@@ -992,7 +1005,7 @@ class Session:
             if notes := trial_notes(run.sim):
                 out(escape(notes))
             if names:
-                referee = referee_prompt(run.sim.state, pending.player_input)
+                referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
                 out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
@@ -1123,6 +1136,8 @@ class Session:
             )
         elif pending.calls or pending.chosen_check is not None:
             reason = "a weave waits for the player's go, so it must be the turn's first check"
+            if run.moves:  # The second move of a turn (D-237 S4).
+                reason += ": write the prose, and let it be the player's next move"
         if reason is None:
             seen = apply_tool(run.sim, name, args)  # Unconfirmed: validated and priced, nothing emitted.
             reason = None if seen.accepted else seen.reason
@@ -1167,7 +1182,11 @@ class Session:
         recent = [n for _, n in self.db.recent_turns(pending.timeline, self.config.recent_turns)]
         if repeats_earlier_turn(bare, recent):
             problems.append("it repeats earlier narration; answer what the player just did with new events")
-        if run.outcomes and CHECK_MARKER not in text:
+        if len(run.moves) > 1 and text.count(CHECK_MARKER) != sum(run.moves):  # A line for each roll.
+            problems.append(
+                f"write {CHECK_MARKER} once for each move that rolled dice: {sum(run.moves)} here"
+            )
+        elif run.outcomes and any(run.moves or [True]) and CHECK_MARKER not in text:
             problems.append(f"put {CHECK_MARKER} on its own line where the check's result lands")
         if problems:
             self.reject(pending, "prose", "")
