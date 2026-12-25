@@ -12,6 +12,8 @@ The owner, 2026-12-25: "deep research throughout GitHub and anywhere else online
 
 What matters most comes from our own playtests, not the web. The game has one written story. It opens by the calendar over 22 days; three testers reached day 7 to 15 in 132 to 254 turns, so **none could have finished it**, and it kept asking for attention during better scenes. The stories they loved were ones the narrator made up around what they did. So how a written story starts, holds its place and ends comes before which story it is.
 
+**The owner's answer, the same day** (D-234): build 0 to 5 and 9; later 6, 7, 8, 10 and 11; not 12. The table keeps what was recommended.
+
 ### Ranked
 
 A sitting is 20 to 40 minutes, about 8 to 17 turns at 25 turns an hour (that pace comes from one short session, so treat it as rough). Lengths and build sizes are estimates: small is one build, medium two or three, large four or more. All of them need the groundwork first.
