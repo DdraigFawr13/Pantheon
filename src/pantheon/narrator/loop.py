@@ -166,11 +166,12 @@ SCRIBE_PROMPT = (
     "rests inside. adjust_inventory and adjust_currency when items or coin change hands in the story, at "
     "the economy list's prices; invent no item outside the item list. Always finish with suggest_actions: "
     "3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in its cost "
-    "field, no digits. Each label is one brief plain line. Give an uncertain action a check (stat, "
-    "difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only this "
-    "character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
+    "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
+    "a check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
+    "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
-    "is often settle.]"
+    "is often settle. The game refuses a longer label, a vow in one, a digit in a label or a cost, and "
+    "leads_to during a fight.]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
@@ -232,7 +233,8 @@ SCRIBE_TOOLS = (
     "suggest_actions",
 )
 SUGGEST_PROMPT = (
-    "[Now call suggest_actions with 3 to 4 next actions for the player, each one brief plain line. Include a "
+    "[Now call suggest_actions with 3 to 4 next actions for the player, each one brief plain line "
+    "of at most twelve words. Include a "
     "non-violent action and one with a visible cost or risk in its cost field. Give an uncertain action a "
     "check (stat, difficulty, challenge_tier, stakes); talking, asking and looking have none. A line only "
     "this character could choose gets a tag naming its Oath, class, profession or people, from the sheet. "
@@ -674,6 +676,7 @@ def take_turn(
     sim = Simulation(state, rng, rules, turn)
     sim.said = player_input
     legend_back.begin(sim)
+    wayback.begin(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
     fitted = budget.fit(
@@ -740,6 +743,7 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    wayback.settle(sim)  # A thread left alone on three menus rests (D-225).
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
     rare_story.settle(sim)  # A shadow back from its errand, a kin who turned away (D-208).
     legend_people.settle(sim)  # A question asked back, or a deal with someone gone (D-207).

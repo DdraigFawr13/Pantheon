@@ -43,7 +43,7 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 - When `due` holds, the hook is marked due (`hook_due` event) and leads the hook list. Old hooks and hooks without `due` behave as today.
 
 ### D4 One way back every turn
-- The engine picks the most urgent due thread (beat first, then hook, then a filled or moving clock) and puts it in the turn's material as `Way back: <thread>`. `suggest_actions` is accepted only if one action carries `leads_to: <thread id>` while something is due (NAR-07 retry, then the fallback turn adds a template action). This replaces D-048's prompt rule with an engine check. Never labelled "main quest".
+- The engine picks the most urgent due thread (beat first, then hook, then a filled or moving clock) and puts it in the turn's material as `Way back: <thread>`. `suggest_actions` is accepted only if one action carries `leads_to: <thread id>` while something is due (NAR-07 retry, then the fallback turn adds a template action). This replaces D-048's prompt rule with an engine check. Never labelled "main quest". Since D-225 a thread passed over on three menus in a row rests until the player is back in its region.
 
 ### D5 Clocks that matter
 - A clock that fills runs its `on_filled` effects from data and records `clock_filled`; it then stays full (D-135 (3)). A beat's effects may move a clock (`clock_moved` with cause `beat:<id>`), which joins today's causes.
@@ -60,7 +60,7 @@ Today the story has no spine. The narrator invents everything; the engine keeps 
 
 - **S1** Hooks the engine can read (D3) and the widened precondition language. Check: `test_m4_hook_due_from_turn5`. Built (D-143).
 - **S2** Arc format, scheduler, due and missed beats, `record_beat` for arcs (D1, D2), with a test arc in `tests/fixtures/`. Built (D-144).
-- **S3** One way back every turn (D4). Check: `test_m4_five_turns_off_thread_still_offer_way_back`. Built (D-145).
+- **S3** One way back every turn (D4). Check: `test_m4_turns_off_thread_still_offer_way_back`. Built (D-145, amended by D-225).
 - **S4** Clocks that matter (D5) and session forks (D7). Check: `test_m4_forks_diverge_in_clocks_and_beats`. Built (D-146).
 - **S5** Oath conflicts (D6), with a mock-up of the forced-choice menu for the owner first (VER-06). Built (D-147).
 - **S6** The first arc: a spoiler-free outline on a form for the owner, then the beats in `world/arcs/` as a `canon:` change checked by a reviewer agent (one short arc in the Ford Reaches, 5 to 8 beats; each beat has at least two ways through with different lasting effects, and at least one beat moves the world whether or not the player engages, D-135 (2)). Built (D-148).
