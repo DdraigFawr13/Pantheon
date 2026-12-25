@@ -200,7 +200,7 @@ Approved 2026-12-25 (D-223; evidence for each note in `docs/playtests/2026-12-24
 - S7 experience for deeds: ending a thread and closing a rift pay (`deed-xp`, `rift-pay`), with the pacing simulation run. Before MF9.S2b (gear). **Built** 2026-12-25 (D-226).
 - S8 the Trial in the right order: odds and warning, scene, then result, and never offered in a fight (`trial-order`). After S3. **Built** 2026-12-25 (D-223 "S8 as built").
 - S9 a Common skill at Levels 3, 5, 7 and 9 (`level-gift`). After MF9.S1 and before MF9.S5 (the rebalance). **Built** 2026-12-25 (D-223 "S9 as built").
-- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3.
+- S10 the played Trial: design and form first, then the build (`trial-shape`). After S8 and MF9.S3. The player chooses how to face it (D-232).
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
@@ -212,6 +212,20 @@ Approved 2026-12-25 (D-222; spec `docs/specs/growth.md`): foes get HP, damage gr
 - S2a the gear list (a form), S2b better gear turns up. S3a the fight page with HP (a mock-up), S3 monster HP. S4 hand-written text. S5 the rebalance.
 
 **Acceptance:** each slice's checks pass; the same Tier 1 fight goes from about 56 % wins at Level 1 to 90 % or more at Level 10; saves from before load and play.
+
+## MF10: Fixes from the impatient fighter's playtest
+
+Approved 2026-12-25 (D-232; evidence for each note in `docs/playtests/2026-12-25-blind-fighter.md`). One PR a slice, each in a fresh thread.
+
+- S1 a beaten foe does not strike (`dead-foe`): `resolve_exchange` drops a foe with nothing left, as `foretell` does. **Waits on:** nothing. Goes before MF9.S3, which edits the same function and then keeps this slice's tests. Moves RULES_VERSION; run the fight benches before and after.
+- S2 changed spells (`weave-once`, `weave-words`): a known weave goes at once from the choices and when typed again; each weave says what it gives, what must be true of the foe and which forms take it. **Waits on:** nothing. Before MF9.S3 if it can be, since both touch the fight's choices.
+- S3 the page (`sent-note`, `small-words`): a note changes the screen's version and shows where the player typed; the three lines of text. **Waits on:** S2 (same page file), and not beside MF9.S2b's or S3's page work.
+- S4 the narrator (`best-move`, `clever-pay`): a rule for a fight's choices, and `start_fight` told what a weakened foe was, so XP and loot follow that. One narrator check (`eval` skill) covers both. **Waits on:** MF9.S2b (it pays gear for elites from the same loot code).
+- S5 skill offers (`offer-none`, `fighter-start`): "none of these" at a full rest, usable skills first, and an attack in every starting pick that can have one. **Waits on:** nothing.
+
+S1, S2 and S5 can run side by side. Whether the player chooses how to face the Trial goes into MF8.S10's design. Later, not planned: opening a fight and making the first move in one turn.
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, and a save from before loads and plays.
 
 ## Deferred (not scheduled)
 

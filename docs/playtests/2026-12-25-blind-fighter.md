@@ -4,7 +4,7 @@
 
 **Played on commit 3698f49, before MF8 and MF9.** Every note was then checked against `main` at e7454b0, where MF8.S1 to S9 and MF9.S1 are built. The table says what is still true there.
 
-**What to fix is the owner's choice:** round `review-playtest-fighter-1` on the form inbox. It asks only about what the first round did not. Fixes go in their own PRs.
+**What to fix is the owner's choice:** round `review-playtest-fighter-1` on the form inbox. It asked only about what the first round did not. The owner kept every row on 2026-12-25 (D-232); the slices are in `docs/roadmap.md` MF10.
 
 **Read with care**
 
