@@ -262,4 +262,5 @@ def test_a_new_character_who_chose_one_owes_no_second_offer(affinity: str) -> No
     assert set(sim.state.affinities) >= {"tide", affinity}
     start = len(sim.events)
     rest(sim)
-    assert [set(o) <= set(ROWS[affinity]) for o in offers(sim, start)].count(True) == 1
+    # The last place may hold one for life outside fights, where the row has none (D-242).
+    assert [set(o[:2]) <= set(ROWS[affinity]) for o in offers(sim, start)].count(True) == 1

@@ -847,6 +847,8 @@ class Hunt(BaseModel):
 
 
 VIOLENCE_LEVELS = ("low", "moderate", "graphic")
+# What the player may change between turns. A fork and Take It Back keep these as last chosen.
+PLAYER_SETTINGS = {"violence": VIOLENCE_LEVELS, "voice": ("new", "today")}
 
 
 class Housemate(BaseModel):
@@ -1004,6 +1006,7 @@ class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
     violence: str | None = None
+    voice: str | None = None  # "new" or "today", the narrator's voice in this run (D-235).
     name: str = ""
     people: str = ""
     origin: str = ""
@@ -1447,9 +1450,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.ruleset = payload.get("ruleset", "classes")
             state.fated = payload.get("fated", False)
             state.one_start = payload.get("one_start", False)
-        case "settings_set":  # Either key may be missing (ENG-14).
+        case "settings_set":  # Any key may be missing (ENG-14).
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
+            state.voice = payload.get("voice", state.voice)
         case "affinity_values_set":  # The rite (MA.S1): hidden values live only here and in state.
             state.affinity_values = dict(payload["values"])
             state.affinity_start = dict(payload["start"])

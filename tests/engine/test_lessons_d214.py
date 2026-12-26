@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, lessons, own_paths
+from pantheon.engine import affinity, lessons, own_paths, usable
 from pantheon.engine.progression import absorb_shard, pick_skill, rested
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Rejected, Simulation
@@ -48,8 +48,10 @@ def test_eng01_a_start_is_one_picked_skill_for_each_affinity(changes: dict[str, 
 
 
 def earned(state: GameState) -> bool:
-    """Whether every offer open is one that rests still make: a joined skill, or the skills of a path."""
+    """Whether every offer open is one that rests still make: a joined skill, or the skills of a path
+    with one for life outside fights beside them (D-242)."""
     pathed = {s for t in DATA.own_things for s in t.offer}
+    pathed |= {s.id for s in DATA.skills_on(True) if usable.outside(DATA, s)}
     return all(SKILLS[o[0]].joins is not None or set(o) <= pathed for o in state.skill_offers)
 
 

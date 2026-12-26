@@ -2255,7 +2255,9 @@ class Game:
         self.state = db.load_state(tid)
         self.locks: dict[str, dict[str, Any]] = {}  # This turn's stat locks (D-050), in memory only.
         self.locks_turn = 0
-        self.voice = load_voice() if config.adventure_voice else None  # D-235.
+        chosen = self.state.voice  # The run's own, or the config's when it made no choice (D-235).
+        new = config.adventure_voice if chosen is None else chosen == "new"
+        self.voice = load_voice() if new else None
 
     def _command_sim(self) -> Simulation:
         rng = RngStreams.from_state(self.db.rng_state(self.tid), self.db.seed(self.tid))

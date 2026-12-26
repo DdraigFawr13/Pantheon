@@ -6,6 +6,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 
 ## Ask the owner
 
+- **MV.S3 the new voice** (D-235), after a sitting or two in run `MainF`: does it read better than today's, was anything unclear the first time, and were the choices easy to find near the end of a scene? Then: every game, a change, or back to today's.
 - **S1 titles** (D-163): do titles turn up often enough? The target is one every two or three sessions. A rare one gives +4 to a stat or +10 to a kind of check.
 - **S2 where you left off** (D-164): is a 4 hour break the right moment for the card?
 - **S3 bestiary** (D-165): Mastered takes 10 points, and only two successful studies count for each creature.

@@ -265,9 +265,9 @@ def test_d207_a_snapshot_or_a_summary_of_the_turn_goes_and_the_players_settings_
     turn = run.turn(("arrived", {"region": "ford_reaches", "place": "x"}))
     assert turn == SNAPSHOT_EVERY and db.conn.execute("SELECT COUNT(*) FROM snapshot").fetchone()[0] == 1
     db.add_summary(run.tid, Summary("scene", 9, 10, "Of it."))
-    run.command(("settings_set", {"violence": "low"}))
+    run.command(("settings_set", {"violence": "low"}), ("settings_set", {"voice": "new"}))
     run.back()
-    run.is_as(before.model_copy(update={"violence": "low"}), turn)
+    run.is_as(before.model_copy(update={"violence": "low", "voice": "new"}), turn)
     assert [s.text for s in db.summaries(run.tid)] == ["Before."]
     assert scenes.owed_spans(db, run.tid) == []  # The arrival never happened, so the scene is still open.
     for _ in range(SNAPSHOT_EVERY):
