@@ -142,9 +142,9 @@ def test_d036_stray_markers_never_reach_the_player() -> None:
     assert CHECK_MARKER not in outcome.narration
 
 
-def test_d036_an_automatic_check_notice_says_it_was_decided_by_the_tier_gap() -> None:
+def test_d036_an_automatic_check_notice_says_the_character_is_far_above_it() -> None:
     roll = {"stat": "agility", "outcome": "success", "automatic": True, "complication": False}
-    assert check_notice(roll) == "***Agility check: certain, success, decided by the tier gap***"
+    assert check_notice(roll) == "***Agility check: certain, success, you are far above this***"
 
 
 def test_d031_a_plain_question_rolls_nothing() -> None:

@@ -2164,7 +2164,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
-    const purse = card("Purse", "", "There are six coins, from smallest to largest: copper, large copper, silver, large silver, gold, large gold. Each is worth 10 of the one before it.");
+    const purse = card("Purse", "", "There are six coins, from smallest to largest: copper (cp), large copper (lcp), silver (sp), large silver (lsp), gold (gp), large gold (lgp). Each is worth 10 of the one before it.");
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const home = homeCard(s);
     const items = card("Carried", "", "Tap an item to read what it does. You can put on a weapon, armour or a charm only outside fights. In a fight, using a potion or food is your move for the turn.");
@@ -2362,6 +2362,16 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const pstatField = field("Your people's +3 goes to", peopleStat);
     const affinity = el("select"); affinity.id = "c-aff";
     const affField = field("Innate affinity", affinity);
+    // D-242: what the chosen affinity does, also when the people have only one and there is nothing to choose.
+    const affText = el("p", "hint"), secondText = el("p", "hint"), affWords = setup.affinity_words || {};
+    affText.id = "c-afftext"; secondText.id = "c-secondtext";
+    const tellAffinities = () => {
+      const [label, does] = affWords[affinity.value] || [], [, also] = affWords[second.value] || [];
+      const named = (does || "").startsWith(`${label}.`) ? does : `${label}. ${does}`;
+      affText.textContent = !does ? "" : affField.hidden ? `Your innate affinity: ${named}` : does;
+      affText.hidden = !does;
+      secondText.textContent = also || ""; secondText.hidden = !also || secondField.hidden;
+    };
     const origin = select("c-origin", setup.origins.map((o) => [o.id, o.name]));
     const originText = el("p", "hint");
     const order = [...setup.stats], statsBox = statOrder(order, setup.stat_array, setup.stat_words || {});
@@ -2392,7 +2402,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       }
       if (!rolled && note) { note.remove(); affinity.value = affinity.dataset.was; }
       affinity.disabled = rolled;
+      tellAffinities();
     };
+    affinity.addEventListener("change", tellAffinities); second.addEventListener("change", tellAffinities);
     rules.addEventListener("change", showSecond); if (rite) rite.addEventListener("click", showSecond); if (fate) fate.addEventListener("click", showSecond);
     const death = setPick("c-death", "When you die", DEATHS, (setup.settings || {}).permadeath ? "on" : "off", "You can't change this once the run starts.");
     const violence = setPick("c-violence", "Violence", LEVELS, (setup.settings || {}).violence || "moderate", "You can change this later, on the Character tab.");
@@ -2402,7 +2414,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     function sync() {
       const p = setup.peoples.find((x) => x.id === people.value);
       pstatField.hidden = p.stat !== "any";
-      affinity.replaceChildren(...p.affinities.map((a) => { const o = el("option", null, cap(a)); o.value = a; return o; }));
+      affinity.replaceChildren(...p.affinities.map((a) => { const o = el("option", null, (affWords[a] || [cap(a)])[0]); o.value = a; return o; }));
       // Random: the engine rolls one of these at creation (questions-coins-1).
       if (p.affinities.length > 1) { const r = el("option", null, "Random"); r.value = "random"; affinity.append(r); }
       affinity.disabled = false; showSecond();
@@ -2427,9 +2439,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
-    box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField,
+    box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField, affText,
       field("Origin", origin), originText, statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, death, violence, past, err, go);
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
   }
 
   // Whether a narrator is listening. Asked again after a failed send and when the page comes back into view.

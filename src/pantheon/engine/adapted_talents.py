@@ -102,7 +102,8 @@ def record_half_truth(sim: Simulation, first: str, second: str) -> dict[str, Any
     first, second = _plain(first, "the first thing"), _plain(second, "the second thing")
     if first.casefold() == second.casefold():
         raise Rejected("the two things must differ: one is true and one is false")
-    sim.emit("half_truth_told", {"first": first, "second": second, "true_first": state.half_due})
+    told = {"first": first, "second": second, "name": talents.label(state, sim.rules.data)}
+    sim.emit("half_truth_told", {**told, "true_first": state.half_due})
     return {"recorded": 2}
 
 

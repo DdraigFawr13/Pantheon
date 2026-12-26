@@ -35,8 +35,9 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
     outcome += step
     stat = str(payload["stat"]).capitalize()
     if payload.get("automatic"):
-        band = "certain" if payload["outcome"] != "failure" else "no chance"
-        return f"***{stat} check: {band}, {outcome}, decided by the tier gap***"
+        lost = payload["outcome"] == "failure"  # In words a player knows, never "the tier gap" (D-242).
+        band, gap = ("no chance", "this is far above you") if lost else ("certain", "you are far above this")
+        return f"***{stat} check: {band}, {outcome}, {gap}***"
     # The odds as they stood before it, and the outcome; never the roll (D-080, D-237).
     band = odds_words(shown_chance(int(payload["chance"]), int(payload.get("second_adds", 0))))
     if payload.get("put_away") or payload.get("kept_used"):  # Saved Luck (D-207).

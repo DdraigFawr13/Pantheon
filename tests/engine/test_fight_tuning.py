@@ -287,5 +287,5 @@ def test_d080_odds_show_as_words_on_previews_and_notices() -> None:
     assert notice == "***Vigor check: fair 59%, success***"  # The number since D-237.
     assert "37" not in notice
     automatic = check_notice({"stat": "vigor", "outcome": "success", "automatic": True})
-    assert automatic == "***Vigor check: certain, success, decided by the tier gap***"
+    assert automatic == "***Vigor check: certain, success, you are far above this***"
     assert reroll_notice({"outcome": "failure", "roll": 82}) == "***Rerolled: failure***"

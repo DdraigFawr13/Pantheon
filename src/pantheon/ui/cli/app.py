@@ -45,6 +45,7 @@ from pantheon.engine import (
     talents,
     titles,
     trials,
+    trust,
     vows,
     weeks,
 )
@@ -119,6 +120,7 @@ from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards, tier_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
+from pantheon.ui.cli.item_cards import coins
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
@@ -704,6 +706,8 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             return [f"{p['name']} moves on"]
         case "beat_recorded" if p["outcome"] == "failed":
             return [f"{p['name']} takes a bad turn"]
+        case "story_refused" if p.get("asked") and data is not None and (arc := data.arc_of(p["story"])):
+            return [f"[bold]Not now:[/bold] {arc.name}. It may come back later."]  # Talked past (D-242).
         case "story_ended" if p["left"]:
             return [f"You let {p['name']} go"]
         case "story_ended" if p["ending"] and data is not None and (arc := data.arc_of(p["story"])):
@@ -1070,7 +1074,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "grudge_ended":
                 lines.append(_grudge_end(p))
             case "npc_introduced":
-                lines.append(f"Met: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
+                how = "Heard of" if p.get("heard_of") else "Met"
+                lines.append(f"{how}: {p['name']}, {p['role']} (Tier {p['tier']}, {p['disposition']})")
             case str() if type_.startswith("wonder_"):  # D-208.
                 lines += [f"[bold]{escape(p['tag'])}[/bold]"] if p["tag"] else []
             case str() if type_.startswith("vow_"):
@@ -1100,7 +1105,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 why = ""
                 if p.get("touches"):
                     why = f" They {'care about' if p['size'] > 0 else 'cannot stand'} {p['touches']}."
-                lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{why}{now}")
+                full = trust.already_warm(p)
+                lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{why}{now}{full}")
             case "spell_worked":
                 lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
             case "lasting_set":
@@ -1382,7 +1388,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Loot[/bold] from {found}:")
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
-                lines.append(f"{sign}{format_cp(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
+                lines.append(f"{sign}{coins(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
             case "item_changed" if "gives" in p:
                 lines.append(_better_gear(p, data))
             case "item_changed" if "improves" in p:
@@ -1432,9 +1438,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 if p["asks"]:
                     lines.append(f"[bold]{p['name']}[/bold] asks in return: {p['asks']}")
             case "half_right_due":
-                lines.append(f"[bold]{escape(p['name'])}:[/bold] you learn two things, and one is false")
+                pass  # Said with the two things (D-242): alone, it tells of something the player can't find.
             case "half_truth_told":
-                lines.append(f"One is true and one is false: {escape(p['first'])}. {escape(p['second'])}.")
+                by = f"[bold]{escape(p['name'])}:[/bold] you" if p.get("name") else "You"
+                lines.append(
+                    f"{by} learn two things. One is true and one is false: {escape(p['first'])}. "
+                    f"{escape(p['second'])}."
+                )
             case "room_won":
                 lines.append(
                     f"[bold]{escape(p['name'])}:[/bold] {', '.join(p['people'])} took it the same way"
@@ -1734,7 +1744,7 @@ def week_step(sim: Simulation, picks: str, go: bool) -> tuple[list[str], str]:
 
 def _week_text(sim: Simulation) -> list[str]:
     """What a week could be spent on, for `week` with nothing after it."""
-    card = weeks.offer(sim.state, sim.rules.data, sim.turn)
+    card = weeks.card(sim.state, sim.rules.data, sim.turn)
     if card is None:
         return [f"No week now: {weeks.refusal(sim.state, sim.rules.data, sim.turn)}."]
     out = [f"{card['title']}. {card['cost']}", *card["warns"]]

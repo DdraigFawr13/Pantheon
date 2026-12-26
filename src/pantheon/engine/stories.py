@@ -210,8 +210,10 @@ def _pay(sim: Simulation) -> None:
         sim.claims[title] = None  # `titles.settle` awards it, in its turn.
 
 
-def _refuse(sim: Simulation, story: str, reason: str) -> None:
-    sim.emit("story_refused", {"story": story, "reason": reason, "turn": sim.turn})
+def _refuse(sim: Simulation, story: str, reason: str, asked: bool = False) -> None:
+    """`asked`: its card was open and the player played on past it, so the Ledger says so (D-242)."""
+    told = {"asked": True} if asked else {}
+    sim.emit("story_refused", {"story": story, "reason": reason, "turn": sim.turn, **told})
 
 
 def _lapse(sim: Simulation) -> None:
@@ -222,7 +224,7 @@ def _lapse(sim: Simulation) -> None:
     if waiting.leave:
         sim.emit("story_kept", {"story": waiting.id, "turn": sim.turn, "reason": "lapsed"})
     else:
-        _refuse(sim, waiting.id, "lapsed")
+        _refuse(sim, waiting.id, "lapsed", asked=True)
 
 
 def _open_steps(sim: Simulation, arc: Arc, view: dict[str, Any]) -> None:

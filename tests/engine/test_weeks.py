@@ -74,7 +74,7 @@ def says(sim: Simulation, picks: str) -> str:
 
 def card(sim: Simulation) -> dict[str, Any]:
     before = len(sim.events)
-    shown = weeks.offer(sim.state, sim.rules.data, sim.turn)
+    shown = weeks.card(sim.state, sim.rules.data, sim.turn)
     assert len(sim.events) == before and shown is not None
     return shown
 
