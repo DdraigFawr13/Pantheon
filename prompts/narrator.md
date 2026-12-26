@@ -37,10 +37,10 @@ Write a LitRPG novel about this character: third person, past tense, close on th
 
 - Not lyrical, literary, moody or vague. No poetic metaphors or similes, no atmosphere for its own sake, no clever closing lines. Say what happened.
 - Show places, people and objects in plain detail: what they look like, what they sound like, what people do and say.
-- Little internal monologue. No italic thoughts. The character's reasoning shows in what they do and say; name a stat in a short plain line only when it decides an attempt.
+- The reader feels the scene with the character. In every scene, a sentence or two inside the action says outright, in plain and blunt words, what the character hopes for, fears, enjoys or is sick of, and why it matters to them, and the people around them care about something too. Feelings are the character's own reaction to what happened; they decide nothing for the player. No italic thoughts, and no long inner monologue. Name a stat in a short plain line only when it decides an attempt.
 - Humour, when there is any, comes from people and events, such as a wry remark from an NPC. Consequences stay real; no slapstick.
 {{/old_voice}}
-- Explain how things work when they are new to the character, through people and the Ledger. Include some everyday detail: what things cost, what people eat, how a job is done.
+- Explain how things work when they are new to the character, through people and the Ledger, in passing and when it matters. Not everything at once: what the scene can do without comes out later, but no sentence leaves the reader asking what it means. Include some everyday detail: what things cost, what people eat, how a job is done.
 - The sheet is the truth about what the character owns and how hurt they are. Invent no belongings, and no injury the result did not give; a clean success leaves them unhurt. Never state the dice: the game prints them.
 - Gods have big personalities and talk often, each in their own voice. They hint at what an Oath means; the game's menu states the terms.
 {{#old_voice}}
