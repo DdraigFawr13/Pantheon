@@ -1235,6 +1235,12 @@ class FightMove(_Args):
         "the odds and shows them to the player before anything rolls. target is the foe it acts on, stat the "
         "one that fits how it is done, skill one that is used in it.",
     )
+    offer: settle.Offer | None = Field(
+        default=None,
+        description="Only with move settle, and only for a really good offer: the character offers something "
+        "real that they can give or do, and a scene has shown that this foe wants or needs it. The player "
+        "reads the reason. Leave it out for a plain plea, a threat, a trick or a lie.",
+    )
 
 
 class EnterRift(_Args):
@@ -1490,6 +1496,7 @@ def _named_bonuses(
     return [
         *bonuses(state, data, args.stat, args.skill, move, target, activating, category, args.flags),
         *magic.bonuses(state, data, args.skill, move, target, args.stat),
+        *settle.bonuses(state, data, move, target),
         *own.attack_bonuses(state, data, move),
         *own.check_bonuses(state, data, own.Check(move, args.skill, target, category)),
         *own_talents.check_bonus(state, data, move),
@@ -1681,6 +1688,7 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             return _never_rolls(Outcome.TRIUMPH, args, said)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
+        more = (*more, *settle.offer_bonus(data, move.offer))
         return _rolled_terms(state, data, args, move.move, move.target, activating, more, in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
@@ -3321,6 +3329,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         return _trick_terms(state, data, args)
     if args.weave:
         _weave_skill(state, data, args.skill, args.weave)
+    _check_offer_move(args)
     if args.move == "settle":
         settle.check(state, data, args.skill, args.trait)
     used = skill_data(state, data, args.skill)
@@ -3395,6 +3404,7 @@ _NOT_WITH_TRICKS = (
     "also",
     "item",
     "choice",
+    "offer",
 )
 
 
@@ -4044,6 +4054,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return _fight_trick(sim, args)
     if args.trick is not None:
         raise Rejected("trick goes with move trick alone")
+    _check_offer_move(args)
     if args.also and args.move in _NO_ROLL_MOVES:
         raise Rejected("also goes with an attack or a cast")
     sim.also = tuple(args.also)
@@ -4067,6 +4078,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if said := own.idles(state, sim.rules.data, args.choice):
         return _fight_idle(sim, args, said)
     _check_seen(sim, args)
+    if not _offered_before(state, args):
+        _check_offer(sim, args, sim.said)
     if args.order is not None:
         companion.check_order(sim, args.order)
     woven = None
@@ -4124,6 +4137,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
         more = own.choice_bonus(state, sim.rules.data, plain, args.choice)  # MF16.
+        more = (*more, *settle.offer_bonus(sim.rules.data, args.offer))
         checked = roll_check(sim, request, args.move, args.target, extra=more, in_fight=True)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
@@ -4730,14 +4744,35 @@ def _adjust_currency(sim: Simulation, args: AdjustCurrency) -> dict[str, Any]:
     return {"purse": format_cp(state.purse_cp)}
 
 
-def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
+def _check_offer_move(args: FightMove) -> None:
+    if args.offer is not None and args.move != settle.MOVE:
+        raise Rejected("offer goes only with move settle")
+
+
+def _check_offer(sim: Simulation, args: FightMove, said: str) -> None:
+    if args.offer is not None and sim.state.fight is not None:
+        settle.check_offer(sim.told, said, args.offer, foe_of(sim.state.fight, args.target))
+
+
+def _offered_before(state: GameState, args: FightMove) -> bool:
+    """Whether the last scene's actions had this very offer, so its words were checked then."""
+    if args.offer is None:
+        return True
+    checks = [a.check for a in state.suggested if a.check is not None and a.check.get("offer")]
+    mine = (args.offer.model_dump(), args.target)
+    return any((c["offer"], c.get("target")) == mine for c in checks)
+
+
+def _fight_check_dict(sim: Simulation, args: FightMove, label: str) -> dict[str, Any]:
     """What a suggested move stores: the check it will roll, for the odds, plus the move itself (D-036)."""
     if (held := answers.asked(sim.state)) is not None:  # MF7: rolled already, so there is no check to make.
         answers.check(sim.state, sim.rules.data, args, held)
         return args.model_dump(mode="json")
     if args.move == fight_tricks.MOVE:  # Graded as it is offered, so the pick rolls at the odds shown.
         args = graded_trick(sim, args.model_copy(update={"confirmed": False}))
-    return _stored(sim, args)
+    stored = _stored(sim, args)
+    _check_offer(sim, args, label)
+    return stored
 
 
 def _check_seen(sim: Simulation, args: FightMove) -> None:
@@ -4955,7 +4990,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         # The Downed cannot move, so what they would try stays words; the exchange runs regardless.
         rolls = suggested.fight is not None and suggested.fight.move not in _NO_ROLL_MOVES
         moves = rolls and not sim.state.downed
-        fight_check = _fight_check_dict(sim, suggested.fight) if moves and suggested.fight else None
+        fight_check = (
+            _fight_check_dict(sim, suggested.fight, suggested.label) if moves and suggested.fight else None
+        )
         base = suggested.model_copy(update={"fight": None})
         action = _settled_action(base, sim.state, tags, fight_check)
         if fight_check is None and (offered := _offered_check(sim, suggested)) and action.check is not None:

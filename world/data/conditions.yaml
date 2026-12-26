@@ -6,6 +6,7 @@
 # Skills rework S3 (D-102): slowed and weakened cut the foe's blow by blow_cut points and add check_bonus to checks
 # against it; strays loses its blow 1 in 2 (the `world` stream); ends_on_hit ends the condition when the foe
 # takes a hit. A foe that is held, blinded or prone is easier to act against too (D-240, measured in MF13.S5a).
+# settle_bonus counts only when the foe is talked down, the largest one once (MF16.S18, D-251).
 # The rows below `shaken` have no applied_by: only a signature (effects.yaml) puts them on a foe.
 - {id: held, name: held, effect: no_blow, applied_by: [frost, storm, binding], hit_exchanges: 2, check_bonus: 10}
 - {id: burning, name: burning, effect: lose_hit, verb: burns, applied_by: [flame], hit_exchanges: 1}
@@ -20,7 +21,7 @@
 - {id: withered, name: withered, effect: weakened, blow_cut: 5, check_bonus: 5}
 - {id: lulled, name: lulled, effect: no_blow, ends_on_hit: true}
 - {id: sundered, name: sundered, effect: no_guard}
-- {id: disarmed, name: disarmed, effect: half_blow}
+- {id: disarmed, name: disarmed, effect: half_blow, settle_bonus: 10}
 # Step 4b (D-106; owner, form s4bsig: keep both, same numbers, different story): Poison and a Song's Dirge.
 - {id: poisoned, name: poisoned, effect: weakened, blow_cut: 10, check_bonus: 10}
 - {id: dismayed, name: dismayed, effect: weakened, blow_cut: 10, check_bonus: 10}
@@ -39,5 +40,5 @@
 - {id: fast_asleep, name: fast asleep, effect: no_blow, ends_on_hit: true, wakes_to: lulled}
 - {id: dreaming, name: dreaming, effect: strays, strays_into: 1}
 # MF16.S2 (D-254): only a trick puts these on a foe (`fight_tricks.yaml`).
-- {id: pinned, name: pinned, effect: no_blow}
+- {id: pinned, name: pinned, effect: no_blow, settle_bonus: 10}
 - {id: off_guard, name: wide open, effect: no_guard, check_bonus: 10}

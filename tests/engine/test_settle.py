@@ -15,6 +15,8 @@ from pantheon.engine.state import Creature, GameState, Job
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import check_preview
 from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.fight_cards import fight_card
+from pantheon.ui.cli.glossary import words
 from pantheon.ui.cli.session import creature_entry
 from pantheon.ui.cli.words import move_rule
 from tests.engine.test_grudges import arrived, rematch, warned
@@ -325,3 +327,116 @@ def test_gam02_mf2_s2_the_reasons_beside_a_settle_name_what_the_character_knows(
     sim.state.creatures["wolf"] = Creature(name="wolf", tier=1, down=10)
     check = {"move": "settle", "stat": "presence", "target": "f1"}
     assert reasons(sim.state, DATA, check).for_you == "Mastered foe"
+
+
+# What makes it easier (MF16.S18, D-251).
+
+
+TOLD = ["Mara Voss sways on her feet. She has not eaten in three days, she says, and her hands shake."]
+SAID = "I hold out my bread and tell her it is hers if she walks away."
+OFFER = {"gives": "my bread", "wants": "she has not eaten in three days"}
+SETTLE = {"move": "settle", "stat": "presence", "target": "f1"}
+
+
+def hungry(*foes: dict[str, Any], said: str = SAID) -> Simulation:
+    sim = fight(*(foes or (MARA,)))
+    sim.told, sim.said = [*TOLD], said
+    return sim
+
+
+def percent(sim: Simulation, **check: Any) -> int:
+    return check_preview(sim.state, DATA, {**SETTLE, **check}).percent
+
+
+@pytest.mark.parametrize("conditions", [("pinned",), ("disarmed",), ("pinned", "disarmed")])
+def test_eng01_mf16_s18_a_pinned_or_disarmed_foe_is_easier_to_talk_down(conditions: tuple[str, ...]) -> None:
+    sim = hungry(MARA, PUP)
+    before, other = percent(sim), percent(sim, target="f2")
+    sim.state.fight.foes[0].conditions = dict.fromkeys(conditions, 2)  # type: ignore[union-attr]
+    assert percent(sim) == before + 10  # Both together count once.
+    assert percent(sim, target="f2") == other
+    named = max(conditions).capitalize()
+    assert f"{named} foe" in reasons(sim.state, DATA, SETTLE).for_you
+    sim.state.fight.foes[0].conditions = dict.fromkeys(conditions, 0)  # type: ignore[union-attr]
+    assert percent(sim) == before
+
+
+@pytest.mark.parametrize("move", ["attack", "guard", "flee", "study"])
+def test_eng01_mf16_s18_no_other_move_gains(move: str) -> None:
+    sim = hungry(WOLF)
+    check = {"move": move, "stat": "vigor", "target": "f1" if move in ("attack", "study") else None}
+    before = percent(sim, **check)
+    sim.state.fight.foes[0].conditions = {"pinned": 2, "disarmed": 2}  # type: ignore[union-attr]
+    assert percent(sim, **check) == before
+    assert "offer goes only with" in refused(sim, "fight_move", **check, offer=OFFER)
+
+
+def test_eng01_mf16_s18_a_really_good_offer_adds_ten_and_says_why() -> None:
+    sim = hungry()
+    before = percent(sim)
+    assert percent(sim, offer=OFFER) == before + 10
+    assert "Really good offer" in reasons(sim.state, DATA, {**SETTLE, "offer": OFFER}).for_you
+    card = str(fight_card(sim.state, sim.rules, {**SETTLE, "offer": OFFER}))
+    assert OFFER["wants"] in card and "10 more chances in 100" in card
+    assert "wants what you offer" not in str(fight_card(sim.state, sim.rules, SETTLE))
+    sim.state.fight.foes[0].conditions = {"pinned": 2}  # type: ignore[union-attr]
+    assert percent(sim, offer=OFFER) == before + 20
+    shown = check_preview(sim.state, DATA, {**SETTLE, "offer": OFFER}).chance
+    settle(sim, offer=OFFER)
+    (rolled,) = of(sim.events, "check_resolved")
+    assert rolled["chance"] == shown  # The odds and the roll agree (GAME-02).
+    assert_replays(sim)
+
+
+@pytest.mark.parametrize(
+    ("offer", "why"),
+    [
+        ({**OFFER, "gives": "a bag of gold"}, "offer.gives"),
+        ({**OFFER, "gives": ""}, "offer.gives"),
+        ({**OFFER, "wants": "she longs for the sea"}, "offer.wants"),
+        ({**OFFER, "wants": "eaten"}, "offer.wants"),
+    ],
+)
+def test_eng02_mf16_s18_an_offer_nobody_made_or_wants_is_refused(offer: dict[str, str], why: str) -> None:
+    sim = hungry()
+    assert why in refused(sim, "fight_move", **SETTLE, offer=offer)
+
+
+def test_eng02_mf16_s18_a_suggested_offer_is_in_its_label_and_rolls_when_picked(force: Any) -> None:  # noqa: F811
+    force(Outcome.SUCCESS)
+    sim = hungry(said="I wait.")
+
+    def suggest(label: str) -> dict[str, Any]:
+        rows = [
+            {
+                "label": label,
+                "violent": False,
+                "cost": "The bread is gone.",
+                "fight": {**SETTLE, "offer": OFFER},
+            },
+            {"label": "Strike at her", "violent": True, "fight": {**SETTLE, "move": "attack"}},
+            {"label": "Hold your ground", "violent": False, "fight": {"move": "guard", "stat": "vigor"}},
+        ]
+        return {"actions": rows}
+
+    assert "offer.gives" in refused(sim, "suggest_actions", **suggest("Beg her to stop"))
+    call(sim, "suggest_actions", **suggest("Offer her my bread"))
+    check = sim.state.suggested[0].check
+    assert check is not None and check["offer"] == OFFER
+    sim.told, sim.said = [], "Offer her my bread (presence)"  # The scene it quotes may be long past.
+    call(sim, "fight_move", **check)
+    assert of(sim.events, "foe_settled")
+
+
+def test_eng02_mf16_s18_a_trick_takes_no_offer() -> None:
+    sim = hungry()
+    trick = {"result": "down", "uses": "ground"}
+    said = refused(sim, "fight_move", move="trick", stat="agility", target="f1", trick=trick, offer=OFFER)
+    assert "offer" in said
+
+
+def test_eng01_mf16_s18_the_popups_of_pinned_and_disarmed_say_so() -> None:
+    sim = hungry()
+    for word in ("pinned", "disarmed"):
+        assert "to give up get 10 more chances" in " ".join(words(DATA)[word][1](sim.state, DATA))
+    assert "to give up get" not in " ".join(words(DATA)["prone"][1](sim.state, DATA))

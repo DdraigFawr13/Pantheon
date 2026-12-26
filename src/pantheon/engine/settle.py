@@ -3,17 +3,73 @@
 A settle rolls like an attack on its foe, with any stat and no skill. Each passed roll takes HP from
 the foe (`foe_hp.talk`), a Triumph twice as much, so wounding it first helps and settling is never a shortcut
 (MF9.S3). At 0 HP it gives in: it pays the XP of beating it and teaches as much, but leaves no body to search.
+A pinned or disarmed foe is easier to settle, and so is one offered what it really wants (MF16.S18, D-251).
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from pydantic import BaseModel, ConfigDict, Field
+
 from pantheon.engine import foe_hp, rifts
 from pantheon.engine.checks import Outcome
+from pantheon.engine.fight_tricks import check_told
+from pantheon.engine.offers import plain
 from pantheon.engine.state import Fight, Foe, GameState, settled_before
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
 PASSES = {Outcome.TRIUMPH: 2, Outcome.SUCCESS: 1, Outcome.SUCCESS_AT_COST: 1, Outcome.FAILURE: 0}
+MOVE = "settle"
+
+
+class Offer(BaseModel):
+    """A really good offer, as two facts. The engine checks the words and works out the odds."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    gives: str = Field(
+        description="What the character offers: 1 to 12 words copied exactly from the player's own move, or "
+        "from the label of the action you suggest."
+    )
+    wants: str = Field(
+        description="2 to 12 words copied exactly from a scene the player has read, which show that this foe "
+        "wants or needs just that."
+    )
+
+
+def bonuses(state: GameState, data: GameData, move: str | None, target: str | None) -> list[tuple[str, int]]:
+    """What the foe's state adds to a settle roll, by name: its best `settle_bonus`, once."""
+    if move != MOVE or state.fight is None:
+        return []
+    foe = next((f for f in state.fight.standing if f.id == target), None)
+    known = (
+        [data.condition_of(c) for c, left in foe.conditions.items() if left > 0] if foe is not None else []
+    )
+    helps = [(c.settle_bonus, c.name) for c in known if c is not None and c.settle_bonus]
+    if not helps:
+        return []
+    amount, name = max(helps)
+    return [(f"{name.capitalize()} foe", amount)]
+
+
+def offer_bonus(data: GameData, offer: Offer | None) -> tuple[tuple[str, int], ...]:
+    """What a really good offer adds to the roll, by name."""
+    amount = data.combat.offer_bonus if offer is not None else 0
+    return (("Really good offer", amount),) if amount else ()
+
+
+def check_offer(told: Sequence[str], said: str, offer: Offer, foe: Foe) -> None:
+    """Refuse an offer that the player didn't make, or that no told scene shows the foe to want. `said` is the
+    player's move, or the label of a suggested one."""
+    gives = plain(offer.gives)
+    if not 1 <= len(gives.split()) <= 12 or f" {gives} " not in f" {plain(said)} ":
+        raise Rejected(
+            "offer.gives is 1 to 12 words copied from the player's own move, or from the label of a "
+            "suggested one; leave offer out if nothing is offered"
+        )
+    check_told(told, offer.wants, "offer.wants", foe.name)
 
 
 def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> None:
