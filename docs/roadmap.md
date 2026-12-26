@@ -394,6 +394,7 @@ Approved 2026-12-26 (D-252, round `questions-faster-turns-1`; plan and measureme
 - S2 **(built 2026-12-26, D-252 "S2 as built")** a new character in two sends, and small choices sent along with the next move. Files: `ui/cli/start_picks.py`, `docs/play/pantheon-table.html`, `ui/cli/session.py`. **Waits on:** S1.
 - S3 **(built 2026-12-26, D-252 "S3 as built")** a shorter brief: the fixed rules once a sitting, one read a turn, lessons sent when opened. Files: `narrator/assemble.py`, `ui/cli/session.py`, `prompts/narrator.md`, the play skill. **Goes together with MF16.S4,** so one narrator check covers both.
 - S4 **(built 2026-12-26, D-252 "S4 as built")** in fights only, the blows on the page first and the story after. Files: `ui/cli/session.py`, a new `ui/cli/blows.py`, `docs/play/pantheon-table.html`, the play skill. **Waits on:** S1; never beside S2, S3 or MF16.S4, which change the same files (Assumed).
+- S5 **(built 2026-12-26, D-252 "S5 as built")** fewer refused saves: a shorter tool list with the common tools first, clearer fields, and people on one line taken as a list. Files: a new `ui/cli/tool_list.py`, `engine/leftoff.py`, `engine/tools.py`, the play skill. **Waits on:** nothing.
 - After S1 to S3 are timed: the owner decides whether to plan an app on their computer.
 
 **Side by side:** S1 or S2 may run beside MF16.S2 and S3, never beside MF16.S4. Each takes one of the three build places.
