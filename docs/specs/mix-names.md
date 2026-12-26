@@ -4,6 +4,8 @@
 - **Asked** (owner, 2026-12-24): "I want there to be various names for different affinity mixes. Sort of like names for mana mixes in magic the gathering but like with real things like the verdant mage and shit".
 - **The names:** `world/data/mixes.yaml`, checked by the loader and `tests/engine/test_mixes_d215.py` (every pair covered, no name used twice, none already a name in the game or one of Magic's faction names, three words at most).
 
+- **The new affinities (MF15):** their names are in `world/data/affinities/<name>.yaml` and join the list when each one opens (`new-affinities.md`).
+
 **Terms.** *Mix*: a character's awake affinities. *Strongest*: highest value first, ties in `affinities.yaml` order.
 
 ## The rule
