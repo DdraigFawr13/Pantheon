@@ -46,9 +46,8 @@ from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rer
 from pantheon.engine.preview import (
     ODDS_MARKER,
     ask_first,
-    lock,
+    fix_terms,
     never_rolls,
-    settle,
     shown_event,
     stamp_odds,
     strip_markers,
@@ -65,6 +64,7 @@ from pantheon.engine.tools import (
     check_said,
     check_tool,
     tool_definitions,
+    used_already,
 )
 from pantheon.engine.traits import skill_data
 from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable, ToolCall
@@ -789,15 +789,15 @@ class _Turn:
             if call.name in ("request_check", "cast"):
                 try:  # A refused check fixes nothing; `run_tools` rejects and counts it.
                     check_preview(self.sim.state, self.sim.rules.data, call.args)
-                    check_said(self.sim.state, self.sim.rules.data, self.sim.said, call.args)
+                    used = used_already(self.sim.events)
+                    check_said(self.sim.state, self.sim.rules.data, self.sim.said, call.args, used)
                 except (Rejected, ValueError, KeyError, TypeError):
                     calls.append(call)
                     continue
-                data = self.sim.rules.data  # A cast's purpose fixes its difficulty before and after the lock.
-                locked = settle(data, lock(trial, settle(data, call.args)))
-                state, said = self.sim.state, self.sim.said
+                state, data, said = self.sim.state, self.sim.rules.data, self.sim.said
+                locked = fix_terms(state, data, trial, call.args, said)
                 if ask_first(state, data, locked, said) is not None:
-                    kept = settle(data, lock(self.locks, settle(data, call.args)))  # Only its stat is fixed.
+                    kept = fix_terms(state, data, self.locks, call.args, said)  # Only its stat is fixed.
                     self.preview = ask_first(state, data, kept, said) or kept
                     if self.preview.get("weave"):  # The player's yes to it is what confirms a weave.
                         self.preview = {**self.preview, "confirmed": True}
