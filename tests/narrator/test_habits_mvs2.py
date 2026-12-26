@@ -24,7 +24,6 @@ from pantheon.narrator.assemble import (
     reminder,
 )
 from pantheon.narrator.habits import (
-    WAYS,
     Given,
     borrowed,
     choices_line,
@@ -32,7 +31,6 @@ from pantheon.narrator.habits import (
     ending,
     given,
     habit_line,
-    way_for,
 )
 from pantheon.narrator.voice import load_voice
 from pantheon.ui.cli.app import ledger_lines
@@ -173,25 +171,20 @@ def test_mvs2_where_the_marks_stand() -> None:
     assert given(f"{told}\n\n{text}\n\n{text}") == Given(late=False, together=True, said=False)
 
 
-def test_mvs3_the_brief_asks_for_a_short_way_and_its_price_apart() -> None:
-    """Six blind readers marked the voice less clear: 4 choices in 10 had a tail (MV.S3, long test)."""
-    for line in (choices_line([], 0), choices_line([PLAIN], 0, fight=True)):
-        assert "one short sentence of its own with its mark at the end" in line and "its price" in line
+def test_mvs3_the_brief_asks_for_the_choices_together_near_the_end() -> None:
+    """Blind readers marked the voice less clear while its choices were spread out or had their price on a
+    tail (MV.S3, long test); the owner put them back together (2026-12-25)."""
+    for line in (choices_line([], 0), choices_line([PLAIN], 1, fight=True)):
+        assert "together in one paragraph near the end" in line and "naming who loses what" in line
+    assert choices_line([], 0) != choices_line([], 1)  # Scenes don't all close alike.
 
 
-def test_mvs2_the_next_way_is_one_the_last_scenes_did_not_use() -> None:
+def test_mvs3_the_brief_says_so_when_the_last_scene_put_its_choices_elsewhere() -> None:
     way = "He could go round (no roll)."
-    early = f"{way}\n\n{PLAIN}\n\n{PLAIN}\n\n{way}"  # The first way's own shape.
-    assert given(early) == WAYS[0][0]
-    for turn in range(8):
-        assert way_for([early], turn) != WAYS[0][1]
-    assert len({way_for([], turn) for turn in range(4)}) == len(WAYS)
-
-
-def test_mvs2_the_brief_says_how_the_last_scenes_gave_their_choices() -> None:
-    line = choices_line(saved("eval-2026-12-25-g.md")[:3], 4)
-    assert "The last three scenes with choices gave them near the end, all together, in" in line
-    assert "Choices in this scene: " in line and line.count("[") == 1
+    spread = f"{way}\n\n{PLAIN}\n\n{PLAIN}\n\n{way}"
+    assert "The last scene gave its choices from early on, spread out" in choices_line([spread], 4)
+    kept = choices_line(saved("eval-2026-12-25-g.md")[:3], 4)
+    assert kept.startswith("[Choices in this scene: ") and kept.count("[") == 1
     assert choices_line([], 0).startswith("[Choices in this scene: ")
     assert choices_line([PLAIN], 0, fight=True).startswith("[If this turn ended the fight")
 
