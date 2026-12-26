@@ -15,12 +15,6 @@ s8:
    y_warm_blood, y_pain_to_power, bloodletting_cut, pay_up_front, glare, radiant_edge,
    x_oathknight_oathbound_strike, sentence, y_ghost_touch, y_lend_a_spirit, y_banish, ghostpalm_strike,
    aunts_warning, cold_hand]
-s9:
-  [dread_word, false_self, foreseen_blow, x_seer_fate_s_thread, y_suggestion, y_mind_blank, mindsight_parry,
-   wrong_friend, crowded_room, steady_note, mending_hum, x_cantor_command_voice, y_work_song, bellsong_blow,
-   strike_the_bell, pinch_of_night, veil_of_soot, y_silent_steps, slip_away, debt_ward, slip_the_knot,
-   x_hexer_hex, y_lucky_charm, chainbound_parry, sealed_step, tie_together, short_fold, bent_path, rend,
-   edge_of_the_fold, x_arcanist_counterspell, y_long_step, bad_door, spread_the_pain]
 s10:
   [iron_guard, duck_and_weave, brace, light_foot, take_cover, turn_the_blade, disengage, bound_away,
    grapple_line, x_cutpurse_lift, x_cutpurse_back_way, x_fistsworn_pressure_point, x_sellsword_weapon_master,

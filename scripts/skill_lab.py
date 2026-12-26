@@ -27,6 +27,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 import balance_sim as bench
 from lab import checks, choice, draft, same
@@ -35,6 +36,7 @@ from lab.hand import FIGHT_FORMS, Hand, hand_of, skill_of, with_help
 
 from pantheon.engine.own import joined
 from pantheon.engine.timeline import Rules
+from pantheon.ui.cli import skill_cards
 from pantheon.world.loader import CanonError, load_world
 from pantheon.world.schemas import GameData, Skill
 
@@ -121,21 +123,21 @@ def _checked(rules: Rules, hand: Hand, skill_id: str) -> checks.Checked:
 
 @contextmanager
 def _without_later_rules(before: GameData) -> Iterator[None]:
-    """The engine without the rules of skills that have none in this data: they would find no row."""
+    """The engine without the rules, and the cards, of skills with no rule in this data: they find no row."""
     ruled = {
         s.id
         for s in before.skills_on(True)
         for e in s.effects
         if (row := before.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
-    kept = dict(joined.RULES)
-    for skill in kept.keys() - ruled:
-        del joined.RULES[skill]
-    try:
+    later = joined.RULES.keys() - ruled
+    cards = {skill: card for skill, card in skill_cards.whole_cards().items() if skill not in later}
+    kept = {skill: rule for skill, rule in joined.RULES.items() if skill not in later}
+    with (
+        patch.dict(joined.RULES, kept, clear=True),
+        patch.object(skill_cards, "whole_cards", lambda: cards),
+    ):
         yield
-    finally:
-        joined.RULES.clear()
-        joined.RULES.update(kept)
 
 
 def test(job: Job) -> Result:

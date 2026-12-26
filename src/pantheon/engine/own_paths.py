@@ -112,6 +112,11 @@ def no_hit(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "no_hit")
 
 
+def no_block(data: GameData, skill: Skill | None) -> bool:
+    """Whether a ward stops nothing by itself, as its rule says what it does (MF16: `no_block: 1`)."""
+    return _says(data, skill, "no_block")
+
+
 def one_foe(data: GameData, skill: Skill | None) -> bool:
     """Whether its rarity gives it no second foe to hit, as its rule says who is hit (MF7: `one_foe: 1`)."""
     return _says(data, skill, "one_foe")

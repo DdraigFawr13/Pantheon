@@ -6,10 +6,7 @@ slice: s10
 
 effects:
   - {id: own_mf7_brief_thorns, affinity: growth, name: Thorns, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {exchanges: 1}}
-  - {id: own_mf7_brief_debt, affinity: binding, name: Debt, kind: retaliate, params: {hits: 1, exchanges: 1}, grows: {hits: 1}}
 
 changes:
   - {id: barkskin, to: {cooldown: 3, effects: [own_mf7_brief_thorns], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
   - {id: thornbark_guard, to: {cooldown: 3, effects: [own_mf7_brief_thorns], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
-  - {id: debt_ward, to: {cooldown: 3, effects: [own_mf7_brief_debt], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}
-  - {id: chainbound_parry, to: {cooldown: 3, effects: [own_mf7_brief_debt], fx: "Block. Each foe that attacks you this turn loses 1 hit"}}

@@ -152,6 +152,21 @@ def _host_thief(sim: Simulation, stat: str, mode: str) -> list[Move]:
     return [_hit(sim, stat, "y_ghost_touch")]
 
 
+def _sealing(
+    play: Callable[[Simulation, str, str], list[Move]],
+) -> Callable[[Simulation, str, str], list[Move]]:
+    """The same, with Binding Seal closed on a heavy attack once a foe stands on it (MF16.S9b)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        found = play(sim, stat, mode)
+        if not _heavy(sim):
+            return found
+        after = [m for m in play(sim, stat, "offense") if m["move"] == "attack"]
+        return [*({**m, "choice": "close the seal"} for m in after), *found]
+
+    return moves
+
+
 def _mixed(
     *attacks: str | tuple[str, str],
     wards: tuple[str, ...] = (),
@@ -793,7 +808,7 @@ KITS = (
         _mixed("dread_word", wards=("three_of_me", "crowded_room")),
         "Dread Word, and Mirror Images or else Confusing Aura for a heavy blow"),
     Kit("Illusionist, Common", "mind", ("dread_word", "crowded_room"), _plain("dread_word", "crowded_room"),
-        "Dread Word, and Confusing Aura for a heavy blow"),
+        "Dread Word, and Confusing Aura for a heavy blow", crowd=True),
     Kit("Nightmare-weaver", "mind", ("dread_word", "plant_a_doubt", "wake_screaming"),
         _banking("dread_word", "plant_a_doubt", "wake_screaming", "dread"),
         "Build Dread until the dread held would fell the foe, then Unleash Dread"),
@@ -824,10 +839,10 @@ KITS = (
     Kit("Same Rope, Common", "binding", ("shared_skin",), _mixed("shared_skin"),
         "Shared Pain over and over; plain guards"),
     Kit("Seal-setter", "binding", ("knotted_spite", "sealed_step", "written_ring"),
-        _mixed("knotted_spite", wards=("sealed_step", "written_ring")),
+        _sealing(_mixed("knotted_spite", wards=("sealed_step", "written_ring"))),
         "Hex Bolt, and Binding Seal or else Cursed Circle for a heavy blow"),
     Kit("Seal-setter, Common", "binding", ("knotted_spite", "sealed_step"),
-        _mixed("knotted_spite", wards=("sealed_step",)),
+        _sealing(_mixed("knotted_spite", wards=("sealed_step",))),
         "Hex Bolt, and Binding Seal for a heavy blow"),
     Kit("Space today", "space", ("rend", "bent_path"), _plain("rend", "bent_path"),
         "Rend, and Crooked Space for a heavy blow", stat="agility", today=True),
@@ -1285,7 +1300,7 @@ def report(
     lines += [
         "",
         f"A kit holds if it wins at least {bench.FLOOR:.0%} of each fight and beats its affinity's today row "
-        "in at least one column, or against four minions if it works only once a foe has fallen:",
+        "in at least one column, or against four minions if it needs several foes or a fallen one:",
         "",
         *crowds,
         "",

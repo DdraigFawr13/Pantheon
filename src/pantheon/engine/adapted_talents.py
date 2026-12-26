@@ -275,8 +275,13 @@ def _look(sim: Simulation, name: str) -> None:
         raise Rejected(f"{name} works in a fight")
     if fight.talent_uses >= int(talents.params(sim.state, sim.rules.data)["uses"]):
         raise Rejected(f"{name} is spent for this fight")
-    roll = sim.rng.roll("checks", 100)
     sim.emit("talent_used", {"talent": sim.state.talent, "name": name, "act": "look"})
+    see_roll(sim, name)
+
+
+def see_roll(sim: Simulation, name: str) -> None:
+    """The next roll of the fight is made now, and the player is told what it is good for."""
+    roll = sim.rng.roll("checks", 100)
     sim.emit("talent_marked", {"set": {_NEXT: roll}, "tag": f"{name}: with your next roll, {worth(roll)}"})
 
 

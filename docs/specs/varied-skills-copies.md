@@ -25,7 +25,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Light (4): Glare, Radiant Edge, Oathbound Strike, Strike the Blind
 - Spirit (6): Ghost Touch, Spirit Guide, Banish, Ghostpalm Strike, Spirit's Warning, Ghost Hand
 
-## S9: 34 skills, Common
+## S9: 34 skills, Common (built 2026-12-26)
 
 - Mind (9): Dread Word, False Self, Foreseen Blow, Fate's Thread, Suggestion, Mind Blank, Mindsight Parry, Confuse, Confusing Aura
 - Song (6): Steady Note, Lullaby, Command Voice, Work Song, Bellsong Blow, Strike the Bell
