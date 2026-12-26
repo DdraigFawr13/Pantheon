@@ -135,6 +135,7 @@ from pantheon.engine.progression import (
     open_offer,
     pick_shard_skill,
     pick_skill,
+    start_deals,
 )
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams, reroll_seeds
@@ -1864,11 +1865,16 @@ class Session:
             self.console.print(f"Can wait: {line} (`session choose skill <id>`, between any two turns)")
 
     def choice_groups(
-        self, state: GameState, events_of: Sequence[dict[str, Any]] = (), begun: bool = False
+        self,
+        state: GameState,
+        events_of: Sequence[dict[str, Any]] = (),
+        begun: bool = False,
+        seed: int | None = None,
     ) -> list[dict[str, Any]]:
         """The same choices as `choices_due`, with display names, so the page can ask them all at once.
         A group that `waits` holds up no move.
-        `events_of` is the run's log, which tells a skill pick's place among those that came with it."""
+        `events_of` is the run's log, which tells a skill pick's place among those that came with it.
+        `seed` is the run's own, which deals the rerolls of a starting pick (D-245)."""
         assert self.world.data is not None
         data = self.world.data
         groups: list[dict[str, Any]] = []
@@ -1924,6 +1930,15 @@ class Session:
             )
             for option in groups[-1]["options"]:
                 option |= offer_text(state, data, option["id"])
+            if seed is not None and (hands := start_deals(state, data, seed)):
+                groups[-1]["more"] = [
+                    [
+                        {"id": o, "name": names[o].name, "detail": names[o].rarity.capitalize()}
+                        | offer_text(state, data, o)
+                        for o in hand
+                    ]
+                    for hand in hands
+                ]
             if can_decline(state):
                 none = {"id": DECLINE, "name": "Learn none", "detail": declined_words(state, data)}
                 groups[-1]["options"].append(none)
@@ -2707,7 +2722,9 @@ class Session:
                 else None
             ),
             "choices_due": self.choices_due(state, self.begun()),
-            "choice_groups": self.choice_groups(state, events_of=logged, begun=self.begun()),
+            "choice_groups": self.choice_groups(
+                state, events_of=logged, begun=self.begun(), seed=self.db.seed(tid)
+            ),
             "rolled": rolls.card(state, data, begun=bool(rows)),
             "rerolls": remake.rows(again, self.rules, self.db.seed(tid))
             if (again := self.rerolls(tid))

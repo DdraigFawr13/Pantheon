@@ -7,6 +7,7 @@ Stream state serialises to plain JSON types so forks can restore it (ENG-08).
 from __future__ import annotations
 
 import random
+from collections.abc import Sequence
 from typing import Any
 
 STREAMS: tuple[str, ...] = (
@@ -35,6 +36,13 @@ def reroll_seeds(seed: int, count: int) -> list[int]:
     """The seeds a new character's rerolls use, settled by its own seed: the same ones each time (D-244)."""
     source = random.Random(f"pantheon:{seed}:reroll")
     return [source.randrange(2**62) + 1 for _ in range(count)]
+
+
+def deal(seed: int, name: str, options: Sequence[str], size: int) -> list[list[str]]:
+    """The options shuffled once and dealt in hands of `size`, so none comes twice (D-245)."""
+    cards = sorted(options)
+    random.Random(f"pantheon:{seed}:{name}").shuffle(cards)
+    return [cards[i : i + size] for i in range(0, len(cards), size)]
 
 
 class RngStreams:

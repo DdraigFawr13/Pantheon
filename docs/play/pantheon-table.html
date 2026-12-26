@@ -116,6 +116,8 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .rbar .rbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .rbar .again, .due.rolled > .again { border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
 .rbar button { min-height: 48px; }
+.hands { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hands .again { min-height: 44px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
 .rbar .confirm { flex: 1 1 auto; }
 .rolls { position: sticky; top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 6px); z-index: 3; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); }
 .rolls summary { min-height: 44px; display: flex; align-items: center; padding: 6px 12px; font: 600 .95rem/1.35 var(--prose); cursor: pointer; }
@@ -993,7 +995,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
-    const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
+    const all = s.retired ? [] : (s.choice_groups || []).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
     if (!waits.some((g) => g.kind === pointOpen)) pointOpen = null;
     renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
@@ -1016,6 +1018,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (many && picks[g.kind].length > g.count) picks[g.kind] = [];
       const chosen = many ? picks[g.kind] : null;
       due.append(el("h2", null, g.title));
+      if (g.more) due.append(handRow(g));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
       const long = !many && (g.options.length > 5 || g.kind === "point");
@@ -1135,6 +1138,24 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     held = blocked || naming;
     $("own").hidden = held; delete $("own").dataset.sentHid;
     status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst);
+  }
+
+  // D-245: a starting skill pick comes with the rest of its affinity's skills, dealt in threes by the engine
+  // (`more`). The page only turns from one three to the next; the pick is sent like any other.
+  let handAt = { key: null, n: 0 };
+  function handOf(s, g) {
+    if (!g.more) return g;
+    const key = `${s.timeline}:${g.options.map((o) => o.id).join()}`;
+    if (handAt.key !== key) handAt = { key, n: 0 };
+    return handAt.n ? { ...g, options: g.more[handAt.n - 1] } : g;
+  }
+  function handRow(g) {
+    const row = el("div", "hands"), of = g.more.length + 1;
+    const turn = (text, by, label) => { const b = el("button", "again", text); b.type = "button"; b.dataset.pick = `hand:${by}`; b.setAttribute("aria-label", label); b.addEventListener("click", () => { handAt.n = (handAt.n + by + of) % of; redrawAt(b); }); return b; };
+    row.append(turn("Reroll skills", 1, "Show other skills to pick from"));
+    if (handAt.n) row.append(turn("Back", -1, "Back to the skills before"));
+    row.append(el("span", "rsub", `${handAt.n + 1} of ${of}`));
+    return row;
   }
 
   // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
@@ -1287,12 +1308,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
   // Draw again after a tap on a pick: what was tapped keeps its place on the screen and the focus.
   function redrawAt(tapped) {
-    const key = tapped.dataset.pick, top = tapped.closest(".pick").getBoundingClientRect().top;
+    const key = tapped.dataset.pick, top = tapped.closest(".pick, .hands").getBoundingClientRect().top;
     render();
     const now = [...document.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === key);
     if (!now) return;
     now.focus({ preventScroll: true });
-    window.scrollBy(0, now.closest(".pick").getBoundingClientRect().top - top);
+    window.scrollBy(0, now.closest(".pick, .hands").getBoundingClientRect().top - top);
   }
 
   // MF14.S4: a fight choice is its move and its odds. A tap opens what stands behind it, one at a time, and
