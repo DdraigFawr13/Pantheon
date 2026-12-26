@@ -3,9 +3,9 @@ nothing. Seed Pod and Thunderclap Kick, the other two, need only their effect ro
 
 from __future__ import annotations
 
-from pantheon.engine import rifts, settle
 from pantheon.engine.own.joined import Joined
 from pantheon.engine.own.parts import Act, Blow, Check, Found, Later, fight_of, note
+from pantheon.engine.own.shared import gives_in
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing
@@ -51,11 +51,8 @@ class StaticDart(Joined):
 class Snarl(Joined):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """It runs from its last hit, but for an elite and a rift's last guardian, which must be beaten."""
-        here = rifts.current(sim.state, sim.rules.data)
-        guardian = here is not None and here[1].n == here[0].floors[-1].n
-        if not 0 < blow.foe.hits_left <= row.params["left"] or blow.foe.threat == "elite" or guardian:
+        if not 0 < blow.foe.hits_left <= row.params["left"] or not gives_in(sim, blow.foe):
             return []
-        settle.give_in(sim, blow.foe)
         return [f"{blow.foe.name} runs away from the snarl, alive, and is out of the fight."]
 
 

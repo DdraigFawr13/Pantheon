@@ -783,6 +783,7 @@ class Fight(BaseModel):
     friend: str | None = None  # A foe spared earlier who stands with the character (D-207).
     friend_blows: int = 0  # Blows it will still take its share of.
     first_act: str = ""  # What the first of two moves was, for an affinity's own thing (MP3, `own.act_of`).
+    held_wall: bool = False  # A wall raised by the first of two moves, which still stands (MF16).
     held_block: int = 0  # What a released guard spell still stops this exchange, in percent (D-197).
     talent_marks: dict[str, int] = Field(default_factory=dict)  # `engine/legend_fights.py` (D-207).
     rare: dict[str, int] = Field(default_factory=dict)  # What rarer abilities keep in it (`engine/rare.py`).
@@ -796,6 +797,7 @@ class Fight(BaseModel):
     body: Body | None = None  # What stands in front of the character and takes blows (MP2.S11).
     ground: Ground | None = None  # What the fight stands on; None is plain ground (MP2.S12).
     harm: list[int] = Field(default_factory=list)  # Held HP, by the exchange it is due at (MP2.S10).
+    harm_by: dict[str, list[int]] = Field(default_factory=dict)  # The same, by the `hold` it is from (MF16).
     lost_now: int = 0  # HP this exchange has cost so far, by any means.
     lost_last: int = 0  # What the exchange before cost, for an `undo`.
     undone: bool = False  # Its one use this fight is spent.
@@ -1561,7 +1563,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.level = max(state.level, payload["level"])
         case "oath_level_raised":
             state.oath_levels[payload["oath"]] = payload["oath_level"]
-        case "intents_foreseen" | "intents_scouted" | "intents_seen":
+        case "intents_foreseen" | "intents_scouted" | "intents_seen" | "intents_set":
             assert state.fight is not None
             if type_ == "intents_foreseen":  # Scouting leaves the Omens unspent (MP.S3).
                 state.fight.foreseen = True
@@ -1981,6 +1983,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.mana_spent -= payload["amount"]
             else:
                 state.stamina_spent -= payload["amount"]
+        case "pool_paid":  # A rule of the character's own took it (MF16).
+            if payload["pool"] == "mana":
+                state.mana_spent += payload["amount"]
+            else:
+                state.stamina_spent += payload["amount"]
         case "overspend_rolled" | "condition_resisted":
             pass  # `overspend_rolled` is from saves before backlash (magic S4); it never changed state.
         case "backlash_rolled":
@@ -2065,6 +2072,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "harm_changed":
             assert state.fight is not None
             state.fight.harm = list(payload["parts"])
+            state.fight.harm_by = {k: list(v) for k, v in payload.get("by", {}).items()}
         case "turn_undone":
             assert state.fight is not None
             state.fight.undone = True
@@ -2075,6 +2083,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("talent"):  # Second Wind: this move may be the fight's first attack (D-197).
                 state.fight.free_move = False
                 state.fight.held_block = payload.get("block", state.fight.held_block)
+                state.fight.opened = state.fight.opened or payload["attacked"]
+                state.fight.struck = state.fight.struck or payload["struck"]
+                state.fight.weave_skill, state.fight.weave = None, []
+            if payload.get("kept"):  # A rule's other move (MF16): what this one did counts all the same.
+                state.fight.held_block = payload["block"]
+                state.fight.held_wall = payload["walled"]
                 state.fight.opened = state.fight.opened or payload["attacked"]
                 state.fight.struck = state.fight.struck or payload["struck"]
                 state.fight.weave_skill, state.fight.weave = None, []
@@ -2133,7 +2147,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.fight.wall = payload["wall"]
                 state.fight.held_last = list(payload.get("held_ended", []))
                 state.fight.extra_move, state.fight.first_act = False, ""
-                state.fight.held_block = 0
+                state.fight.held_block, state.fight.held_wall = 0, False
                 if state.fight.ally is not None:
                     _ally_tick(state.fight.ally)
                 state.fight.weave_skill, state.fight.weave = None, []

@@ -1156,7 +1156,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 level = str(p["oath_level"]).capitalize()
                 god = names["god"].get(str(p.get("god", "")), str(p.get("god", "")))
                 lines.append(f"[bold]{level}:[/bold] {god} raises your {p['oath']}".replace("  ", " "))
-            case "intents_foreseen" | "intents_scouted":
+            case "intents_foreseen" | "intents_scouted" | "intents_set":
                 labels = {i.id: i.label for i in data.combat.intents} if data is not None else {}
                 seen = ", ".join(labels.get(i, i) for i in p["intents"])
                 by = "Omens" if type_ == "intents_foreseen" else p.get("by", "Scouted")
@@ -1517,6 +1517,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {p['text']}")
             case "skill_refunded":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] +{p['amount']} {p['pool']} back")
+            case "pool_paid":
+                lines.append(f"[bold]{escape(p['reason'])}:[/bold] -{p['amount']} {p['pool']}")
             case "skill_spent" if p.get("free"):
                 lines.append(f"{skill(p['skill'])}: free (Talent)")
             case "talent_offered" if p.get("swap"):

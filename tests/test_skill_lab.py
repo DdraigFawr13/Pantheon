@@ -126,6 +126,14 @@ def test_a_draft_adds_rows_and_names_its_own_hand(lab: Any, rules: Any, tmp_path
         lab.draft.load(file, rules)
 
 
+def test_every_draft_of_the_reworked_skills_loads(lab: Any, rules: Any) -> None:
+    """Each build of MF16 starts from its draft, so a key the lab doesn't know is found before that."""
+    drafts = sorted((SCRIPTS.parent / "docs/specs/varied-skills").glob("s*.yaml"))
+    assert drafts
+    for file in drafts:
+        assert lab.draft.load(file, rules).skills, file.name
+
+
 def test_an_effect_with_no_words_is_named_and_still_tested(lab: Any, rules: Any, tmp_path: Path) -> None:
     code = "hit(self, sim, row, blow): lose(sim, blow.foe, 1, row.name); return []"
     _drafted(lab, tmp_path, rules, code)

@@ -1,0 +1,72 @@
+# Parts the reworked skills share (MF16.S2b)
+
+Read this before you write a hook for a build of MF16 or MF15. Each part is built once, tested in `tests/engine/own/test_shared_parts.py`, and used by no skill in play yet. Your slice's module only says when a part acts. `Path` hooks are methods in `src/pantheon/engine/own/parts.py`; their docstrings are the contract.
+
+## What there is
+
+| Part | Where | What it does | Drafts that need it |
+| --- | --- | --- | --- |
+| Set a foe's next move | `set_next`, `may_set_next` in `own/shared.py` | The foe attacks, attacks heavily or blocks next turn, and the player sees it. A block still leads to its heavy attack. Once a turn for each foe; not a foe that is goaded or rushes a long spell | S5 False Blade; S6 Bang; S7 Break Guard; S9 Suggestion; S10 Turn the Blade, Taunt |
+| Cancel part of later harm | `cancel_harm` in `effects.py` | Only the part that one skill put off goes; harm held by others stays | S8 Take Their Pain (call it from `healed`); S9 Spread the Pain (from `after_hit`) |
+| Another move this turn | `Path.again` | One more move before any foe attacks, one a turn whatever gives it, Second Wind's included | S6 Tailwind; S8 Spirit Guide; S10 First Shot; Time's Borrow a Turn (MF15.S9b) |
+| A move that stays, tries or leaves | `Path.goes`, `way_out.py` | `STAYS`, `TRIES`, `OUT` or `RUNS`, by what the player chose. The odds, the roll, the turn and the cards all read it there | S9 Blink; S10 Grapple Line; S7 Through the Thicket |
+| Orders that name foes | `naming`, `named`, `spoken` in `own/shared.py` | An order such as `aim f2` beside any move, for one foe or several. An order may fell a foe before the move; a move at that foe then goes to another, and a fight with nobody left ends as won | S11 Stormfence, Rebound, Iron Bulwark; S14 Twin Shafts; S10 Pressure Point; S13 Pocket Prison, Clean Cut |
+| An order or choice with a price | `Path.order_price`, `Path.choice_words`; `pay` in `own/parts.py` for upkeep | Mana or stamina on top of the skill, refused if it can't be paid, shown on the card | S10 Edgecast; S6 Ember Brand; S7 Iron Skin (`pay`, each turn); Force's Crushing Grip (MF15.S2b) |
+| Another price for a skill | `Path.price` | Asked last, after every discount, in a fight only | S14 Pommel Blow, Arrowrain; S11 Battle Rhythm; S8 Vigour |
+| Saved at 0 HP | `Path.saves` | Asked where an attack or held harm would take the character to 0; says the HP left | S12 Ninth Life, Last Breath, Sanctuary; S14 Unbroken |
+| Counts as another affinity | `Path.counts_as` | Weakness, resistance and that affinity's condition on a hit | S8 Radiant Edge; S9 Counterspell |
+| Stop an attack with no condition | `stop` in `own/parts.py` | Says whether it may, by the rule that no foe is held for ever, and notes it | S5 False Blade, False Pit, Shifting Step; stops in S9, S11, S13 and S14 |
+| Use a skill that still waits | `Path.ready` | Lets this one use through | S7 Blood Scent, Bark Shell; S11 Lightning Speed |
+| A foe gives in | `gives_in`, `can_give_in` in `own/shared.py` | Out of the fight, alive, counted as beaten; never an elite or a rift's last guardian | S6 Shove's drop; S12 Censure; S14 Last Warning; Snarl uses it now |
+
+## Limits
+
+- **One choice a move.** A skill with `choices` of its own can't carry an order in the same move.
+- **One word, one skill.** Each skill's order needs a word of its own. `hit`, `hold` and `guard` are taken (Wake the Trees).
+- `set_next` can't be called from `drawn`: the turn is closed by then.
+- `Path.price` knows mana and stamina. The HP a Blood skill costs stays with S8b (Clot).
+- `Path.counts_as` doesn't feed a path that spends marks: `Blow.feeds` still reads the skill's own affinities. S8b decides.
+- A rarer ability aimed at a foe that an order has just felled, with nobody else left, is refused and nothing is spent.
+
+## What stays with one build
+
+| Build | What only it needs |
+| --- | --- |
+| S6b | A wall or a drop in the scene (Shove) |
+| S7b | A turn more for boosts that already run (Anchored); a hit on the way out (Running Wolf) |
+| S8b | HP given back to a foe; a changed HP price |
+| S9b | A held roll (Fate's Thread); a near miss (Lucky Charm); being told that running away worked (Silent Steps) |
+| S10b | Taking what a foe leaves (Steal); the last item used (Quick Fix) |
+| S11b | Hits from a broken weapon (Scrap Strike); taking armour off |
+| S12b | A hit that wakes nobody (Sting); a floor under a foe's HP (Sanctuary); falling at a turn's end (Last Breath) |
+| S13b | Nothing |
+| S14b | A set number of hits, `own_hits`, whatever the rarity |
+| MF15 builds | Being told that a foe fell; late hits (Illusion, Time) |
+
+**Back Way (S10) is a slice of its own, S10c.** It opens a finished fight again, so it touches how a fight ends, its pay, its loot, saves and the Table page. S10b builds the other 18.
+
+## Which builds can run beside each other
+
+Read from the drafts and the code each still has to change, not tried. Every build adds one line to `own/__init__.py` and changes `RULES_VERSION`, HANDOFF, DECISIONS and `tests/fixtures/skills_without_a_line.yaml`; those merge by hand in a minute. These pairs change the same code, so they run one after the other:
+
+- **S7b and S9b:** both change what happens when running away works.
+- **S8b and S12b:** both change how a foe's HP is kept.
+- **S6b and S7b:** both take changed rows out of `world/data/adapted/s10.yaml`. Small: they may run together if the second merges main first.
+
+Every other pair is safe. Three at a time (D-251), the Common ones first: **S6b, S8b and S9b; then S7b, S10b and S13b; then S11b, S12b and S14b.** An MF15 build takes a place in any of them.
+
+## Drafts compared with each other
+
+All ten drafts were read side by side on 2026-12-26. One pair had the same rule:
+
+- **Thick Hide (S7) and Unbowed (S12)** both took less damage the more you were hurt, for the rest of the fight. Unbowed keeps it, as the rarer one. **Thick Hide is changed:** weak attacks do nothing to you, until a heavy attack that costs you HP splits the hide. Not measured; its knob is `weak`.
+
+Near, and left as they are because a player would use them differently:
+
+| Skills | The difference |
+| --- | --- |
+| Bind the Blade (S11), Maul (S14), Constrict (S12), Crushing Grip (S5) | Hold by blocking; hold by attacking while the others hurt you more; squeeze a foe that is already held; hold for a price while you do something else |
+| False Blade (S5), Turn the Blade (S10), Suggestion (S9) | An attack that makes a foe block; a full block that does; a hold after which you pick attack or block |
+| Turning Wind (S6), Hackles (S12), Granite Hide (S7) | Plain attacks miss; heavy ones do as much as plain; the next heavy one does nothing |
+| Last Warning (S14), Censure (S12) | A badly hurt foe gives in at once; any foe gives in the third time |
+| Blink (S9), Shifting Step (S5), Strike from Behind (S13) | Behind a foe or out of the fight; one foe becomes your wall; lasts while you stay on that foe |

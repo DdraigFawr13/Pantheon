@@ -21,9 +21,10 @@ from pantheon.engine import (
     own,
     own_paths,
     rare_foes,
+    way_out,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
-from pantheon.engine.magic import guarding, hit_conditions, hit_length, size_of, skill_affinities, weak_to
+from pantheon.engine.magic import attack_affinities, guarding, hit_conditions, hit_length, size_of, weak_to
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import plain
@@ -70,14 +71,16 @@ def weakness(state: GameState, data: GameData, check: dict[str, Any], skill: Ski
     """That the target of an attack is weak to it (D-237), as `magic.hits_after_modifiers` counts it."""
     fight = state.fight
     foe = next((f for f in fight.standing if f.id == check.get("target")), None) if fight else None
-    if foe is None or skill is None:
+    if foe is None or (skill is None and check.get("move") != "attack"):
         return ""
-    if check.get("long") == "finish" and skill.long is not None:
+    if skill is None:
+        pass  # Only a rule at work gives it an affinity (MF16).
+    elif check.get("long") == "finish" and skill.long is not None:
         if not skill.long.lands.hits + skill.long.lands.aimed:
             return ""
     elif check.get("long") or skill.form not in effects.HIT_FORMS:
         return ""
-    weak = [a for a in skill_affinities(state, data, skill) if a in weak_to(data, foe)]
+    weak = [a for a in attack_affinities(state, data, skill) if a in weak_to(data, foe)]
     if not weak:
         return ""
     return (
@@ -122,11 +125,14 @@ def _move_rule(
         met = _answer_words(state, data, skill) if skill is not None else ""
         said = f"Blocks every blow on a success, {cost} % at a cost.{bonus}"
         return f"{said}{_signatures(state, data, skill)}{met}"
-    if move == "flee" and effects.is_step(data, skill):  # D-112.
+    how = way_out.way(state, data, skill, check.get("choice")) if move == "flee" else ""
+    if how == way_out.STAYS:  # D-112.
         return "A step: you stay in the fight, with no roll." + _signatures(state, data, skill)
+    if how == way_out.TRIES:
+        return "You stay in the fight." + _signatures(state, data, skill)
     if move == "flee":
         got = "Gets you out of the fight on a success, even at a cost; on a failure the blows land."
-        if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
+        if how == way_out.OUT or grudges.in_fight(state) is not None:
             got = "Gets you out of the fight with no roll."
         return got + _signatures(state, data, skill)
     if move == "settle":

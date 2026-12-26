@@ -37,6 +37,7 @@ from pantheon.engine import (
     talent_moves,
     talents,
     vows,
+    way_out,
 )
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
@@ -49,6 +50,7 @@ from pantheon.engine.magic import (
     HELD,
     aftermaths,
     apply_condition,
+    attack_affinities,
     blow_cut,
     bolt_targets,
     extra_count,
@@ -64,7 +66,6 @@ from pantheon.engine.magic import (
     rider_effect,
     second_marks,
     size_of,
-    skill_affinities,
     spend_lent,
     tick_conditions,
     wake,
@@ -365,6 +366,8 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
         amount = state.hp - 1
     if amount and amount >= state.hp:
         amount = effects.downed_by(sim, amount)  # A `downed` trigger (D-128), after Unfallen and Sustain.
+    if amount and amount >= state.hp and (left := own.saved(sim)) is not None:
+        amount = state.hp - left  # A skill's own rule (MF16).
     if amount and amount >= state.hp:
         amount = legend_fights.stay_up(sim, amount)  # A Skill for a Life, after what costs nothing (D-207).
     if amount:
@@ -634,7 +637,7 @@ def _land(
 
     A shatter takes the burning off. Returns what landed, and the reason in brackets for the summary or ""."""
     data = sim.rules.data
-    mine = skill_affinities(sim.state, data, skill) if skill is not None else []
+    mine = attack_affinities(sim.state, data, skill)
     wanted, element, pair = hits_after_modifiers(data, foe, skill, hits, mine, plus)
     affinity = _element_named(data, foe, mine, element)
     why = [
@@ -747,7 +750,7 @@ def _spends(
     thing adds are healing instead (MP3.S13). `size` is the HP one of the hits takes: nothing is given up for
     hits that a foe down to its last HP does not need."""
     assert state.fight is not None
-    mine = skill_affinities(state, data, skill) if skill is not None else []
+    mine = attack_affinities(state, data, skill)
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
     passed = effects.passing(state.fight, acts, base)
     base += int(passed[0].params["hits"]) if passed is not None else 0
@@ -1198,6 +1201,7 @@ def resolve_exchange(
     stat: str | None = None,
     trick: FightTrick | None = None,
     trick_skill: str | None = None,
+    heard: tuple[list[str], int] | None = None,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
@@ -1205,7 +1209,8 @@ def resolve_exchange(
     `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208), or a turn of a long
     spell (`casting.begin`, `land_long`; D-210), which may fell foes and use up an ambush.
     `stat` is the one the move rolled: the size of its hits, until the foes' blows. `trick` is what a trick
-    tried to do, and `trick_skill` the one it was done with, which has no part in the exchange (D-254)."""
+    tried to do, and `trick_skill` the one it was done with, which has no part in the exchange (D-254).
+    `heard`: the turn's orders have been heard already; their words, and how many foes they felled."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
@@ -1214,16 +1219,21 @@ def resolve_exchange(
     sim.rolled = stat  # The same.
     rare_foes.begin(sim, move)  # Lead the Dance (D-208).
     acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
-    words = own.ordered(sim, choice)  # MF7.
+    words, felled_first = heard if heard is not None else hear_orders(sim, choice, skill)  # MF7.
+    acting = [f for f in acting if f.hp]
+    nobody = _finds_nobody(state.fight, target) if felled_first and done is None else None
+    if nobody is not None:  # An order was the end of them (MF16).
+        move, skill, outcome, trick, act, turned_skill = "still", None, None, None, None, None
+        done = {"summary": nobody}
     hits, left, block = 0, 0, 0
     ended = None
-    dropped, struck, walled = 0, False, False
+    dropped, struck, walled = felled_first, False, False
     opens = move == "attack" or bool(done and done.get("opens"))
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         target = own.led_astray(sim, target)  # MF7.
-        said, hits, left, dropped, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
-        words += said
+        said, hits, left, felled, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
+        words, dropped = [*words, *said], dropped + felled
     elif move == "cast" and outcome is not None and skill is not None:
         words += _cast(sim, target, outcome, skill)
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
@@ -1242,7 +1252,7 @@ def resolve_exchange(
             acting = []
     elif done is not None:
         block, ended = int(done.get("block", 0)), done.get("ended")
-        dropped, walled = int(done.get("dropped", 0)), bool(done.get("walled"))
+        dropped, walled = dropped + int(done.get("dropped", 0)), bool(done.get("walled"))
         words.append(done["summary"])
     elif move == "item" or outcome is None:
         words.append(
@@ -1254,7 +1264,7 @@ def resolve_exchange(
         block = table.block_percent[outcome.value]
         if move == "guard" and skill is not None and skill.form in ("ward", "guard", "wall"):
             block, walled = _guard_form(sim, skill, outcome, block)
-        if move == "flee" and effects.is_step(sim.rules.data, skill):
+        if move == "flee" and way_out.stays(state, sim.rules.data, skill, choice):
             block = 0  # A step (D-112): no flight, no guard; its effect fires below.
             words.append(f"{skill.name if skill else 'The step'}: the character stays in the fight.")
         elif move == "flee" and outcome is not Outcome.FAILURE:
@@ -1321,7 +1331,7 @@ def resolve_exchange(
         sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
         return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
     if second:  # A Surge: the second move comes before the foes' blows (D-102).
-        words += own.acted(sim, move, skill, target, last=False, choice=choice)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if turned_skill is not None and outcome is not None and ended is None:
         with sim.done_by(turned_skill.id if affinity_on(state) else None):
@@ -1342,13 +1352,13 @@ def resolve_exchange(
         name = talents.label(state, sim.rules.data)
         done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
-        words += own.acted(sim, move, skill, target, last=False, choice=choice)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if (
         rare_field.still(state) and ended is None
     ):  # Stop Time: no blow comes until its moves are done (D-208).
         rare_field.stood_still(sim, block)
-        words += own.acted(sim, move, skill, target, last=False, choice=choice)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if state.fight.held_block and ended is None:
         block = min(100, block + state.fight.held_block)
@@ -1359,9 +1369,18 @@ def resolve_exchange(
         if trick is not None:  # What it stops waits for the blows, after the next move (D-254).
             spent["block"] = max(block, state.fight.held_block)
         sim.emit("extra_move_granted", spent | first)
-        words += own.acted(sim, move, skill, target, last=False, choice=choice)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
-    if ended is None and (said := own.acted(sim, move, skill, target, choice=choice)):  # MP3.
+    if ended is None and (more := own.another(state, sim.rules.data, move, skill, target, choice, outcome)):
+        by, said_more = more  # A rule's other move (MF16): this one's block and wall wait for the blows.
+        kept = {"kept": True, "attacked": opens, "struck": struck, "block": block, "walled": walled}
+        sim.emit("extra_move_granted", {"tag": said_more} | kept | first)
+        words.append(f"{said_more}.")
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome, again=by)
+        return _first_of_two(sim, words, hits, left, opened)
+    if ended is None and (
+        said := own.acted(sim, move, skill, target, choice=choice, outcome=outcome)
+    ):  # MP3.
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
     sim.by = sim.rolled = None
@@ -1457,6 +1476,7 @@ def resolve_exchange(
         words += effects.burst(sim, shell, [f for f in hitters if f.hp])
     forgot = legend_fights.forgot_words(sim.events[before:])
     words += forgot
+    words += own.saved_words(sim.events[before:])
     if state.fight.sustain_used != sustained:
         words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
     if sum(e.kind == "trigger" for e in state.fight.self_effects) < triggers:
@@ -1514,7 +1534,7 @@ def resolve_exchange(
         opens,
         dropped,
         struck,
-        walled,
+        walled or state.fight.held_wall,
         hitters,
         damage,
         marks,
@@ -1525,6 +1545,7 @@ def resolve_exchange(
     )
     closed = next(n for n, (t, _) in enumerate(sim.events) if n >= before and t == "exchange_ended")
     words += landed_words(sim.events[before:closed], foes)
+    words += own.saved_words(sim.events[before:closed])
     hp += _by_later(sim.events[before:closed])
     helped = companion.told(sim.events[before:], hp)
     words += helped.words
@@ -1571,6 +1592,22 @@ def resolve_exchange(
         "fight_over": state.fight is None,
         "summary": " ".join(w for w in words if w),
     }
+
+
+def hear_orders(sim: Simulation, choice: str | None, skill: Skill | None = None) -> tuple[list[str], int]:
+    """The turn's orders are heard, before its move is played: their words, and how many foes they felled."""
+    fight = sim.state.fight
+    assert fight is not None
+    up = fight.standing
+    return own.ordered(sim, choice, skill), sum(1 for f in up if not f.hp)
+
+
+def _finds_nobody(fight: Fight, target: str | None) -> str | None:
+    """The words for a move that has nobody left to act on, or None if it has."""
+    foe = next((f for f in fight.foes if f.id == target and not f.hp), None)
+    if foe is None:
+        return None if fight.standing else ""
+    return f"{foe.name} is down already, so the move finds nobody."
 
 
 def _struck_by_others(fight: Fight, events: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
