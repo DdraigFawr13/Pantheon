@@ -2022,7 +2022,9 @@ def _becomes(game: Game, class_id: str) -> None:
         sim = Simulation(state, rng, rules_for(WORLD), db.last_turn(tid) + 1)
         sim.emit("class_chosen", {"class_id": class_id})
         db.commit_events(tid, sim.turn, sim.events, sim.rng.state())
-    assert game("begin", "I wait")[0] == 1  # The new class's skill pick comes first.
+    assert (
+        game("begin", "I wait")[0] == 0 and game("abandon")[0] == 0
+    )  # Its skill offer comes, and waits (D-242).
     game.pick_class_skill()
 
 

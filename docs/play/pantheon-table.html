@@ -395,7 +395,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .waits { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: .95rem/1.4 var(--prose); border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; }
 .waits[hidden] { display: none; }
 .waits button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 700 .92rem var(--display); cursor: pointer; }
-#waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
+#whoyou, #waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
 form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
@@ -520,12 +520,59 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 #themeBtn { position: relative; z-index: 1; min-width: 52px; }
 #themeBtn::after { content: ""; position: absolute; inset: -7px -4px; }
 
+/* MF14.S4 (D-242): one row at the top. The HP button opens the bars, the date and the page's own buttons. */
+header .wrap { padding-block: 4px 0; gap: 0; }
+.who { flex-wrap: nowrap; align-items: center; min-height: 48px; }
+.who .id { min-width: 0; display: grid; gap: 2px; }
+.who h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .id small { font: 600 .82rem/1.2 var(--prose); color: var(--muted); }
+.who button#barsBtn { flex: none; min-height: 44px; min-width: 104px; padding: 4px 12px; font: 600 .95rem var(--prose); font-variant-numeric: tabular-nums; color: var(--ink); border-radius: 8px; }
+#barsBtn::after { content: " ▾"; color: var(--brass); }
+#barsBtn[aria-expanded="true"]::after { content: " ▴"; }
+.strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 2px; }
+.strip i { height: 4px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 80%, transparent); }
+.strip b { display: block; height: 100%; border-radius: 999px; }
+.bar.held .strip, .bar.held .id small { visibility: hidden; }
+#barsBox { display: grid; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); margin-top: 6px; }
+#barsBox .meter { font-size: .86rem; } #barsBox .meter > span:first-child, #barsBox .meta { font-size: .86rem; }
+#barsBox .bars { grid-template-columns: 1fr 1fr; }
+.due .confirm { min-height: 44px; }
+#barsBox .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#barsBox .tools button { min-height: 44px; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 0; }
+.tabs button { min-height: 44px; font-size: .95rem; padding: 6px 4px 5px; min-width: 60px; }
+/* Fight choices: a row each, one open at a time. */
+.fold { border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.fold.open { border-color: var(--brass); }
+.fold > button.head { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); min-height: 56px; padding: 7px 12px; cursor: pointer; }
+.fold .head .label { font: 1rem/1.3 var(--prose); } .fold .head .num { font: 600 .9rem var(--prose); color: var(--muted); }
+.fold .head .fodds { grid-column: 1; font: .92rem/1.35 var(--prose); color: var(--muted); } .fold .fodds b { color: var(--ink); font-weight: 600; }
+.fold .head .turn { grid-column: 2; grid-row: 1 / span 2; color: var(--brass); }
+.fold .fbody { padding: 2px 12px 12px; display: grid; gap: 8px; }
+.fold .fbody .fwhy { font: .95rem/1.45 var(--prose); color: var(--stam); } .fold .fbody .fwhy.down { color: var(--blood); }
+.fold .fbody .primary { min-height: 44px; min-width: 104px; justify-self: start; }
+.fold .fbody .rule { font: .95rem/1.4 var(--prose); color: var(--muted); }
+.fold .odds-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--brass); font: 600 .95rem var(--prose); } .fold .odds-more .rule { white-space: pre-line; }
+.fold.chosen { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; } .fold.chosen .label::before { content: "✓ "; color: var(--brass); font-weight: 700; }
+.locked .fold:not(.chosen) { display: none; }
+.state .again { display: block; margin-top: 6px; min-height: 44px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
+/* Two things can wait at once: a free point and a skill offer. */
+.waits { flex-wrap: wrap; } .waits .wline { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 10px; }
+/* The quick start. */
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ways button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
+.ways button[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
+.create .quick input { min-height: 44px; } .create .quick { display: grid; gap: 12px; } .create .quick .hint, .create .quick label, .create .quick legend { font: .95rem/1.45 var(--prose); }
+.create .quick .primary { min-height: 48px; } .create .quick .pick { padding: 7px 12px; gap: 0; }
+.whoyou dl { margin: 0; display: grid; grid-template-columns: 6.4em 1fr; gap: 5px 10px; font: 1rem/1.4 var(--prose); }
+.whoyou dt { color: var(--muted); } .whoyou dd { margin: 0; }
+
 </style>
 
 <header class="bar"><div class="wrap">
-  <div class="who"><h1 id="name">Pantheon</h1><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="freshBtn">Refresh</button><button type="button" class="fsbtn" id="themeBtn"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
-  <div class="meta" id="meta">Waiting for the Ledger…</div>
-  <div class="bars" id="bars"></div>
+  <div class="who"><span class="id"><h1 id="name">Pantheon</h1><small id="rank">Waiting for the Ledger…</small></span><button type="button" id="barsBtn" aria-expanded="false" aria-controls="barsBox">Menu</button></div>
+  <div class="strip" id="strip" aria-hidden="true" hidden></div>
+  <div id="barsBox" hidden><div class="meta" id="meta"></div><div class="bars" id="bars"></div><span class="tools"><button type="button" class="runbtn" id="runBtn" hidden aria-expanded="false" aria-controls="runs"></button><button type="button" class="fsbtn" id="freshBtn">Refresh</button><button type="button" class="fsbtn" id="themeBtn"></button><button type="button" class="fsbtn" id="fsBtn" hidden aria-pressed="false">Full screen</button></span></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-tab="story" aria-selected="true">Story</button>
     <button role="tab" data-tab="character" aria-selected="false">Character</button>
@@ -546,6 +593,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <div id="tab-codex" class="panel" hidden></div>
   <div id="tab-story" class="panel" style="display:grid;gap:18px">
   <section class="card leftoff" id="leftoff" hidden></section>
+  <section class="card leftoff whoyou" id="whoyou" hidden></section>
   <details class="earlier" id="earlier" hidden></details>
   <div class="waits" id="waits" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
@@ -695,7 +743,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function endSent() {
     const chose = /^Pantheon choose: (.*)$/s.exec(sentMsg || "");
     if (chose) { chose[1].split("; ").forEach((p) => { delete picks[p.split(" ")[0]]; }); pickNext = true; }
-    pointOpen = false; sentAt = null;
+    pointOpen = null; sentAt = null;
     try { sessionStorage.removeItem(SENT_KEY); } catch {}
   }
 
@@ -718,7 +766,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
+    const first = screen.who_you_are ? $("whoyou") : screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   // The same turn can still ask something new (D-242). After a pick, the next pick that is due opens at its first
@@ -754,20 +802,21 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   // A free point waits while the player moves (D-223): one line above the scene opens its card.
   // One picked and not confirmed stays in hand while turns pass (D-242): the line says so and opens it again.
-  let pointOpen = false;
+  // A skill offer waits in the same way (MF14.S4). `pointOpen` is the kind of the one whose card is open.
+  let pointOpen = null;
   const inHand = (g) => [].concat(picks[g.kind] || []);
   function pointWaits(s) { // Placed between turns only; a card with a pick on it stays in view while the turn is written.
-    const g = s.retired || s.dead ? null : (s.choice_groups || []).find((x) => x.waits);
-    return g && (!s.in_progress || (pointOpen && inHand(g).length)) ? g : null;
+    return (s.retired || s.dead ? [] : s.choice_groups || []).filter((g) => g.waits && (!s.in_progress || (pointOpen === g.kind && inHand(g).length)));
   }
-  function openPoint() { pointOpen = true; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
+  function openPoint(kind) { pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
-    const many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
-    const b = el("button", null, open ? "Not now" : many ? "Place them" : "Place it"); b.type = "button";
+    const box = el("div", "wline"), skill = g.kind !== "point", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const b = el("button", null, open ? "Not now" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
-    b.addEventListener("click", () => { if (open) { pointOpen = false; delete picks[g.kind]; render(); } else openPoint(); });
-    return [el("span", null, held.length ? `Picked but not placed yet: ${held.join(", ")}.` : many ? `${g.count} free points can wait.` : "A free point can wait."), b];
+    b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
+    box.append(el("span", null, held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
   // before the result (D-223).
@@ -782,7 +831,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (!hold) return;
     trialWatch = new IntersectionObserver((seen) => {
       if (!seen.some((n) => n.isIntersecting)) return;
-      trialSeen = turn; bar.classList.remove("held"); trialWatch.disconnect();
+      trialSeen = turn; bar.classList.remove("held"); renderTop(screen); trialWatch.disconnect();
     }, { rootMargin: "0px 0px -100px 0px" }); // The dock covers the bottom of the screen.
     trialWatch.observe(box);
   }
@@ -817,33 +866,45 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (shownTurn === turnOf(s) && !seen("moment", key) && tab === "story") setTimeout(() => box.scrollIntoView({ block: "center" }));
     mark("moment", key);
   }
-  function renderWaits(g) {
-    const box = $("waits"); box.replaceChildren(); box.hidden = !g;
-    if (!g) return;
-    box.append(...pointLine(g, pointOpen));
+  function renderWaits(lines) {
+    const box = $("waits"); box.hidden = !lines.length;
+    box.replaceChildren(...lines.map((g) => pointLine(g, pointOpen === g.kind)));
   }
 
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
   // sheet, journal or moves: while its screen is on the way, and while the new character is being made.
   function clearCharacter() {
     closePaths(); pathFull.clear(); // Another run, or a new life.
-    $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("tabs").hidden = true;
+    $("name").textContent = "Pantheon"; $("bars").replaceChildren(); $("meta").replaceChildren(); $("tabs").hidden = true;
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
     namingBox.hidden = true; namingBox.replaceChildren(); $("sent").after(namingBox); // It may sit on the Character tab (D-157).
     delete $("earlier").dataset.key; delete $("roll").dataset.key;
     $("actions").hidden = true; $("own").hidden = true; delete $("own").dataset.sentHid;
-    picks = {}; pointOpen = false; weekOpen = false; weekPicks = []; weekFor = {};
+    picks = {}; pointOpen = null; weekOpen = false; weekPicks = []; weekFor = {};
     ["character", "journal", "codex"].forEach((t) => { $("tab-" + t).hidden = true; }); // The chosen tab is kept for the next screen.
     $("tab-story").style.display = "grid";
   }
   // The new-character form keeps what was typed until its character exists or another run comes into view.
   function clearCreate() { const box = $("create"); box.hidden = true; box.replaceChildren(); delete box.dataset.ready; }
+
+  // MF14.S4: the top is one row, and the HP button opens the rest. `says` stands under the name while there is
+  // no character to show. While a new Level waits for its card, neither it nor the HP shows (D-223, D-240).
+  let barsOpen = false;
+  function renderTop(s, says) {
+    const b = $("barsBtn"), on = Boolean(s && s.created), held = on && document.querySelector("header.bar").classList.contains("held");
+    b.textContent = !on ? "Menu" : held ? "Bars" : `HP ${s.hp}/${s.max_hp}`;
+    b.setAttribute("aria-label", `${b.textContent}. ${barsOpen ? "Close" : "Open"} the bars and the page's buttons`); b.setAttribute("aria-expanded", String(barsOpen)); $("barsBox").hidden = !barsOpen;
+    $("rank").textContent = on ? [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ") : says || (s ? "A new life" : "Waiting for the Ledger…");
+    $("strip").hidden = !on || barsOpen;
+    $("strip").replaceChildren(...(on ? [[s.hp, s.max_hp, "--blood"], [s.mana ?? s.max_mana, s.max_mana, "--mana"], [s.stamina ?? s.max_stamina, s.max_stamina, "--stam"]] : []).map(([n, of, c]) => { const t = el("i"), f = el("b"); f.style.width = `${of ? Math.max(0, Math.min(100, 100 * n / of)) : 0}%`; f.style.background = `var(${c})`; t.append(f); return t; }));
+  }
+  $("barsBtn").addEventListener("click", () => { barsOpen = !barsOpen; renderTop(screen, $("rank").textContent); });
 
   function render() {
     const s = screen;
@@ -860,7 +921,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       clearCharacter(); setOwn(""); // A new life starts with no words of the last one.
       showTab("story"); // The opening is read there, whichever tab the last character was on.
       $("tab-story").style.display = "none";
-      $("meta").textContent = "A new life";
+      renderTop(s);
       renderCreate(s.setup || { peoples: [], origins: [], stats: [], stat_array: [], flaws: [] });
       if (sentAt !== null && s.version !== sentAt) endSent();
       status(); noteTurn(s); showNote();
@@ -895,7 +956,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     markOdds(story, s.odds || []);
     renderEarlier(s);
     const revealing = renderRoll(s);
-    renderLeftOff(s);
+    renderLeftOff(s); renderWho(s.who_you_are);
     story.classList.toggle("waiting", revealing);
 
     const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
@@ -904,9 +965,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const due = $("due"); due.replaceChildren();
     const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
-    if (!waits) pointOpen = false;
+    if (!waits.some((g) => g.kind === pointOpen)) pointOpen = null;
     renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
-    const groups = all.filter((g) => !g.waits || (waits && pointOpen));
+    const groups = all.filter((g) => !g.waits || g.kind === pointOpen);
     // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
     Object.keys(picks).forEach((k) => { if (!all.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
@@ -925,7 +986,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       due.append(el("h2", null, g.title));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
-      const long = !many && (g.options.length > 5 || g.waits);
+      const long = !many && (g.options.length > 5 || g.kind === "point");
       g.options.forEach((o) => {
         const n = many ? chosen.filter((id) => id === o.id).length : 0, on = many ? n > 0 : picks[g.kind] === o.id;
         const key = `${g.kind}:${o.id}`, folded = o.about && (many ? !cardsOpen.has(key) : long && !on);
@@ -977,7 +1038,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       const taken = (g) => (picks[g.kind] ? [].concat(picks[g.kind]) : []);
       const ready = groups.every((g) => g.waits || taken(g).length === (g.count || 1)) && groups.some((g) => taken(g).length); // Some points may be placed and the rest wait.
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
-      confirm.type = "button"; confirm.dataset.off = ready && !(waits && s.in_progress) ? "" : "1"; // status() draws it.
+      confirm.type = "button"; confirm.dataset.off = ready && !(pointOpen && s.in_progress) ? "" : "1"; // status() draws it.
       confirm.addEventListener("click", () => {
         const msg = groups.flatMap((g) => taken(g).map((id) => `${g.kind} ${id}`)).join("; ");
         const names = groups.flatMap((g) => taken(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
@@ -992,13 +1053,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const choices = $("choices"); choices.replaceChildren();
     const blocked = groups.some((g) => !g.waits) || !!s.oath_clash || !!s.retired; // M4.S5: a clash blocks every other move.
     if (!blocked) {
-      (s.options || []).forEach((o) => choices.append(choiceRow(o, `Pantheon move: ${o.n}. ${o.label}`)));
+      (s.options || []).forEach((o) => choices.append((s.fight ? foldRow : choiceRow)(o, `Pantheon move: ${o.n}. ${o.label}`)));
       (s.foresee || []).forEach((f) => choices.append(choiceRow({ label: f.label, tag: "OMENS", odds: "", n: null, oath: true }, `Pantheon foresee ${f.foe}`)));
       if (s.trial_ready) choices.append(choiceRow({ label: "Face the Ascension Trial", odds: "", ...s.trial_row, tag: "TRIAL", n: null }, "Pantheon trial"));
       // D-233: while a Trial is on, its fight while that is open, and the ways out of it, each with its price.
       if (s.trial_now) s.trial_now.ways.forEach((w) => choices.append(choiceRow({ label: w.label, odds: w.odds, rule: w.rule, tag: "TRIAL", n: null }, `Pantheon trial ${w.id}`)));
       // MA.S4: in a fight, each weave already cast is one tap, already priced (spec J6, mock-up approved). Its card says what it gives (D-232).
-      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(choiceRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, rule: w.about ? w.price : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
+      if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(foldRow({ label: w.label, tag: "WOVEN", odds: w.odds, why: w.why, price: w.price, rule: w.about ? "" : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast|story):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
     if (!blocked && s.week && !weekOpen) {
@@ -1038,6 +1099,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       row.append(go, back); preview.append(row);
     }
     preview.hidden = !s.preview;
+    renderTop(s);
     held = blocked || naming;
     $("own").hidden = held; delete $("own").dataset.sentHid;
     status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst);
@@ -1177,6 +1239,29 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     window.scrollBy(0, now.closest(".pick").getBoundingClientRect().top - top);
   }
 
+  // MF14.S4: a fight choice is its move and its odds. A tap opens what stands behind it, one at a time, and
+  // "Do this" sends it.
+  let foldOpen = null;
+  function foldRow(o, message) {
+    const key = `${turnOf(screen)}:${screen.version}:${message}`, open = foldOpen === key, box = el("div", "fold choice-fold" + (open ? " open" : ""));
+    const head = el("button", "head"); head.type = "button"; head.setAttribute("aria-expanded", String(open));
+    const label = el("span", "label"); if (o.n != null) label.append(el("span", "num", `${o.n}. `)); label.append(document.createTextNode(o.label));
+    const [chance, ...more] = (o.odds || (/^No roll/m.test(o.detail || "") ? "no roll" : "")).split(" · "), odds = el("span", "fodds"); odds.hidden = !chance; odds.append(el("b", null, chance), document.createTextNode(more.length ? ` · ${more.join(" · ")}` : ""));
+    head.append(label, odds, el("span", "turn", open ? "▴" : "▾"));
+    head.addEventListener("click", () => { const top = head.getBoundingClientRect().top; foldOpen = open ? null : key; render(); const now = [...document.querySelectorAll(".fold")].find((f) => f.dataset.msg === message); window.scrollBy(0, now.getBoundingClientRect().top - top); });
+    box.dataset.msg = message; box.append(head);
+    if (open) {
+      const body = el("div", "fbody"), act = el("button", "primary dothis", "Do this"); act.type = "button"; act.dataset.msg = message;
+      act.addEventListener("click", () => send(message, act, o.label));
+      if (o.tag) body.append(el("div", "rule", `Uses ${tagWords(o.tag)}${o.price ? ` · ${o.price}` : ""}`));
+      if (o.rule) body.append(el("div", "rule", o.rule));
+      (o.why || []).forEach((w) => body.append(el("div", w.startsWith("Against") ? "fwhy down" : "fwhy", w)));
+      body.append(act); if (o.about) body.append(about(o.about));
+      if (o.detail) { const d = el("details", "odds-more"); d.append(el("summary", null, "Odds and stakes ▾"), el("div", "rule", o.detail)); body.append(d); }
+      box.append(body);
+    }
+    return box;
+  }
   function choiceRow(o, message) {
     const row = el("div", "choice" + (o.oath ? " oath" : ""));
     row.dataset.msg = message;
@@ -1509,6 +1594,16 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else { comeBack(screen); if (screen.created) renderLeftOff(screen); }
   });
 
+  // What a quick start rolled, above the opening. It goes with the player's first move.
+  function renderWho(rows) {
+    const box = $("whoyou"); box.replaceChildren(); box.hidden = !rows;
+    if (!rows) return;
+    const dl = el("dl"), row = el("div", "lrow"), more = el("button", null, "See your character"); more.type = "button";
+    rows.forEach(([k, v]) => dl.append(el("dt", null, k), el("dd", null, v)));
+    more.addEventListener("click", () => { showTab("character"); window.scrollTo(0, 0); });
+    row.append(more); box.append(el("h3", null, "Who you are"), dl, row);
+  }
+
   function renderEarlier(s) {
     const box = $("earlier"), turns = s.earlier || [];
     box.hidden = !turns.length;
@@ -1592,14 +1687,17 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     st.classList.toggle("busy", waiting);
     st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
-    if (note) { st.textContent = note; fitDock(); return; }
+    if (note) { st.textContent = note; if (/tap Refresh/i.test(note)) st.append(refreshHere()); fitDock(); return; }
     if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then tap Refresh.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
     else st.textContent = "Sending from this page is not available here. Type your move in the Claude Code chat instead.";
+    if (/tap Refresh/i.test(st.textContent)) st.append(refreshHere());
     fitDock();
   }
+  // Refresh is behind the button at the top, so a line that asks for it brings its own.
+  function refreshHere() { const b = el("button", "again", "Refresh"); b.type = "button"; b.addEventListener("click", refresh); return b; }
 
   // M5.S3: the dock at the thumb shows the move box and the status line. After a send the Sent card already
   // says the narrator is writing, so that line steps aside; with nothing left to show, the dock hides.
@@ -1615,7 +1713,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function showSent() {
     if (sentAt === null) sentMsg = null;
     const on = sentMsg !== null;
-    document.querySelectorAll(".choice[data-msg]").forEach((r) => r.classList.toggle("chosen", on && r.dataset.msg === sentMsg));
+    document.querySelectorAll(".choice[data-msg], .fold[data-msg]").forEach((r) => r.classList.toggle("chosen", on && r.dataset.msg === sentMsg));
     ["choices", "offer", "clash"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
     const choosing = on && sentMsg.startsWith("Pantheon choose:") && !$("due").hidden;
     $("due").classList.toggle("locked", choosing);
@@ -1634,7 +1732,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|choose: point)\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {
@@ -1912,8 +2010,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (s.tier_row) [...who.querySelectorAll("dt")].find((d) => d.textContent === "Tier").nextSibling.replaceWith(rich("dd", null, s.tier_row));
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
-    const stats = card("Stats"), point = pointWaits(s);
-    if (point) { const line = el("div", "waits"); line.append(...pointLine(point, false)); line.inert = away !== null; stats.append(line); }
+    const stats = card("Stats"), point = pointWaits(s).find((g) => g.kind === "point");
+    if (point) { const line = el("div", "waits"); line.append(pointLine(point, false)); line.inert = away !== null; stats.append(line); }
     const top = Math.max(40, ...Object.values(s.stats || {}));
     words(s.stats).forEach(([k, v]) => {
       const r = el("div", "stat"); const t = el("div", "track"), f = el("div", "fill");
@@ -2347,6 +2445,28 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     card.querySelectorAll(".retire button").forEach((b) => { b.disabled = still; });
     $("settings-say").textContent = screen.dead || screen.retired ? "This run is over, so its settings stay as they are." : note || (mine ? "Sent. This card changes when the narrator has saved it." : busy() || screen.in_progress ? "Finish this turn first, then you can change it." : blocked || "Tap to change. It counts from your next turn.");
   }
+  // MF14.S4: a name and one kind of person, and the engine rolls the rest. Returns the box for the full form,
+  // which stands behind its own button.
+  function quickStart(box, q, field) {
+    const ways = el("div", "ways"), quick = el("div", "quick"), full = el("div", "create"); full.hidden = true;
+    [["quick", "Quick start"], ["full", "Full form"]].forEach(([v, t]) => {
+      const b = el("button", null, t); b.type = "button"; b.setAttribute("aria-pressed", String(v === "quick"));
+      b.addEventListener("click", () => { quick.hidden = v !== "quick"; full.hidden = v !== "full"; ways.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+      ways.append(b);
+    });
+    const name = el("input"); name.id = "c-qname"; name.placeholder = "A name"; name.maxLength = 40;
+    const kinds = setPick("c-kind", "What kind of person?", q.kinds, "", ""), err = el("p", "err");
+    kinds.querySelector(".hint").remove();
+    const go = el("button", "primary go", "Begin the story"); go.type = "button";
+    go.addEventListener("click", () => {
+      err.textContent = !name.value.trim() ? "Give your character a name." : !kinds.dataset.value ? "Pick a kind of person." : "";
+      if (!err.textContent) send(`Pantheon create: quick=${kinds.dataset.value} | name=${name.value.trim()}`, go, `${name.value.trim()}, ${q.kinds.find(([v]) => v === kinds.dataset.value)[1].toLowerCase()}`);
+    });
+    quick.addEventListener("input", () => { err.textContent = ""; }); kinds.addEventListener("click", () => { err.textContent = ""; });
+    quick.append(field("Name", name), kinds, err, go, el("p", "hint", q.say));
+    box.querySelector(".hint").remove(); box.append(ways, quick, full);
+    return full;
+  }
   function renderCreate(setup) {
     const box = $("create"); box.hidden = false;
     if (box.dataset.ready) return;
@@ -2439,7 +2559,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
-    box.append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField, affText,
+    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField, affText,
       field("Origin", origin), originText, statsBox,
       field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
   }
@@ -2540,7 +2660,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false; askKey = null; askToOpen = false; pickNext = false;
     clearCharacter(); clearCreate();
     $("ownText").value = drafts()[path] || "";
-    $("note").hidden = true; $("meta").textContent = "Loading this run…";
+    $("note").hidden = true; renderTop(null, "Loading this run…");
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     listenScreen(path);
   }
@@ -2558,7 +2678,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
   function showScreen(snap) {
     if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
-    else { $("meta").textContent = "Not on the page yet"; $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
+    else { renderTop(null, "Not on the page yet"); $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
   }
 
   // The run switcher (M5.S1). A tap shows the run (openRun) and sends a comment; the narrator saves this run, loads the other and

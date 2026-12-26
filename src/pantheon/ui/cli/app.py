@@ -88,6 +88,7 @@ from pantheon.engine.progression import (
     evolution_options,
     first_pick,
     offer_missed_picks,
+    open_offer,
     pick_skill,
 )
 from pantheon.engine.reveal import release
@@ -406,6 +407,8 @@ def pick_place(state: GameState, logged: Sequence[Mapping[str, Any]]) -> str:
 def declined_words(state: GameState, data: GameData) -> str:
     """What the player gives up with "Learn none" (D-232): only what a full rest alone offers can come again,
     and a town teaches the rest."""
+    if not open_offer(state):
+        return "You know all of these already"
     if set(state.skill_offers[0]) <= {s.id for s in own_paths.rest_skills(data)}:
         return "May be offered again after a later full rest"
     return "Can still be learned from teachers in towns"
@@ -1847,7 +1850,7 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
         choose_path(sim, _pick(ask, console, "Your path: one of three, yours for good", paths))
     names = known_skills(sim.state, data)
     while sim.state.skill_offers:
-        options = [(o, f"{names[o].name} ({names[o].rarity})") for o in sim.state.skill_offers[0]]
+        options = [(o, f"{names[o].name} ({names[o].rarity})") for o in open_offer(sim.state)]
         if can_decline(sim.state):
             options.append((DECLINE, "Learn none"))
         pick_skill(sim, _pick(ask, console, skill_offer_title(sim.state, data), options))

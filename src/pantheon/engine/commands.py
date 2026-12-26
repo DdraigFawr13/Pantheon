@@ -33,6 +33,7 @@ class CharacterChoices(BaseModel):
     second_affinity: str | None = None  # On that ruleset, a rare one the player chose to wake (MP.S2, D-180).
     rite: affinity.Rite = "usual"  # On that ruleset: wild or twin instead (D-194, D-217).
     fate: Literal["ordinary", "fated"] = "ordinary"  # On that ruleset: better odds, with a floor (D-206).
+    quick: bool = False  # Everything but the name and the first stat was rolled (`quick.roll`, D-242).
 
 
 SIGN = "Sign: at the rite the Ledger marked one line twice, and someone there noticed"  # Fated (D-206).
@@ -113,6 +114,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             "keepsakes": list(origin.keepsakes),
             **({"ruleset": choices.ruleset, "one_start": True} if on_affinity else {}),
             **({"fated": True} if fated else {}),
+            **({"quick": True} if choices.quick else {}),
         },
     )
     if sim.state.opening_gods:

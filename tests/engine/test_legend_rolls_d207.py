@@ -365,7 +365,7 @@ def test_d207_a_foe_that_hurt_you_teaches_one_of_three(force: Any) -> None:
     win(sim)
     offer = list(sim.state.lesson_offer)
     assert len(offer) == 3 and {(SKILLS[s].affinity, SKILLS[s].rarity) for s in offer} == {(name, "common")}
-    assert weeks._choice_open(sim.state, DATA)
+    assert weeks._choice_open(sim.state, DATA, begun=True)
     with pytest.raises(Rejected, match="choose"):
         legend_rolls.choose_lesson(sim, "sword_dance")
     legend_rolls.choose_lesson(sim, offer[0])
