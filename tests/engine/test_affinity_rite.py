@@ -246,10 +246,10 @@ def test_mas1_event_fold_round_trip() -> None:
 
 # Spirit at creation (MP.S2, play-types.md J4; D-180) --------------------------------------------------------
 
-ROLLED = {  # Seed 1's rite before MP.S2.
+ROLLED = {  # Seed 1's rite since Force opened (MF15.S2b): each affinity after it takes the next dice.
     "flame": 1, "frost": 12, "tide": 22, "storm": 9, "wind": 8, "stone": 6, "iron": 8, "growth": 3,
-    "beast": 5, "light": 2, "shadow": 8, "life": 4, "death": 7, "mind": 5, "song": 5, "binding": 1,
-    "space": 1, "blood": 0, "spirit": 2,
+    "beast": 5, "light": 2, "shadow": 8, "life": 4, "death": 7, "mind": 5, "song": 5, "force": 3,
+    "binding": 1, "space": 0, "blood": 2, "spirit": 2,
 }  # fmt: skip
 
 
@@ -326,7 +326,8 @@ def test_loot_without_spirit_is_unchanged() -> None:
             create_character(sim, _choices(ruleset=ruleset))
             if ruleset == "classes":  # Spirit by another road, on the class rules, finds none either.
                 sim.state.affinities["spirit"] = 1
-            assert _found(sim) == set(DATA.affinities.basic)
+            basic = DATA.affinities.basic_on(affinity_rules=ruleset == "affinity")
+            assert _found(sim) == set(basic)
             events.append([p for t, p in sim.events if t == "shard_gained"])
         assert events[0] == events[1]
 

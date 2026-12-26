@@ -1,7 +1,7 @@
 # Affinity paths: two of three carried, changed after a night's rest, then used in a fight (MP3, D-199).
 id: paths
 about: A night's sleep, the two paths changed in the morning, and a fight with two wild dogs on the new ones.
-create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 7, violence: moderate}
+create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 38, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
