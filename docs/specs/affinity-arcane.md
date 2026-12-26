@@ -1,11 +1,11 @@
 # Arcane: its skills and two paths (MF15.S3)
 
-- **Status:** Proposed (2026-12-26). Waits on round `review-arcane-1` on the form inbox. The owner approved only the idea, "your mana is the weapon, and each spell in a row hits harder and costs more" (D-247). Nothing is built, and no build starts before the owner has read the report on all skills (owner, 2026-12-26: skills should be "varied and interesting" and usable "in clever ways").
+- **Status:** Accepted (owner, 2026-12-26, D-247 "Arcane's design"), all as recommended, subject to the review of varied and clever skills, which these skills go through before any build. Nothing is built.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Arcane is only mana.** Other affinities spend mana to make something; Arcane makes the spending a choice each turn. Counterspell and Turn Back Time stay Space's.
 
-**Defaults on the form:** Intellect; a rare affinity; 22 skills, 5 joined skills, 1 Epic; no row in `elements.yaml`, as the other rare ones.
+**In short:** Intellect; a rare affinity; 22 skills, 5 joined skills, 1 Epic; no row in `elements.yaml`, as the other rare ones.
 
 ## Paths
 
@@ -45,7 +45,7 @@ A throwaway prototype on the real engine, rules added in memory; `balance_kits.m
 | Both | 100 | 95.9 | 94.3 | 1.90 | 8.7 | 66, 10 |
 
 - **Every path kit is inside the band with its first numbers.** Knobs, if a build moves them: 4 attack, 2 mana, 6 mana a measure, half the HP.
-- **`power` falling by 1 instead of to 0** (200 seeds): elite 92.5 against 92.0, so it is the owner's choice by feel.
+- **`power` falling by 1 instead of to 0** (200 seeds): elite 92.5 against 92.0. The owner took the loss of all of it.
 - **The row fed by nine other affinities' attack spells** (200 seeds): 88.5 to 94.0 against an elite, 80.5 to 88.5 against minions.
 - **A weak spot** (200 seeds): without Mana Shield, pouring in everything every time wins as much against an elite (86.5) as choosing, and more against minions (99.5 against 86.5). Choosing only leaves more mana (43 against 29 after one fight).
 - **Turned:** Seeking Bolt with 3 turns between uses won 98.0 against an elite (200 seeds). With 5 turns 95.8, once a fight 92.5 (400 seeds), so it is once a fight.
@@ -99,6 +99,6 @@ Prototype and generators for this file and the form: `pantheon-plan/tools/arcane
 | Blood for Mana | Arcane + Blood | Lose 8% of your HP and get back 20% of your mana. |
 | Boundless Mana | Epic, once every two days | Your mana fills up completely, in a fight or outside one. |
 
-## Mix names (for S0, which holds all 180; the owner sees these on this round)
+## Mix names (for S0, which holds all 180; approved with the rest)
 
 Flame: Fireworks Mage, Frost: Winter Wizard, Water: Wishing Well Mage, Storm: Bottled Storm Mage, Wind: Flying Carpet Mage, Stone: Stone Circle Mage, Iron: Wizard Knight, Growth: Fairy Ring Mage, Beast: Griffin, Light: Lighthouse Mage, Shadow: Warlock, Life: Unicorn, Death: Lich, Mind: Library Sage, Song: Choirmaster, Binding: Rune Binder, Space: Stargazer, Blood: Blood Sorcerer, Spirit: Tarot Mage, Force: Battle Mage, Poison: Cauldron Mage. Alone: Arcane Mage. As a further affinity: "of Wonders". Sand, Illusion and Time name their pair with Arcane in their own forms, and Conjuring and Summoning may do the same.
