@@ -118,7 +118,7 @@ def test_a_step_is_played_as_the_move_its_form_makes(kits: Any) -> None:
 
 def test_a_weak_kit_is_named(kits: Any) -> None:
     rack = next(k for k in kits.KITS if k.name == "Icicle Rack")
-    row = dict.fromkeys(kits.COLUMNS, 0.5)
+    row = dict.fromkeys((*kits.COLUMNS, kits.PAIR.id), 0.5)
     assert kits.problems(rack, row, row) == [
         "wins 50% of standard, under 75%",
         "wins 50% of minions, under 75%",
@@ -142,7 +142,7 @@ def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(
     rules = kits.bench.load_rules()
     row, before = (kits.measure(rules, k, SEEDS) for k in (kit, today))
     assert row["crowd"] > before["crowd"] and kits.problems(kit, row, before) == [], (row, before)
-    level = {**dict.fromkeys(kits.COLUMNS, 0.9), "crowd": 0.9}
+    level = {**dict.fromkeys(kits.COLUMNS, 0.9), "crowd": 0.9, kits.PAIR.id: 0.5}
     assert kits.problems(kit, level, level) == ["beats its affinity's today row in nothing"]
     assert kits.problems(kit, {**level, "crowd": 0.91}, level) == []
 
@@ -184,7 +184,7 @@ def test_a_paths_kit_wins_enough(kits: Any, name: str) -> None:
 def test_a_path_out_of_its_band_is_named(kits: Any) -> None:
     kit = next(k for k in kits.KITS if k.name == "Hidden")
     today = {"offense": 0.7, "defense": 9.0, "control": 0.1, "sustain": 0.3,
-             "standard": 1.0, "minions": 1.0, "elite": 0.8}  # fmt: skip
+             "standard": 1.0, "minions": 1.0, "elite": 0.8, "elites2": 0.4}  # fmt: skip
     better = {**today, "standard": 1.0, "offense": 0.75, "elite": 0.84}
     assert kits.problems(kit, better, today) == []  # Within 5 points of today.
     far = {**better, "elite": 0.9}
@@ -192,16 +192,38 @@ def test_a_path_out_of_its_band_is_named(kits: Any) -> None:
         "wins 90.0% of elite, far from today's, and leads by a tenth in nothing"
     ]
     assert kits.problems(kit, {**far, "offense": 0.77}, today) == []
-    assert kits.problems(kit, {**far, "offense": 0.8, "elite": 0.975}, today) == [
-        "wins 97.5% of elite, over 97.0%"
-    ]
-    assert kits.problems(kit, {**far, "offense": 0.8, "elite": 0.975}, {**today, "elite": 0.98}) == []
+    assert kits.problems(kit, {**far, "offense": 0.8, "elite": 1.0}, today) == []  # No line of its own.
     assert kits.problems(kit, {**better, "control": 0.6}, today) == [
         "control 0.60, over twice the class bar of 0.22, which today is not"
     ]
     assert kits.problems(kit, {**better, "control": 0.6}, {**today, "control": 0.55}) == []
     named = replace(kit, point=("control",))
     assert kits.problems(named, {**better, "control": 0.6}, today) == []
+
+
+def test_every_hand_is_held_to_the_line_against_two_elites(kits: Any) -> None:
+    """MF16.S17 (D-251): at most 85 %: a path's kit, a plain one, today's, or one to compare."""
+    row = {**dict.fromkeys(kits.COLUMNS, 0.9), "elite": 1.0, kits.PAIR.id: 0.86}
+    before = {**row, "offense": 0.5, kits.PAIR.id: 0.99}  # What it is read against does not lift the line.
+    said = "wins 86.0% of 2 elites, over 85%"
+    for name in ("Hidden", "Icebreaker", "Frost today", "Wolf with Thick Hide"):
+        (kit,) = (k for k in kits.KITS if k.name == name)
+        assert said in kits.problems(kit, row, before), name
+        assert said not in kits.problems(kit, {**row, kits.PAIR.id: 0.85}, before), name
+    apart = next(k for k in kits.KITS if k.apart)  # Nobody can play it so.
+    assert kits.problems(apart, row, before) == []
+
+
+# One for each skill or pair MF16.S17 turned down that a kit holds; no kit holds Set Your Feet.
+CUT = ("Champion", "Furnace", "Wolf with Thick Hide", "Thunder with a rod", "Living Torch")
+
+
+@pytest.mark.kit_fights
+@pytest.mark.parametrize("name", CUT)
+def test_what_was_turned_down_stays_under_the_line(kits: Any, name: str) -> None:
+    (kit,) = (k for k in kits.KITS if k.name == name)
+    won = kits.pair_wins(kits.bench.load_rules(), kit, 100)
+    assert won <= kits.MOST_PAIR, won
 
 
 def test_two_paths_together_may_not_lose_to_the_same_two_apart(kits: Any) -> None:

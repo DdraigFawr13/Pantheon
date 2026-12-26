@@ -201,8 +201,7 @@ def fighting(tool: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
         monkeypatch.delitem(sys.modules, name, raising=False)
     fight = importlib.import_module("designing.fight")
     assert fight.balance_kits.bench is fight.balance_sim
-    monkeypatch.setattr(fight.balance_kits, "FIGHTS", fight.balance_kits.FIGHTS)  # `_one` changes both of
-    monkeypatch.setattr(fight.balance_sim, "scenarios_for", fight.balance_sim.scenarios_for)  # these.
+    monkeypatch.setattr(fight.balance_kits, "FIGHTS", fight.balance_kits.FIGHTS)  # `_one` changes it.
     return fight
 
 
@@ -233,4 +232,4 @@ def test_the_paths_of_a_design_fight_with_their_own_rules(
     assert [k.name for k in played[:2]] == ["No path", "First"] and played[2].affinity == "stone"
     made = fighting.paths_file(file, tmp_path / "out")
     bare, first = (fighting._one((file, made, near, i, 3)) for i in (0, 1))
-    assert first["two"] == 1 and bare["two"] < 1
+    assert first["elites2"] == 1 and bare["elites2"] < 1

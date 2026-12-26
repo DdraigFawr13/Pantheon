@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.199"  # D-247 MF15.S10b: 12 joined skills between the new affinities
+RULES_VERSION = "2026.12.200"  # D-251 MF16.S17: six skills or pairs that won too often, turned down
 SCHEMA_VERSION = 4

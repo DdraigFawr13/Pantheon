@@ -22,11 +22,10 @@ from lab import draft
 from designing.draft import load, rows
 from pantheon.world.schemas import GameData
 
-TWO = balance_sim.Scenario("two", "2 strong foes", "elite", 2)
-SHOWN = {"minions": "Three weak foes", "elite": "One strong foe", "two": "Two strong foes"}
+TWO = balance_kits.PAIR
+SHOWN = {"minions": "Three weak foes", "elite": "One strong foe", TWO.id: "Two strong foes"}
 PEERS = 2  # Kits of the game's own paths shown for each affinity near it.
 NOISE = 0.03  # A smaller gap says nothing at 200 fights.
-MOST = 0.97  # What a path may win against one strong foe (D-199).
 
 
 def paths_file(file: Path, out: Path) -> Path:
@@ -83,9 +82,7 @@ def near_of(design: dict[str, Any], data: GameData) -> list[str]:
 
 def _one(args: tuple[Path, Path, list[str], int, int]) -> dict[str, float]:
     file, made, near, which, runs = args
-    fights = balance_sim.scenarios_for
-    balance_sim.scenarios_for = lambda data: [*fights(data), TWO]
-    balance_kits.FIGHTS = tuple(SHOWN)
+    balance_kits.FIGHTS = tuple(f for f in SHOWN if f != TWO.id)  # Two strong foes are always played.
     ready = draft.load(made, balance_sim.load_rules())
     with ready.running():
         return balance_kits.measure(ready.rules, kits(file, near)[which], runs)
@@ -110,8 +107,8 @@ def fight(file: Path, out: Path, near: list[str], runs: int, jobs: int) -> str:
             look.append(f"look  {k.name}: no better than no path in any fight")
         worse = [SHOWN[f].lower() for f in SHOWN if row[f] < bare[f] - NOISE]
         look += [f"look  {k.name}: worse than no path against {', '.join(worse)}"] if worse else []
-        if row["elite"] > MOST:
-            look.append(f"look  {k.name}: wins {row['elite']:.0%} against one strong foe, over {MOST:.0%}")
+        if row[TWO.id] > (most := balance_kits.MOST_PAIR):
+            look.append(f"look  {k.name}: wins {row[TWO.id]:.0%} against two strong foes, over {most:.0%}")
     how = (
         f"Each path played by a short plan, {runs} fights of each kind, a new character with only its skills."
     )

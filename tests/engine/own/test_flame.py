@@ -102,6 +102,7 @@ def test_build_heat_feeds_the_fire(force: Any) -> None:
     sim = lit(facing(*FIRE), 0)
     move(armed(sim), move="guard", skill="bank_the_fire")
     assert heat(sim) == 2  # Its own 2; it neither grows by one more nor shrinks.
+    sim.state.cooldowns.clear()  # It waits a turn (MF16.S17).
     done = move(armed(sim), move="guard", skill="bank_the_fire")
     assert heat(sim) == 3 and burned(done) == [part(sim, 6)]
 

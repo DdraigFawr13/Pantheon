@@ -1,7 +1,7 @@
 # Tricks in fights
 
 - **Status:** Approved in its rules (owner, 2026-12-26: "Ok I approve as recommended", D-251). Sizes and everything marked **Assumed** are this spec's own (D-254), under the owner's go-ahead for the night of 2026-12-26.
-- **Planned in:** the report https://claude.ai/artifact/EeizsEri6t8smvPK9Ap2mw, round `questions-varied-skills-1`. **Decisions:** D-251, D-252, D-254. **Milestone:** MF16; this is S1.
+- **Planned in:** the report `docs/research/2026-12-26-clever-skills.md`, round `questions-varied-skills-1`. **Decisions:** D-251, D-252, D-254. **Milestone:** MF16; this is S1.
 - **Read with it:** `docs/roadmap.md` MF16, `docs/specs/ability-text.md` (how card text is written).
 
 ## Problem

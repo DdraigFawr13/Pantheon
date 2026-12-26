@@ -591,9 +591,11 @@ def _body(use: Use, a: Active) -> list[str]:
             f"fully, so that attack does no damage to you. After {count(int(p['blows']), 'attack')}, it is "
             "gone."]  # fmt: skip
     if p["every"]:
-        often = {1: "each turn", 2: "every second turn, counting this one"}.get(
-            p["every"], f"every {p['every']} turns"
-        )
+        often = {
+            1: "each turn",
+            2: "every second turn, counting this one",
+            3: "every third turn, counting this one",
+        }.get(p["every"], f"every {p['every']} turns")
         said.append(
             "While it is there, the first foe on the list that is still in the fight loses "
             f"{use.takes(1, later=True)} at the end of {often}."

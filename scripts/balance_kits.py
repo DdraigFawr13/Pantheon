@@ -42,7 +42,10 @@ FIGHTS = ("standard", "minions", "elite")
 SCORES = ("offense", "defense", "control", "sustain")
 COLUMNS = (*SCORES, *FIGHTS)
 LEADS = ("offense", "defense", "sustain")
-MOST_ELITE, NEAR, MEET_LOSS = 0.97, 0.05, 0.02  # The band of MP3's paths (D-199).
+NEAR, MEET_LOSS = 0.05, 0.02  # The band of MP3's paths (D-199).
+# The line for too strong, for every hand: one elite no longer tells strong kits apart (MF16.S17, D-251).
+MOST_PAIR = 0.85
+PAIR = bench.Scenario("elites2", "2 elites", "elite", 2)
 CROWD = bench.Scenario("crowd", "4 minions", "minion", 4)  # The three fights end too soon for such a kit.
 
 
@@ -242,6 +245,25 @@ def _banking(attack: str, build: str, throw: str, count: str, most: int = 3) -> 
     return moves
 
 
+def _letting_go(attack: str, build: str, throw: str, count: str) -> Callable[..., list[Move]]:
+    """Build a count while others can still strike or a heavy blow comes, and throw it as soon as it holds 2.
+    The skill lab found it, and it wins more than waiting for a throw that fells (MF16.S17, D-251)."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        assert sim.state.fight is not None
+        ward = _guard(stat, build)
+        if mode == "defend":
+            return [ward]
+        held = sim.state.fight.counts.get(count, 0) >= 2
+        if mode == "fight" and _heavy(sim):
+            return [ward, {"move": "guard", "stat": stat}]
+        if len(sim.state.fight.standing) > 1 or not held:
+            return [ward, *([_hit(sim, stat, throw)] if held else []), _hit(sim, stat, attack)]
+        return [_hit(sim, stat, throw), _hit(sim, stat, attack)]
+
+    return moves
+
+
 def _turning(turn: str, off_guard: str, attack: str) -> Callable[[Simulation, str, str], list[Move]]:
     """A stance with two sides: the guarding one for a heavy blow, `off_guard` to strike from (MP2, D-198)."""
 
@@ -356,13 +378,14 @@ def _answering(attack: str, guard: str, heavy: str | None = None) -> Callable[..
 
 
 def _champion(sim: Simulation, stat: str, mode: str) -> list[Move]:
-    """Both answers when a blow they meet is coming; the attack while nothing is."""
+    """Heavy Parry for a heavy blow, or Perfect Parry while it waits; Perfect Parry for a plain one, too, and
+    the attack while neither is ready or nothing comes (MF16.S17: it used to spend Perfect Parry first)."""
+    heavy, perfect = _guard(stat, "heavy_parry"), _guard(stat, "perfect_parry")
     if mode == "defend":
-        return [_guard(stat, "perfect_parry"), _guard(stat, "heavy_parry")]
+        return [heavy, perfect] if _heavy(sim) else [perfect]
     if mode == "offense" or _resting(sim):
         return [_hit(sim, stat, "glare")]
-    seen = [_guard(stat, "heavy_parry")] if _heavy(sim) else []
-    return [*([_guard(stat, "perfect_parry")]), *seen, _hit(sim, stat, "glare")]
+    return [*([heavy] if _heavy(sim) else []), perfect, _hit(sim, stat, "glare")]
 
 
 def _chess_player(sim: Simulation, stat: str, mode: str) -> list[Move]:
@@ -804,8 +827,8 @@ KITS = (
     Kit("Slow Burner, Common", "flame", ("tinderline",), _plain("tinderline"),
         "Spreading Flame over and over; plain guards"),
     Kit("Furnace", "flame", ("cinder_shot", "bank_the_fire", "vent"),
-        _banking("cinder_shot", "bank_the_fire", "vent", "heat"),
-        "Build Heat until the heat held would fell the foe, then Release Heat"),
+        _letting_go("cinder_shot", "bank_the_fire", "vent", "heat"),
+        "Build Heat whenever it is ready, and Release Heat at 2 heat between; plain guards"),
     Kit("Smelter", "flame", ("glowing_hilt", "slagged_plate"),
         _mixed(("disarmed", "slagged_plate"), "glowing_hilt"),
         "Red-Hot Hilt, then Melt Armour while the foe is disarmed; plain guards"),
@@ -1166,7 +1189,17 @@ def measure(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
         return _columns(rules, kit, runs)
 
 
-def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
+def pair_wins(rules: Rules, kit: Kit, runs: int) -> float:
+    """The share of fights against two elites that it wins, alone: the line for too strong. It is played at
+    Level 1, where the line was set and the reports are run, whatever `LEVEL` is (D-251)."""
+    with _apart(kit):
+        return statistics.fmean(
+            bench.fight_once(build(rules, kit, seed, 1), PAIR, kit.stat, _policy(kit))["win"]
+            for seed in range(1, runs + 1)
+        )
+
+
+def _policy(kit: Kit) -> Callable[[Simulation, str, str], list[Move]]:
 
     def policy(sim: Simulation, stat: str, mode: str) -> list[Move]:
         """The kit's moves, then a plain attack and a plain guard, for when the engine refuses them."""
@@ -1175,9 +1208,15 @@ def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
         last = [guard, attack] if mode == "defend" else [attack, guard]  # The Thief bars guarding.
         return [*_once(sim, kit.policy(sim, stat, mode)), *last]
 
+    return policy
+
+
+def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
+    policy = _policy(kit)
     fights = [s for s in bench.scenarios_for(rules.data) if s.id in FIGHTS]
     if any(k.crowd for k in KITS if k is kit or (kit.today and k.affinity == kit.affinity)):
         fights.append(CROWD)
+    fights.append(PAIR)
     wins: dict[str, list[bool]] = {s.id: [] for s in fights}
     cut = exchanges = 0
     offense, survived, healed, left = [], [], [], []
@@ -1186,7 +1225,7 @@ def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
         for scenario in fights:
             got = bench.fight_once(fresh(), scenario, kit.stat, policy)
             wins[scenario.id].append(got["win"])
-            if scenario is not CROWD:  # Control stays the three fights' own.
+            if scenario not in (CROWD, PAIR):  # Control stays the three fights' own.
                 cut, exchanges = cut + got["cut"], exchanges + got["exchanges"]
         offense.append(bench.offense_fight(fresh(), kit.stat, policy))
         defended = bench.defense_fight(fresh(), kit.stat, policy)
@@ -1208,20 +1247,23 @@ def _measure(args: tuple[Rules, str, int]) -> dict[str, float]:
 
 
 def problems(kit: Kit, row: dict[str, float], today: dict[str, float]) -> list[str]:
-    """Why a kit fails; empty when it holds. A `today` row, or one set aside, is held to nothing."""
-    if kit.today or kit.aside:
+    """Why a kit fails; empty when it holds. A `today` row, or one set aside, is held to the line alone, and
+    one whose paths are kept from meeting to nothing, as nobody can play it."""
+    if kit.apart:
         return []
+    most = f"wins {row[PAIR.id]:.1%} of {PAIR.label}, over {MOST_PAIR:.0%}"
+    strong = [most] if row[PAIR.id] > MOST_PAIR else []
+    if kit.today or kit.aside:
+        return strong
     found = [f"wins {row[f]:.0%} of {f}, under {bench.FLOOR:.0%}" for f in FIGHTS if row[f] < bench.FLOOR]
     if not any(row[c] > today[c] for c in (*COLUMNS, *([CROWD.id] if kit.crowd else []))):
         found.append("beats its affinity's today row in nothing")
-    return found + (_out_of_band(kit, row, today) if kit.path else [])
+    return found + strong + (_out_of_band(kit, row, today) if kit.path else [])
 
 
 def _out_of_band(kit: Kit, row: dict[str, float], today: dict[str, float]) -> list[str]:
-    """Rules 2 to 4 of the band a path's kits are held to (docs/specs/affinity-own.md, Strength; D-199)."""
-    found, most = [], max(MOST_ELITE, today["elite"])
-    if row["elite"] > most:
-        found.append(f"wins {row['elite']:.1%} of elite, over {most:.1%}")
+    """Rules 3 and 4 of the band a path's kits are held to (docs/specs/affinity-own.md, Strength; D-199)."""
+    found = []
     near = abs(row["elite"] - today["elite"]) <= NEAR + 1e-9
     if not near and not any(row[c] > today[c] and row[c] >= 1.1 * today[c] for c in LEADS):
         found.append(f"wins {row['elite']:.1%} of elite, far from today's, and leads by a tenth in nothing")
@@ -1285,8 +1327,9 @@ def report(
         *(["", f"Only {len(kits)} of {len(KITS)} kits: {', '.join(only)}."] if only else []),
         *(["", note] if note else []),
         "",
-        "| Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Kit | Offense | Defense | Control | Sustain "
+        "| 1 standard foe | 3 minions | 1 elite | 2 elites | Holds |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     high: list[str] = []
     crowds: list[str] = []
@@ -1295,7 +1338,8 @@ def report(
         wrong = problems(kit, row, plain.get(kit.name, today[kit.affinity]))
         wrong += met_worse(row, apart[kit.name]) if kit.name in apart else []
         wrong += adds_nothing(kit, row, named[kit.without]) if kit.without else []
-        verdict = "baseline" if kit.today else "to compare" if kit.aside else "; ".join(wrong) or "yes"
+        held = "baseline" if kit.today else "to compare" if kit.aside else "yes"
+        verdict = "; ".join(wrong) or held
         if kit.crowd:
             crowds.append(
                 f"- {kit.name}: wins {row[CROWD.id]:.0%} against {CROWD.label}, its affinity's today row "
@@ -1303,7 +1347,9 @@ def report(
             )
         lines.append(
             f"| {kit.name} | {row['offense']:.2f} | {row['defense']:.1f} | {row['control']:.2f} "
-            f"| {row['sustain']:.2f} | " + " | ".join(f"{row[f]:.0%}" for f in FIGHTS) + f" | {verdict} |"
+            f"| {row['sustain']:.2f} | "
+            + " | ".join(f"{row[f]:.0%}" for f in (*FIGHTS, PAIR.id))
+            + f" | {verdict} |"
         )
         high += [
             f"- {kit.name}: {c} {row[c]:.2f}, over twice the class bar of {bars[c]}"
@@ -1317,12 +1363,13 @@ def report(
         "",
         *crowds,
         "",
-        f"A path's kit (MP3, D-199) also wins at most {MOST_ELITE:.0%} against the elite, or its today row "
-        f"if that is higher; is within {NEAR * 100:.0f} points of today or leads by a tenth in offense, "
+        f"Every kit wins at most {MOST_PAIR:.0%} against two elites, the ones to compare too (MF16.S17, "
+        "D-251). A path's kit (MP3, D-199) is also "
+        f"within {NEAR * 100:.0f} points of today or leads by a tenth in offense, "
         "defense or sustain; and passes twice a class bar only where today does or where that is the path's "
         f"point. With both paths it loses at most {MEET_LOSS * 100:.0f} points in any fight to the same kit "
         "with the paths apart. One with a rod or a wolf is held against the rod or the wolf alone, "
-        "which already wins them all, and Blood's against Bleeding Cuts, which wins more than Blood Lash. "
+        "which wins far more by itself, and Blood's against Bleeding Cuts, which wins more than Blood Lash. "
         "A joined skill's kit is held to the same band, and beats the same kit without it in at least one "
         "column.",
         "",
