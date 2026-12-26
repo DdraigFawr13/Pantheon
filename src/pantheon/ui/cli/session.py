@@ -1643,7 +1643,8 @@ class Session:
         if not done or run.could_forget or not blows.final(run.sim):
             return {}
         events = run.sim.events
-        lines = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
+        told = [e for e in events if e[0] != "tricks_told"]  # A hint for the next move, not a result (D-254).
+        lines = [Text.from_markup(line).plain for line in ledger_lines(told, self.world.data)]
         before = self.db.load_state(pending.timeline)
         return {
             **blows.card(pending.turn, before, run.sim.state, [self.pretty(line) for line in lines]),

@@ -1,6 +1,6 @@
 # Faster turns (milestone MF17)
 
-- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 is built (D-252 "S2 as built"; timings under "Measured after S2"). The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
+- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 is built (D-252 "S2 as built"; timings under "Measured after S2"). S4 is built (D-252 "S4 as built"; timings under "Measured after S4"). The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
 - **Read with it:** D-252, D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
 
 ## Answer
@@ -87,6 +87,19 @@
 - Making the character takes 0.1 to 0.2 s longer (1.36 to 1.41 s against 1.22 to 1.26 s, three each), as every pick is worked out ahead.
 - The screen of a new character is 190,871 to 239,557 bytes over eight starts (it was 294,783 as written before, on the start timed here).
 - **Not measured:** the live page, with its real wake; how long a phone takes to unpack the skills; and writing the opening, which S2 does not change. The small choices sent along with a move save one tap each (4.0 s in "Measured after S1", plus the wake); that was not timed apart.
+
+## Measured after S4
+
+2026-12-26, on two copies of a blind playtest's save, never the owner's saves or page, with the private test page of S1. The same three turns of one fight against an elite, each played both ways with the same dice and a new scene of 256 to 267 words each time. The order was swapped from turn to turn. Times are from the session's log, from the command being sent to the page having changed.
+
+| Median of three | Before | After |
+|---|---|---|
+| The page shows what the move did | 11.8 s (11.5 to 16.1) | 4.5 s (3.9 to 4.5) |
+| The page shows the story | 11.8 s (11.5 to 16.1) | 15.5 s (15.4 to 19.7) |
+
+- The story comes 3.7 s later (the plan's estimate was 4 s), for one more page write.
+- **Not in these times:** waking the narrator and reading the move (about 9 s, the same in both), and reading the brief, which was cut out in both.
+- **Not measured:** the live page; a typed move, which needs one more step before its result; and whether seeing the result first makes the story less exciting. Only the owner's play can say that.
 
 ## Limits
 

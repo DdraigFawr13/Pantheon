@@ -10,6 +10,7 @@ from pantheon.storage.db import Database
 from pantheon.ui.cli import blows
 from tests.test_second_move_d237 import BOTH, SPRING, STRIKE, _knows_and_fights
 from tests.test_session import CLIMB, FIGHT_SUGGEST, SUGGEST, Game, _start_a_fight
+from tests.test_session_tricks import GUARD, OFFER, TALK, Table, scene
 from tests.test_table_page import TABLE_PAGE, _page_function
 from tests.test_tap_d252 import feed
 
@@ -83,6 +84,21 @@ def test_d252_a_roll_the_player_may_still_change_waits(
     monkeypatch.setattr(blows, still_open, lambda sim: "check")
     code, out = game("begin", "--option", "1")
     assert code == 0 and READY not in out and "blows" not in feed(game)
+
+
+@pytest.mark.parametrize("picked", [True, False])
+def test_d252_a_tricks_result_comes_first_once_it_rolls(tmp_path: Path, capsys: Any, picked: bool) -> None:
+    table = Table(tmp_path, capsys)
+    table.turn(scene(), OFFER, GUARD, TALK)
+    if picked:
+        said = table("begin", "--option", "1")
+    else:
+        table("begin", "I cut the chain of the chandelier over it")
+        assert READY not in table.trick() and "blows" not in table.screen()  # Its card waits for a go.
+        said = table("go")
+    assert said.count(READY) == 1
+    lines = table.screen()["blows"]["lines"]
+    assert lines[0].startswith("Agility check: ") and not any(line.startswith("New: ") for line in lines)
 
 
 def test_d252_the_foes_blows_on_a_downed_character_come_first_too(game: Game, tmp_path: Path) -> None:
