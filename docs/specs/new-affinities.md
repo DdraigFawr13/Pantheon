@@ -19,7 +19,7 @@ The schema, with a word on each field, is `AffinityFile` in `src/pantheon/world/
 
 ## Building one
 
-1. Merge `main` and read the affinity's spec again: the review of varied and clever skills may have changed it. Read the round `questions-new-mix-names-1` for a name the owner changed.
+1. Merge `main` and read the affinity's spec again: the review of varied and clever skills may have changed it. The mix names are approved.
 2. Fill the data file and set `open: true` last. The loader then names what is missing. `stat`, `about`, `backlash` and `kit` are needed. Any other part left out goes under `without` with the reason, and into the PR: `element`, `colour`, `basics`, `style_offer`, `second_offer`, `skills`, `effects`, `own_things`, `martial`, `epics`.
 3. Every skill has `affinity_only: true`: characters on the class rules never meet a new affinity.
 4. An `own` effect has the id `own_<skill id>`. A word for what it does that no other effect has goes under `does`.

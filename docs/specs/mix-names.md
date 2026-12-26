@@ -28,7 +28,7 @@
 
 ## Build (one slice, MF6.S1)
 
-0. Read that round first: a name the owner changed there replaces the one in the list.
+0. Read that round first: a name the owner changed there replaces the one in the list. (It closed 2026-12-26, approved with no name changed.)
 1. Move the names to `world/data/mixes.yaml` with a loader schema that refuses a missing pair, a repeat or an unknown affinity. The check above becomes tests.
 2. A pure function from ordered affinities to the name, in the engine.
 3. The state keeps the ordered mix the name was last set from, written when `affinity_woke` and `crossed` (or whatever event raises the tier) are applied, so replaying an older save gives its character a name with no new event and no remake. A snapshot from the older build must give way to the events (D-196).

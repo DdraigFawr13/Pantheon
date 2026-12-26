@@ -321,7 +321,7 @@ Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start.
 
 - S0 groundwork, **built 2026-12-26** (`docs/specs/new-affinities.md` says how to build one), no change a player sees: a folder with one file an affinity (as `world/data/adapted/` has one a slice) for its skills, effects, paths, kits, offers and other rows; a module in `engine/own/`, a test file and a kits file for each; all eight listed but closed, so none is rolled, offered or chosen until its build opens it; the 180 mix names, sent for vetoes; saves from before; and the tests that count 19. **Waits on:** nothing. It may run beside S1 and merges after it.
 - S1 any affinity at the start: the second pick lists every affinity but the first, and Humans and Riftborn may take Spirit, Blood, Space or Binding first. Files: `world/data/affinity_rules.yaml` (`choosable_second`), `engine/commands.py`, `ui/cli/session.py`, the class rules left as they are, and `world/peoples.md` in a `canon:` commit. Grade starts with a rare first against common ones in fights before it merges. **Built 2026-12-26** (D-247 "S1 as built"): `choosable_second` is now `choosable_rare`.
-- S2 Force, S3 Arcane, S4 Poison, S5 Sand, S6 Illusion, S7 Conjuring, S8 Summoning, S9 Time. Each has two halves, in two threads: **a** designs its skills and two paths and sends the content form; **b** builds what the owner approved. All the **a** halves may run at once, as they change no game file. **Waits on:** S0 and the owner's form for each **b**.
+- S2 Force, S3 Arcane, S4 Poison, S5 Sand, S6 Illusion, S7 Conjuring, S8 Summoning, S9 Time. Each has two halves, in two threads: **a** designs its skills and two paths and sends the content form; **b** builds what the owner approved. All the **a** halves may run at once, as they change no game file. **All eight a halves are approved and merged** (2026-12-26). **Each b waits on:** S0, MF16.S2 and S3 (tricks and the line on every card), and for Force, Arcane, Sand, Illusion and Time also MF16.S5 (D-251).
 - S10 joined skills between two of the new affinities, once all eight are open. **Waits on:** S2b to S9b.
 
 **The builds, three at a time at most:** Force, Poison and Sand; then Arcane, Illusion and Conjuring; then Summoning, after Conjuring, as both keep things standing beside you; then Time alone, since an extra turn has to be graded with everything else in the game. A build whose form is not answered gives its place to the next. They still share `engine/combat.py`, the hooks in `engine/own/`, `RULES_VERSION`, HANDOFF and DECISIONS, so they merge one at a time: the next one merges `main`, runs the checks again and grades its kits again if a rule they use changed.
@@ -331,6 +331,46 @@ Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start.
 **S0 settles, once for all eight:** a save from before has no value for the new affinity, so it counts as hidden and low and can still grow and wake; tests that count 19 affinities read the data; and `RULES_VERSION` moves with each build, as an open affinity changes what a seed rolls.
 
 **Acceptance:** each affinity's kits hold in the strength band (75 % at least and 97 % at most against an elite, D-199), a save from before loads, replays and can wake the new one, its paths pass D-199's test (what it is at heart, a real choice each turn, guessable from its name), and the full test run stays in its time budget.
+
+## MF16: Skills you can be clever with
+
+Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with examples: https://claude.ai/artifact/EeizsEri6t8smvPK9Ap2mw). Clever tricks in fights, a line on every card, and a rule of its own for each of 255 copied or plain skills. One PR a slice, each in a fresh thread. Tricks come first, then MF15's affinities and the copies side by side.
+
+**Tricks**
+
+- S1 the spec of tricks, docs only: what a player may type, the short list of results and their sizes, how a good or poor fit moves the roll, the limits, what the card shows, and what the narrator may and may not judge. It writes down what the owner approved; it goes back on a form only if it has to leave that. **Waits on:** nothing.
+- S2 tricks in the engine: the move, its results, the odds before you commit, once a fight for each trick, one turn on an elite, never a win by itself, the turn and the skill's normal price. Files: `engine/tools.py` (`FightMove`), `engine/magic.py` (`check_form`), `engine/combat.py`, `engine/preview.py`, `engine/ground.py`, a new module and a new data file. **Waits on:** S1, and MF15.S0 merged (MF15.S1 is).
+- S3 the line on every card: a field for what a skill can really do, the card, and the lines for the skills no other slice rewrites, in files of their own. Files: `world/schemas.py`, `ui/cli/skill_cards.py`. **Waits on:** MF15.S0. Runs beside S2.
+- S4 tricks in play: what a skill did outside a fight lasts into the next one, the narrator's instructions, the Table page and the play skill, the narrator scenes (OPS-06), and a blind test by a fresh player before tricks count as done. **Waits on:** S2 and S3.
+
+**Better rules for the new affinities**
+
+- S5 docs only, in the affinity specs: a rule of its own for 16 skills, Force (Force Bolt, Soften the Blow, Flooring Punch, Press Down, Crushing Grip), Illusion (False Blade, False Pit, Shimmer), Time (Slow Motion, Too Late, Days of Healing, Stand Still) and Sand (Sand Spray, Grit Strike, Dust Cloak, Shifting Step), and for Arcane Bolt and Arcane Ward, which the report found flat too (Assumed). Names, paths and other skills stand. The owner gets the list to veto after the builds. **Waits on:** nothing.
+
+**The 255 copies,** listed by slice in `docs/specs/varied-skills-copies.md`. Each slice has two halves: **a** drafts the rules in one YAML file and a spec, and changes no game file; **b** builds them. An **a** half waits on nothing. A **b** half waits on its own **a**, S2 and S3.
+
+| Slice | Skills | Which |
+| --- | --- | --- |
+| S6 | 32 | Common: Flame, Frost, Water, Storm, Wind |
+| S7 | 31 | Common: Stone, Iron, Growth, Beast |
+| S8 | 40 | Common: Life, Death, Blood, Light, Spirit |
+| S9 | 34 | Common: Mind, Song, Shadow, Binding, Space |
+| S10 | 19 | Common: weapon moves, and three with no affinity |
+| S11 | 26 | Uncommon and Rare: Flame, Storm, Wind, Iron |
+| S12 | 30 | Uncommon and Rare: Stone, Growth, Beast, Life, Death, Light |
+| S13 | 20 | Uncommon and Rare: Blood, Mind, Song, Shadow, Binding, Space, Spirit, and two joined skills |
+| S14 | 23 | Uncommon and Rare: weapon moves |
+
+- S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Waits on:** S4, S6b to S14b.
+- Later: a much-used skill lets the player choose how it grows. Its own design after the rest (owner, yes on the round).
+
+**The bar for each skill (S5 to S14):** it does something no other skill does; or it gives a real choice, about when, on whom or at what price; or it is an honest simple boost and the only one of its kind in its affinity. None of these: it is retired by D-216's switches. The spec says one clever use of each. A holder keeps the skill, has the new rule and is told once; a retired skill stays with its holder and is not offered again.
+
+**Side by side:** each build has its own file in `world/data/adapted/`, its own rule module in `engine/own/`, its own cards module and test file, as MF7's slices had. **They clash on** `engine/own/__init__.py`, `RULES_VERSION`, HANDOFF, DECISIONS, and `engine/combat.py` or `world/schemas.py` when a rule needs a new hook, so builds of MF15 and MF16 together stay at three at a time and merge one at a time (Assumed); docs-only halves don't count. S2 runs beside no other build that changes `engine/combat.py`. A draft that needs a hook the engine lacks says so first.
+
+**Order of the builds:** S2 and S3; then S4 beside Force (MF15.S2b) and S6b; then the next affinity and the next copies as places free, S7b to S10b before S11b to S14b.
+
+**Acceptance:** each slice's checks pass; a save from before loads, replays and shows the new rules once; each swap can be put back alone; no kit passes 97 % against an elite (D-199), and if tricks break that line, tricks get weaker first; the full test run stays in its time budget; the fresh player's test finds tricks neither ignored nor always granted.
 
 ## Next playtests
 
