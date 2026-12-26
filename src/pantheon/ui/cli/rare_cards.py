@@ -418,6 +418,14 @@ def _false_place(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _summon_colossus(state: GameState, data: GameData, p: Any) -> Does:
+    return f"Call a creature as tall as a tower for {count(p['minutes'], 'minute')}.", [
+        "It does one thing that you ask: it breaks a wall, holds a gate, or carries all of you across.",
+        "It always works. You don't roll for it.",
+        "It doesn't fight for you, and you can't use this in a fight.",
+    ]
+
+
 def _choose_the_weather(state: GameState, data: GameData, p: Any) -> Does:
     rows = []
     for row in data.weathers.values():
@@ -451,6 +459,7 @@ SAYS: dict[str, Says] = {
     "false_death": _false_death,
     "perfect_poison": _perfect_poison,
     "false_place": _false_place,
+    "summon_colossus": _summon_colossus,
     "take_a_memory": _take_a_memory,
     "lead_the_dance": _lead_the_dance,
     "spell_trigger": _spell_trigger,

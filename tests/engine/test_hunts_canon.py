@@ -177,6 +177,17 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("conjuring", 4, foes=2, hp=40, result="fled", threat="elite"),
         ],
     ),
+    "summon_colossus": (
+        fought("summoning", 3, foes=2, turns=5, threat="elite"),
+        [
+            fought("summoning", 3, foes=2, turns=5),
+            fought("summoning", 2, foes=2, turns=5, threat="elite"),
+            fought("summoning", 3, turns=5, threat="elite"),
+            fought("summoning", 3, foes=2, turns=4, threat="elite"),
+            fought("summoning", 3, foes=2, hp=0, turns=5, threat="elite"),
+            fought("summoning", 3, foes=2, turns=5, result="fled", threat="elite"),
+        ],
+    ),
 }
 
 
