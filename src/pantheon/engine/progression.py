@@ -593,9 +593,9 @@ def pick_shard_skill(sim: Simulation, skill: str) -> None:
 def random_skill_shard(sim: Simulation, element: str | None, rarity: str, reason: str) -> str | None:
     """A whole skill shard of a random catalogue skill (a closed core, an elite's remains; D-123). An element
     with none at that rarity falls back to every element's, and so does a rare one that is only woken by
-    choice (`choosable_second`) for a character without it (MP.S2)."""
+    choice (`choosable_rare`) for a character without it (MP.S2)."""
     data = sim.rules.data
-    closed = element in data.affinity_rules.choosable_second and not sim.state.affinities.get(element or "")
+    closed = element in data.affinity_rules.choosable_rare and not sim.state.affinities.get(element or "")
     mine = partial(shard_skills, sim.state, data)  # Less what this character cannot learn yet.
     pool = mine(element, rarity) if element and not closed else ()
     if not pool:

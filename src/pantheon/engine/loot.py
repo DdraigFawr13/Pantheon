@@ -169,7 +169,7 @@ def _shard_affinities(sim: Simulation) -> tuple[str, ...]:
         return data.affinities.basic
     rules = data.affinity_rules
     born = (a for a, v in state.affinity_start.items() if v >= rules.awake_at)
-    open_ = {*rules.choosable_second, *born}
+    open_ = {*rules.choosable_rare, *born}
     return (
         *data.affinities.basic,
         *(a for a in data.affinities.rare if a in state.affinities and a in open_),

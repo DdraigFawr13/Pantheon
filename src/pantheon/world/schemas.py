@@ -1057,7 +1057,7 @@ class AffinityRules(_Strict):
     rift_floor_points: int = Field(ge=0)
     ledger_offers: bool = False
     stat_of: dict[str, Stat]
-    choosable_second: tuple[str, ...] = ()  # Rare affinities a new character may choose to wake (MP.S2).
+    choosable_rare: tuple[str, ...] = ()  # Rare affinities a new character may choose, first or second (D-247).
     lasting: LastingTerms
     style_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # One offer for each (MP.S3).
     second_offer: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # And one more (MP2.S12).
