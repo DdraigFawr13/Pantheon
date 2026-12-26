@@ -1,6 +1,6 @@
 # Designing skills in half the time
 
-- **Status:** Accepted (owner, 2026-12-26: "see how you can improve the speed of any part of it. Your goal is at least half the speed achieved"), read as half the time or less. How it is done is Assumed (D-252).
+- **Status:** Accepted (owner, 2026-12-26: "see how you can improve the speed of any part of it. Your goal is at least half the speed achieved"), read as half the time or less. How it is done is Assumed (D-253).
 - **For:** a new affinity's skills and paths, or a batch of skills in the game that get a better rule (D-251). `scripts/skill_design.py` does what every design thread did by hand.
 
 ## The steps

@@ -2227,7 +2227,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured** (main e82a323, `tools/varied-skills/` in the project files): a character on the affinity rules can meet 834 skills. 226 have a rule of their own, 202 a shared effect no other skill has in that form, 211 the rule of at least one other skill apart from its numbers, 44 nothing beyond their form, and 151 no rule in a fight (Shape and Sense). 100 skills in 34 groups have the same card word for word.
 - **Why:** in a fight the only move tool has no field for an idea (`FightMove`), and `magic.check_form` refuses a Shape skill, so a clever idea typed there becomes a plain attack. The report, with examples, what it touches and the order: https://claude.ai/artifact/EeizsEri6t8smvPK9Ap2mw.
 
-## D-252 Skills are designed from one file, in about half the time
+## D-253 Skills are designed from one file, in about half the time
 
 - **Status:** Accepted as a goal (owner, 2026-12-26: "Look at the current design process for these and see how you can improve the speed of any part of it. Your goal is at least half the speed achieved", read as half the time or less). How is Assumed.
 - **Decision:** a design thread follows `docs/specs/skill-design.md`. `scripts/skill_design.py` gives one brief to read, checks one design file, and makes the form, the spec, the reader's text and a phone picture from it. Fight tests run beside the writing, never before it. A design names one clever use for each skill, and the owner reads it on the form (D-251).
