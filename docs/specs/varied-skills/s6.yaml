@@ -25,7 +25,7 @@ effects:
   - {id: own_mf7_clear_spring, affinity: tide, name: Healing Spring, kind: own, params: {does: rule, heal: 3, turns: 6, says: "heals you each turn until an attack costs you HP"}, grows: {}}
   - {id: own_mf7_round_again, affinity: tide, name: Returning Wave, kind: own, params: {does: rule, times: 2, hits: 1, says: "each later turn in a row that you block, the wave does 1 hit"}, grows: {}}
   # Storm
-  - {id: own_mf7_thunderstep, affinity: storm, name: Flash Step, kind: own, params: {does: rule, quick: 1, says: "the next time an attack of yours fails, no attack reaches you that turn"}, grows: {}}
+  - {id: own_mf7_thunderstep, affinity: storm, name: Flash Step, kind: own, params: {does: rule, quick: 1, hits: 1, says: "heavy attacks miss you this turn, and the thunder you leave behind takes 1 hit from each foe that made one"}, grows: {}}
   - {id: own_mf7_static_skin, affinity: storm, name: Static Skin, kind: own, params: {does: rule, turns: 3, exchanges: 2, says: "the next foe that you touch, or that hurts you, can't attack on the turn after"}, grows: {}}
   - {id: own_mf7_wild_surge, affinity: storm, name: Wild Surge, kind: own, params: {does: rule, hits: 1, heal: 5, exchanges: 2, says: "what else it does changes every turn, and you see it before you choose"}, grows: {}}
   - {id: own_mf7_bang, affinity: storm, name: Bang, kind: own, params: {does: rule, says: "every heavy attack of this turn comes next turn instead"}, grows: {}}
@@ -57,7 +57,7 @@ changes:
   - {id: clear_spring, to: {cooldown: 3, effects: [own_mf7_clear_spring], fx: "Block, and a spring opens at your feet. At the end of this turn and the next 5 you heal 3 % of your full HP. The first attack that costs you HP turns it to mud, and it is gone"}}
   - {id: round_again, to: {cooldown: 3, effects: [own_mf7_round_again], fx: "Block, and set a wave going. At the end of each turn after this one, if you blocked again, it does 1 hit to one foe. It ends at the first turn in which you don't block, or after 2 hits"}}
   # Storm
-  - {id: thunderstep, to: {limit: fight, effects: [own_mf7_thunderstep], fx: "Get ready, and still make a move this turn. The next time an attack of yours fails in this fight, you are gone in a flash: no attack reaches you that turn. Once a fight"}}
+  - {id: thunderstep, to: {limit: fight, effects: [own_mf7_thunderstep], fx: "You still make a move this turn. A foe that makes a heavy attack on you this turn misses, and thunder rolls where you stood: that foe loses 1 hit. Plain attacks are too quick for this and reach you as usual. Once a fight"}}
   - {id: static_skin, to: {cooldown: 3, effects: [own_mf7_static_skin], fx: "Block, and hold a shock in your skin for the 3 turns after this one. It goes into the first foe that you hit up close or whose attack costs you HP. That foe can't attack on the turn after"}}
   - {id: x_wildblood_wild_surge, to: {effects: [own_mf7_wild_surge], fx: "1 hit, and what the storm adds. That changes every turn, and the card shows it before you choose. Strong: 1 more hit. Wide: every other foe loses 1 hit. Shock: the foe can't attack next turn. Kind: you heal 5 % of your full HP"}}
   - {id: y_bang, to: {effects: [own_mf7_bang], fx: "1 hit, and a clap of thunder. Every foe that was about to make a heavy attack jumps: it does nothing this turn, and makes that attack next turn instead. Each foe jumps once a fight"}}

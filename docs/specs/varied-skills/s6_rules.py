@@ -22,15 +22,6 @@ def now(state):
     return fight_of(state).exchange
 
 
-def failed(sim):
-    for t, p in reversed(sim.events):
-        if t == "check_resolved":
-            return p["outcome"] == "failure"
-        if t == "exchange_ended":
-            return False
-    return False
-
-
 class EmberBrand(Joined):
     def hit(self, sim, row, blow):
         for f in fight_of(sim.state).foes:
@@ -289,21 +280,17 @@ class Wave(Joined):
 
 class FlashStep(Joined):
     def cast(self, sim, row, acts, target):
-        note(sim, "flash", 1)
+        mark(sim, "flashed")
         return []
 
     def quick(self, row, skill):
         return skill.id == row.id
 
-    def acted(self, sim, row, act):
-        if act.kind != "attack" or not fight_of(sim.state).own.get("flash") or not failed(sim):
-            return []
-        note(sim, "flash", None)
-        mark(sim, "flashed")
-        return ["Gone in a flash."]
-
-    def slips(self, state, row):
-        return row.name if marked(state, "flashed") else None
+    def takes_blow(self, sim, row, foe):
+        if not marked(sim.state, "flashed") or foe.intent != "heavy":
+            return None
+        lose(sim, foe, row.params["hits"], row.name)
+        return f"{foe.name} strikes where the character stood, and the thunder catches it."
 
 
 class StaticSkin(Joined):
