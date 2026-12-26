@@ -1,0 +1,53 @@
+# MF16.S10a (D-251; s10.md): a rule of its own for each of 19 Common skills. A draft: no game file reads it.
+# Table names and row shapes are `world/data/`'s; a skill row stands in place of the one with its id, on the affinity
+# rules only. `rules` holds the prototype of the rules that could be tried in fights.
+rules: s10_rules.py
+
+with:  # What each is tried beside, where its rule needs a partner.
+  x_sellsword_weapon_master: [quick_knife, opening_blow]
+  x_spellblade_edgecast: [glare, cinder_shot]
+  x_spellblade_spell_parry: [glare]
+  x_warden_taunt: [brace]
+  take_cover: [laying_on]
+
+effects:
+  - {id: own_mf16_iron_guard, affinity: martial, name: Iron Guard, kind: own, params: {does: rule, least: 50, says: "a Failure still blocks as much as a Success at a cost"}, grows: {}}
+  - {id: own_mf16_duck_and_weave, affinity: martial, name: Duck and Weave, kind: own, params: {does: rule, hits: 1, attackers: 2, says: "if you take no damage while 2 foes or more attack you, one hits another: the foe you chose loses 1 hit"}, grows: {}}
+  - {id: own_mf16_brace, affinity: martial, name: Brace, kind: own, params: {does: rule, hits: 1, exchanges: 1, says: "each heavy attack you block fully costs that foe 1 hit, and it is on the ground next turn"}, grows: {}}
+  - {id: own_mf16_take_cover, affinity: martial, name: Take Cover, kind: own, params: {does: rule, exchanges: 1, says: "next turn, no attack reaches you if you use an item or a healing skill, look the foes over or talk"}, grows: {}}
+  - {id: own_mf16_turn_the_blade, affinity: martial, name: Turn the Blade, kind: own, params: {does: rule, says: "if you block fully, the foe you chose can only block next turn"}, grows: {}}
+  - {id: own_mf16_spell_parry, affinity: martial, name: Spell Parry, kind: own, params: {does: rule, mana: 4, most: 8, says: "each attack you block fully from a foe with an affinity gives you 4 mana, 8 at most"}, grows: {}}
+  - {id: own_mf16_light_foot, affinity: martial, name: Light Foot, kind: own, params: {does: rule, quick: 1, miss_one_in: 2, exchanges: 1, says: "the foe you choose chases you: its attack misses 1 time in 2, or always on changed ground, and there it falls; you still make a move this turn"}, grows: {}}
+  - {id: own_mf16_disengage, affinity: martial, name: Disengage, kind: own, params: {does: rule, says: "if you fail to get away, no attack does damage to you this turn"}, grows: {}}
+  - {id: own_mf16_bound_away, affinity: martial, name: Bound Away, kind: own, params: {does: rule, bonus: 25, says: "25 more chances in 100 to get away"}, grows: {}}
+  - {id: own_mf16_grapple_line, affinity: martial, name: Grapple Line, kind: own, params: {does: rule, each: 1, exchanges: 2, says: "choose, each once a fight: up, out of reach of every attack this turn; trip one foe for 2 turns; or away, out of the fight with no roll if a foe is on the ground"}, grows: {}}
+  - {id: own_mf16_back_way, affinity: martial, name: Back Way, kind: own, params: {does: rule, says: "if you get away, you may come back into the same fight, once, and strike first"}, grows: {}}
+  - {id: own_mf16_steal, affinity: martial, name: Steal, kind: own, params: {does: rule, no_hit: 1, says: "a good roll takes now what the foe would have left when it fell"}, grows: {}}
+  - {id: own_mf16_pressure_point, affinity: martial, name: Pressure Point, kind: own, params: {does: rule, says: "once later in the fight, with any move of yours, that foe's attack on that turn does not happen"}, grows: {}}
+  - {id: own_mf16_weapon_master, affinity: martial, name: Weapon Master, kind: own, params: {does: rule, hits: 1, most: 2, says: "1 more hit for each other attack skill that has hit since you last used this, 2 at most"}, grows: {}}
+  - {id: own_mf16_edgecast, affinity: martial, name: Edgecast, kind: own, params: {does: rule, says: "the foe also gets the conditions of one Bolt you hold; you pay that Bolt's cost too"}, grows: {}}
+  - {id: own_mf16_first_shot, affinity: martial, name: First Shot, kind: own, params: {does: rule, says: "if this puts the foe out of the fight, you make another move this turn"}, grows: {}}
+  - {id: own_mf16_quick_fix, affinity: martial, name: Quick Fix, kind: own, params: {does: rule, less: 50, says: "choose: the last item you used up in this fight is whole again, once between full rests; or the next attack that would hurt you does half damage"}, grows: {}}
+  - {id: own_mf16_rally_cry, affinity: martial, name: Rally Cry, kind: own, params: {does: rule, heal: 4, says: "heals 4 % more of your full HP for each foe in the fight after the first"}, grows: {}}
+  - {id: own_mf16_taunt, affinity: martial, name: Taunt, kind: own, params: {does: rule, quick: 1, says: "next turn that foe makes a heavy attack on you and can't block; you still make a move this turn"}, grows: {}}
+
+skills:
+  - {id: iron_guard, name: Iron Guard, form: guard, rarity: common, pool: stamina, cost: 5, classes: [sellsword, warden, fistsworn, reaver, oathknight, marshal, runesmith], effects: [own_mf16_iron_guard], fx: "Block. A Failure still blocks as much as a Success at a cost"}
+  - {id: duck_and_weave, name: Duck and Weave, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 2, classes: [cutpurse], effects: [own_mf16_duck_and_weave], fx: "Block, and choose a foe. If you take no damage while 2 foes or more attack you, another foe's attack lands on it: it loses 1 hit"}
+  - {id: brace, name: Brace, form: guard, rarity: common, pool: stamina, cost: 5, classes: [warden], effects: [own_mf16_brace], fx: "Block. Each foe whose heavy attack you block fully loses 1 hit and is on the ground next turn"}
+  - {id: take_cover, name: Take Cover, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 3, classes: [wayfinder, hearthwright, gearwright], effects: [own_mf16_take_cover], fx: "Block, and you are behind something solid. Next turn, if you use an item or a healing skill, look the foes over or talk, you stay behind it: no attack reaches you that turn. Any other move brings you out"}
+  - {id: turn_the_blade, name: Turn the Blade, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 3, classes: [spellblade], effects: [own_mf16_turn_the_blade], fx: "Block, and choose a foe that is about to attack you. If you block it fully, it is off balance: next turn it can only block. As after any block, a heavy attack follows"}
+  - {id: x_spellblade_spell_parry, name: Spell Parry, form: guard, rarity: common, pool: stamina, cost: 5, classes: [spellblade], effects: [own_mf16_spell_parry], fx: "Block. Each attack you block fully from a foe with an affinity gives you 4 mana, 8 at most"}
+  - {id: light_foot, name: Light Foot, form: move, rarity: common, pool: stamina, cost: 5, cooldown: 2, classes: [wayfinder, greenwarden, wildkin], effects: [own_mf16_light_foot], fx: "Choose a foe and make it chase you. Its attack misses 1 time in 2. If the ground is icy, wet, dark, overgrown or broken, it always misses, and the foe is on the ground next turn. You still make a move this turn"}
+  - {id: disengage, name: Disengage, form: move, rarity: common, pool: stamina, cost: 5, classes: [spellblade], effects: [own_mf16_disengage], fx: "Run away, with no bonus to the roll. If it fails, no attack does damage to you this turn"}
+  - {id: bound_away, name: Bound Away, form: move, rarity: common, pool: stamina, cost: 5, classes: [skinchanger], effects: [own_mf16_bound_away], fx: "Run away, with 25 more chances in 100 to succeed"}
+  - {id: grapple_line, name: Grapple Line, form: move, rarity: common, pool: stamina, cost: 5, classes: [gearwright], effects: [own_mf16_grapple_line], fx: "Choose, each once a fight. Up: no attack reaches you this turn. Trip, on a Triumph or a Success: one foe is on the ground this turn and next turn. Away: if a foe is on the ground, you get out of the fight. Up and Away need no roll"}
+  - {id: x_cutpurse_back_way, name: Back Way, form: move, rarity: common, pool: stamina, cost: 5, limit: fight, classes: [cutpurse], effects: [own_mf16_back_way], fx: "Run away, with 10 more chances in 100 to succeed. If you get away, you may come back into the same fight, once: the foes are as you left them, and you strike first"}
+  - {id: x_cutpurse_lift, name: Steal, form: strike, rarity: common, pool: stamina, cost: 5, limit: foe, classes: [cutpurse], effects: [own_mf16_steal], fx: "The foe loses no HP. You take now what it would have left when it fell, and you keep it even if you run or let the foe go. It leaves nothing more"}
+  - {id: x_fistsworn_pressure_point, name: Pressure Point, form: strike, rarity: common, pool: stamina, cost: 5, limit: foe, classes: [fistsworn], effects: [own_mf16_pressure_point], fx: "1 hit. Once on a later turn of this fight, with any move you make, you may stop that foe's attack"}
+  - {id: x_sellsword_weapon_master, name: Weapon Master, form: strike, rarity: common, pool: stamina, cost: 5, classes: [sellsword], effects: [own_mf16_weapon_master], fx: "1 hit, and 1 more for each other attack skill of yours that has hit since you last used this, 2 more at most"}
+  - {id: x_spellblade_edgecast, name: Edgecast, form: strike, rarity: common, pool: stamina, cost: 5, classes: [spellblade], effects: [own_mf16_edgecast], fx: "1 hit. Choose a Bolt you could cast now and pay its cost too: the foe also gets that Bolt's conditions, even if it is blocking"}
+  - {id: x_wayfinder_first_shot, name: First Shot, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 2, classes: [wayfinder], effects: [own_mf16_first_shot], fx: "1 hit. If that puts the foe out of the fight, you make another move this turn"}
+  - {id: x_hearthwright_quick_fix, name: Quick Fix, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [hearthwright], effects: [own_mf16_quick_fix], fx: "Block, and choose. Item: the last item you used up in this fight is whole again, once between full rests. Armour: the next attack that would hurt you in this fight does half damage"}
+  - {id: x_marshal_rally_cry, name: Rally Cry, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, classes: [marshal], effects: [own_mf16_rally_cry], fx: "Heal 10 % of your full HP, and 4 % more for each foe in the fight after the first"}
+  - {id: x_warden_taunt, name: Taunt, form: sense, rarity: common, pool: mana, cost: 5, limit: foe, classes: [warden], effects: [own_mf16_taunt], fx: "Next turn that foe makes a heavy attack on you, whatever it meant to do, and can't block. You still make a move this turn"}
