@@ -41,7 +41,22 @@ CLIMB = json.dumps({"stat": "agility", "difficulty": "hard", "challenge_tier": 0
 SEED = 42
 
 
-_KEPT: dict[tuple[str, int, frozenset[str]], dict[str, bytes]] = {}  # The files each start leaves.
+_KEPT: dict[Any, dict[str, bytes]] = {}  # The files each start leaves.
+
+
+def played_once(folder: Path, key: Any, play: Callable[[], None]) -> None:
+    """Play a start, or put back the files the same one left in an earlier test (D-241). Over 200 tests
+    begin with one, and every step is some 20 ms. Each process plays each of them itself once."""
+    patched = reusable()
+    if any(folder.iterdir()) or patched is None:
+        play()
+    elif (key, patched) in _KEPT:
+        for file, content in _KEPT[key, patched].items():
+            (folder / file).write_bytes(content)
+    else:
+        play()
+        _KEPT[key, patched] = {p.name: p.read_bytes() for p in folder.iterdir()}
+    had_a_start()
 
 
 class Game:
@@ -103,18 +118,7 @@ class Game:
         assert self("choose", "talent_name", "Salt Luck")[0] == 0
 
     def _start(self, name: str, seed: int, play: Callable[[], None]) -> None:
-        """Play a start, or put back the files the same one left in an earlier test (D-241). About 150 tests
-        begin with one, and every step is some 20 ms. Each process plays each of them itself once."""
-        folder, patched = self.db.parent, reusable()
-        if any(folder.iterdir()) or patched is None:
-            play()
-        elif (name, seed, patched) in _KEPT:
-            for file, content in _KEPT[name, seed, patched].items():
-                (folder / file).write_bytes(content)
-        else:
-            play()
-            _KEPT[name, seed, patched] = {p.name: p.read_bytes() for p in folder.iterdir()}
-        had_a_start()
+        played_once(self.db.parent, (name, seed), play)
 
     def opening(self, *, create: bool = True, seed: int = SEED, old: bool = False) -> None:
         if create:
@@ -1682,13 +1686,7 @@ def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Gam
 # MA.S4: weaves on the page (mock-up approved, round mockup-approval-weaves-1).
 
 
-def _affinity_fight(
-    tmp_path: Path, *before: EventRecord, during: tuple[EventRecord, ...] = ()
-) -> tuple[list[str], Path]:
-    """An affinity character with Water at rank 2 and Douse, in a fight with two hounds, saved; `before`
-    are events from before the fight, `during` from its start."""
-    db_path, cfg = tmp_path / "g.db", tmp_path / "none.toml"
-    base = ["session", "--db", str(db_path), "--config", str(cfg)]
+def _affinity_start(base: list[str], db_path: Path) -> None:
     create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
     assert main([*base, *create, "--seed", "3", "--ruleset", "affinity"]) == 0
     assert main([*base, "choose", "profession", "hunter"]) == 0
@@ -1704,6 +1702,16 @@ def _affinity_fight(
     talent = next(o for o in offers if (t := WORLD.data.talent_of(o)) is not None and t.kind in OUTSIDE_KINDS)
     assert main([*base, "choose", "talent", talent]) == 0
     assert main([*base, "choose", "talent_name", "Salt Luck"]) == 0
+
+
+def _affinity_fight(
+    tmp_path: Path, *before: EventRecord, during: tuple[EventRecord, ...] = ()
+) -> tuple[list[str], Path]:
+    """An affinity character with Water at rank 2 and Douse, in a fight with two hounds, saved; `before`
+    are events from before the fight, `during` from its start."""
+    db_path, cfg = tmp_path / "g.db", tmp_path / "none.toml"
+    base = ["session", "--db", str(db_path), "--config", str(cfg)]
+    played_once(tmp_path, "affinity", lambda: _affinity_start(base, db_path))
     with Database.open(db_path) as db:
         tid = db.latest_timeline()
         assert tid is not None

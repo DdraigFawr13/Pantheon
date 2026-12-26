@@ -9,7 +9,7 @@ import pytest
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import start_picks
 from tests.test_remake_d244 import FATED
-from tests.test_session import SUGGEST, Game
+from tests.test_session import SUGGEST, Game, played_once
 from tests.test_table_page import _create as created
 from tests.test_table_page import _screen
 
@@ -25,9 +25,14 @@ def _create(game: Game, tmp_path: Path, *start: str) -> dict[str, Any]:
     if start != WILD:
         return created(game, tmp_path, *start)
     who = ("--name", "Wren", "--people", "humans", "--people-stat", "vigor", "--origin", "toll_ferry_orphan")
-    code, out = game("create", *who, "--seed", "3", *start)
-    assert code == 0, out
-    return _screen(game, tmp_path)
+
+    def play() -> None:
+        code, out = game("create", *who, "--seed", "3", *start)
+        assert code == 0, out
+        _screen(game, tmp_path)
+
+    played_once(tmp_path, ("wild", start), play)
+    return feed(game)
 
 
 def feed(game: Game) -> dict[str, Any]:

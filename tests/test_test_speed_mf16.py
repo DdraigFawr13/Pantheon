@@ -10,10 +10,12 @@ from pantheon.engine import usable
 from pantheon.engine.rng import reroll_seeds
 from pantheon.engine.state import GameState
 from pantheon.engine.talent_draw import leaves, leaves_condition
+from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli import remake, start_picks
 from pantheon.ui.cli.talent_cards import TOP_TIER, Held
 from tests import conftest
-from tests.engine.test_affinity_rite import RULES, _choices, made
+from tests.engine import test_affinity_rite
+from tests.engine.test_affinity_rite import RULES, _choices, _made, made
 
 assert conftest.WORLD.data is not None
 DATA = conftest.WORLD.data
@@ -45,6 +47,22 @@ def test_a_test_with_a_patch_of_its_own_gets_no_kept_rolls(monkeypatch: pytest.M
         monkeypatch.setattr(remake, "BATCH", size)
         assert len(remake.ahead(_choices(), RULES, 7)) == size
     assert len(kept) == 20
+
+
+def test_a_kept_character_is_the_one_made_anew_and_nobody_shares_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    def all_of(sim: Simulation) -> dict[str, Any]:
+        return {k: v for k, v in vars(sim).items() if k != "rng"} | {"dice": sim.rng.state()}
+
+    first, second = made(9, fate="fated"), made(9, fate="fated")
+    assert all_of(first) == all_of(second) == all_of(_made(9, fate="fated"))
+    assert first.rules is second.rules is RULES and all_of(made(10, fate="fated")) != all_of(first)
+    first.state.skills["mine"] = 1
+    first.events.clear()
+    first.rng.roll("world", 6)
+    assert all_of(made(9, fate="fated")) == all_of(second)
+    for level in (3, 4):  # Two patches of one name are not taken for each other.
+        monkeypatch.setattr(test_affinity_rite, "_made", lambda *_, level=level, **__: level)
+        assert made(9, fate="fated") == level
 
 
 def test_a_skill_is_usable_by_the_same_rows_as_before() -> None:

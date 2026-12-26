@@ -130,7 +130,7 @@ def test_a_kept_start_is_the_one_that_was_played(tmp_path: Path, capsys: Any) ->
         folder.mkdir()
         games.append(Game(folder, capsys))
         games[-1].started()
-    kept = sessions._KEPT["started", sessions.SEED, frozenset({"load_world"})]
+    kept = sessions._KEPT[("started", sessions.SEED), frozenset({"load_world"})]
     (tmp_path / "kept").mkdir()
     for name, content in kept.items():
         (tmp_path / "kept" / name).write_bytes(content)

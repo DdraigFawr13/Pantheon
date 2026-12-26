@@ -1,5 +1,6 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import io
 import json
 import os
 import pickle
@@ -142,6 +143,43 @@ def _only_known() -> frozenset[str] | None:
 
 def had_a_start() -> None:
     _RUNNING["started"] = True
+
+
+_MADE: dict[Any, bytes] = {}
+
+
+def made_once(key: Any, rules: Any, make: Callable[[], Any]) -> Any:
+    """A character `make` gives, made once for each key and then copied (MF16.S16): thousands of tests start
+    from the same one. Each caller gets a copy of its own. A test that patches a rule makes its own; a forced
+    roll (`resolve_check`) is no such patch, as making a character rolls no check."""
+    if (patches := _RUNNING.get("patches")) is None:  # A test file makes it as it is read, before any test.
+        return make()
+    names = frozenset(name for _, name, _ in patches._setattr) - {"resolve_check"}
+    if patches._setitem or not names <= _KNOWN:
+        return make()
+    if (key := (key, names)) not in _MADE:
+        out = io.BytesIO()
+        _WithoutRules(out, rules).dump(make())
+        _MADE[key] = out.getvalue()
+    return _WithRules(io.BytesIO(_MADE[key]), rules).load()
+
+
+class _WithoutRules(pickle.Pickler):
+    def __init__(self, out: io.BytesIO, rules: Any) -> None:
+        super().__init__(out, pickle.HIGHEST_PROTOCOL)
+        self.rules = rules
+
+    def persistent_id(self, obj: Any) -> str | None:
+        return "rules" if obj is self.rules else None  # The one part that is shared.
+
+
+class _WithRules(pickle.Unpickler):
+    def __init__(self, kept: io.BytesIO, rules: Any) -> None:
+        super().__init__(kept)
+        self.rules = rules
+
+    def persistent_load(self, _: str) -> Any:
+        return self.rules
 
 
 _AHEAD: dict[Any, tuple[GameData, list[tuple[int, GameState]]]] = {}
