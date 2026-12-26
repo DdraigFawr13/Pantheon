@@ -21,7 +21,7 @@ One session designs one affinity, or one batch of at most 30 skills.
 ## What a good skill is
 
 - It does something no other skill does, or opens a real choice. A simple boost is fine now and then; a renamed copy with other numbers is not (D-251).
-- You can name one clever use of it. It goes in the file as `clever`, and the owner reads it on the form.
+- You can name one clever use of it. It goes in the file as `clever`, and the owner reads it on the form. The build also gives the skill its card line `can` (`docs/specs/ability-text.md`, "What it can do").
 - A path is what the affinity is at heart, gives a real choice each turn, and can be guessed from its name (D-199).
 - An affinity has at least 20 skills, joined ones aside: two paths, skills for fights and for outside them, two that come free, two that are cheap to learn, joined skills, an Epic, and a name for its mix with each other affinity (D-247).
 

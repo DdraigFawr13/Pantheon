@@ -169,3 +169,16 @@ The rules still count hits (D-222); a card says what they come to for this chara
 - "Good hit" stays the name of a Triumph or a Success. "Attack one foe and hit others too" stays: it is no amount.
 - **The check:** `tests/test_cards_in_hp_d222.py` searches every skill, path, rarer ability, Talent, class, Oath and glossary card for a counted hit.
 - One fresh reader had 17 cards and the pop-ups, and answered 7 questions on HP, all right. Three lines it could read two ways are fixed.
+
+## What it can do (MF16.S3, D-251, 2026-12-26)
+
+Each skill card on the affinity rules opens its facts with the row "What it can do": what the skill does to the world, then two to four things to try it on. "Freezes something shut: a blade in its sheath, a mouth, a wet gate before a chase."
+
+- **It gives ideas and settles fit, not results.** The narrator uses it to judge whether a trick fits the skill (MF16.S1): a use that the line names or plainly covers is never a poor fit. So the line stays inside what the skill does. It never says that something always works, never gives knowledge that the skill doesn't give, and never helps somebody else if the skill helps only you. Where the limit isn't plain, it names it: "one person", "until you rest", "a small thing".
+- **Form:** one sentence with a capital and one full stop, at most 125 characters, with no digit, no rules word (HP, foe, turn, roll, chance, damage) and none of the words that the writing standard bans. No two skills share a line. `tests/test_what_it_can_do_d251.py` checks all of it.
+- **Where it goes:** `Skill.can`. The lines of today's skills are in `world/data/uses/`, a file for each affinity. A slice that gives a skill a new rule writes its line under `can:` in its own file in `world/data/adapted/`. A new affinity writes `can` on the skill's own row.
+- **A slice of the 255 copies** also takes its skills off `tests/fixtures/skills_without_a_line.yaml`; the test fails until it has. The "Can really do" columns and the `also:` maps of the drafts in `docs/specs/varied-skills/` are drafts of these lines: bring them to the form above.
+- **To read one:** `can_do(state, data, skill)` in `engine/traits.py`. It is empty for a skill with no line and on the class rules; then the card's own text counts.
+- **Never in the turn's brief** (`docs/specs/faster-turns.md`). A test holds it to that.
+- **No line:** the 30 rarer abilities of D-208 whose cards already say exactly what they do and refuse the rest, and skills invented in play.
+- A fresh reader had 120 of the 579 cards and understood what the row is for. It named 25 lines that were unclear or said more than the skill does; all are rewritten, and the other 459 lines were read again for the same faults (two more changed). **Left for MF16.S4:** the reader took "When: In a fight" to forbid the uses that the line suggests outside one, so that row has to say what tricks and free uses allow.
