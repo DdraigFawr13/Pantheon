@@ -117,6 +117,14 @@ def no_block(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "no_block")
 
 
+def run_bonus(data: GameData, skill: Skill | None) -> int | None:
+    """What a Move skill adds to the roll to get away in place of its size's, as its rule says (MF16: `run` on
+    its `own` effect); None for one that says nothing."""
+    rows = [data.effect_of(e) for e in skill.effects] if skill is not None and skill.form == "move" else []
+    says = [e.params.get("run") for e in rows if e is not None and e.kind == "own"]
+    return next((n for n in says if isinstance(n, int)), None)
+
+
 def one_foe(data: GameData, skill: Skill | None) -> bool:
     """Whether its rarity gives it no second foe to hit, as its rule says who is hit (MF7: `one_foe: 1`)."""
     return _says(data, skill, "one_foe")

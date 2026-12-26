@@ -65,6 +65,7 @@ from pantheon.engine.own import (
     varied_s6,
     varied_s8,
     varied_s9,
+    varied_s10,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -147,6 +148,7 @@ joined.RULES.update(promises.RULES)  # D-218.
 joined.RULES.update(varied_s6.RULES)  # MF16 (D-251), one line for each slice.
 joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
+joined.RULES.update(varied_s10.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
     RULES.update(_part.RULES)
@@ -733,7 +735,7 @@ def acted(
     fight = sim.state.fight
     if fight is None or not fight.standing:
         return []
-    act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice, outcome, again)
+    act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice, outcome, again, move)
     return [w for p, row in _acting(sim) for w in p.acted(sim, row, act)]
 
 
@@ -751,7 +753,7 @@ def another(
     fight = state.fight
     if fight is None or fight.extra_move or not fight.standing:
         return None
-    act = Act(act_of(move, skill), skill, target, choice=choice, outcome=outcome)
+    act = Act(act_of(move, skill), skill, target, choice=choice, outcome=outcome, move=move)
     said = ((row.id, p.again(state, data, row, act)) for p, row in _paths(state, data))
     return next(((i, words) for i, words in said if words is not None), None)
 

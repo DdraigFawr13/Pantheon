@@ -33,7 +33,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Binding (7): Returned in Kind, Loosen Bonds, Hex, Lucky Charm, Chainbound Parry, Binding Seal, Tie Together
 - Space (8): Blink, Crooked Space, Rend, Folded Edge, Counterspell, Long Step, Portal Guard, Spread the Pain
 
-## S10: 19 skills, Common
+## S10: 19 skills, Common (built 2026-12-26, all but Back Way, S10c)
 
 - Weapon moves (16): Iron Guard, Duck and Weave, Brace, Light Foot, Take Cover, Turn the Blade, Disengage, Bound Away, Grapple Line, Steal, Back Way, Pressure Point, Weapon Master, Edgecast, Spell Parry, First Shot
 - No affinity (3): Quick Fix, Rally Cry, Taunt

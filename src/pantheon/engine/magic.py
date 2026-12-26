@@ -47,10 +47,15 @@ def size_of(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
     rarity = size_rarity(state, data, skill_id)
     assert data.sizes is not None
     row = dict(data.sizes.rows[rarity])  # type: ignore[index]
-    step = data.sizes.tier_step * max(0, state.tier - 1)
+    step, skill = data.sizes.tier_step * max(0, state.tier - 1), skill_data(state, data, skill_id)
+    runs = own_paths.run_bonus(data, skill)
+    if runs is not None:
+        row["move_bonus"] = runs
     for key in _STEPPED:
         row[key] = min(row[key] + step, _CAPS.get(key, row[key] + step))
-    if own_paths.one_foe(data, skill_data(state, data, skill_id)):
+    if runs == 0:  # No bonus at any Tier (Disengage).
+        row["move_bonus"] = 0
+    if own_paths.one_foe(data, skill):
         row["extra_targets"] = 0
     return {"rarity": rarity, **row}
 
@@ -107,7 +112,8 @@ def bonuses(
     ]
     found += _ground_bonuses(state, data, used, move)
     if move == "flee" and used is not None and used.form == "move" and used.id in state.usable_skills:
-        found.append((used.name, size_of(state, data, used.id)["move_bonus"]))
+        runs = size_of(state, data, used.id)["move_bonus"]
+        found += [(used.name, runs)] if runs else []
     return found
 
 

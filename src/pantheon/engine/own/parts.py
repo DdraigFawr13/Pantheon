@@ -86,6 +86,7 @@ class Act:
     choice: str | None = None  # What the player chose with it.
     outcome: Outcome | None = None  # None: it has not been rolled, or never is.
     again: str = ""  # The row whose `again` gives the move after it, if one did.
+    move: str = ""  # The move itself, as `fight_move` names it: `item`, `study`, `settle` and so on.
 
     @property
     def guarded(self) -> bool:

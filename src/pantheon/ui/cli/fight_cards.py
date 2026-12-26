@@ -115,6 +115,9 @@ MARKS = {
     "chained": ("is chained to you", "is no longer chained to you"),
     "on your seal": ("is on your seal", "is no longer on your seal"),
     "you are behind it": ("has you behind it", "no longer has you behind it"),
+    "chases you": ("runs after you", ""),
+    "robbed": ("has nothing left to take", ""),
+    "pressure point": ("has a pressure point you can use later", "has no pressure point any more"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
