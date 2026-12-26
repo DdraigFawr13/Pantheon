@@ -77,8 +77,8 @@ def test_only_a_shadow_ward_guard_or_move_hides(force: Any) -> None:
         sim = facing("slip_away", "unseen", "lift_the_nerve", "lee_side")
         move(armed(sim), move=how, **({"skill": skill} if skill else {}))
         assert hidden(sim) == hides, skill
-    sim = facing("slip_away", "shadow_snare")  # A Bind is no ward, guard or move.
-    move(armed(sim), move="cast", target="f1", skill="shadow_snare")
+    sim = facing("slip_away", "t2_hexer_dusk_chains")  # A Bind is no ward, guard or move.
+    move(armed(sim), move="cast", target="f1", skill="t2_hexer_dusk_chains")
     assert not hidden(sim)
 
 

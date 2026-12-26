@@ -1,0 +1,87 @@
+# MF16.S13b (D-251): a rule of its own for 20 rarer copied skills of Blood, Mind, Song, Shadow, Binding, Space and Spirit,
+# and the two molten ones. The rules are in `engine/own/varied_s13.py`, the cards in `ui/cli/varied_cards_s13.py`; why, the
+# clever uses and the test fights: docs/specs/varied-skills/s13.md.
+slice: mf16_s13
+
+effects:
+  # Blood
+  - {id: own_mf7_pull_the_thread, affinity: blood, name: Tear the Wound, kind: own, params: {does: rule, wide: 1, open: 2, deep: 3, says: "tear it wide for more hits now, or cut it deep so that it bleeds"}, grows: {}}
+  # Mind
+  - {id: own_mf7_t2_seer_not_there, affinity: mind, name: Sidestep Fate, kind: own, params: {does: rule, steps: 2, says: "twice, on later turns, no attack reaches you, and you still make your move"}, grows: {}}
+  - {id: own_mf7_t2_seer_bad_omen, affinity: mind, name: Ill Portent, kind: own, params: {does: rule, says: "on the turn you name the foe can't attack, and your attack on it does more"}, grows: {}}
+  - {id: own_mf7_three_of_me, affinity: mind, name: Mirror Images, kind: own, params: {does: rule, images: 2, says: "2 images: each takes one attack, or goes with one of yours; a heavy attack takes both"}, grows: {}}
+  # Song
+  - {id: own_mf7_stilling_dirge, affinity: song, name: Stilling Dirge, kind: own, params: {does: rule, one_foe: 1, turns: 4, elite: 3, says: "the foe can't attack this turn or the next, and 1 turn more for each later turn in which you use a Song skill"}, grows: {}}
+  - {id: own_mf7_t2_cantor_sour_note, affinity: song, name: Discord, kind: own, params: {does: rule, turns: 3, alone: 2, says: "of two foes, only the one with the stronger attack can attack"}, grows: {}}
+  # Shadow
+  - {id: own_mf7_shadow_snare, affinity: shadow, name: Shadow Snare, kind: own, params: {does: rule, no_hit: 1, turns: 3, hits: 2, foes: 2, says: "2 foes can't attack until you attack them yourself, and that attack does 2 more hits"}, grows: {}}
+  - {id: own_mf7_one_clean_cut, affinity: shadow, name: Clean Cut, kind: own, params: {does: rule, no_hit: 1, turns: 3, hits: 3, says: "the foe loses 3 hits when you say so"}, grows: {}}
+  # Binding
+  - {id: own_mf7_witchs_knot, affinity: binding, name: "Witch's Knot", kind: own, params: {does: rule, one_foe: 1, less: 40, pulls: 2, shut: 2, says: "each attack the foe makes tightens the knot: 40 % less damage, then 80 %, and then it can't attack for 2 turns"}, grows: {}}
+  - {id: own_mf7_t2_hexer_turnabout, affinity: binding, name: Reversal, kind: own, params: {does: rule, turns: 2, says: "your next attack that fails fails for the foe"}, grows: {}}
+  - {id: own_mf7_pull_the_knot, affinity: binding, name: Tripping Rope, kind: own, params: {does: rule, says: "on the next turn with a heavy attack on you, every heavy attack trips over it and misses"}, grows: {}}
+  - {id: own_mf7_tie_them_all, affinity: binding, name: Tie Them All, kind: own, params: {does: rule, one_foe: 1, foes: 3, hits: 2, says: "when a tied foe falls, each other one loses 2 hits"}, grows: {}}
+  # Space
+  - {id: own_mf7_pocket_prison, affinity: space, name: Pocket Prison, kind: own, params: {does: rule, no_hit: 1, exchanges: 2, hits: 1, prone: 2, says: "out of the world for 2 turns, then it lands on a foe you choose"}, grows: {}}
+  - {id: own_mf7_folded_wall, affinity: space, name: Folded Wall, kind: own, params: {does: rule, turns: 3, hits: 1, says: "turns each foe back once and leaves its back to you"}, grows: {}}
+  - {id: own_mf7_t2_riftwalker_ripple, affinity: space, name: Ripple, kind: own, params: {does: rule, turns: 3, says: "attacks miss 1 time in 2, then 3 in 4, then always; it ends when you lose HP"}, grows: {}}
+  - {id: own_mf7_behind_you, affinity: space, name: Strike from Behind, kind: own, params: {does: rule, percent: 50, says: "you stay behind the foe while you attack it: its attacks do half damage"}, grows: {}}
+  - {id: own_mf7_maze_of_doors, affinity: space, name: Maze of Doors, kind: own, params: {does: rule, turns: 3, says: "every foe is lost, and they come out one at a time"}, grows: {}}
+  # Spirit
+  - {id: own_mf7_thin, affinity: spirit, name: Ghost Form, kind: own, params: {does: rule, exchanges: 2, moves: 3, bonus: 10, hits: 1, says: "no attack reaches you, and you take one thing from a foe"}, grows: {}}
+  # Joined
+  - {id: own_mf7_molten_blade, affinity: iron, name: Molten Blade, kind: own, params: {does: rule, exchanges: 2, says: "it burns, then the metal sets and it can't block for the fight; cold sets it at once and holds the foe"}, grows: {}}
+  - {id: own_mf7_molten_floor, affinity: stone, name: Molten Floor, kind: own, params: {does: rule, turns: 3, hits: 1, says: "a foe that doesn't attack sinks in and loses 1 hit"}, grows: {}}
+
+changes:
+  # Blood
+  - {id: pull_the_thread, to: {effects: [own_mf7_pull_the_thread], fx: "2 hits. If it works, choose. Tear it wide: 1 more hit, or 2 more if the foe was already bleeding, and any bleeding stops. Cut it deep: the foe bleeds for 3 turns, this one included"}}
+  # Mind
+  - {id: t2_seer_not_there, to: {cooldown: 3, effects: [own_mf7_t2_seer_not_there], fx: "Block, and you have seen 2 sidesteps for later in this fight. On any turn after this one you can use one with your move: no attack reaches you that turn. You can't use this skill again while one is left"}}
+  - {id: t2_seer_bad_omen, to: {cooldown: 2, effects: [own_mf7_t2_seer_bad_omen], fx: "1 hit, and 1 on a second foe. If it works, name a turn for the first one: the next turn, in 2 turns or in 3. On that turn it can't attack, and your attack on it does 1, 2 or 3 more hits: the longer you wait, the more"}}
+  - {id: three_of_me, to: {cooldown: 4, effects: [own_mf7_three_of_me], fx: "Block, and 2 images of you stand beside you. Each takes one attack that gets past your block, and is gone; a heavy attack takes both with it. Or send one with an attack of yours: a block doesn't stop that attack"}}
+  # Song
+  - {id: stilling_dirge, to: {form: bolt, cooldown: 4, effects: [own_mf7_stilling_dirge], fx: "1 hit, and the foe can't attack this turn or the next. Each later turn in which you use another Song skill, on anyone, makes it last 1 turn more: 4 turns in all, or 3 for an elite"}}
+  - {id: t2_cantor_sour_note, to: {cooldown: 2, effects: [own_mf7_t2_cantor_sour_note], fx: "1 hit on each of 2 foes. For 3 turns, this one included, the two get in each other's way: when both would attack you, only the one with the stronger attack does. A foe that is alone is confused for 2 turns"}}
+  # Shadow
+  - {id: shadow_snare, to: {form: bolt, cooldown: 3, effects: [own_mf7_shadow_snare], fx: "No damage. 2 foes can't attack for 3 turns, this one included. Your first attack on each in that time does 2 more hits, a block doesn't stop it, and it frees that foe, hit or miss. Burning, bleeding, ties and helpers don't free them"}}
+  - {id: one_clean_cut, to: {cooldown: 3, effects: [own_mf7_one_clean_cut], fx: "The foe doesn't notice the cut: no damage now. On one of the next 3 turns, say that the cut opens as you make your move: right after the move, the foe loses 3 hits. After that the cut has closed"}}
+  # Binding
+  - {id: witchs_knot, to: {form: bolt, effects: [own_mf7_witchs_knot], fx: "1 hit, and the foe carries a knot. It can still attack, but the knot tightens each time it does: that attack on you does 40 % less damage, the next one 80 %. Then the knot pulls shut: the foe can't attack for 2 turns, and after that it is free. One knot at a time"}}
+  - {id: t2_hexer_turnabout, to: {cooldown: 3, effects: [own_mf7_t2_hexer_turnabout], fx: "It always works, and you still make your move. The next time an attack of yours fails, this turn or the next, the foe you attacked fails too: it can't attack that turn"}}
+  - {id: pull_the_knot, to: {cooldown: 3, effects: [own_mf7_pull_the_knot], fx: "Block, and lay a rope that stays for the fight. On the first turn with a heavy attack on you, every foe that makes one trips over it: those attacks miss, whatever you do. Then the rope is gone. One rope at a time"}}
+  - {id: tie_them_all, to: {cooldown: 2, effects: [own_mf7_tie_them_all], fx: "1 hit, and up to 3 foes are tied for the fight, this one too. Nothing is shared while they all stand. When one falls, each of the others loses 2 hits, and if that fells one, it pulls at the rest again"}}
+  # Space
+  - {id: pocket_prison, to: {form: bolt, cooldown: 3, effects: [own_mf7_pocket_prison], fx: "No damage now. The foe is out of the world for 2 turns, this one included: it can't attack or be hurt. Then it falls onto another foe you choose: both lose 1 hit and are on the ground for 2 turns. If it is alone, it still falls"}}
+  - {id: folded_wall, to: {cooldown: 3, effects: [own_mf7_folded_wall], fx: "Block. For 3 turns, this one included, the first attack of each foe walks into the fold and comes out where it started. On the turn after, that foe has its back to you: a block doesn't stop your attack on it, which does 1 more hit"}}
+  - {id: t2_riftwalker_ripple, to: {cooldown: 3, effects: [own_mf7_t2_riftwalker_ripple], fx: "Block. Each attack on you misses 2 times in 4 this turn, 3 in 4 on the next and always on the one after. Then it is over. It ends early on a turn that costs you HP"}}
+  - {id: behind_you, to: {effects: [own_mf7_behind_you], fx: "2 hits, and you stay behind the foe. For as long as you attack it every turn, hit or miss, its attacks do half damage. As soon as you do anything else, it turns round"}}
+  - {id: maze_of_doors, to: {cooldown: 5, effects: [own_mf7_maze_of_doors], fx: "Block. Every foe walks into the maze, where it can't attack or be hurt. They come out one at a time: the one with the weakest attack at the end of this turn, one more at the end of the next, and all that are left after the third. Each is on the ground for 2 turns as it comes out"}}
+  # Spirit
+  - {id: thin, to: {effects: [own_mf7_thin], fx: "No roll. No attack reaches you this turn, and you walk through a foe. Choose what you take with you. Its strength: its attacks do half damage on the next turn, and your next hit does 1 more hit. Its block: it can't block on the next turn. Its plan: you see its next 3 moves, and your attacks on it have 10 more chances in 100 to succeed for the fight"}}
+  # Joined
+  - {id: molten_blade, to: {effects: [own_mf7_molten_blade], fx: "2 hits, and molten metal sticks to the foe: it burns for 2 turns, this one included. When the fire goes out, the metal sets hard, and the foe can't block for the rest of the fight. Hit it with Frost or Water while it burns and the metal sets at once: the foe can't attack this turn or the next either"}}
+  - {id: molten_floor, to: {effects: [own_mf7_molten_floor], fx: "Block. For 3 turns, this one included, the floor under the foes is molten, and whoever stands still sinks in: each foe that doesn't attack you in a turn loses 1 hit at the end of it. That counts for foes that block, are held, asleep or on the ground without an attack"}}
+
+# What each can really do, for its card (MF16.S3; docs/specs/ability-text.md, "What it can do").
+can:
+  pull_the_thread: "Opens what was cut before: an old wound, a rope that is nearly through, a badly sewn sack."
+  t2_seer_not_there: "Tells you where not to step: the bad stair, the loose tile, the branch that would break under you."
+  t2_seer_bad_omen: "Makes someone dread one hour of their day: a sentry before the watch, a duellist before dawn."
+  three_of_me: "Shows you in three places until somebody touches one: at a gate, in a chase, on a stage."
+  stilling_dirge: "Keeps a beast or a crowd still while you go on singing: a watchdog, a market, a room of mourners."
+  t2_cantor_sour_note: "Makes two people who stand together get in each other's way: sentries in a doorway, porters with a chest."
+  shadow_snare: "Pins a shadow, and its owner with it, while the light stays as it is: a runner, a horse, a cat on a wall."
+  one_clean_cut: "Cuts a thing that parts only when you say so: a strap, a rope, a purse string, a flag line."
+  witchs_knot: "Ties a knot that gets tighter the more someone pulls: on a wrist, a boat, a sack, a door handle."
+  t2_hexer_turnabout: "Shares your bad luck: when your next try goes wrong, the one who works against you slips up too."
+  pull_the_knot: "Trips the first one who runs past: in a doorway, on a stair, across a forest path."
+  tie_them_all: "Ties up to three things or people so that one can't go without the others: mules, boats, thieves."
+  pocket_prison: "Puts something up to the size of a person away for a few breaths, and drops it close by."
+  folded_wall: "Makes a passage lead back to where it began: a corridor, a gate, a gap in a hedge."
+  t2_riftwalker_ripple: "Makes it hard to say where you stand: for an archer, a watchman with a lantern, a snowball fight."
+  behind_you: "Puts you behind a person you can see with one step: to tap a shoulder, read a letter, reach a belt."
+  maze_of_doors: "Sends whoever follows you through the wrong door, one by one: in an inn, a palace, a narrow lane."
+  thin: "Walks you through something for one step: a thin wall, a locked door, a person in the way."
+  molten_blade: "Fills a gap with metal that sets hard: a lock, a hinge, a crack in a pot, a loose rail."
+  molten_floor: "Melts a strip of stone or earth that nobody can stand on: before a door, across a bridge, round a camp."

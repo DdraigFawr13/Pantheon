@@ -40,7 +40,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | S10c | Built 2026-12-26. It added, for all: a fight that was left can go on (`engine/comeback.py`). `LeftFight.again` in `state.py` says what lasts over the break, so a new field on `Foe` or `Fight` is settled there |
 | S11b | Hits from a broken weapon (Scrap Strike); taking armour off |
 | S12b | A hit that wakes nobody (Sting); a floor under a foe's HP (Sanctuary); falling at a turn's end (Last Breath) |
-| S13b | Nothing |
+| S13b | Built 2026-12-26, with no new hook. For all: a tie can share a foe's fall (`Tie.shares`, `falls`), and `kit_base.once` in the scripts is where a kit gives the orders and answers a new skill needs. A condition that a rule puts on in `after_tick` goes back as a `Later`, or the turn's end wipes it |
 | S14b | A set number of hits, `own_hits`, whatever the rarity |
 | MF15.S7b | Built 2026-12-26. It added, for all: `Path.picked` (a skill's own choice, told to its rule before the move is played and on the card, so that `extra_hits`, `ignores_guard` and the like can use it) |
 | MF15.S8b | Built 2026-12-26. It added, for all: `effects.dismiss_body` (sends home whoever stands beside the character) and `effects.CREATURE`, which `helpers` counts, so a rule that asks whether someone fights beside you sees a summoned creature too |

@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from pantheon.engine import answers
 from pantheon.engine.state import Foe
 from pantheon.engine.timeline import Simulation
 from pantheon.world.lookup import row_of
@@ -69,11 +70,38 @@ def step(sim: Simulation, stat: str, skill: str) -> Move:
 
 
 def once(sim: Simulation, moves: list[Move]) -> list[Move]:
-    """The moves, with a plain guard for Iron Skin while it is on: used again it would end (MF16.S7b)."""
+    """The moves, with a plain guard for Iron Skin while it is on: used again it would end (MF16.S7b). And
+    with what a skill of MF16.S13b asks for or allows."""
     fight = sim.state.fight
-    if fight is None or "iron_skin" not in fight.own:
+    if fight is None:
         return moves
-    return [{**m, "skill": None} if m.get("skill") == "iron_skin" else m for m in moves]
+    if "iron_skin" in fight.own:
+        moves = [{**m, "skill": None} if m.get("skill") == "iron_skin" else m for m in moves]
+    return _said(sim, moves)
+
+
+def _said(sim: Simulation, moves: list[Move]) -> list[Move]:
+    """Tear the Wound's answer; Ghost Form's foe and what it takes; an image sent along with an attack when no
+    heavy one is coming, and a Clean Cut opened as soon as it can be (MF16.S13b)."""
+    fight, waits = sim.state.fight, answers.asked(sim.state)
+    assert fight is not None
+    if waits is not None and waits.skill == "pull_the_thread":
+        wide = {"move": "attack", "stat": waits.stat, "target": waits.target, "skill": waits.skill}
+        return [{**wide, "choice": "tear it wide"}]
+    moves = [
+        {**m, "target": first(sim).id, "choice": "its strength"} if m.get("skill") == "thin" else m
+        for m in moves
+    ]
+    order = None
+    if any("one_clean_cut" in f.own for f in fight.reachable):
+        order = "open the cut"
+    elif fight.own.get("three_of_me") and not heavy(sim):
+        order = "send an image"
+    if order is None:
+        return moves
+    return [
+        m for move in moves for m in ([{**move, "choice": order}] if "choice" not in move else []) + [move]
+    ]
 
 
 def plain(attack: str, ward: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:

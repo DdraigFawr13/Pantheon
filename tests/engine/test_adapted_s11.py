@@ -394,7 +394,7 @@ def test_d216_no_skill_breaks_when_its_marks_are_set_off(force: Any) -> None:
 
 # Moving Spark -----------------------------------------------------------------------------------------------
 
-WAITS = ("shadow_snare", "hoarfrost_grip")  # Shadow and Frost, each with a wait of 2 turns.
+WAITS = ("t2_hexer_dusk_chains", "hoarfrost_grip")  # Shadow and Frost, each with a wait of 2 turns.
 
 
 def sparked(*names: str) -> Simulation:
@@ -412,7 +412,7 @@ def only(sim: Simulation, *names: str) -> Simulation:
 def test_d216_moving_spark_skips_a_wait_and_moves_on(force: Any) -> None:
     sim = only(sparked("shadow", "frost"), "shadow", "frost")
     force(HIT)
-    snare = {"move": "cast", "target": "f1", "skill": "shadow_snare"}
+    snare = {"move": "cast", "target": "f1", "skill": "t2_hexer_dusk_chains"}
     assert "still waiting" in refused(sim, **snare, talent=True)
     move(sim, **snare)
     assert "cooling down" in refused(sim, **snare)
@@ -433,7 +433,7 @@ def test_d216_moving_spark_skips_a_wait_and_moves_on(force: Any) -> None:
 def test_d216_with_three_affinities_the_player_says_where_it_goes(force: Any) -> None:
     sim = only(sparked("shadow", "frost", "flame"), "shadow", "frost", "flame")
     force(HIT)
-    snare = {"move": "cast", "target": "f1", "skill": "shadow_snare", "talent": True}
+    snare = {"move": "cast", "target": "f1", "skill": "t2_hexer_dusk_chains", "talent": True}
     move(sim, **{**snare, "talent": False})
     why = refused(sim, **snare)
     assert "where the spark goes next" in why and "frost" in why and "flame" in why and "shadow" not in why
@@ -533,12 +533,12 @@ def test_d216_a_joined_skill_is_either_one_in_a_row(force: Any) -> None:
 
 
 def test_d216_a_guard_and_a_hold_count_too(force: Any) -> None:
-    sim = rowed("ember_mantle", "shadow_snare")
+    sim = rowed("ember_mantle", "t2_hexer_dusk_chains")
     force(MISS)
     use(sim, "ember_mantle")
     use(sim, "frostbite_cut")
-    done = use(sim, "shadow_snare")
-    assert done["result"]["outcome"] == "triumph" and by(sim).get("held") == "shadow_snare"
+    done = use(sim, "t2_hexer_dusk_chains")
+    assert done["result"]["outcome"] == "triumph" and by(sim).get("held") == "t2_hexer_dusk_chains"
 
 
 def test_d216_a_long_spell_counts_in_the_turn_it_is_finished(force: Any) -> None:

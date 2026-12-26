@@ -365,7 +365,7 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 | S10 | 19 | Common: weapon moves, and three with no affinity. **Built 2026-12-26** (D-251 "S10b as built"); Back Way in S10c |
 | S11 | 26 | Uncommon and Rare: Flame, Storm, Wind, Iron |
 | S12 | 30 | Uncommon and Rare: Stone, Growth, Beast, Life, Death, Light |
-| S13 | 20 | Uncommon and Rare: Blood, Mind, Song, Shadow, Binding, Space, Spirit, and two joined skills |
+| S13 | 20 | Uncommon and Rare: Blood, Mind, Song, Shadow, Binding, Space, Spirit, and two joined skills. **Built 2026-12-26** (D-251 "S13b as built") |
 | S14 | 23 | Uncommon and Rare: weapon moves |
 
 - S10c Back Way, which comes back into a fight you left: how a fight ends, its pay and loot, saves and the page. **Built 2026-12-26** (D-251 "S10c as built").
