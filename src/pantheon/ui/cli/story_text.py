@@ -337,7 +337,10 @@ SAYS: dict[str, tuple[str, ...]] = {
     "y_suggestion": ("Put one small idea into a person's head.",),
     "y_vigour": ("Work, walk or dance for a whole day without getting tired.",),
     "y_warm_blood": ("Never feel cold for a day.", "Your fingers and toes don't go numb either."),
-    "y_water_breathing": ("Breathe under water for one scene of the story.",),
+    "y_water_breathing": (
+        "You and up to 3 others you touch can breathe under water for one scene of the story.",
+    ),
+    "y_water_walk": ("You and up to 3 others you touch can walk on water for one scene of the story.",),
     "y_work_song": ("Sing so that people work twice as fast, for one scene of the story.",),
 }
 

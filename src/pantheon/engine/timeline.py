@@ -100,6 +100,7 @@ class Simulation:
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.
         self.last_roll: str | None = None  # The check it rolled, whatever the call was: a fight move, a cast.
         self.rolled: str | None = None  # The stat rolled for the move under way: its hits' size (MF9.S3).
+        self.choice: str | None = None  # What the player chose with it, for the rules it plays (MF16).
         self.also: tuple[str, ...] = ()  # The foes the player named beside the move's target (D-240).
         self.by: str | None = None  # The skill whose doing this is, on the affinity rules (MF7).
         self.put_away: set[str] = set()  # Good rolls the player put away for later (Saved Luck, D-207).
@@ -163,7 +164,7 @@ class Simulation:
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         if type_ == "skill_gained" and self._learned_changed(payload["skill"]):
-            payload = {**payload, "changed": True}
+            payload = {**payload, "changed": self.rules.data.adapted.change_key(payload["skill"])}
         if self.by is not None and type_ in _LEFT:
             payload = {"by": self.by, **payload}
         if (called := self._called(type_, payload)) is not None:

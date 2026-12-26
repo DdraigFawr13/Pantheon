@@ -60,8 +60,9 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s11 as s11
     from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import promise_cards
+    from pantheon.ui.cli import varied_cards_s6 as v6  # MF16.
 
-    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards)
+    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6)
     cards = {skill: write for part in mine for skill, write in part.WRITTEN.items()}
     return cards | {skill: write for words in new_cards.ALL for skill, write in words.written.items()}
 
@@ -500,7 +501,7 @@ def _tie(use: Use, a: Active) -> list[str]:
 
 def _later(use: Use, a: Active) -> list[str]:
     p, turns = a.params, int(a.params["turns"])
-    when = f"{turns} turns from now, at the end of the turn"
+    when = f"{turns} turns from now, at the end of the turn" if turns > 1 else "At the end of next turn"
     if p["does"] == "heal":
         return [f"{when}, you heal {use.hp(p['amount'])} HP."]
     if p["does"] == "pay":

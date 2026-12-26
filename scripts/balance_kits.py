@@ -88,8 +88,7 @@ def _millwheel(sim: Simulation, stat: str, mode: str) -> list[Move]:
     assert sim.state.fight is not None
     if mode == "defend":
         return [_guard(stat, "backwash"), _guard(stat, "round_again")]
-    turning = any(e.kind == "retaliate" for e in sim.state.fight.self_effects)
-    turn = [_guard(stat, "round_again")] if mode == "fight" and not turning else []
+    turn = [_guard(stat, "round_again"), _guard(stat, "backwash")] if mode == "fight" and _heavy(sim) else []
     return [*turn, _hit(sim, stat, "water_lash")]
 
 
@@ -133,6 +132,8 @@ def _stepping(attack: str, step: str, *wards: str) -> Callable[[Simulation, str,
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
         if mode == "defend" or (mode == "fight" and _heavy(sim)):
             aside: Move = {"move": "flee", "stat": stat, "skill": step}
+            if step == "tideward":  # Ebb asks for how many turns (MF16.S6b): this one alone.
+                aside["choice"] = "1"
             return [aside, *(_guard(stat, w) for w in wards), {"move": "guard", "stat": stat}]
         return [_hit(sim, stat, attack)]
 
@@ -372,12 +373,12 @@ def _tying(
 
 
 def _pending(sim: Simulation, skill: str) -> bool:
-    return any(e.effect.startswith(f"own_{skill}") for e in effects.waiting(sim.state.fight))
+    return any(e.effect.endswith(skill) for e in effects.waiting(sim.state.fight))
 
 
 def _fuse(sim: Simulation, stat: str, mode: str) -> list[Move]:
-    """The blast is set for a heavy blow, or on a foe it is worth it for; Cinder Shot, then Detonate on a foe
-    that burns, calls it in (MP2.S9)."""
+    """The blast is set for a heavy blow, or on a foe it is worth it for, and Detonate calls it in on the next
+    turn, before it burns who set it (MP2.S9, MF16.S6b)."""
     fuse, waits = _guard(stat, "delayed_blast"), _pending(sim, "delayed_blast")
     if mode == "defend":
         return [fuse]
@@ -386,8 +387,7 @@ def _fuse(sim: Simulation, stat: str, mode: str) -> list[Move]:
     foe = _first(sim)
     if not waits and foe.hits_left >= 3:
         return [fuse]
-    burns = foe.conditions.get("burning", 0) > 0
-    return [_hit(sim, stat, "detonate" if waits and burns else "cinder_shot")]
+    return [_hit(sim, stat, "detonate" if waits else "cinder_shot")]
 
 
 def _sliding(*slides: str) -> Callable[[Simulation, str, str], list[Move]]:
@@ -589,8 +589,7 @@ KITS = (
     Kit("Washer", "tide", ("water_lash", "clear_spring"), _plain("water_lash", "clear_spring"),
         "Water Lash, and Healing Spring for a heavy blow"),
     Kit("Millwheel", "tide", ("water_lash", "backwash", "round_again"), _millwheel,
-        "Returning Wave whenever it has run out, Water Lash between; Toppling Wave "
-        "first in the defense fight"),
+        "Returning Wave for a heavy blow, else Toppling Wave, Water Lash between"),
     Kit("Ebb and Flood", "tide", ("water_lash", "turn_the_tide"), _ebb_and_flood,
         "Turn the Tide to Low Water, turn it again at 2 gathered water or for a heavy blow; Water Lash"),
     Kit("Ebb and Flood, Release the Flood", "tide", ("water_lash", "turn_the_tide", "floodmark"), _floodmark,

@@ -33,7 +33,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
 ROWS = {s.id: s for s in DATA.skills}
-OLD = "hard_gust"  # A Common Wind skill on no path, for the swaps here.
+OLD = "rime_dart"  # A Common Frost skill on no path, for the swaps here.
 
 
 def closing(*ids: str) -> GameData:
@@ -101,9 +101,8 @@ def test_a_closed_skill_is_offered_nowhere_on_the_affinity_rules() -> None:
 def test_a_closed_talent_is_drawn_no_more_on_the_affinity_rules() -> None:
     sim, classed = awake(), character("spark_bolt")
     gone = talent_draw.eligible(sim.state, DATA)[0].id
-    data = DATA.model_copy(
-        update={"adapted": Adapted(closed_talents={**DATA.adapted.closed_talents, gone: "a copy"})}
-    )
+    closed = {**DATA.adapted.closed_talents, gone: "a copy"}  # And nothing else about the skills changes.
+    data = DATA.model_copy(update={"adapted": DATA.adapted.model_copy(update={"closed_talents": closed})})
     kept = {t.id for t in talent_draw.eligible(sim.state, data)}
     assert kept == {t.id for t in talent_draw.eligible(sim.state, DATA)} - {gone}
     assert talent_draw.eligible(classed.state, data) == talent_draw.eligible(classed.state, DATA)
@@ -157,6 +156,18 @@ def test_a_holder_is_told_once() -> None:
     for kind, payload in sim.events:
         apply_event(again, kind, payload)
     assert again.changes_known == [OLD]
+
+
+def test_a_holder_told_of_one_change_is_told_of_the_next(force: Any) -> None:
+    """Ember Mantle changed in MF7 and again in MF16; one who learns it now has nothing to be told."""
+    assert DATA.adapted.change_key("ember_mantle") == "ember_mantle 1"
+    sim = awake("ember_mantle")
+    assert not changes.due(sim.state, DATA)
+    sim.state.changes_known[:] = ["ember_mantle"]  # As a save has it from before.
+    offer_missed_picks(sim)
+    offer_missed_picks(sim)
+    assert [p["skill"] for t, p in sim.events if t == "skill_changed"] == ["ember_mantle"]
+    assert not changes.due(sim.state, DATA)
 
 
 def test_a_holder_is_told_in_a_fight_too_but_not_of_what_they_learned_so() -> None:

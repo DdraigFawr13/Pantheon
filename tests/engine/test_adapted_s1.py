@@ -25,7 +25,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 ALL = (Outcome.TRIUMPH, Outcome.SUCCESS, Outcome.SUCCESS_AT_COST, Outcome.FAILURE)
 CLEAN, HIT, MISS = ALL[:2], Outcome.SUCCESS, Outcome.FAILURE
-REPAIRED = ("spark_bolt", "y_seed_pod", "y_snarl", "y_death_rattle", "thunderclap_kick")
+REPAIRED = ("spark_bolt", "y_seed_pod", "y_snarl", "y_death_rattle")
 S1 = {s.old for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s1" for s in f.swaps}
 PACK = (HOUND, HOUND, {**HOUND, "threat": "elite"})
 
@@ -173,21 +173,6 @@ def test_death_rattle_lasts_three_turns(force: Any, waits: int, works: bool) -> 
     the(sim).foes[0].hits_left = 1
     attack(sim)
     assert (not any(blows(sim))) == works
-
-
-# Thunderclap Kick
-
-
-@pytest.mark.parametrize("outcome", ALL)
-def test_thunderclap_kick_halves_the_foes_attacks(force: Any, outcome: Outcome) -> None:
-    sim, plain = facing("thunderclap_kick"), facing("thunderclap_kick")
-    whole = blows(plain)[0]
-    force(outcome)
-    attack(sim, "thunderclap_kick")
-    clean = outcome in CLEAN
-    assert blows(sim) == [whole // 2 if clean else whole]
-    move(sim, move="guard")
-    assert blows(sim) == [whole]
 
 
 # Ten that answer the first foe to strike (found by D-211 S3)

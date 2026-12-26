@@ -101,6 +101,8 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "embers": ({"embers": 1}, {"embers": 1}),
     "metal": ({"metal": 1}, {"metal": 1}),
     "magnet": ({"magnet": 1}, {"magnet": 1}),
+    "dose": ({"doses": 1}, {"doses": 1}),
+    "venom": ({"venom": 1}, {"venom": 1}),
     "frenzy": ({"frenzy": 1}, {"frenzy": 1}),
     "beat": ({"beat": 1}, {"beat": 1}),
     "overflow": ({"overflow": 1}, {"overflow": 1}),
@@ -111,7 +113,9 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "knot": (None, None),  # Nobody is tied.
     "verse": ({"verse": 1}, {"verse": 1}),
     "portal": ({"portal": 1}, {"portal": 1}),
+    "stored_force": ({"force": 1}, {"force": 2}),  # A miss gives 1, as the foe attacks, and the Talent 1.
 }
+UNTAUGHT = {"tide": {"tide": 3}, "stored_force": {"force": 1}}  # What a miss leaves without the Talent.
 
 
 def test_every_path_with_a_step_has_its_own_line_here() -> None:
@@ -133,7 +137,7 @@ def test_learn_from_misses_moves_it_a_step(path: str, force: Any) -> None:
     force(MISS)
     plain = meet(awake(starts(path)))
     attack(plain)
-    assert held(plain) == ({"tide": 3} if path == "tide" else {})  # Without the Talent a miss moves nothing.
+    assert held(plain) == UNTAUGHT.get(path, {})
     sim = holding("learn_from_misses", starts(path))
     done = attack(sim)
     assert held(sim) == (ONE_STEP[path][1] or {})

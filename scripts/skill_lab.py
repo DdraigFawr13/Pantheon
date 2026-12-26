@@ -21,8 +21,9 @@ import sys
 import tarfile
 import tempfile
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from io import BytesIO
 from pathlib import Path
@@ -32,6 +33,7 @@ from lab import checks, choice, draft, same
 from lab import plan as plans
 from lab.hand import FIGHT_FORMS, Hand, hand_of, skill_of, with_help
 
+from pantheon.engine.own import joined
 from pantheon.engine.timeline import Rules
 from pantheon.world.loader import CanonError, load_world
 from pantheon.world.schemas import GameData, Skill
@@ -117,9 +119,31 @@ def _checked(rules: Rules, hand: Hand, skill_id: str) -> checks.Checked:
     return checks.check(rules, hand, start, skill_id, seen)
 
 
+@contextmanager
+def _without_later_rules(before: GameData) -> Iterator[None]:
+    """The engine without the rules of skills that have none in this data: they would find no row."""
+    ruled = {
+        s.id
+        for s in before.skills_on(True)
+        for e in s.effects
+        if (row := before.effect_of(e)) is not None and row.params.get("does") == "rule"
+    }
+    kept = dict(joined.RULES)
+    for skill in kept.keys() - ruled:
+        del joined.RULES[skill]
+    try:
+        yield
+    finally:
+        joined.RULES.clear()
+        joined.RULES.update(kept)
+
+
 def test(job: Job) -> Result:
     """One skill, with the draft's own rules in the engine unless it is the game's present version."""
-    if job.was or not _DRAFTS:
+    if job.was:
+        with _without_later_rules(_RULES[True].data):
+            return _test(job, None)
+    if not _DRAFTS:
         return _test(job, None)
     with _DRAFTS[-1].running():
         return _test(job, _DRAFTS[-1].hands)

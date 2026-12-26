@@ -19,7 +19,7 @@ import balance_kits as kits
 import balance_sim as bench
 import balance_talents as talents
 
-from pantheon.engine import rare_foes
+from pantheon.engine import rare, rare_foes
 from pantheon.engine.magic import guarding
 from pantheon.engine.rare import RareUse
 from pantheon.engine.state import WON, Foe
@@ -53,6 +53,12 @@ def _split(sim: Simulation, near: list[Foe]) -> Asked | None:
 def _hare(sim: Simulation, near: list[Foe]) -> Asked | None:
     """At once: it wins against one foe, and buys turns against more."""
     return {"target": _worst(sim, near).id}
+
+
+def _stop(sim: Simulation, near: list[Foe]) -> Asked | None:
+    """On top of the kit's own move, once the worst foe is about to attack."""
+    worst = _worst(sim, near)
+    return {"target": worst.id} if _blow(sim, worst) else None
 
 
 def _swing(sim: Simulation, near: list[Foe]) -> Asked | None:
@@ -94,6 +100,7 @@ ROWS: dict[str, tuple[str, Callable[[Simulation, list[Foe]], Asked | None], str]
     "Sweep Away": ("sweep_away", _sweep, "at once, if there is a minion"),
     "Split the Field": ("split_the_field", _split, "at once, one foe on its own side"),
     "Turn into a Hare": ("turn_into_a_hare", _hare, "at once, on the worst foe, which it then leaves alone"),
+    "Stop Anything": ("stop_anything", _stop, "on top of the first move that the worst foe attacks in"),
     "Swing a Foe": ("swing_a_foe", _swing, "at once, the foe with the worst blow"),
     "Lead the Dance": ("lead_the_dance", _dance, "at the first heavy blow shown"),
     "One Law (striking)": ("one_law", _law("striking"), "at the first blow shown; then it guards"),
@@ -134,7 +141,11 @@ def play(sim: Simulation, scenario: bench.Scenario, kit: kits.Kit, row: str | No
             wanted = wants(sim, near) if ready else None
             if wanted is not None:
                 ready = False
-                _use(sim, skill, wanted)
+                if (found := rare.row(sim.rules.data, skill)) is not None and found.takes == "free":
+                    asked = {"rare": {"skill": skill, **wanted}}
+                    bench.exchange(sim, [{**m, **asked} for m in _moves(sim, kit)], lambda: _moves(sim, kit))
+                else:
+                    _use(sim, skill, wanted)
                 continue
         bench.exchange(sim, _moves(sim, kit), lambda: _moves(sim, kit))
     ended = [p["result"] for t, p in sim.events if t == "fight_ended"]

@@ -128,6 +128,7 @@ class Path:
     any_hit = False  # Any clean hit does, or any attack.
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
     on_top = False  # A skill's `use` also works in a fight, on top of the turn's move.
+    may_leave_out = False  # Its choice may be left out, which means its first option (MF16).
     before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
@@ -140,6 +141,12 @@ class Path:
     def not_on(self, state: GameState, data: GameData, row: OwnThing, foe: Foe) -> str | None:
         """Why a skill with a rule of its own can't be used on this foe now, before anything is paid."""
         return None
+
+    def skill_not_on(
+        self, state: GameState, data: GameData, row: OwnThing, skill: Skill, foe: Foe
+    ) -> str | None:
+        """The same, for a path that asks it of one of its skills (MF15)."""
+        return self.not_on(state, data, row, foe)
 
     def sure(
         self,
@@ -186,6 +193,12 @@ class Path:
     def orders(self, state: GameState, row: OwnThing) -> tuple[str, ...]:
         """What the player may choose with any move while this is at work, or leave out (MF7)."""
         return ()
+
+    def no_order(
+        self, state: GameState, data: GameData, row: OwnThing, choice: str, skill: Skill | None, move: str
+    ) -> str | None:
+        """Why this one of its `orders` can't go with this move, before anything is paid (MF15.S2)."""
+        return None
 
     def asks(self, skill: Skill) -> tuple[str, ...]:
         """What an attack skill asks once its roll is clean (MF7, `engine/answers.py`). The answer is
@@ -242,6 +255,15 @@ class Path:
         """The HP the character is left with when an attack, or held harm, would take them to 0: 1 or more,
         and what they have now if it does nothing at all. None does not save them (MF16)."""
         return None
+
+    def not_with(self, state: GameState, choice: str, target: str | None) -> str | None:
+        """Why this choice of its skill's can't go with this target (MF16)."""
+        return None
+
+    def scene(self, choice: str) -> str:
+        """What a scene the player has read must have shown for this choice of its skill's, in words; empty if
+        it asks for nothing (MF16, `FightMove.seen`)."""
+        return ""
 
     def aims(self, skill: Skill) -> bool:
         """Whether a ward, guard or move of its own needs a `target`."""
@@ -336,6 +358,11 @@ class Path:
         """The words for this foe's blow missing the character (MF7), before a guard, a shade, a body or a
         companion meets it. Asked for each blow above 0, in fight order."""
         return None
+
+    def dodges(self, sim: Simulation, row: OwnThing, coming: list[Foe]) -> list[Foe]:
+        """Of all the blows above 0 together, those that miss the character (MF16). It is asked before
+        `strays`, and is for a rule that picks among them."""
+        return []
 
     def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         """The words for this foe's blow being gone, once the slip, the shades, the body and companion have
@@ -490,7 +517,7 @@ def note(sim: Simulation, key: str, to: int | str | None, foe: Foe | None = None
     sim.emit("own_changed", {"key": key, "to": to, **where, **({"tag": tag} if tag else {})})
 
 
-def remember(sim: Simulation, row: OwnThing, tag: str = "", **kept: int | str | None) -> None:
+def remember(sim: Simulation, row: OwnThing, tag: str = "", **kept: Any) -> None:
     """Set what a skill keeps from one fight to the next (`GameState.skill_notes`); None takes it off. The
     Ledger says `tag`."""
     sim.emit("skill_noted", {"skill": row.id, "set": kept, **({"tag": tag} if tag else {})})
@@ -586,16 +613,21 @@ def stops(data: GameData, condition: str) -> bool:
 def can_stop(sim: Simulation, foe: Foe) -> bool:
     """No lock: a path or a joined skill can't stop a foe that anything stopped in the last 3 exchanges, or
     that still is."""
+    return may_stop(sim.state, sim.rules.data, foe)
+
+
+def may_stop(state: GameState, data: GameData, foe: Foe) -> bool:
+    """`can_stop`, where a move is only looked at."""
     if (
         foe.far
         or foe.walled
         or foe.under
         or foe.ours
-        or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items())
+        or any(left > 0 and stops(data, c) for c, left in foe.conditions.items())
     ):
         return False
     last = foe.own.get("stopped")
-    return last is None or fight_of(sim.state).exchange > last + LOCK
+    return last is None or fight_of(state).exchange > last + LOCK
 
 
 def stop(sim: Simulation, foe: Foe) -> bool:

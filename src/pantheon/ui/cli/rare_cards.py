@@ -101,6 +101,16 @@ def _turn_into_a_hare(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _stop_anything(state: GameState, data: GameData, p: Any) -> Does:
+    return "Stop one moving thing, whatever its size.", [
+        f"In a fight, one foe can't attack or block {_span(p['turns'])}. You don't roll for it, and it works "
+        f"on an {ELITE} too.",
+        "The foe still loses HP as usual when you hit it.",
+        "Outside a fight, it can stop a falling tower, a runaway cart or a ship for a few breaths. Then the "
+        "thing moves on.",
+    ]
+
+
 def _one_law(state: GameState, data: GameData, p: Any) -> Does:
     return "Forbid one thing in this fight. Whoever does it is hurt.", [
         f"You choose what is forbidden {_span(p['turns'])}: attacking, blocking or running away.",
@@ -326,6 +336,16 @@ def _move_a_wound(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _perfect_poison(state: GameState, data: GameData, p: Any) -> Does:
+    return "Make one poison that nobody can taste, find or trace.", [
+        "You choose what it does: sleep, sickness or death.",
+        "You also choose the hour it starts to work, from the next hour to "
+        f"{rare_story.POISON_HOURS // 24} days from now. Before that, it does nothing.",
+        "You still have to get it into someone. The story decides if you can.",
+        "You can have one at a time.",
+    ]
+
+
 def _take_a_memory(state: GameState, data: GameData, p: Any) -> Does:
     return "Make one person forget one thing.", [
         "It must be someone you know. It can be a face, a debt, or something you did.",
@@ -390,10 +410,12 @@ SAYS: dict[str, Says] = {
     "swing_a_foe": _swing_a_foe,
     "tree_road": _tree_road,
     "turn_into_a_hare": _turn_into_a_hare,
+    "stop_anything": _stop_anything,
     "one_law": _one_law,
     "send_your_shadow": _send_your_shadow,
     "move_a_wound": _move_a_wound,
     "false_death": _false_death,
+    "perfect_poison": _perfect_poison,
     "take_a_memory": _take_a_memory,
     "lead_the_dance": _lead_the_dance,
     "spell_trigger": _spell_trigger,

@@ -35,9 +35,9 @@ RESULTS = ("pinned", "down", "blinded", "unguarded", "disarmed", "cut_off", "gro
 ON_FOE = RESULTS[:6]
 
 
-def ready(*skills: str, foes: Any = (HOUND, WOLF), shown: str = "strike") -> Simulation:
+def ready(*skills: str, foes: Any = (HOUND, WOLF), shown: str = "strike", seed: int = 3) -> Simulation:
     """A fight in which every foe shows an ordinary attack, with one scene read."""
-    sim = fight(held(*skills), foes=foes)
+    sim = fight(held(*skills, seed=seed), foes=foes)
     shows(sim, *[shown] * len(foes))
     sim.told = [SCENE]
     return sim
@@ -638,11 +638,14 @@ def test_d254_no_other_line_describes_a_trick() -> None:
 
 def test_d254_j3_after_a_clean_trick_nobody_even_tries(force: Any) -> None:
     """The ice that the trick made has nobody to trip: no foe attacks in that turn."""
-    for outcome, tries in ((COST, 2), (S, 0)):
-        sim = ready()
+    strayed = {COST: 0, S: 0}
+    for outcome in strayed:
         force(outcome)
-        play(sim, call("ground"))
-        assert len(of(sim.events, "blow_strayed")) == tries
+        for seed in range(3, 9):  # Whom the ice trips is a roll, so no one seed's is pinned.
+            sim = ready(seed=seed)
+            play(sim, call("ground"))
+            strayed[outcome] += len(of(sim.events, "blow_strayed"))
+    assert strayed[COST] > 1 and strayed[S] == 0
 
 
 def test_d254_j3_a_clean_trick_keeps_its_stop_for_after_a_free_move(force: Any) -> None:

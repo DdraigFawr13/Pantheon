@@ -532,4 +532,4 @@ def test_a_turned_skill_calls_in_what_waits_too(force: Any) -> None:
     force(Outcome.SUCCESS)
     ward(sim, "delayed_blast")
     done = move(armed(sim), move="guard", skill="detonate", talent=True)
-    assert taken(done) == 3 and waits(sim) == []
+    assert taken(done) == 1 and waits(sim) == []

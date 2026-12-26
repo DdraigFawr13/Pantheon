@@ -1,12 +1,6 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s6:
-  [ember_brand, cinder_shot, ember_mantle, tinderline, glowing_hilt, delayed_blast, rime_dart, y_ice_skates,
-   frostbite_cut, hairline, tideward, mending_tide, water_lash, y_water_breathing, y_water_walk, clear_spring,
-   round_again, thunderstep, static_skin, x_wildblood_wild_surge, y_bang, thunderclap_kick, grounding_strike,
-   before_the_thunder, spark_dodge, hard_gust, tailwind, turning_wind, empty_fist, y_feather_fall,
-   y_dust_devil, in_and_out]
 s7:
   [granite_hide, rooted, x_warden_bulwark, y_pebble_shot, y_sure_footing, dig_in, heavy_feet,
    start_a_rockslide, tempered_edge, iron_skin, iron_hail, y_rust, ironhand_wrench, shear_the_rivets,

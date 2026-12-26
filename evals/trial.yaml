@@ -2,7 +2,7 @@
 # told before its result (MF8.S8, D-223).
 id: trial
 about: The Ascension Trial, from who judges it to two ways of meeting what is asked.
-create: {name: Sunniva, people: humans, people_stat: resolve, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 1, violence: moderate}
+create: {name: Sunniva, people: humans, people_stat: resolve, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 784, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

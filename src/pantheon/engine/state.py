@@ -1734,8 +1734,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "skill_gained":
             state.skills[payload["skill"]] = payload["rank"]
             state.skill_rarity[payload["skill"]] = payload["rarity"]
-            if payload.get("changed"):
-                state.changes_known.append(payload["skill"])
+            if changed := payload.get("changed"):  # True in saves from before a skill could change twice.
+                state.changes_known.append(payload["skill"] if changed is True else changed)
             if payload.get("from_offer"):
                 _answered(state)
             if payload.get("lesson"):
@@ -2712,7 +2712,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 used = state.fight.rare_used
                 used[payload["skill"]] = used.get(payload["skill"], 0) + 1
         case "skill_changed":
-            state.changes_known.append(payload["skill"])
+            state.changes_known.append(payload.get("known", payload["skill"]))
         case "skill_noted":
             kept = state.skill_notes.get(payload["skill"], {}) | payload["set"]
             state.skill_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}

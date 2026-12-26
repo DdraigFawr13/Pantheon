@@ -250,19 +250,19 @@ def test_a_change_paid_in_hp_shows_hp_on_its_row() -> None:
 
 def test_a_woven_flight_stays_in_the_fight_as_its_card_says() -> None:
     sim = _woven_sim()
-    _set(sim, "tide", 30)
-    sim.emit("skill_gained", {"skill": "y_water_walk", "rank": 1, "rarity": "common"})
-    assert "doesn't get you out of the fight" in _words(sim, "y_water_walk", "tide_slip")
+    sim.emit("affinity_woke", {"affinity": "space", "value": 30, "rank": 2, "reason": "test"})
+    sim.emit("skill_gained", {"skill": "y_long_step", "rank": 1, "rarity": "common"})
+    assert "doesn't get you out of the fight" in _words(sim, "y_long_step", "space_displace")
     flee = {
         "move": "flee",
         "stat": "agility",
-        "skill": "y_water_walk",
-        "weave": ["tide_slip"],
+        "skill": "y_long_step",
+        "weave": ["space_displace"],
         "confirmed": True,
     }
     done = apply_tool(sim, "fight_move", flee)
     assert done.accepted, done.reason
-    assert "stays in the fight" in done.data["summary"] and "Slip" in done.data["summary"]
+    assert "stays in the fight" in done.data["summary"] and "Displace" in done.data["summary"]
 
 
 def test_a_hold_that_is_no_longer_says_it_adds_nothing() -> None:

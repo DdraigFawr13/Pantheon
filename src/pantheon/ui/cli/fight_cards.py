@@ -29,7 +29,7 @@ from pantheon.engine import (
     way_out,
 )
 from pantheon.engine.checks import Outcome
-from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
+from pantheon.engine.combat import blow_percent, foretell, foretell_long, hear_orders, would_answer
 from pantheon.engine.companion import full_hits
 from pantheon.engine.magic import CLEAN as CLEAN_ROLLS
 from pantheon.engine.magic import guarding, size_of
@@ -39,7 +39,7 @@ from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
-from pantheon.ui.cli import own_lines
+from pantheon.ui.cli import new_cards, own_lines
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
@@ -90,7 +90,13 @@ MARKS = {
     "in a cage of thorns": ("is in a cage of thorns", "is out of the cage"),
     "fights its worst fear, not you": ("fights its worst fear", "no longer fights its worst fear"),
     "on your side": ("is on your side", "is no longer on your side"),
+    "branded": ("has your brand on it", "has no brand any more"),
+    "red-hot weapon": ("holds a red-hot weapon", "no longer holds a red-hot weapon"),
+    "frostbite, extra hits": ("has frostbite", "has no frostbite any more"),
+    "in front of you": ("is in front of you, where another foe's attack hits it", ""),
+    "heavy attack next turn": ("makes its heavy attack next turn instead", ""),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
+    **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
 # For a card written whole, whose damage the results count already.
 ALL_OF_IT = "everything below here happens. The results already count this HP."
@@ -101,6 +107,7 @@ NONE_ATTACKS = "No foe attacks you this turn."
 IN_STEP = "Every foe does what you do, so none of them attacks you this turn."
 ALL_ATTACK = "Every foe does what you do, so all of them attack and none of them blocks."
 FIRST_IT = "It always works. You don't [[roll|roll]] for it, and it costs nothing now."
+FINDS_NOBODY = "That puts the foe you chose out of the fight, so your own move finds nobody."
 NO_MARKS = "Nothing else happens: an attack used this way loses the skill's other effects."
 AS_WELL = "You make your own move this turn as well, before any foe attacks."
 ON_TOP = "You make your own move this turn as well. The odds are for that move."
@@ -146,12 +153,19 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     chosen: list[str] = []
     if check.get("choice"):
         sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
-        said = own.choice_words(state, data, skill, str(check["choice"])) or None  # A rule's own come first.
-        said = said or ancestor_words(sim, skill, str(check["choice"]))
-        said = said or after_choice(sim, str(check["choice"]))
+        choice = str(check["choice"])
+        said = own.choice_words(state, data, skill, choice) or None  # A rule's own come first.
+        if said is not None:  # An order is carried out before the move, so the rest of the card knows of it.
+            said = [*said, *_carried_out(sim, state, skill, choice)]
+            up = sim.state.fight.standing if sim.state.fight is not None else []
+            if check.get("target") and not any(f.id == check["target"] for f in up):
+                return card("", [*said, FINDS_NOBODY])
+        said = (
+            said or ancestor_words(sim, skill, choice) or _ordered(sim, choice) or after_choice(sim, choice)
+        )
         if said is None:
             return None
-        if (due := own.choice_price(state, data, skill, str(check["choice"]))) is not None:
+        if (due := own.choice_price(state, data, skill, choice)) is not None:
             said = [*said, f"This choice costs you {due.amount} {due.pool}."]
         chosen, state = said, sim.state
     assert state.fight is not None
@@ -159,7 +173,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     made: Card | None = None
     stat = check.get("stat")
     if move == "attack" and foe is not None:
-        made = _attack(state, rules, foe, skill, stat, check.get("also") or ())
+        made = _attack(state, rules, foe, skill, stat, check.get("also") or (), check.get("choice"))
     elif move == "guard":
         made = _block(state, data, skill, stat)
     elif move == "flee":
@@ -174,6 +188,27 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
     return _with(made, first, chosen)
+
+
+def _carried_out(sim: Simulation, state: GameState, skill: Skill | None, choice: str) -> list[str]:
+    """What an order does to the foes, with `sim` (a copy) changed by it."""
+    before = {f.id: f for f in state.fight.standing} if state.fight is not None else {}
+    hear_orders(sim, choice, skill)
+    now = {f.id: f for f in sim.state.fight.foes} if sim.state.fight is not None else {}
+    does = [(f.name, _befalls(sim.rules.data, f, now[i])) for i, f in before.items()]
+    return [f"{name} {listed(what)}." for name, what in does if what]
+
+
+def _ordered(sim: Simulation, choice: str) -> list[str] | None:
+    """What an order of one of MF15's affinities does, in the words of its own file."""
+    orders = (w.chosen(sim, choice) for w in new_cards.ALL if w.chosen is not None)
+    return next((list(said) for said in orders if said is not None), None)
+
+
+def _answered(state: GameState, foe: Foe, choice: str) -> str:
+    """What is chosen after a roll, in words."""
+    said = (w.asked(state, foe, choice) for w in new_cards.ALL if w.asked is not None)
+    return next((s for s in said if s is not None), None) or answer_words(state, foe, choice)
 
 
 def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
@@ -457,7 +492,13 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
 
 
 def _attack(
-    state: GameState, rules: Rules, foe: Foe, skill: Skill | None, stat: str | None, also: Sequence[str] = ()
+    state: GameState,
+    rules: Rules,
+    foe: Foe,
+    skill: Skill | None,
+    stat: str | None,
+    also: Sequence[str] = (),
+    choice: str | None = None,
 ) -> Card:
     data = rules.data
     if skill is not None and written(state, skill) is not None:
@@ -468,7 +509,7 @@ def _attack(
     if skill is not None and asks:
         rolls = {
             o.value: " ".join(
-                f"{answer_words(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat, also)}"
+                f"{_answered(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat, also)}"
                 for a in asks
             )
             for o in CLEAN_ROLLS
@@ -480,7 +521,7 @@ def _attack(
         return card("", [*blocks, *rule_card(state, data, skill, stat)["does"]], (SAY, rolls))
     if snowed(state) and len(state.fight.reachable) > 1:  # type: ignore[union-attr]
         return _in_the_snow(state, data, skill, stat)
-    rolls = {o.value: _after(state, rules, foe, o, skill, stat, also) for o in Outcome}
+    rolls = {o.value: _after(state, rules, foe, o, skill, stat, also, choice=choice) for o in Outcome}
     does: list[str] = []
     rest: list[str] = []
     if skill is not None:
@@ -521,11 +562,13 @@ def _after(
     stat: str | None,
     also: Sequence[str] = (),
     chosen: GameState | None = None,
+    choice: str | None = None,
 ) -> str:
     """One result of an attack, from the difference it makes to the fight. `chosen`: the same fight, with an
-    answer given."""
+    answer given; `choice`: what the player chose with the move."""
+    at = chosen or state
     return _result(
-        state, rules.data, target, *foretell(chosen or state, rules, target.id, outcome, skill, stat, also)
+        state, rules.data, target, *foretell(at, rules, target.id, outcome, skill, stat, also, choice)
     )
 
 

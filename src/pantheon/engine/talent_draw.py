@@ -121,8 +121,8 @@ def leaves_condition(data: GameData, skill: Skill) -> bool:
     if skill.form not in _HITS:
         return False
     if skill.effects:
-        kinds = {row.kind for e in skill.effects if (row := data.effect_of(e)) is not None}
-        return bool(kinds & set(_BINDS_FOE))
+        rows = [row for e in skill.effects if (row := data.effect_of(e)) is not None]
+        return any(r.kind in _BINDS_FOE or (r.kind == "own" and r.params.get("condition")) for r in rows)
     return any(a in c.applied_by for c in data.conditions for a in skill.affinities)
 
 

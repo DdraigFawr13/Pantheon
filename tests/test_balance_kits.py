@@ -67,10 +67,11 @@ def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None
 
 
 # One kit for each affinity of MP2 (D-198): the fewest elite wins in the 200-seed report among those that also
-# hold at seeds 1 to 20. Skydancer wins fewer, but not 75 % of 20.
+# hold at seeds 1 to 20. Wind's is from MF16.S6b: Shove leaves a foe down as long as Herder, Common's Slam to
+# the Ground does, so that kit no longer beats today.
 PUSHED = {
     "shadow": "Terror, Common",
-    "wind": "Herder, Common",
+    "wind": "Arrow-turner, Common",
     "storm": "First Strike, Common",
     "stone": "Statue-maker",
     "iron": "Lodestone, Common",
@@ -154,6 +155,7 @@ OWN = (
     "A knot and an oath", "Verses that differ", "A note you hold", "Verses and a held note",
     "Spirits that ask", "Out of your body", "Spirits, out of your body",
     "Portals", "Near and far", "Portals, near and far",
+    "Doses that add up", "The poison in you",
 )  # fmt: skip
 
 

@@ -1159,7 +1159,12 @@ class FightMove(_Args):
     choice: str | None = Field(
         default=None,
         description="Only for a skill that asks the player to choose, or with any move while a skill at "
-        "work takes orders (Wake the Trees, Four Seasons). A refusal lists the choices.",
+        "work takes orders (Wake the Trees, Four Seasons, Collect Poison). A refusal lists the choices.",
+    )
+    seen: str | None = Field(
+        default=None,
+        description="Only with a choice that the place must allow, such as Shove's wall or drop: 2 to 12 "
+        "words copied from a scene the player has read that show it there.",
     )
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")
@@ -3997,6 +4002,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if asks_price(state, args):
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
+    _check_seen(sim, args)
     if args.order is not None:
         companion.check_order(sim, args.order)
     woven = None
@@ -4666,8 +4672,25 @@ def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
     return _stored(sim, args)
 
 
+def _check_seen(sim: Simulation, args: FightMove) -> None:
+    """A choice that the place must allow needs the words of a scene that show it does (MF16, D-251)."""
+    state, data = sim.state, sim.rules.data
+    needs = own.scene(state, data, skill_data(state, data, args.skill), args.choice)
+    if not needs:
+        if args.seen is not None:
+            raise Rejected("seen goes only with a choice that the place must allow")
+        return
+    if args.seen is None:
+        raise Rejected(
+            f"the choice {args.choice} needs {needs}, and seen: 2 to 12 words copied from a scene the player "
+            "has read that show it; if none does, it is not there"
+        )
+    fight_tricks.check_told(sim.told, args.seen, "seen", str(args.choice))
+
+
 def _stored(sim: Simulation, args: FightMove) -> dict[str, Any]:
     request = _fight_terms(sim.state, sim.rules.data, args)
+    _check_seen(sim, args)
     if args.rare is not None:
         rare_use.check_move(sim.state, sim.rules.data, args.move, args.rare)  # As the move will be (D-225).
     return {**args.model_dump(mode="json"), **request.model_dump(mode="json")}

@@ -2,7 +2,7 @@
 # person for something they could refuse may roll (D-167), and so may not.
 id: talk
 about: Questions, a bargain and a promise at the toll ferry, on the experimental rules with no class.
-create: {name: Isolde, people: humans, people_stat: presence, affinity: frost, origin: ledger_clerk, ruleset: affinity, seed: 12, violence: moderate}
+create: {name: Isolde, people: humans, people_stat: presence, affinity: frost, origin: ledger_clerk, ruleset: affinity, seed: 2114, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, merchant]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

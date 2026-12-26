@@ -62,6 +62,7 @@ from pantheon.engine.own import (
     summoning,
     tide,
     time,
+    varied_s6,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -118,7 +119,8 @@ RULES: dict[str, Path] = {
     **spirit.RULES,
     **space.RULES,
 }
-SLIPS = ("see_blow", "step")  # What an `own` effect does that slips blows, this exchange's or the next's.
+# What an `own` effect does that slips blows, this exchange's or the next's.
+SLIPS = ("see_blow", "step", "ride")
 CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
@@ -140,6 +142,7 @@ joined.RULES.update(adapted_s9.RULES)
 joined.RULES.update(adapted_s11.RULES)
 joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
+joined.RULES.update(varied_s6.RULES)  # MF16 (D-251), one line for each slice.
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
     RULES.update(_part.RULES)
@@ -281,6 +284,7 @@ def check(
     ordered = orders(state, data)
     if barred is None and skill is not None:
         barred = forbidden(state, data, skill)
+    barred = barred or _no_order(state, data, choice, skill, move)
     if barred is not None:
         raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
@@ -305,15 +309,17 @@ def check(
             raise Rejected(f"choice must be one of {list(choices)}")
         why = rule.refusal(state, data, path, skill) if asks else None
         raise Rejected(why or f"{skill.name} has nothing to choose")
-    if choices and choice is None:
+    if choices and choice is None and not rule.may_leave_out:
         raise Rejected(f"{skill.name} needs a choice: one of {list(choices)}")
+    if choices and choice is not None and (unfit := rule.not_with(state, choice, target)) is not None:
+        raise Rejected(unfit)
     within = [f.id for f in fight_of(state).reachable]
     if rule.aims(skill) and target not in within:
         raise Rejected(f"{skill.name} needs a target: one of {within}")
     why = rule.refusal(state, data, path, skill) if asks else None
     foe = next((f for f in fight_of(state).reachable if f.id == target), None)
     if why is None and asks and foe is not None:
-        why = rule.not_on(state, data, path, foe)
+        why = rule.skill_not_on(state, data, path, skill, foe)
     if why is not None:
         raise Rejected(why)
 
@@ -321,6 +327,16 @@ def check(
 def orders(state: GameState, data: GameData) -> tuple[str, ...]:
     """What may be chosen with any move now, from every rule at work (MF7)."""
     return tuple(o for p, row in _paths(state, data) for o in p.orders(state, row))
+
+
+def _no_order(
+    state: GameState, data: GameData, choice: str | None, skill: Skill | None, move: str
+) -> str | None:
+    """Why the order that comes with this move can't, by the rule it is for (`Path.no_order`)."""
+    if choice is None:
+        return None
+    given = [(p, row) for p, row in _paths(state, data) if choice in p.orders(state, row)]
+    return next((why for p, row in given if (why := p.no_order(state, data, row, choice, skill, move))), None)
 
 
 def _not_ordered(ordered: tuple[str, ...]) -> str:
@@ -352,16 +368,30 @@ def check_choice(state: GameState, data: GameData, choice: str | None) -> None:
     """Refuse a choice, with a move that has none of its own, that no rule at work lets it carry."""
     if choice is not None and choice not in (ordered := orders(state, data)):
         raise Rejected(_not_ordered(ordered))
+    if (why := _no_order(state, data, choice, None, "")) is not None:
+        raise Rejected(why)
 
 
 def _asked_by(
     state: GameState, data: GameData, skill: Skill | None, choice: str | None
 ) -> tuple[Path, OwnThing] | None:
-    """The skill's own rule, when the choice is one of its own and so no order."""
-    if skill is None or choice is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
+    """The rule of the skill, or of its path, when the choice is one of its own and so no order."""
+    if skill is None or choice is None or not affinity_on(state):
         return None
-    rule, row = joined.rule_of(skill), joined.row_of(data, skill)
+    path = own_paths.path_of(data, skill)
+    if own_paths.has_rule(data, skill):
+        rule, row = joined.rule_of(skill), joined.row_of(data, skill)
+    elif path is not None and path.id in running(state, data):
+        rule, row = RULES.get(path.id, Path()), path
+    else:
+        return None
     return (rule, row) if choice in rule.options(state, data, row, skill) else None
+
+
+def scene(state: GameState, data: GameData, skill: Skill | None, choice: str | None) -> str:
+    """What a scene must have shown for this choice (`Path.scene`), or nothing."""
+    mine = _asked_by(state, data, skill, choice) if state.fight is not None else None
+    return mine[0].scene(str(choice)) if mine is not None else ""
 
 
 def _choosing(
@@ -437,6 +467,7 @@ def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[s
 
     def slip(effect: Effect | None) -> bool:
         path = effect is not None and effect.kind == "own" and effect.params["does"] in SLIPS
+        path = path or (effect is not None and bool(effect.params.get("slips")))  # A rule of its own (MF16).
         return path or (effect is not None and effect.kind == "slip")
 
     def slips(s: Skill) -> bool:
@@ -706,7 +737,11 @@ def slipping(state: GameState, data: GameData) -> str | None:
 
 def astray(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:
     """Of the blows above 0, in fight order, those that miss by a skill's own rule, and the words (MF7)."""
-    return _gone(coming, sim, lambda p, row, foe: p.strays(sim, row, foe))
+    missed: list[Foe] = []
+    for p, row in _acting(sim):
+        missed += p.dodges(sim, row, [f for f in coming if f not in missed])
+    gone, words = _gone([f for f in coming if f not in missed], sim, lambda p, row, f: p.strays(sim, row, f))
+    return [*missed, *gone], [*(f"{f.name}'s attack misses." for f in missed), *words]
 
 
 def take_blows(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:

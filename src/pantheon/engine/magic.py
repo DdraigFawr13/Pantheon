@@ -242,6 +242,7 @@ _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198
     "fast_asleep": "is fast asleep and does not strike",
     "hare": "is a hare and cannot strike",
     "kneeling": "is on its knees and cannot strike",
+    "stilled": "is stopped where it stands and cannot strike",
     "turned": "is turned round and cannot strike",
     "lifted": "is up in the air and cannot strike",
     "enchanted": "walks towards the song and does not strike",

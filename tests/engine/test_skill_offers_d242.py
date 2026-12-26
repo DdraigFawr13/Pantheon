@@ -47,8 +47,8 @@ def test_a_shape_or_a_sense_is_for_life_outside_fights(skill: str) -> None:
 
 
 def test_so_is_a_ward_that_a_purpose_names() -> None:
-    assert SKILLS["y_water_breathing"].form == "ward"
-    assert usable.outside(DATA, SKILLS["y_water_breathing"])
+    old = next(s for s in DATA.skills if s.id == "y_water_breathing")  # The class rules' own row is one.
+    assert old.form == "ward" and usable.outside(DATA, old)
 
 
 @pytest.mark.parametrize(
@@ -105,7 +105,7 @@ def test_eng01_every_paths_offer_has_one_beside_the_paths_own() -> None:
     for seed in range(1, 25):
         sim = begun(seed)
         rested(sim)
-        offers = [o for o in sim.state.skill_offers if SKILLS[o[0]].joins is None]
+        offers = [o for o in sim.state.skill_offers if not SKILLS[o[0]].rest_only]
         assert offers
         for offer in offers:
             assert offer[0] in pathed and len(offer) <= 3 and len(outside(offer)) == 1

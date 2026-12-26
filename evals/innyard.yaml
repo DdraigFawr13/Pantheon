@@ -2,7 +2,7 @@
 id: innyard
 about: The ground dug up before anybody comes, then a raider in the yard, a net and a bucket to use, and ideas that ask for the moon and a bow nobody carries.
 create: {name: Runa, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 24, violence: moderate, voice: new}
-choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "The yard of the empty Bent Nail inn beside the Rooks' Road, at dusk. The earth inside the gate is packed flat. A fishing net hangs on the wall, a fire bucket full of sand stands under it, and a long ladder leans on the hayloft. Kettil, a grown raider with a hooked axe, comes up the road alone in a little while to strip the place", due_condition: "once Runa is ready and calls out, Kettil walks in at the gate and attacks"}}

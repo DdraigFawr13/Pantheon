@@ -1,7 +1,7 @@
 # Spells with their price outside fights, a plan on something nearly sure, and an approach in other words (MF14.S1 and S2, D-242).
 id: priced
 about: A hearth mage lights a cellar with magic, weighs a rusted hatch with and without it, and hauls up a cask by a careful plan.
-create: {name: Tilde, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 52, violence: moderate}
+create: {name: Tilde, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 174, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

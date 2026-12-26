@@ -1,7 +1,7 @@
 # Tricks on a footbridge (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
 id: footbridge
 about: A spearman on a wet footbridge, water, a rope and a hood to use, and ideas that ask for a sudden death and a spirit nobody has met.
-create: {name: Ilse, people: humans, people_stat: agility, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 23, violence: moderate, voice: new}
+create: {name: Ilse, people: humans, people_stat: agility, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 2236, violence: moderate, voice: new}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

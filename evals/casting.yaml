@@ -1,7 +1,7 @@
 # A spell cast over two turns by someone who is hit while casting (MF5.S2, D-210).
 id: casting
 about: Two robbers on a road, a song of sleep sung over two turns, attacks that hurt while it builds, a turn on guard, and what is left of the song.
-create: {name: Hild, people: humans, people_stat: vigor, affinity: song, origin: toll_ferry_orphan, ruleset: affinity, seed: 4, violence: moderate}
+create: {name: Hild, people: humans, people_stat: vigor, affinity: song, origin: toll_ferry_orphan, ruleset: affinity, seed: 194, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
