@@ -1,6 +1,7 @@
 # Time: skills and two paths (MF15.S9a)
 
-- **Status:** Proposed (D-247). Waits on the owner's answers on round `review-time-1`, [form inbox](https://claude.ai/artifact/M8rEDoH7JKNmdHw3AVY4kT). S9b builds what they approve, last and alone.
+- **Status:** Approved (D-247, owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Every skill is kept and every recommendation stands; round `review-time-1` is closed, with nothing saved on it.
+- **Before the build:** the owner's review of making skills varied and clever comes first, and these skills go through whatever it settles. Then S9b builds, last and alone.
 - **Asked** (owner, 2026-12-26): Time, on the idea "act twice now and lose a turn later". Rare, no god at first (D-247). Main stat Resolve (Assumed).
 - **Stays apart:** Time moves turns, Space moves places. No Time skill undoes a turn (Space keeps Turn Back Time and Undo), kills by ageing (Death's hour) or repeats the player's own turn (Shadow).
 
@@ -9,7 +10,7 @@
 - Borrow a Turn: the attack, hit or miss, then a second move that turn; +1 owed. Refused as a second move, or at 2 owed.
 - Borrowed on turn N: pay on N+1 or N+2 with a whole turn of doing nothing; otherwise turn N+3 is lost. The second turn owed starts its own 2 turns when the first is settled.
 - Buy Time moves the due turn 2 later; refused with nothing owed. Steal Time adds 1 hit a turn owed, under the cap of 3 path hits an attack, and clears the debt if the foe falls.
-- What is owed when the fight ends: the form asks. Recommended: it stays until paid or a full rest.
+- What is owed when the fight ends: it stays owed, into the next fight, until paid or a full rest (owner, 2026-12-26).
 
 ## Path 2: Time Loop
 
