@@ -10,7 +10,7 @@
 
 **Played on commit 3051ada, RULES_VERSION 2026.12.171**, voice off, on its own save. It is the fourth of the playtests in `docs/roadmap.md` "Next playtests".
 
-**What to fix:** the owner picks on round `review-playtest-bender-1` of the form inbox. Nothing here is built.
+**What to fix:** everything on round `review-playtest-bender-1`, approved 2026-12-26 (D-242); the slices are in `docs/roadmap.md` MF14.
 
 **Read with care**
 

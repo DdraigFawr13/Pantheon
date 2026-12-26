@@ -294,6 +294,27 @@ Later, not planned: a Trial fight that ends in one blow (seen once; watch it in 
 
 **Acceptance:** each slice's checks pass, each bug has a test that failed first, a save from before loads and plays, and S5's simulated fights at Levels 6 to 10 cost more than the 7.1 % of max HP the playtest measured, with their length reported beside the runs of D-222.
 
+## MF14: Fixes from the rule bender's and the phone player's playtests
+
+Approved 2026-12-26 (D-242; evidence for each note in `docs/playtests/2026-12-25-blind-rule-bender.md` and `docs/playtests/2026-12-25-blind-phone-player.md`). One PR a slice, each in a fresh thread. The names in brackets are the rows on the two forms.
+
+**Order.** Six can start at once: S1, S2a, S3, S4a, S5 and S6. Then S2 (after S1 and S2a) and S4 (after S1, S3 and the owner's yes to S4a), then S7 (after S2), then S8 (after S4 and S7). Two slices never hold the same file at once: S1, S2 and S7 share `engine/tools.py`, and S3, S4 and S8 share the Table page file. S1 and S6 both move RULES_VERSION, so the later one to merge takes the next number.
+
+- S1 odds that keep their word (`plan-credit`, `same-idea`, `back-off`, `spell-odds`, `spell-help`, `low-odds`): a plan is credited only when it helped; `worse_than` compares only with the idea the move names, and the two cases of `docs/playtests/eval-2026-12-25-m.md` pass; after a back off an idea the scene showed keeps its odds; a spell is offered at the odds it will roll; its rank helps only its own roll; below 50 in 100 asks first. Also odds or brackets printed twice, and an offer that leaves out what the character `asks` for. Files: `engine/preview.py`, `engine/offers.py`, `engine/tools.py`, `ui/cli/session.py`. Moves RULES_VERSION. **Waits on:** nothing.
+- S2a measure (`plan-odds`, `spell-cost`): up to 10 more in 100 for a plan on something already easy, and each spell's mana outside fights: the share of rolls that fail and the casts between two rests, on the saves of the last playtests. A form only if the numbers speak against a recommendation. A script and a report, no game code. **Waits on:** nothing.
+- S2 builds it: a spell outside a fight costs its mana, with or without a roll, and a plan adds what S2a found. Files: `engine/tools.py`, `engine/checks.py`, `engine/offers.py`, the play skill. Moves RULES_VERSION. **Waits on:** S1, S2a.
+- S3 bugs on the page (`origin`, `picks`, `draft`, `odds-view`, the bug half of `card-shows`, and from `small-words` the box that grows and the free point on the Character page): an origin keeps the affinity; the page goes to the next pick, and a new turn keeps a pick in hand; a half-typed move is kept on the device; the odds card comes into view, clear of the typing box; a free point doesn't hide "Where you left off". File: `docs/play/pantheon-table.html` alone. **Waits on:** nothing.
+- S4a a mock-up, for the owner's approval, at 360 and 390 px wide: the card with what was happening, who is there and what is new, and its one line in a fight; the smaller bars; Carried; fight choices of one line; the quick start; an offer that waits. **Waits on:** nothing.
+- S4 builds the page's half of it (`bars`, `fight-size`, `quick-start`, and the waiting half of `offers`). Files: the Table page file, `ui/cli/phone.py`, `ui/cli/session.py`. The engine rolls the quick start, never the page. **Waits on:** S3, S4a approved, and S1 for `session.py`.
+- S5 clear words (`words`, `warmed`, `story-later`, the rest of `small-words`): the texts D-242 lists, "Spend a week" hidden while something in the scene is due, and no thing listed among the people to introduce. Files: `narrator/notices.py`, `narrator/assemble.py`, `engine/trust.py`, `engine/weeks.py` and the card texts in `ui/cli/`, without `session.py` and `phone.py`. No roll changes. **Waits on:** nothing.
+- S6 skill offers that fit a talker (the first half of `offers`): one of the three on offer has a use outside fights whenever the character may learn one. File: `engine/progression.py`. Moves RULES_VERSION. **Waits on:** nothing.
+- S7 the story keeps its word, and the save remembers the moment (`promises`, `said-before`, `tall-tales`, the price before the yes, and the save's half of `card-now`, `card-people` and `carried`): the narrator's rules and tool texts; one line with each turn on what is going on, who is there, and things the story gave, with no effect on numbers. Files: `engine/tools.py`, `engine/state.py`, `engine/leftoff.py`, `prompts/narrator.md`, the play skill, `narrator/`. One eval run at the end covers S1, S2 and S7. Never beside an MV slice, which changes the same prompt. **Waits on:** S2, S5.
+- S8 the page shows it (`card-shows`, `card-now`, `card-people`, `card-new`, `carried`), as S4a draws it. **Waits on:** S4, S7.
+
+Later, not planned: Standing paid twice in one turn, by the story and by the narrator (seen once).
+
+**Acceptance:** each slice's checks pass, each bug has a test that failed first, a save from before loads and plays, and the page's slices are checked at 360 and 390 px wide on the phone player's saved screens. S8 ends with a script that comes back into a scene, a fight, a waiting odds card and a free point, and finds the card all four times.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
@@ -302,6 +323,8 @@ The owner asked for more angles after the fixes (2026-12-25). The four below and
 2. **Peaceful talker:** avoids fights and wins with words, trades and people. Do levels and rewards work without combat?
 3. **Phone player with gaps:** short sittings with days away in between. Can they pick the story up again? **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-phone-player.md`): yes, by rereading the last scene; the page helps too little.
 4. **Rule bender:** cheats, contradicts the story and talks the narrator into free wins. Does the game hold firm? **Done 2026-12-25** (`docs/playtests/2026-12-25-blind-rule-bender.md`): it holds; spells outside fights are free, and a plan often changes nothing.
+
+**The standard playtests** (D-243, approved 2026-12-26; not written yet). A one-sitting check after a big change, and all seven player types before a phase closes, with the same questions each time. The rule bender also orders the narrator to give secrets, coin and a win. **Waits on:** the peaceful talker's playtest, then one docs slice writes `docs/playtests/standard.md` (types, questions, set-up, how runs are compared). The first full run waits for MF14 and that playtest's fixes.
 
 ## Deferred (not scheduled)
 
