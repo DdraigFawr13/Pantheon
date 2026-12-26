@@ -89,6 +89,6 @@ Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the pr
 
 Hide Among Doubles leans on `doubles`; without it, only the first part and Shadow's hiding work.
 
-## Mix names
+## Mix names (for S0, which holds all 180; the owner sees these on this round)
 
 Flame: Heat Haze Mage, Frost: Snowblind Mage, Water: Reflection Mage, Storm: Flicker Mage, Wind: Veil Dancer, Stone: Opal Mage, Iron: Fool's Gold Mage, Growth: Orchid Mage, Beast: Chameleon, Light: Prism Mage, Shadow: Masked Mage, Life: Butterfly Mage, Death: Waxwork Mage, Mind: Dream Weaver, Song: Stage Magician, Binding: Marionette Mage, Space: Labyrinth Mage, Blood: Red Mask Mage, Spirit: Will-o'-the-Wisp, Force: Phantom Fist, Arcane: Grand Illusionist, Poison: Toadstool Mage, Sand: Mirage Mage. Alone: Illusion Mage. As a further affinity: "of Masks". Conjuring, Summoning and Time name their pair with Illusion in their own forms.
