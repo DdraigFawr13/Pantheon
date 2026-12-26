@@ -10,12 +10,16 @@ intro: "Here are NAME's two paths and its skills."
 heart: "What NAME is at heart, in one or two sentences."
 apart:   # What is close to it, and how it stays apart.
   - [Stone, "..."]
+# rules: ID_rules.py   # Beside this file, for the fight test: RULES = {"first": First()}. The plans stand in ID_kits.py.
+# effects:   # One for each skill that does something of its own; the rule finds it with doing(acts, "word").
+#   - {id: own_skill_one, affinity: ID, name: Skill One, kind: own, params: {does: word, by: 2, says: "what the card says"}}
 paths:
   - id: first
     name: First Path
     rule: "What the player reads: who does what, when, by how much."
     exact: "For the build: what is held, when it moves, caps, and what happens on a miss."
     choice: "The real choice it gives each turn."
+    # params: {most: 3}   # The numbers its rule reads; `effects: [own_skill_one]` goes on a skill.
     skills:
       - {name: Skill One, form: bolt, text: "A hit.", clever: "..."}
       - {name: Skill Two, rarity: uncommon, form: ward, wait: 3, text: "Block.", clever: "..."}

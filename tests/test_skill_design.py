@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from pantheon.world.loader import load_world
 from pantheon.world.schemas import GameData, OwnThing, Skill
@@ -187,3 +188,42 @@ def test_the_brief_holds_what_a_designer_needs(tool: Any, data: GameData) -> Non
         part.splitlines()[0] for part in text.split("\n# ") if not "".join(part.splitlines()[1:]).strip()
     ]
     assert empty == []
+
+
+@pytest.fixture
+def fighting(tool: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    fight = importlib.import_module("designing.fight")
+    monkeypatch.setattr(fight.balance_kits, "FIGHTS", fight.balance_kits.FIGHTS)  # `_one` changes both of
+    monkeypatch.setattr(fight.balance_sim, "scenarios_for", fight.balance_sim.scenarios_for)  # these.
+    return fight
+
+
+@pytest.mark.usefixtures("uncounted")
+def test_the_paths_of_a_design_fight_with_their_own_rules(
+    fighting: Any, design: dict[str, Any], data: GameData, tmp_path: Path
+) -> None:
+    """The first path's rule fells whoever stands at a turn's end, so it wins what no path does not."""
+    file = tmp_path / "zzyx.yaml"
+    file.write_text(yaml.safe_dump(design | {"rules": "zzyx_rules.py"}), encoding="utf-8")
+    (tmp_path / "zzyx_rules.py").write_text(
+        "from pantheon.engine.own.parts import Path, fight_of, lose\n"
+        "class Fell(Path):\n"
+        "    def end(self, sim, row, turn):\n"
+        "        for foe in list(fight_of(sim.state).standing):\n"
+        "            lose(sim, foe, 99, 'the test')\n"
+        "RULES = {'p0': Fell()}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "zzyx_kits.py").write_text(
+        "from kit_base import Kit, plain\n"
+        "KITS = (Kit('First', 'zzyx', ('amber_zzyx',), plain('amber_zzyx'), ''),)\n",
+        encoding="utf-8",
+    )
+    near = fighting.near_of(design, data)
+    assert near == ["stone"]
+    played = fighting.kits(file, near)
+    assert [k.name for k in played[:2]] == ["No path", "First"] and played[2].affinity == "stone"
+    made = fighting.paths_file(file, tmp_path / "out")
+    bare, first = (fighting._one((file, made, near, i, 3)) for i in (0, 1))
+    assert first["two"] == 1 and bare["two"] < 1

@@ -2245,13 +2245,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured, S1:** in the spec, "Measured after S1": 5.2 s to 4.0 s a tap and 14.8 s to 13.4 s a story turn on a test game (medians of ten, without the wake). The estimated 10 s a tap is not shown there; only play on the live page can.
 - **Why:** a tap with no story takes a median of 28.1 s on the Table page (six taps), and the engine's own steps take 0.02 to 0.14 s each of it. The rest is waking the narrator, its replies, starting the program again for each command, and the page write.
 
-## D-253 Skills are designed from one file, in about half the time
+## D-253 Skills are designed from one file, in nearly half the time
 
 - **Status:** Accepted as a goal (owner, 2026-12-26: "Look at the current design process for these and see how you can improve the speed of any part of it. Your goal is at least half the speed achieved", read as half the time or less). How is Assumed.
 - **Decision:** a design thread follows `docs/specs/skill-design.md`. `scripts/skill_design.py` gives one brief to read, checks one design file, and makes the form, the spec, the reader's text and a phone picture from it. Fight tests run beside the writing, never before it. A design names one clever use for each skill, and the owner reads it on the form (D-251).
 - **Measured, before:** seven MF15 designs, start to form on the inbox: 607 to 1,061 s, mean 813 s. Of that, 321 s was waiting on fight runs and 492 s was the rest.
 - **Measured, after (one practice design, Crystal, by an agent that had only the guide):** 264 s from start to a checked form, and 21 s for the fresh reader: 285 s against 492 s. 223 s of it was thinking and writing the file. Not measured: putting the round on the inbox and the fight test, which now runs alongside. The whole is at most half of 813 s if the fight test adds under 121 s of waiting (a sum, not a run).
-- **Quality of the practice design:** 29 skills, a clever use for each; the reader answered 11 of 12 questions, one "not settled". Nobody has fought with it. Crystal stays not taken (D-247).
+- **Measured whole, with fights (2026-12-26, two more practice designs by fresh agents):** Smoke took 698 s and Lava 426 s, each to a finished form without the inbox. Smoke spent 346 s after its text was ready, most of it on six rounds of tuning with a fight runner of its own. So `scripts/skill_design.py fight` now plays the paths (32 s, four cores), and tuning is left to the build, which grades the kits again. With 21 s for the reader Lava makes 447 s against 813 s, 45 % less: just short of half. Lava changed a rule after its second run and did not test it, so the guide now asks for a third run then.
+- **Quality of the first practice design:** 29 skills, a clever use for each; the reader answered 11 of 12 questions, one "not settled". Nobody has fought with it. Crystal, Smoke and Lava stay not taken (D-247).
 - **Left out:** a check that finds repeated rules by comparing texts. On Sand's design it missed all four copies the skills review named. The brief lists the rules in use, and the fight test compares rules.
 - **Why:** each thread read 230 to 500 KB before its first fight and wrote the same form generator, name check and phone picture by hand.
 

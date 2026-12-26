@@ -4,6 +4,7 @@
     uv run python scripts/skill_design.py new sand                         # a design file to fill in
     uv run python scripts/skill_design.py check docs/specs/designs/sand.yaml
     uv run python scripts/skill_design.py rows docs/specs/designs/sand.yaml > /tmp/sand.yaml  # the fight test
+    uv run python scripts/skill_design.py fight docs/specs/designs/sand.yaml --out /tmp/sand   # its paths
     uv run python scripts/skill_design.py write docs/specs/designs/sand.yaml --out /tmp/sand
 
 `write` checks first, then makes the form's round, the spec, the reader's card and a phone picture.
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -82,6 +84,19 @@ def _write(file: Path, out: Path, shots: bool) -> int:
     return max(subprocess.run(run).returncode for run in runs)
 
 
+def _fight(file: Path, out: Path, runs: int) -> int:
+    os.environ.setdefault("BALANCE_LEVEL", "1")  # As the reports are run (`balance_kits.LEVEL`).
+    from designing import fight  # It loads every kit, which the other commands don't need.
+
+    made = fight.paths_file(file, out)
+    lab = subprocess.Popen(
+        fight.lab_command(made), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    )
+    print(fight.fight(file, out, fight.near_of(load(file), world()), runs, jobs=4), flush=True)
+    print(lab.communicate()[0])
+    return lab.returncode
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -97,6 +112,10 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("file", type=Path)
     make.add_argument("--out", type=Path, required=True)
     make.add_argument("--no-shots", action="store_true", help="skip the picture of the form")
+    test = todo.add_parser("fight")
+    test.add_argument("file", type=Path)
+    test.add_argument("--out", type=Path, required=True)
+    test.add_argument("--runs", type=int, default=200, help="fights of each kind")
     args = parser.parse_args(argv)
     if args.todo == "brief":
         near = [a for a in args.near.split(",") if a]
@@ -109,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.todo == "check":
         return _check(args.file)
+    if args.todo == "fight":
+        return _fight(args.file, args.out, args.runs)
     return _write(args.file, args.out, not args.no_shots)
 
 
