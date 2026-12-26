@@ -207,6 +207,7 @@ class Condition(_Strict):
     hit_exchanges: int = Field(default=1, ge=1)  # How long a clean hit's condition lasts (magic S3).
     blow_cut: int = Field(default=0, ge=0)  # Percent points off the foe's blow (`slowed`, `weakened`; D-102).
     check_bonus: int = Field(default=0, ge=0)  # Added to checks against the foe while it lasts (D-102).
+    settle_bonus: int = Field(default=0, ge=0)  # Added to talking the foe down alone, never to attacks (D-251).
     ends_on_hit: bool = False  # Ends when the foe takes a hit (`lulled`; D-102).
     verb: str = ""  # What a `lose_hit` foe does as it costs a hit: "burns" (MP.S2).
     then: str | None = None  # The condition it leaves on the foe as it runs out (`away`; MP2.S9).
@@ -1962,6 +1963,7 @@ class Combat(_Strict):
     block_percent: dict[str, int]
     guard_difficulty: CheckDifficulty
     flee_difficulty: CheckDifficulty
+    offer_bonus: int = Field(default=0, ge=0)  # For an offer the foe really wants (MF16.S18, D-251).
     pool_regen_percent: int = Field(ge=0)
     overspend_limit_percent: int = Field(ge=0)
     injury_chance_per_percent: int = Field(ge=0)
