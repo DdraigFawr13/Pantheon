@@ -3576,9 +3576,12 @@ def _pool_cost(
     if talents.free_cast(state, data, skill):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
     cost += affinity.weave_extra(data.affinity_rules, cost, len(args.weave))  # A weave's price (MA.S4).
-    if cost and effects.blood_price(state, data, skill) is not None:
+    spared = effects.hp_spared(state)
+    if (cost or spared) and effects.blood_price(state, data, skill) is not None:
         if args.pay_with_stamina or args.pay_with_coin:
             raise Rejected(f"{skill.name} is paid in HP")
+        if spared:  # Clot takes the price away (MF16).
+            return "hp", 0, 0
         if state.hp <= cost:  # Bloodprice (Blood): the cost is paid in HP, and HP must stay above it (D-103).
             raise Rejected(f"paying {cost} HP would drop the character")
         return "hp", cost, 0
@@ -3674,6 +3677,7 @@ def _spend_skill(
     `price` is `_skill_cost`, worked out before a weave's backlash could change what is left to pay with.
     `paid`: it was paid for when its long version began (D-210)."""
     pool, cost, overspent = price
+    spared = False  # A price in HP that is not taken (Clot, MF16).
     name = (args.skill or "").lower()
     skill = skill_data(sim.state, sim.rules.data, name)
     # A long spell that is only begun starts its wait when it lands (D-210).
@@ -3686,17 +3690,21 @@ def _spend_skill(
         pool, cost = None, 0
     if pool == "hp":
         priced = skill is not None and effects.blood_price(sim.state, sim.rules.data, skill) is not None
-        sim.emit(
-            "effect_applied",
-            {
-                "kind": "damage",
-                "amount": min(cost, sim.state.hp - 1),  # A weave's own backlash may have come first.
-                "source": "blood_price" if priced else "surge",
-                "reason": name,
-            },
-        )
+        spared = priced and not cost
+        if not spared:
+            sim.emit(
+                "effect_applied",
+                {
+                    "kind": "damage",
+                    "amount": min(cost, sim.state.hp - 1),  # A weave's own backlash may have come first.
+                    "source": "blood_price" if priced else "surge",
+                    "reason": name,
+                },
+            )
         pool, cost = None, 0
     drive = effects.overdrive_cost(sim.state, sim.rules.data, skill)
+    if spared or (not drive and effects.overdrive_cost(sim.state, sim.rules.data, skill, spared=False)):
+        effects.spare_hp(sim)
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
         drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})

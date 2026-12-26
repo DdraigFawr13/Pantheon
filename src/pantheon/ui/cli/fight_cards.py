@@ -62,6 +62,7 @@ from pantheon.ui.cli.skill_cards import (
     written,
 )
 from pantheon.ui.cli.trick_cards import is_trick, trick_card
+from pantheon.ui.cli.varied_cards_s8 import answered
 from pantheon.ui.cli.words import weakness
 from pantheon.world.schemas import GameData, Skill
 
@@ -95,6 +96,14 @@ MARKS = {
     "frostbite, extra hits": ("has frostbite", "has no frostbite any more"),
     "in front of you": ("is in front of you, where another foe's attack hits it", ""),
     "heavy attack next turn": ("makes its heavy attack next turn instead", ""),
+    "touched by your hand": ("is readier to give in", ""),
+    "grave cold, % less damage": ("does {n} % less damage with its attacks", ""),
+    "withered for good": ("will not stop being withered in this fight", ""),
+    "grave dust": ("has grave dust on it", "has no grave dust on it any more"),
+    "holds your borrowed breath": ("must be out of the fight within {n} turns, or you lose the HP again", ""),
+    "bond, % healed when it falls": ("is tied to you", "is no longer tied to you"),
+    "fair duel, no blocks": ("is in a fair duel with you: neither of you can block", "is out of the duel"),
+    "shaken spirit, readier to give in": ("is readier to give in", ""),
     "you know its plain attack": ("has no secrets in its plain attack any more", ""),
     "you know its heavy attack": ("has no secrets in its heavy attack any more", ""),
     "takes another for you": ("takes another foe for you", "no longer takes another foe for you"),
@@ -219,7 +228,8 @@ def _ordered(sim: Simulation, choice: str) -> list[str] | None:
 def _answered(state: GameState, foe: Foe, choice: str) -> str:
     """What is chosen after a roll, in words."""
     said = (w.asked(state, foe, choice) for w in new_cards.ALL if w.asked is not None)
-    return next((s for s in said if s is not None), None) or answer_words(state, foe, choice)
+    found = next((s for s in said if s is not None), None) or answered(state, choice)
+    return found or answer_words(state, foe, choice)
 
 
 def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:

@@ -10,7 +10,7 @@ from typing import Any
 from pantheon.engine import foe_hp, own_paths, talents
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.checks import Outcome
-from pantheon.engine.effects import Active, Facts, Spend, starting_counts
+from pantheon.engine.effects import Active, Facts, Spend, spare_hp, starting_counts
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.state import Fight, Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -35,6 +35,7 @@ class Blow:
     seen: Facts  # The foe just before it.
     spends: list[Spend]
     best: bool = False  # The roll was the best result there is.
+    also: tuple[str, ...] = ()  # What a rule at work makes the attack count as (`Path.counts_as`).
 
     @property
     def felled(self) -> bool:
@@ -43,7 +44,8 @@ class Blow:
     def feeds(self, row: OwnThing) -> bool:
         """Whether it is a clean hit of the path's own affinity, one that did something. A joined skill is of
         both of its two."""
-        return self.hits > 0 and self.skill is not None and row.affinity in self.skill.affinities
+        own = self.skill.affinities if self.skill is not None else ()
+        return self.hits > 0 and (row.affinity in own or row.affinity in self.also)
 
 
 @dataclass(frozen=True)
@@ -130,6 +132,7 @@ class Path:
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
     on_top = False  # A skill's `use` also works in a fight, on top of the turn's move.
     may_leave_out = False  # Its choice may be left out, which means its first option (MF16).
+    through_walls = False  # What it `reaches` may also be behind a wall or under water (MF16).
     before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
@@ -611,9 +614,12 @@ def can_heal(state: GameState) -> bool:
     return state.hp > 0 and not state.healing_barred
 
 
-def burn(sim: Simulation, percent: int, name: str) -> int:
-    """A path costs the character a percent of max HP, never the last of it. Returns the HP."""
+def burn(sim: Simulation, percent: int, name: str, price: bool = False) -> int:
+    """A path costs the character a percent of max HP, never the last of it. Returns the HP. `price`: it is
+    what a skill costs, which Clot may take away (`effects.spare_hp`)."""
     state = sim.state
+    if price and percent and spare_hp(sim):
+        return 0
     amount = min(-(-state.max_hp * percent // 100), state.hp - 1)
     if amount > 0:
         sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": SOURCE, "reason": name})

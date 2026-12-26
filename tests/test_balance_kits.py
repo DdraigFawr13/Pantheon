@@ -68,7 +68,7 @@ def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None
 
 # One kit for each affinity of MP2 (D-198): the fewest elite wins in the 200-seed report among those that also
 # hold at seeds 1 to 20. Wind's is from MF16.S6b: Shove leaves a foe down as long as Herder, Common's Slam to
-# the Ground does, so that kit no longer beats today.
+# the Ground does, so that kit no longer beats today. Life's is from MF16.S8b, for its changed Hearthward.
 PUSHED = {
     "shadow": "Terror, Common",
     "wind": "Arrow-turner, Common",
@@ -78,7 +78,7 @@ PUSHED = {
     "growth": "Seed-sower, Common",
     "beast": "Many-shapes",
     "light": "Judge, Common",
-    "life": "Burden-bearer, Common",
+    "life": "Field Healer",
     "death": "Reaper, Common",
     "flame": "Smelter, Common",
     "mind": "Illusionist, Common",
@@ -123,8 +123,12 @@ def test_a_weak_kit_is_named(kits: Any) -> None:
 
 
 @pytest.mark.parametrize("name", ["Raiser", "Raiser, Common"])
-def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(kits: Any, name: str) -> None:
-    """MP2.S11 (D-198): against four minions a raised corpse shows what it does; alone it never rises."""
+def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(
+    kits: Any, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """MP2.S11 (D-198): against four minions a raised corpse shows what it does; alone it never rises. At
+    Level 1: from Level 2 on, plain Death wins every one of these 20 since MF16.S8b."""
+    monkeypatch.setattr(kits.build, "__defaults__", (1,))
     (kit,) = (k for k in kits.KITS if k.name == name)
     (today,) = (k for k in kits.KITS if k.affinity == "death" and k.today)
     rules = kits.bench.load_rules()

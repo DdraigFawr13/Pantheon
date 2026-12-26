@@ -436,8 +436,28 @@ def _times(params: dict[str, Any], times: int) -> dict[str, Any]:
     }
 
 
-def overdrive_cost(state: GameState, data: GameData, skill: Skill | None) -> int:
-    """HP an `overdrive` skill costs on top of its pool (0 for a skill with none)."""
+HP_SPARED = "hp_spared"  # On the fight: how many more times a skill costs no HP.
+
+
+def hp_spared(state: GameState) -> int:
+    """How many more times in this fight a skill that would cost the character HP costs none (Clot, MF16)."""
+    return state.fight.own.get(HP_SPARED, 0) if state.fight is not None else 0
+
+
+def spare_hp(sim: Simulation) -> bool:
+    """A skill is about to take its price in HP: whether it takes none, which uses one of those times up."""
+    left = hp_spared(sim.state)
+    if left:
+        said = f"Clot: this skill costs no HP ({left - 1} more)"
+        sim.emit("own_changed", {"key": HP_SPARED, "to": left - 1 or None, "tag": said})
+    return left > 0
+
+
+def overdrive_cost(state: GameState, data: GameData, skill: Skill | None, spared: bool = True) -> int:
+    """HP an `overdrive` skill costs on top of its pool (0 for a skill with none). `spared`: counting what
+    `hp_spared` leaves out."""
+    if spared and hp_spared(state):
+        return 0
     found = _of_kind(state, data, skill, "overdrive")
     if not found or skill is None or not _carries(skill, "overdrive"):
         return 0

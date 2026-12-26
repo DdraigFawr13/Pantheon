@@ -35,6 +35,11 @@ def hit_line(p: dict[str, Any], why: str = "") -> str:
     return f"{p['name']} loses {p['damage']} HP{why}, {p['left']} left"
 
 
+def heal_line(p: dict[str, Any]) -> str:
+    """The Ledger line of a `foe_healed`."""
+    return f"{p['tag']}: {p['name']} gets {p['hp']} HP back, {p['left']} left"
+
+
 def settle_line(p: dict[str, Any]) -> str:
     """The Ledger line of a `foe_settled` that did not finish it."""
     if "damage" not in p:
@@ -55,6 +60,8 @@ def last_losses(fight: Fight, events: Sequence[EventRecord]) -> dict[str, int]:
         elif kind in ("foe_hit", "foe_settled") and p["foe"] in sizes:
             was = p.get("damage", p["hits"] * sizes[p["foe"]])  # A turn from before foes had HP.
             lost[p["foe"]] = lost.get(p["foe"], 0) + was
+        elif kind == "foe_healed" and p["foe"] in lost:
+            lost[p["foe"]] = max(0, lost[p["foe"]] - p["hp"])
     return lost
 
 

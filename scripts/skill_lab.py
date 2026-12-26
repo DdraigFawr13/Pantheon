@@ -27,7 +27,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
 
 import balance_sim as bench
 from lab import checks, choice, draft, same
@@ -123,21 +122,24 @@ def _checked(rules: Rules, hand: Hand, skill_id: str) -> checks.Checked:
 
 @contextmanager
 def _without_later_rules(before: GameData) -> Iterator[None]:
-    """The engine without the rules, and the cards, of skills with no rule in this data: they find no row."""
+    """The game without the rules and cards of skills with no rule in this data: they would find no row."""
     ruled = {
         s.id
         for s in before.skills_on(True)
         for e in s.effects
         if (row := before.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
-    later = joined.RULES.keys() - ruled
-    cards = {skill: card for skill, card in skill_cards.whole_cards().items() if skill not in later}
-    kept = {skill: rule for skill, rule in joined.RULES.items() if skill not in later}
-    with (
-        patch.dict(joined.RULES, kept, clear=True),
-        patch.object(skill_cards, "whole_cards", lambda: cards),
-    ):
+    kept, cards = dict(joined.RULES), skill_cards.whole_cards
+    later = kept.keys() - ruled
+    for skill in later:
+        del joined.RULES[skill]
+    skill_cards.whole_cards = lambda: {i: write for i, write in cards().items() if i not in later}
+    try:
         yield
+    finally:
+        joined.RULES.clear()
+        joined.RULES.update(kept)
+        skill_cards.whole_cards = cards
 
 
 def test(job: Job) -> Result:

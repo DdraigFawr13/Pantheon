@@ -7,14 +7,6 @@ s7:
    drag_by_the_mail, layer_on, push_away, thorn_spray, barkskin, green_mending, through_the_thicket,
    thornbark_guard, new_bark, rending_claws, viper_spit, thick_hide, running_wolf, lick_the_wound,
    x_skinchanger_half_change, blood_scent, run_it_down]
-s8:
-  [laying_on, hearthward, bid_stillness, x_oathknight_lay_on_hands, x_votary_blessing, y_soothe,
-   y_stop_bleeding, y_vigour, lifebloom_guard, steady_pulse, give_and_take, one_more, take_their_pain,
-   grave_chill, grave_shroud, borrowed_breath, grave_step, hasten_rot, x_gravewalker_grave_bond,
-   witherhand_blow, gather_bones, dying_breath, blood_lash, scab_over, thick_blood, x_reaver_taste_of_blood,
-   y_warm_blood, y_pain_to_power, bloodletting_cut, pay_up_front, glare, radiant_edge,
-   x_oathknight_oathbound_strike, sentence, y_ghost_touch, y_lend_a_spirit, y_banish, ghostpalm_strike,
-   aunts_warning, cold_hand]
 s10:
   [iron_guard, duck_and_weave, brace, light_foot, take_cover, turn_the_blade, disengage, bound_away,
    grapple_line, x_cutpurse_lift, x_cutpurse_back_way, x_fistsworn_pressure_point, x_sellsword_weapon_master,

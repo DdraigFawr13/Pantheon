@@ -112,6 +112,17 @@ def cut(sim: Simulation, foe: Foe, damage: int, **said: Any) -> Landed:
     return Landed(done, damage)
 
 
+def mend(sim: Simulation, foe: Foe, hits: int, tag: str) -> int:
+    """The foe gets back up to this many hits of the HP it lost, each the character's own (MF16). Returns the
+    HP."""
+    back = min(foe.max_hp - foe.hp, hits * hit(sim.state, sim.rules.data)) if foe.hp > 0 else 0
+    if back > 0:
+        sim.emit(
+            "foe_healed", {"foe": foe.id, "name": foe.name, "hp": back, "left": foe.hp + back, "tag": tag}
+        )
+    return max(0, back)
+
+
 # Saves from before foes had HP ------------------------------------------------------------------------------
 
 

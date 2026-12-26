@@ -63,6 +63,7 @@ from pantheon.engine.own import (
     tide,
     time,
     varied_s6,
+    varied_s8,
     varied_s9,
     wind,
 )
@@ -144,6 +145,7 @@ joined.RULES.update(adapted_s11.RULES)
 joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
 joined.RULES.update(varied_s6.RULES)  # MF16 (D-251), one line for each slice.
+joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
@@ -564,10 +566,15 @@ def goes_on(state: GameState, data: GameData, skill: Skill, acts: list[Active]) 
 
 
 def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
-    """The far foes, by id, that this attack reaches all the same."""
-    fight = state.fight
-    far = [f for f in fight.standing if f.far and not f.away] if fight is not None else []
-    return [f.id for f in far if any(p.reaches(state, data, row, f, skill) for p, row in _paths(state, data))]
+    """The foes out of reach, by id, that this attack gets to all the same."""
+
+    def gets_to(p: Path, row: OwnThing, foe: Foe) -> bool:
+        within = foe.far or (p.through_walls and (foe.walled or foe.under))
+        return within and p.reaches(state, data, row, foe, skill)
+
+    up = [f for f in state.fight.standing if not f.away] if state.fight is not None else []
+    out = [f for f in up if f.far or f.walled or f.under]
+    return [f.id for f in out if any(gets_to(p, row, f) for p, row in _paths(state, data))]
 
 
 def heard(state: GameState, data: GameData) -> list[str]:
