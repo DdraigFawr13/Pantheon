@@ -47,6 +47,7 @@ attack_hits: {triumph: 2, success: 1, success_at_cost: 1, failure: 0}
 block_percent: {triumph: 100, success: 100, success_at_cost: 50, failure: 0}
 guard_difficulty: routine
 flee_difficulty: hard
+offer_bonus: 10  # On talking a foe down with something it really wants (MF16.S18, D-251); a first guess.
 pool_regen_percent: 5
 overspend_limit_percent: 50
 injury_chance_per_percent: 2

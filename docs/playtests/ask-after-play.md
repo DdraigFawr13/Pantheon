@@ -82,6 +82,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MF14 spells and plans outside fights** (D-242):
   - Did paying for spells outside fights make you choose when to use one, or only stop you using them?
   - Did a clever plan feel worth it on something that was already likely?
+- **MF16 talking foes down** (D-251 S18): did you try to talk a foe down after pinning or disarming it, or with a good offer, and was 10 more in 100 enough to notice?
 - **MF14 coming back** (D-242): after a day or more away, did "Where you left off" put you back in the scene without rereading it?
 
 ## Check in the saves, not with the owner

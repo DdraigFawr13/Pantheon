@@ -151,6 +151,8 @@ def _condition(row: Condition) -> Says:
         }[row.effect]
         if row.check_bonus and surer not in lines:  # Held, blinded and prone (D-240).
             lines.append(surer)
+        if row.settle_bonus:  # Pinned and disarmed (MF16.S18).
+            lines.append(f"Your rolls to get it to give up get {chances(row.settle_bonus)}.")
         if row.id == "away":
             lines = ["The foe is gone from the fight for now. It can't attack, and nothing can hurt it."]
         if row.then is not None:
