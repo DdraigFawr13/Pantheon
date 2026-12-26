@@ -2,7 +2,7 @@
 
 - **Status:** Approved as recommended, no cuts (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Round `review-force-1` was closed with no answer saved on it.
 - **Better rules (MF16.S5, D-251, 2026-12-26):** Force Bolt, Soften the Blow, Flooring Punch, Press Down and Crushing Grip have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
-- **The build (S2b)** waits for MF16.S2 and S3. The review "Make skills varied and clever" these skills had to go through first is done (D-251): see the line above.
+- **The build (S2b)** waits for MF16.S2. The review "Make skills varied and clever" these skills had to go through first is done (D-251): see the line above.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Force is what a hit is made of.** You keep the force of attacks on you and give it back, or put too much into your own attack and pay for it. Wind pushes foes away, Stone stands still and takes it, Force hits back.

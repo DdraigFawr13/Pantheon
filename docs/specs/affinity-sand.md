@@ -1,6 +1,6 @@
 # Sand: skills and two paths (MF15.S5a)
 
-- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). The review of varied and clever skills it had to go through first is done (D-251): see the next line. The build waits for MF16.S2 and S3.
+- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). The review of varied and clever skills it had to go through first is done (D-251): see the next line. The build waits for MF16.S2.
 - **Better rules (MF16.S5, D-251, 2026-12-26):** Sand Spray, Grit Strike, Dust Cloak and Shifting Step have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Answers:** no answer was saved on the round `spec-approval-sand-1`, so every recommendation stands: Worn Away is the second path, both paths together may win 99 of 100 elite fights, Buried in Sand stays, no skill is cut and no default is vetoed. The round is closed.
 - **Read with it:** D-247, D-199, `docs/specs/affinity-own.md` ("The rules, exactly" holds here), `docs/specs/ability-text.md`. No game file changed.
@@ -42,7 +42,7 @@ Your Sand skills wear a foe down, and what is worn stays worn for the whole figh
 |---|---|---|---|---|---|
 | Sand Spray | Common | Bolt | 5 mana |  | 1 hit, and sand stays in the foe's eyes: its attacks do less damage, and your rolls against it have 10 more chances in 100 to succeed. It stays until the foe next blocks. It uses that block to wipe its eyes, so the block doesn't help it. |
 | Grit Strike | Common | Strike | 5 stamina |  | 1 hit, and grit gets into the foe's joints for the rest of the fight. Each time it makes a heavy attack after this turn, it loses 1 hit. |
-| Dust Cloak | Common | Ward | 5 mana |  | Block, and dust hangs around you for the rest of the fight: attacks on you do a little less damage. Once, on a later turn, with any move, you can throw it off: every attack on you that turn does half damage, and the dust is gone. |
+| Dust Cloak | Common | Ward | 5 mana |  | Block. Each foe that attacks you this turn kicks up dust. Next turn the dust hides you: every attack on you does 20 % less damage for each of them, 60 % less at most. |
 | Shifting Step | Common | Move | 5 mana | wait 4 turns | No attack hits you this turn. Choose one foe: the sand carries you behind it. Next turn it stands between you and all the others, so only that foe can attack you. |
 | Whirling Sand | Uncommon | Bolt | 8 mana |  | A hit. At the end of the next turn the whirl does 1 hit to another foe, or to the same one if it is alone. |
 | Storm of Grit | Uncommon | Ward | 8 mana | wait 4 turns | Block. A sandstorm blows for 3 turns, this one included. Every foe's attacks do less damage while it blows, and when it ends every foe takes 1 hit. |

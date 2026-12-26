@@ -1,6 +1,6 @@
 # Illusion: its skills and two paths (MF15.S6)
 
-- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. The review "Make skills varied and clever" they had to go through first is done (D-251): see the next line. The build waits for MF16.S2 and S3.
+- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. The review "Make skills varied and clever" they had to go through first is done (D-251): see the next line. The build waits for MF16.S2.
 - **Better rules (MF16.S5, D-251, 2026-12-26):** False Blade, False Pit and Shimmer have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 

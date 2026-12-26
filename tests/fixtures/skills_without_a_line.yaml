@@ -1,0 +1,56 @@
+# The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
+# writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
+# still stands here.
+s6:
+  [ember_brand, cinder_shot, ember_mantle, tinderline, glowing_hilt, delayed_blast, rime_dart, y_ice_skates,
+   frostbite_cut, hairline, tideward, mending_tide, water_lash, y_water_breathing, y_water_walk, clear_spring,
+   round_again, thunderstep, static_skin, x_wildblood_wild_surge, y_bang, thunderclap_kick, grounding_strike,
+   before_the_thunder, spark_dodge, hard_gust, tailwind, turning_wind, empty_fist, y_feather_fall,
+   y_dust_devil, in_and_out]
+s7:
+  [granite_hide, rooted, x_warden_bulwark, y_pebble_shot, y_sure_footing, dig_in, heavy_feet,
+   start_a_rockslide, tempered_edge, iron_skin, iron_hail, y_rust, ironhand_wrench, shear_the_rivets,
+   drag_by_the_mail, layer_on, push_away, thorn_spray, barkskin, green_mending, through_the_thicket,
+   thornbark_guard, new_bark, rending_claws, viper_spit, thick_hide, running_wolf, lick_the_wound,
+   x_skinchanger_half_change, blood_scent, run_it_down]
+s8:
+  [laying_on, hearthward, bid_stillness, x_oathknight_lay_on_hands, x_votary_blessing, y_soothe,
+   y_stop_bleeding, y_vigour, lifebloom_guard, steady_pulse, give_and_take, one_more, take_their_pain,
+   grave_chill, grave_shroud, borrowed_breath, grave_step, hasten_rot, x_gravewalker_grave_bond,
+   witherhand_blow, gather_bones, dying_breath, blood_lash, scab_over, thick_blood, x_reaver_taste_of_blood,
+   y_warm_blood, y_pain_to_power, bloodletting_cut, pay_up_front, glare, radiant_edge,
+   x_oathknight_oathbound_strike, sentence, y_ghost_touch, y_lend_a_spirit, y_banish, ghostpalm_strike,
+   aunts_warning, cold_hand]
+s9:
+  [dread_word, false_self, foreseen_blow, x_seer_fate_s_thread, y_suggestion, y_mind_blank, mindsight_parry,
+   wrong_friend, crowded_room, steady_note, mending_hum, x_cantor_command_voice, y_work_song, bellsong_blow,
+   strike_the_bell, pinch_of_night, veil_of_soot, y_silent_steps, slip_away, debt_ward, slip_the_knot,
+   x_hexer_hex, y_lucky_charm, chainbound_parry, sealed_step, tie_together, short_fold, bent_path, rend,
+   edge_of_the_fold, x_arcanist_counterspell, y_long_step, bad_door, spread_the_pain]
+s10:
+  [iron_guard, duck_and_weave, brace, light_foot, take_cover, turn_the_blade, disengage, bound_away,
+   grapple_line, x_cutpurse_lift, x_cutpurse_back_way, x_fistsworn_pressure_point, x_sellsword_weapon_master,
+   x_spellblade_edgecast, x_spellblade_spell_parry, x_wayfinder_first_shot, x_hearthwright_quick_fix,
+   x_marshal_rally_cry, x_warden_taunt]
+s11:
+  [flame_curtain, firepot, t2_spellblade_heat_shimmer, t2_hearthwright_leather_apron, slagged_plate, gutter,
+   chain_lightning, cordon, seizing_arc, tripwire_arc, t2_elementalist_skyfall, t2_wildblood_stormcrown,
+   t2_wildblood_ball_lightning, t2_wildblood_discharge, t2_gearwright_bolas, eyeblink, return_post,
+   iron_bulwark, iron_fetters, nail_rune, t2_sellsword_bind_the_blade, t2_marshal_wrench, t2_marshal_cadence,
+   t2_runesmith_notch, finders_keepers, burst_the_buckles]
+s12:
+  [earthen_rampart, t2_elementalist_statue, last_expression, avalanche, grasping_roots, bramble_hedge,
+   t2_greenwarden_nettle, t2_greenwarden_heartwood, t2_greenwarden_constrict, bristle, pack_hold,
+   circling_pack, t2_wildkin_harry, t2_wildkin_hackles, t2_skinchanger_tusk, t2_skinchanger_worry,
+   t2_skinchanger_ninth_life, taste_of_it, sanctuary, t2_votary_last_breath, back_on_your_feet,
+   hands_of_the_dead, barrow_wall, t2_gravewalker_cerements, rattle, searing_truth, t2_inquisitor_accusation,
+   t2_inquisitor_conviction, t2_oathknight_censure, t2_oathknight_unbowed]
+s13:
+  [pull_the_thread, t2_seer_not_there, t2_seer_bad_omen, three_of_me, stilling_dirge, t2_cantor_sour_note,
+   shadow_snare, one_clean_cut, witchs_knot, t2_hexer_turnabout, pull_the_knot, tie_them_all, pocket_prison,
+   folded_wall, t2_riftwalker_ripple, behind_you, maze_of_doors, thin, molten_blade, molten_floor]
+s14:
+  [shoulder_in, hold_the_line, hamstring, shieldwall, hew, twin_shafts, lunge, flurry, unmoving, last_warning,
+   maul, hammer_blow, t2_sellsword_unbroken, t2_sellsword_pommel_blow, t2_cutpurse_low_blow, t2_warden_dig_in,
+   t2_warden_hammerfall, t2_reaver_gut_hook, t2_wayfinder_leg_shot, t2_wayfinder_arrowrain,
+   t2_fistsworn_leg_sweep, t2_fistsworn_rooted_stance, t2_fistsworn_hollow_strike]

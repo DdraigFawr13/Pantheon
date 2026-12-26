@@ -1,6 +1,7 @@
 """MF16.S5: a prototype of the 18 rules in `s5.yaml`, on the engine's own hooks, to try them in fights.
 It is no game code: the builds write the real ones, with their tests. `s5.md` has the numbers.
 `patch()` makes the changes that no hook of `engine/own/parts.py` can make; the spec lists them."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -75,7 +76,9 @@ class Soften(Path):
             DID["soften_the_blow"] += 1
 
     def extra_hits(self, state, data, row, foe, skill, acts):
-        return [Spend("Soften the Blow", "", 0, row.params["hits"])] if own_of(state).get("cushion_full") else []
+        return (
+            [Spend("Soften the Blow", "", 0, row.params["hits"])] if own_of(state).get("cushion_full") else []
+        )
 
     def after_hit(self, sim, row, blow):
         if own_of(sim.state).get("cushion_full"):
@@ -92,7 +95,10 @@ class Flooring(Path):
         if mine(blow.skill, row) and foe.hp > 0 and foe.intent != "guard":
             combat.apply_condition(sim, foe, "prone", row.params["exchanges"])
             DID["flooring_punch: falls"] += 1
-            if foe.intent == "heavy" and combat.own.put(sim, foe, "held", 2, "Flooring Punch").find("can't be") < 0:
+            if (
+                foe.intent == "heavy"
+                and combat.own.put(sim, foe, "held", 2, "Flooring Punch").find("can't be") < 0
+            ):
                 DID["flooring_punch: heavy"] += 1
         return []
 
@@ -189,7 +195,9 @@ class FalsePit(Path):
         return foe.own.get("came_close") == now(state)
 
     def extra_hits(self, state, data, row, foe, skill, acts):
-        return [Spend("False Pit", "", 0, row.params["hits"])] if foe.own.get("came_close") == now(state) else []
+        return (
+            [Spend("False Pit", "", 0, row.params["hits"])] if foe.own.get("came_close") == now(state) else []
+        )
 
     def blow(self, state, data, row, foe, percent):
         return 0 if foe.own.get("jumped_back") == now(state) else percent
@@ -352,28 +360,23 @@ class GritStrike(Path):
 
 
 class DustCloak(Path):
-    """Worn, a little defence; thrown off with any move, it halves every attack of that turn."""
-
-    def orders(self, state, row):
-        return ("throw",) if own_of(state).get("dust") else ()
+    """Each foe that attacks kicks up dust: the more of them, the less next turn's attacks do."""
 
     def after_cast(self, sim, row, skill, outcome, acts, target, choice):
         if mine(skill, row):
-            note(sim, "dust", 1)
+            note(sim, "dust_at", now(sim.state))
         return []
 
-    def ordered(self, sim, row, choice):
-        if choice == "throw":
-            note(sim, "dust", None)
-            note(sim, "dust_thrown", now(sim.state))
-            DID["dust_cloak: thrown"] += 1
-        return []
-
-    def defence_bonus(self, state, data, row):
-        return row.params["defence"] if own_of(state).get("dust") else 0
+    def end(self, sim, row, turn):
+        if own_of(sim.state).get("dust_at") == now(sim.state):
+            note(sim, "kicked_up", min(row.params["most"], len(turn.hitters)))
+            DID[f"dust_cloak: {len(turn.hitters)}"] += 1
 
     def blow(self, state, data, row, foe, percent):
-        return percent * row.params["cut"] // 100 if own_of(state).get("dust_thrown") == now(state) else percent
+        own = own_of(state)
+        if own.get("dust_at") != now(state) - 1:
+            return percent
+        return percent * (100 - own.get("kicked_up", 0) * row.params["less"]) // 100
 
 
 class ShiftingStep(Path):
@@ -428,7 +431,13 @@ class ArcaneWard(Path):
 
     def after_cast(self, sim, row, skill, outcome, acts, target, choice):
         if mine(skill, row):
-            stops = 100 if outcome in combat.CLEAN else 50 if outcome.name == "COST" or "COST" in outcome.name else 0
+            stops = (
+                100
+                if outcome in combat.CLEAN
+                else 50
+                if outcome.name == "COST" or "COST" in outcome.name
+                else 0
+            )
             note(sim, "ward_up", stops or None)
             note(sim, "ward_at", now(sim.state))
         return []
@@ -442,7 +451,9 @@ class ArcaneWard(Path):
     def end(self, sim, row, turn):
         own = own_of(sim.state)
         if turn.hitters and own.get("ward_up"):
-            DID["arcane_ward: waited" if own.get("ward_at") != now(sim.state) else "arcane_ward: at once"] += 1
+            DID[
+                "arcane_ward: waited" if own.get("ward_at") != now(sim.state) else "arcane_ward: at once"
+            ] += 1
             note(sim, "ward_up", None)
 
 
@@ -473,6 +484,7 @@ def patch():
         return land(sim, foe, hits, size, **said)
 
     combat._next_intent = _next
+
     def _size(sim, skill, outcome):
         return 0 if skill.id == "days_of_healing" else size(sim, skill, outcome)
 

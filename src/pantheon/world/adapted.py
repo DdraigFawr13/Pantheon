@@ -71,6 +71,7 @@ class AdaptedFile(_Strict):
     purposes: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # Skills added to a purpose that lists some.
     changes: tuple[Change, ...] = ()
     swaps: tuple[Swap, ...] = ()
+    can: dict[str, str] = Field(default_factory=dict)  # Lines for the cards of these skills or others (`uses.py`).
 
 
 def read(folder: Path) -> list[AdaptedFile]:
