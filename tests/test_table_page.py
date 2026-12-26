@@ -506,7 +506,7 @@ def test_lasting_card() -> None:
 
 def test_the_move_box_never_cuts_text_and_its_limit_fits_a_comment() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
-    box = re.search(r'<input id="ownText"[^>]*>', page)
+    box = re.search(r'<textarea id="ownText"[^>]*>', page)
     assert box is not None and "maxlength" not in box[0]  # The browser would drop the rest without a word.
     limit = re.search(r"OWN_MAX = (\d+)", page)
     assert limit is not None and int(limit[1]) == 1000
@@ -791,3 +791,72 @@ def test_d215_the_page_shows_the_mix_name_in_both_places(game: Game, tmp_path: P
     assert screen["mix"] and screen["rolled"]["mix"] == screen["mix"]
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert "r.mix ?" in page and "if (s.mix)" in page
+
+
+def test_d242_an_origin_keeps_the_affinity_that_was_picked() -> None:
+    """Only a change of people rebuilds the affinity list; an origin did too, and put it back to the first."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert 'people.addEventListener("change", sync);' in html
+    assert 'origin.addEventListener("change", tellOrigin);' in html
+    tell = html[html.index("function tellOrigin()") :].split("\n    }\n")[0]
+    assert "originText.textContent" in tell and "affinity." not in tell
+
+
+def test_d242_the_page_goes_to_the_next_pick_after_a_confirm() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "pickNext = true" in _page_function(html, "endSent")
+    pick = _page_function(html, "openPick")
+    assert "pickNext && sameTurn" in pick and '["due", "clash", "naming"]' in pick
+    assert 'next.scrollIntoView({ block: "start" })' in pick
+    assert "openPick(sameTurn && !heard)" in _page_function(html, "render")
+
+
+def test_d242_a_new_turn_keeps_a_point_in_hand() -> None:
+    """The card folds to its line, which names the pick; only its own message or "Not now" uses it up."""
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    end = _page_function(html, "endSent")
+    assert "delete picks[p.split(" in end and "picks = {}" not in end
+    render = _page_function(html, "render")
+    assert "if (!all.some((g) => g.kind === k" in render  # On offer counts, open or folded.
+    assert "ready && !(waits && s.in_progress)" in render  # No confirming while a turn is written.
+    assert "Picked but not placed yet:" in _page_function(html, "pointLine")
+    assert "pointOpen && inHand(g).length" in _page_function(html, "pointWaits")
+
+
+def test_d242_a_free_point_stands_on_the_character_page() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "pointLine(point, false)" in _page_function(html, "renderCharacter")
+
+
+def test_d242_a_half_typed_move_is_kept_for_its_own_run() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    keep = _page_function(html, "keepDraft")
+    assert "all[screenPath] = text" in keep and "localStorage.setItem(DRAFT_KEY" in keep
+    assert 'keepDraft($("ownText").value)' in html  # With each letter, not when the page closes.
+    assert '$("ownText").value = drafts()[path] || "";' in _page_function(html, "watchScreen")
+    assert 'if (sentAt !== null) setOwn("");' in html  # A failed send keeps the words.
+
+
+def test_d242_an_odds_card_comes_into_view_clear_of_the_move_box() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    ask = _page_function(html, "openAsk")
+    assert '$("dock").offsetHeight' in ask and 'tab !== "story"' in ask
+    assert "openAsk();" in _page_function(html, "showTab")  # Another tab: when the player comes back.
+    render = _page_function(html, "render")
+    assert (
+        "noteAsk(s, answered, sceneFirst)" in render and "returning()" in render
+    )  # After a break: the scene.
+
+
+def test_d242_only_a_pick_that_is_due_hides_where_you_left_off() -> None:
+    left = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "renderLeftOff")
+    assert "!(s.choice_groups || []).some((g) => !g.waits)" in left
+    assert "(s.choice_groups || []).length" not in left
+
+
+def test_d242_the_move_box_grows_and_enter_still_sends() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "box.scrollHeight" in _page_function(html, "fitOwn")
+    assert "fitOwn();" in _page_function(html, "fitDock")  # Measured once the box is in sight.
+    assert "e.shiftKey || e.isComposing" in html and '$("own").requestSubmit()' in html
+    assert '.replace(/\\s*\\n\\s*/g, " ")' in html  # A move goes out as one line.
