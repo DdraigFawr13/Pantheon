@@ -2143,6 +2143,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - *A skill offer* waits on a line above the scene (`choice_groups` entry with `waits`), blocks neither a move nor a week once the first turn is saved, and leaves out skills learned meanwhile (`progression.open_offer`). When nothing new is left in it, it can be turned down.
   - *The quick start:* `session create --quick <stat> --name <name>` (`engine/quick.py`). The seed's own dice roll the people, origin, age, flaw, debt, stats with that stat alone at the top, affinities, Talent, skills and work, and the opening follows at once. `who_you_are` on the screen fills the card, which goes with the first move.
 - **S4 assumed:** (a) The six debts a quick start can roll were written here, since the full form lets the player write their own. (b) Its picks are random among those the full form would offer. (c) An offer may be answered in a fight, as a free point may. (d) A level's offer still can't be turned down while it holds a new skill; it can wait for good.
+- **S8 as built** (MF14.S8, 2026-12-26; `docs/play/pantheon-table.html` alone, `RULES_VERSION` stays; as S4a draws it; tests `test_d242_*` in `tests/test_left_off.py`):
+  - *The card* stands after every break of 4 hours: new since you were here, `now`, `here`, the last move, the first thing that waits and any with a date, the rest folded. In a fight, over an odds card, over a pick that is due and over an Oath clash it is one line with a button that puts it away. This ends D-164 (4).
+  - *New:* the device keeps which turn it last showed. One it has not shown says so in the card, or on a small label above the scene when there was no break. The player's next move takes it away.
+  - *Where the page opens:* at the card, or at the line right above a waiting odds card. A second look moves nothing.
+  - *Carried:* things the story gave stand first, "From the story", and then "Gear".
+  - *Checked* in a browser at 360 and 390 px on screens of the real game and on the phone player's saves from before S7: a return into a scene, a fight, an odds card, a free point, a skill offer and a pick each found the card.
+- **S8 assumed:** (a) A screen that arrives within 5 seconds of the phone waking counts as not seen. (b) After another long break, a turn shown before is no longer called new. (c) A Downed character in a fight gets the line too, and a scene with something on offer gets the card. (d) In the line, a sentence that starts with "You" or "The" loses its capital letter. (e) A save from before S7 shows its last move and who waits, and in a fight or over an odds card a plain sentence, until its next turn.
 
 ## D-243 A standard set of playtests
 
