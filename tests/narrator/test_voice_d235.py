@@ -326,8 +326,8 @@ def test_mvs3_a_new_character_can_begin_in_the_new_voice_and_a_reroll_keeps_it(
 
 
 @pytest.mark.parametrize("voice", ["today", "new"])
-def test_d235_the_opening_first_says_who_does_what_and_why(tmp_path: Path, capsys: Any, voice: str) -> None:
-    """The owner met "writing down the last lantern" as a game's first words and asked what for."""
+def test_d235_the_opening_starts_on_what_the_character_feels(tmp_path: Path, capsys: Any, voice: str) -> None:
+    """The owner asked what a first sentence was for, and then found the explained one without passion."""
     game = Game(tmp_path, capsys)
     game.create()
     game.choose_start()
@@ -335,7 +335,9 @@ def test_d235_the_opening_first_says_who_does_what_and_why(tmp_path: Path, capsy
     code, brief = game("begin")
     brief = " ".join(brief.split())
     assert code == 0, brief
-    explained = [
-        brief.find(words) for words in ("knows nothing yet", "who the character is", "what that work is for")
+    felt = [
+        brief.find(words)
+        for words in ("what the character feels about this morning", "every sentence makes sense by itself")
     ]
-    assert -1 not in explained and max(explained) < brief.find("narrate the collapse")
+    assert -1 not in felt and max(felt) < brief.find("Tell the collapse")
+    assert "do not stop to explain" in brief

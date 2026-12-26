@@ -1,5 +1,6 @@
 # Adapted from the AI-Master-Instructions template with the efficient-github-actions skill.
-# Tier 1 (every ready PR update and main push; drafts skip, CI-06): drift check, ruff, mypy on the engine, pytest with coverage. One Linux job.
+# Tier 1 (every ready PR update and main push; drafts skip, CI-06): drift check, ruff, mypy, pytest with coverage in two halves side by side
+# (the repository is public, so runner minutes are free). `check` is the gate over them all.
 # The simulated kit fights are not in it: kit-fights.yml runs them when fight rules or skills change (MF16.S16).
 # Tier 3 (manual "Run workflow" only): the same tests on Windows, where the game runs (D-021).
 name: CI
@@ -22,10 +23,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    # GitHub doesn't evaluate `name` for a skipped job, so a draft run shows this raw expression, never `check`.
-    name: ${{ github.event.pull_request.draft && 'check (draft)' || 'check' }}
-    # CI-06: draft PRs skip; marking the PR ready runs it.
+  # GitHub doesn't evaluate a job's `name` when it skips the job, so a draft run shows the raw expressions, never `check`.
+  # CI-06: draft PRs skip every job; marking the PR ready runs them.
+  lint:
+    name: ${{ github.event.pull_request.draft && 'lint (draft)' || 'lint' }}
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -40,7 +41,65 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest -n auto --cov --cov-report=term --cov-fail-under=90
+
+  # Half of the tests each, side by side (MF16.S20). Half 1 is every test but the paths of half 2, so a new test
+  # file is always in one; tests/test_kit_fights_run.py holds the two lists alike. Uneven? Move a file across.
+  tests:
+    name: tests ${{ matrix.half }}
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - half: 1
+            paths: >-
+              --ignore=tests/engine --ignore=tests/narrator --ignore=tests/storage --ignore=tests/world
+              --ignore=tests/test_saves_script.py --ignore=tests/test_session.py
+          - half: 2
+            paths: >-
+              tests/engine tests/narrator tests/storage tests/world
+              tests/test_saves_script.py tests/test_session.py
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -n auto --cov --cov-report= ${{ matrix.paths }}
+        env:
+          COVERAGE_FILE: coverage-data.${{ matrix.half }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-data-${{ matrix.half }}
+          path: coverage-data.${{ matrix.half }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # The gate: green only when the jobs above are, and both halves together cover 90 %.
+  check:
+    name: ${{ github.event.pull_request.draft && 'check (draft)' || 'check' }}
+    needs: [lint, tests]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$LINT $TESTS" = "success success"
+        env:
+          LINT: ${{ needs.lint.result }}
+          TESTS: ${{ needs.tests.result }}
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-data-*
+          merge-multiple: true
+      - run: uv run coverage combine coverage-data.1 coverage-data.2
+      - run: uv run coverage report --fail-under=90
 
   windows:
     if: github.event_name == 'workflow_dispatch'
