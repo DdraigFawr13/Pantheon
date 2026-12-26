@@ -485,8 +485,8 @@ def patch():
 
     combat._next_intent = _next
 
-    def _size(sim, skill, outcome):
-        return 0 if skill.id == "days_of_healing" else size(sim, skill, outcome)
+    def _size(sim, skill, outcome, percent=None):
+        return 0 if skill.id == "days_of_healing" else size(sim, skill, outcome, percent)
 
     combat.mend_size = _size
     foe_hp.land = _land

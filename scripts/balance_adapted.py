@@ -25,7 +25,7 @@ from itertools import combinations
 
 import balance_kits as kits
 import balance_sim as bench
-from kit_base import Kit, Move, first, guard, heavy, hit
+from kit_base import Kit, Move, first, guard, heavy, hit, once
 from own_kits import (
     adapted_rares,
     adapted_s2,
@@ -74,7 +74,7 @@ def _moves(kit: Kit, sim: Simulation) -> list[Move]:
     fight, stat = sim.state.fight, kit.stat
     assert fight is not None
     plain = [{"move": "attack", "stat": stat, "target": first(sim).id}] if fight.reachable else []
-    return [*kit.policy(sim, stat, "fight"), *plain, {"move": "guard", "stat": stat}]
+    return [*once(sim, kit.policy(sim, stat, "fight")), *plain, {"move": "guard", "stat": stat}]
 
 
 def won(sim: Simulation, kit: Kit, threats: Sequence[str], affinity: str | None = None) -> bool:

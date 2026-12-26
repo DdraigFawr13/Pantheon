@@ -1,12 +1,6 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s7:
-  [granite_hide, rooted, x_warden_bulwark, y_pebble_shot, y_sure_footing, dig_in, heavy_feet,
-   start_a_rockslide, tempered_edge, iron_skin, iron_hail, y_rust, ironhand_wrench, shear_the_rivets,
-   drag_by_the_mail, layer_on, push_away, thorn_spray, barkskin, green_mending, through_the_thicket,
-   thornbark_guard, new_bark, rending_claws, viper_spit, thick_hide, running_wolf, lick_the_wound,
-   x_skinchanger_half_change, blood_scent, run_it_down]
 s10:
   [iron_guard, duck_and_weave, brace, light_foot, take_cover, turn_the_blade, disengage, bound_away,
    grapple_line, x_cutpurse_lift, x_cutpurse_back_way, x_fistsworn_pressure_point, x_sellsword_weapon_master,

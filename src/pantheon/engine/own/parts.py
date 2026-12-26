@@ -284,6 +284,26 @@ class Path:
         """This choice of its own skill's comes with the move, which has not been played yet: the moment that
         `ordered` is for an order. What it notes is there for the attack's sums, on a card too (MF15.S7)."""
 
+    def on_the_way_out(self, sim: Simulation, row: OwnThing) -> list[str]:
+        """A skill's rule: the character runs from the fight with that skill, and is not gone yet. If no foe
+        stands after it, the fight is won (MF16)."""
+        return []
+
+    def bars_flight(self, state: GameState, row: OwnThing) -> str | None:
+        """Why the character can't run from the fight now, with any skill or none. A Move skill that stays in
+        it is no flight (MF16)."""
+        return None
+
+    def longer(self, sim: Simulation, row: OwnThing) -> bool:
+        """What it holds for some turns lasts 1 more, if it has turns to run and is of use to the character
+        (Anchored, MF16). Returns whether it does."""
+        return False
+
+    def mend_percent(self, state: GameState, row: OwnThing, percent: int) -> int:
+        """A Mend skill's own rule: what it heals in a fight now, in percent, in place of its size's
+        `percent` (MF16)."""
+        return percent
+
     def not_with(self, state: GameState, choice: str, target: str | None) -> str | None:
         """Why this choice of its skill's can't go with this target (MF16)."""
         return None
@@ -315,14 +335,19 @@ class Path:
         """This foe's blow, in percent, after all that is taken off it: a half, or a quarter more."""
         return percent
 
+    def weak(self, state: GameState, row: OwnThing) -> int:
+        """An attack of this many points or fewer does nothing: once halved and quartered, but before armour,
+        walls and defence take their part (MF16)."""
+        return 0
+
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
     ) -> bool:
         return False
 
-    def goes_on(self, state: GameState, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
-        """Whether this skill's rule also hits one more foe, which the player may name (D-240)."""
-        return False
+    def goes_on(self, state: GameState, row: OwnThing, skill: Skill, acts: list[Active]) -> int:
+        """How many more foes this skill's rule also hits or marks, which the player may name (D-240)."""
+        return 0
 
     def reaches(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None) -> bool:
         """Whether this attack reaches a foe that is far."""

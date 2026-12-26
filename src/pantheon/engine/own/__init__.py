@@ -63,6 +63,7 @@ from pantheon.engine.own import (
     tide,
     time,
     varied_s6,
+    varied_s7,
     varied_s8,
     varied_s9,
     wind,
@@ -71,6 +72,8 @@ from pantheon.engine.own.parts import (
     AGAIN,
     CAP,
     SOURCE,
+    STAYS,
+    TRIES,
     TWICE,
     Act,
     Blow,
@@ -145,6 +148,7 @@ joined.RULES.update(adapted_s11.RULES)
 joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
 joined.RULES.update(varied_s6.RULES)  # MF16 (D-251), one line for each slice.
+joined.RULES.update(varied_s7.RULES)
 joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
@@ -288,6 +292,8 @@ def check(
     ordered = orders(state, data)
     if barred is None and skill is not None:
         barred = forbidden(state, data, skill)
+    if move == "flee" and barred is None and not _stays(state, data, skill, choice):
+        barred = next((why for p, row in _paths(state, data) if (why := p.bars_flight(state, row))), None)
     barred = barred or _no_order(state, data, choice, skill, move)
     if barred is not None:
         raise Rejected(barred)
@@ -562,9 +568,9 @@ def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | Non
     return any(p.ignores_guard(state, data, row, foe, skill) for p, row in _paths(state, data))
 
 
-def goes_on(state: GameState, data: GameData, skill: Skill, acts: list[Active]) -> bool:
-    """Whether a path's own rule takes this attack to one more foe (D-240)."""
-    return any(p.goes_on(state, row, skill, acts) for p, row in _paths(state, data))
+def goes_on(state: GameState, data: GameData, skill: Skill, acts: list[Active]) -> int:
+    """How many more foes a rule takes this attack to (D-240)."""
+    return max((int(p.goes_on(state, row, skill, acts)) for p, row in _paths(state, data)), default=0)
 
 
 def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -647,6 +653,11 @@ def goes(state: GameState, data: GameData, skill: Skill | None, choice: str | No
     return joined.rule_of(skill).goes(state, data, joined.row_of(data, skill), choice)
 
 
+def _stays(state: GameState, data: GameData, skill: Skill | None, choice: str | None) -> bool:
+    """`way_out.stays`, which is built on this package."""
+    return (goes(state, data, skill, choice) or STAYS * effects.is_step(data, skill)) in (STAYS, TRIES)
+
+
 def _of_its_own(state: GameState, data: GameData, skill: Skill) -> tuple[Path, OwnThing] | None:
     ruled = affinity_on(state) and own_paths.has_rule(data, skill)
     return (joined.rule_of(skill), joined.row_of(data, skill)) if ruled else None
@@ -656,6 +667,23 @@ def grips(state: GameState, data: GameData, skill: Skill, choice: str | None) ->
     """Whether a Bind skill holds its foe with this choice (MF16)."""
     mine = _of_its_own(state, data, skill)
     return mine is None or mine[0].grips(mine[1], choice)
+
+
+def mend_percent(state: GameState, data: GameData, skill: Skill, percent: int) -> int:
+    """What a Mend heals in this fight, in percent, by its own rule (MF16)."""
+    mine = _of_its_own(state, data, skill)
+    return mine[0].mend_percent(state, mine[1], percent) if mine is not None else percent
+
+
+def on_the_way_out(sim: Simulation, skill: Skill | None) -> list[str]:
+    """What a skill's own rule does as the character runs from the fight with it, before they are gone."""
+    mine = _of_its_own(sim.state, sim.rules.data, skill) if skill is not None else None
+    return mine[0].on_the_way_out(sim, mine[1]) if mine is not None else []
+
+
+def longer(sim: Simulation) -> bool:
+    """Every rule at work for some turns, and of use to the character, lasts 1 more (Anchored, MF16)."""
+    return any([p.longer(sim, row) for p, row in _acting(sim)])
 
 
 def got_away(sim: Simulation, skill: Skill | None) -> None:
@@ -772,6 +800,11 @@ def blow(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
     for p, row in _paths(state, data) if percent > 0 else ():
         percent = max(0, p.blow(state, data, row, foe, percent))
     return percent
+
+
+def weak(state: GameState, data: GameData) -> int:
+    """The points of an attack, before armour and defence, up to which it does nothing (MF16)."""
+    return max((p.weak(state, row) for p, row in _paths(state, data)), default=0)
 
 
 def block(sim: Simulation, percent: int, act: str = "") -> tuple[int, list[str]]:
