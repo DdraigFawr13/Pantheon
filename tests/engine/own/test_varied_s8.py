@@ -311,6 +311,17 @@ def test_eng01_a_clot_pays_the_next_two_prices_in_hp(force: Any) -> None:
     assert lost == [False, False, True]
 
 
+def test_eng01_a_clot_pays_a_price_that_a_rule_of_another_affinity_takes(force: Any) -> None:
+    sim = facing("scab_over", "blood_for_mana", hits=60)
+    force(HIT)
+    play(armed(sim, "guard"), "scab_over", "cast")
+    lost = []
+    for _ in range(3):
+        sim.state.mana_spent = sim.state.max_mana  # Only for one who has mana to get back.
+        lost.append(damage(play(armed(sim, "guard"), "blood_for_mana", "guard")["events"]) > 0)
+    assert lost == [False, False, True]
+
+
 def test_eng01_tasting_blood_drinks_every_wound(force: Any) -> None:
     sim = facing("x_reaver_taste_of_blood", foes=TWO)
     wound(sim, 60)

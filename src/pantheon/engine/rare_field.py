@@ -32,6 +32,7 @@ STORM, UPWARD, STAR, NIGHT, STILL, GIANT = (
     "wake_the_giant",
 )
 TRIGGER, WISH, WEATHER = "spell_trigger", "small_wish", "choose_the_weather"
+MANA = "boundless_mana"
 DUE, SPENDING = 1, 2  # What `FROZEN` holds: the turn to lose is the next one, or this one.
 FROZEN, _DID, ME = (
     "longest_night:frozen",
@@ -514,6 +515,18 @@ def wish_over(sim: Simulation, skill: str | None) -> None:
         sim.emit("wish_made", {"skill": None})
 
 
+# Boundless Mana ---------------------------------------------------------------------------------------------
+
+
+def fill_mana(sim: Simulation, _: RareUse) -> dict[str, Any]:
+    """All the mana that was spent is back, in a fight or outside one (MF15.S3)."""
+    spent, name = sim.state.mana_spent, name_of(sim.rules.data, MANA)
+    if spent <= 0:
+        raise Rejected("the character's mana is full")
+    sim.emit("pools_restored", {"mana": spent, "stamina": 0, "reason": name})
+    return {"summary": f"{name}: {spent} mana comes back, and the character's mana is full."}
+
+
 # What stays on the world ------------------------------------------------------------------------------------
 
 
@@ -734,4 +747,5 @@ HANDLERS = {
     TRIGGER: Handler(tie, goes_on=_comes_true),
     WISH: Handler(wish),
     WEATHER: Handler(choose_weather),
+    MANA: Handler(fill_mana),
 }

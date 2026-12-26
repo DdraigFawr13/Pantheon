@@ -14,7 +14,8 @@ from typing import Any
 from pantheon.engine import foe_hp, gear
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.magic import INSIGHT_CAST
-from pantheon.engine.own import CAP, second_rolls
+from pantheon.engine.own import second_rolls
+from pantheon.engine.own.parts import CAP
 from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import path_cards, tier_cards

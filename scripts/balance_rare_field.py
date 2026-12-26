@@ -49,6 +49,7 @@ ABILITIES: tuple[tuple[str, bool, dict[str, str], str], ...] = (
     ("small_wish", False, {"choice": "chain_lightning"}, "Chain Lightning, on the first attack"),
     ("choose_the_weather", True, {"choice": "frost"}, "a hard frost: icy ground"),
     ("choose_the_weather", True, {"choice": "fog"}, "a thick fog: dark ground"),
+    ("boundless_mana", False, {}, "used on the second turn, when some mana is spent"),
 )
 
 
@@ -97,7 +98,7 @@ def measure(rules: Rules, row: Row, runs: int) -> dict[str, float]:
                 sim: Simulation, stat: str, mode: str, args: dict[str, Any] = args
             ) -> list[talents.Move]:
                 nonlocal used
-                if not used:
+                if not used and (row.ability != rare_field.MANA or sim.state.mana_spent):
                     used = True
                     assert row.ability is not None
                     use_free(sim, row.ability, **args)

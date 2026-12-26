@@ -553,6 +553,8 @@ def test_joined_skills(force: Any, skill: str) -> None:
     sim = armed(fallen(skill))
     if skill == "frozen_blood":
         apply_condition(sim, the(sim).foes[0], "bleeding", 2)
+    if skill == "blood_for_mana":  # Refused while the mana is full.
+        sim.emit("pool_paid", {"pool": "mana", "amount": 9, "reason": "test"})
     before, start = sim.state.model_copy(deep=True), len(sim.events)
     how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
     aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))
