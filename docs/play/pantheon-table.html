@@ -111,6 +111,12 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 .rtext { font: 1rem/1.45 var(--prose); }
 .rsub { font: .9rem/1.45 var(--prose); color: var(--muted); }
 .rcame { margin: 0; padding-left: 1.1em; font: .95rem/1.45 var(--prose); }
+/* D-244: the reroll buttons stay in reach under the thumb while the rolls scroll. */
+.rbar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(var(--brass-soft), var(--brass-soft)), var(--page); border-top: 1px solid var(--line); }
+.rbar .rbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.rbar .again, .due.rolled > .again { border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
+.rbar button { min-height: 48px; }
+.rbar .confirm { flex: 1 1 auto; }
 .rolls { position: sticky; top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 6px); z-index: 3; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); }
 .rolls summary { min-height: 44px; display: flex; align-items: center; padding: 6px 12px; font: 600 .95rem/1.35 var(--prose); cursor: pointer; }
 .rolls summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
@@ -995,10 +1001,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
     Object.keys(picks).forEach((k) => { if (!all.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
+    if (rollTaken && (rollTaken.path !== screenPath || rollTaken.of !== s.timeline)) { if (rollTaken.path === screenPath) sawRolls(s.timeline); rollTaken = null; } // The roll just taken was read already.
     const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
     due.classList.toggle("rolled", !!rolled);
+    if (rollAt.of !== s.timeline) rollAt = { of: s.timeline, n: 0 };
     if (reading) due.append(...rollsFirst(s));
-    else if (rolled) due.append(rollsFolded(rolled));
+    else if (rolled) due.append(rollsFolded(rolled), ...((s.rerolls || []).length ? [rerollButton(s)] : []));
     (reading ? [] : groups).forEach((g) => {
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
       // wanted, and sends one pair per pick, so every point goes in one message (D-080).
@@ -1134,7 +1142,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const ROLLS_KEY = "pantheon-rolls";
   let rollsSeen = null, rollsOpen = false;
   try { rollsSeen = localStorage.getItem(ROLLS_KEY); } catch {}
-  function rollsBody(r) {
+  function rollsBody(r, whole) {
     const affs = r.affinities.map((a) => {
       const row = el("div", "rrow"), top = el("div", "rtop");
       top.append(el("span", "rname", a.name), el("span", "rnum", a.strength));
@@ -1158,20 +1166,43 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       ...(r.mix ? [el("div", "rmix", r.mix), el("div", "rsub", "The name for your mix of affinities. It is only a name: it changes no rule.")] : []),
       ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
       ...(r.grows ? [el("div", "rtext rgrows", r.grows)] : []),
+      ...(whole && (r.talents || []).length ? [el("h3", null, "Talents to pick from"), ...r.talents.map((t) => { const row = el("div", "rrow"), top = el("div", "rtop"); top.append(el("span", "rname", t.name), el("span", "rnum", t.rarity)); row.append(top, el("div", "rsub", t.lead)); return row; })] : []),
       el("h3", null, "Stats"), el("div", "rsub", r.stats_note), ...stats,
     ];
   }
   const bar = document.querySelector("header.bar");
   const fitBar = () => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`);
   new ResizeObserver(fitBar).observe(bar);
+  function sawRolls(id) { rollsSeen = id; rollsOpen = false; try { localStorage.setItem(ROLLS_KEY, id); } catch {} }
+  // D-244: the engine sends whole rerolls ahead (`rerolls`), so looking through them asks nobody. Only the one
+  // taken is sent. `rollAt.n` is the roll in view, 0 being the character's own.
+  let rollAt = { of: null, n: 0 }, rollTaken = null;
+  function toRoll(n) { rollAt.n = n; render(); $("due").scrollIntoView({ block: "start" }); }
+  function rerollButton(s) {
+    const b = el("button", "again", "Reroll"); b.type = "button";
+    b.addEventListener("click", () => { rollsSeen = null; toRoll(Math.min(rollAt.n + 1, s.rerolls.length)); });
+    return b;
+  }
   function rollsFirst(s) {
-    const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
-    on.addEventListener("click", () => {
-      rollsSeen = s.timeline; rollsOpen = false;
-      try { localStorage.setItem(ROLLS_KEY, rollsSeen); } catch {}
-      render(); window.scrollTo({ top: 0 });
-    });
-    return [el("h2", null, "What you rolled"), ...rollsBody(s.rolled), on];
+    const all = s.rerolls || [], n = Math.min(rollAt.n, all.length), r = n ? { ...s.rolled, ...all[n - 1] } : s.rolled;
+    const bar = el("div", "rbar"), row = el("div", "rbtns"), short = r.affinities.map((a) => a.short).join(", ");
+    const take = (text, label, keep) => {
+      const b = el("button", "primary confirm", text); b.type = "button";
+      b.addEventListener("click", () => { rollTaken = keep ? { of: s.timeline, path: screenPath } : null; send(`Pantheon remake: ${n} of ${s.timeline}`, b, label); });
+      return b;
+    };
+    if (n) row.append(take("Take this one", `Reroll ${n}: ${short}`, true));
+    else {
+      const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
+      on.addEventListener("click", () => { sawRolls(s.timeline); render(); window.scrollTo({ top: 0 }); });
+      row.append(on);
+    }
+    if (n < all.length) row.append(rerollButton(s));
+    if (n) { const back = el("button", "again", "Back"); back.type = "button"; back.setAttribute("aria-label", "Back to the roll before"); back.addEventListener("click", () => toRoll(n - 1)); row.append(back); }
+    if (n) bar.append(el("div", "rsub", n < all.length ? "It replaces your roll and any picks you made." : "The last one ready. Getting more keeps this one and drops the others."));
+    bar.append(row);
+    if (n && n === all.length) { const more = take(`Get ${all.length} more rolls`, "More rolls", false); more.className = "again confirm"; row.append(more); }
+    return [el("h2", null, n ? `Reroll ${n} of ${all.length}` : "What you rolled"), ...rollsBody(r, true), ...(all.length ? [bar] : [...row.children])];
   }
   function rollsFolded(r) {
     const box = el("details", "rolls"), body = el("div", "rbody");
@@ -1775,7 +1806,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const on = sentMsg !== null;
     document.querySelectorAll(".choice[data-msg], .fold[data-msg]").forEach((r) => r.classList.toggle("chosen", on && r.dataset.msg === sentMsg));
     ["choices", "offer", "clash"].forEach((id) => $(id).classList.toggle("locked", on && !!$(id).querySelector(".chosen")));
-    const choosing = on && sentMsg.startsWith("Pantheon choose:") && !$("due").hidden;
+    const choosing = on && /^Pantheon (choose|remake):/.test(sentMsg) && !$("due").hidden;
     $("due").classList.toggle("locked", choosing);
     $("due").querySelectorAll("button:not(.kw)").forEach((b) => { if (choosing) b.disabled = true; });
     const confirm = $("due").querySelector(".confirm");
@@ -1792,7 +1823,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {

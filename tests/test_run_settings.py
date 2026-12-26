@@ -56,7 +56,10 @@ def test_eng14_create_writes_the_players_settings(game: Game) -> None:  # noqa: 
     assert "Death: final" in out
     state, _ = game.state()
     assert state.permadeath is True and state.violence == "low"
-    assert settings_events(game.db) == [(0, {"permadeath": True, "violence": "low"})]
+    ((turn, saved),) = settings_events(game.db)
+    asked = saved.pop("asked")  # The form's own choices, for a reroll (D-244).
+    assert (turn, saved) == (0, {"permadeath": True, "violence": "low"})
+    assert asked["name"] == state.name and asked["people"] == state.people
 
 
 def test_eng14_create_writes_the_configs_values_when_none_are_given(game: Game) -> None:  # noqa: F811

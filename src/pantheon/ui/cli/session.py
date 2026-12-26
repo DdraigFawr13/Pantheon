@@ -137,7 +137,7 @@ from pantheon.engine.progression import (
     pick_skill,
 )
 from pantheon.engine.reveal import release
-from pantheon.engine.rng import RngStreams
+from pantheon.engine.rng import RngStreams, reroll_seeds
 from pantheon.engine.state import (
     PLAYER_SETTINGS,
     STATS,
@@ -146,6 +146,7 @@ from pantheon.engine.state import (
     EventRecord,
     Foe,
     GameState,
+    PastRecord,
     renown_cost,
     xp_to_next,
 )
@@ -213,6 +214,7 @@ from pantheon.ui.cli import (
     path_cards,
     phone,
     quick_start,
+    remake,
     rolls,
     shard_cards,
     standing_text,
@@ -283,6 +285,7 @@ SCREEN_STEPS = frozenset(
     [
         "start",
         "create",
+        "remake",
         "begin",
         "tool",
         "go",
@@ -2706,6 +2709,9 @@ class Session:
             "choices_due": self.choices_due(state, self.begun()),
             "choice_groups": self.choice_groups(state, events_of=logged, begun=self.begun()),
             "rolled": rolls.card(state, data, begun=bool(rows)),
+            "rerolls": remake.rows(again, self.rules, self.db.seed(tid))
+            if (again := self.rerolls(tid))
+            else [],
             "who_you_are": quick_start.who_you_are(state, data, last),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,
@@ -3157,30 +3163,71 @@ class Session:
             raise SessionError(f"Character not created: {exc}") from exc
         if tid is None or args.fresh:
             tid = create_timeline(self.db, self.world, self.config, args.seed, self.console)
-        rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
-        sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
-        try:
-            create_character(sim, choices(sim))
-            if args.quick:
-                quick.settle(sim)
-        except (Rejected, ValueError, KeyError) as exc:
-            raise SessionError(f"Character not created: {exc}") from exc
         permadeath = self.config.permadeath if args.permadeath is None else args.permadeath == "on"
         chosen = {"permadeath": permadeath, "violence": args.violence or self.config.violence}
         if args.quick:
             chosen = dict(quick_start.SETTINGS)
-        sim.emit("settings_set", chosen | ({"voice": voice} if voice else {}))
+        self.make(tid, choices, chosen | ({"voice": voice} if voice else {}), came, settle=bool(args.quick))
+        if args.unwritten:
+            self.console.print(UNWRITTEN_WARNING)
+        if voice:
+            self.console.print(self.voice_line(self.state()))
+        self.console.print("Next: `session begin` with no text plays the opening.")
+
+    def make(
+        self,
+        tid: str,
+        choices: Callable[[Simulation], CharacterChoices],
+        settings: dict[str, Any],
+        came: PastRecord | None,
+        *,
+        settle: bool = False,
+    ) -> None:
+        """Roll the character into an empty timeline, save it and print its sheet."""
+        rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
+        sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
+        try:
+            picked = choices(sim)
+            create_character(sim, picked)
+            if settle:
+                quick.settle(sim)
+        except (Rejected, ValueError, KeyError) as exc:
+            raise SessionError(f"Character not created: {exc}") from exc
+        sim.emit("settings_set", settings | remake.record(picked))
         if came is not None:
             past.begin(sim, came)
         self.db.commit_events(tid, 0, sim.events, rng.state())
         self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         if came is not None:
             self.console.print(f"Someone who came before: {came.name}.", markup=False, highlight=False)
-        if args.unwritten:
-            self.console.print(UNWRITTEN_WARNING)
-        if voice:
-            self.console.print(self.voice_line(sim.state))
-        self.console.print("Next: `session begin` with no text plays the opening.")
+
+    def rerolls(self, tid: str) -> CharacterChoices | None:
+        """What a reroll would ask for again, or None when this character can't be rerolled (D-244)."""
+        if self.begun() or self.pending_path.exists() or self.db.load_state(tid).retired:
+            return None
+        return remake.asked(self.db.events(tid))
+
+    def remake(self, number: int, of: str) -> None:
+        """Take reroll `number` of the character `of`: the same choices, the roll the page showed (D-244)."""
+        tid = self.timeline()
+        if len(of) < 8 or not tid.startswith(of):  # A message read twice must not reroll the new one.
+            raise SessionError(f"The newest character here is {tid[:8]}, not {of}. Nothing was rerolled.")
+        choices = self.rerolls(tid)
+        if choices is None:
+            raise SessionError(
+                "This character can't be rerolled: only one whose opening has not begun, made with the full "
+                "form since D-244."
+            )
+        if not 1 <= number <= remake.BATCH:
+            raise SessionError(f"There are rerolls 1 to {remake.BATCH}.")
+        state = self.db.load_state(tid)
+        kept = {"permadeath": state.permadeath, "violence": state.violence, "voice": state.voice}
+        met = (e["payload"] for e in self.db.events(tid) if e["type"] == "past_character_set")
+        came = next((PastRecord(**p) for p in met), None)
+        seed = reroll_seeds(self.db.seed(tid), number)[-1]
+        fresh = create_timeline(self.db, self.world, self.config, seed, self.console)
+        settings = {k: v for k, v in kept.items() if v is not None}
+        self.make(fresh, lambda sim: choices, settings, came)
 
     # The canon prefix and tool fields, read once per session.
 
@@ -3323,6 +3370,11 @@ def add_parser(sub: Any) -> None:
     create.add_argument(
         "--leave-retired", action="store_true", help="with --fresh: the retired character here stays retired"
     )
+    again = steps.add_parser(
+        "remake", help="take one of the rerolls the page showed, before the opening (D-244)"
+    )
+    again.add_argument("number", type=int)
+    again.add_argument("of", help="the character it rerolls, as the page's message names it")
     settings = steps.add_parser("set", help="change violence or the narrator's voice between turns")
     settings.add_argument("setting", choices=tuple(PLAYER_SETTINGS))
     settings.add_argument("value", choices=[v for known in PLAYER_SETTINGS.values() for v in known])
@@ -3507,6 +3559,8 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.setup()
         case "create":
             session.create(args)
+        case "remake":
+            session.remake(args.number, args.of)
         case "begin":
             session.begin(args.text, args.option, args.companion, args.ally_trait)
         case "tool":

@@ -42,7 +42,7 @@ function inside(path) {
 const READABLE = [/^prompts\/[^/]+$/, /^world\/[^/]+\.md$/, /^data\//, /^\.claude\/skills\/play\//];
 // Session steps the play skill uses. `export` and `import` replace or write saves, so only scripts/saves.sh runs them;
 // `invented` lists skills for a canon PR, which is code work. A test checks every step is here or named as refused.
-const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "begin", "tool", "narrate",
+const STEPS = new Set(["start", "stop", "status", "prompt", "tools", "setup", "create", "remake", "begin", "tool", "narrate",
   "finish", "commit", "backfill", "abandon", "go", "choose", "swear", "refuse", "trial", "use", "equip", "unequip", "home", "sheet", "hooks",
   "screen", "inspect", "foresee", "reroll", "toll", "early", "luck", "way", "forget", "swear-off", "talent", "take-back", "fuse", "pick", "absorb", "fork", "timelines", "set", "companion", "beast", "story", "carry", "learn", "ready", "vow", "retire", "week", "note"]);
 // Tools that read or write no project file.

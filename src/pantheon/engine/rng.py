@@ -31,6 +31,12 @@ def _fresh(seed: int, name: str) -> random.Random:
     return random.Random(f"pantheon:{seed}:{name}")
 
 
+def reroll_seeds(seed: int, count: int) -> list[int]:
+    """The seeds a new character's rerolls use, settled by its own seed: the same ones each time (D-244)."""
+    source = random.Random(f"pantheon:{seed}:reroll")
+    return [source.randrange(2**62) + 1 for _ in range(count)]
+
+
 class RngStreams:
     def __init__(self, generators: dict[str, random.Random], seed: int | None = None) -> None:
         self._generators = generators
