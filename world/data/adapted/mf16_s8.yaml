@@ -1,0 +1,136 @@
+# MF16.S8b (D-251): a rule of its own, or retirement, for the 40 copied or plain Common skills of Life, Death, Blood,
+# Light and Spirit. The rules are in `engine/own/varied_s8.py`, the cards in `ui/cli/varied_cards_s8.py`; why, the clever
+# uses and the test fights: docs/specs/varied-skills/s8.md.
+#
+# laying_on, steady_pulse, dying_breath, sentence and y_banish stay as they are, each the one plain skill of its kind in
+# its affinity, so they have only a line of what they can really do.
+slice: mf16_s8
+
+effects:
+  # Life
+  - {id: own_mf7_hearthward, affinity: life, name: Hearthward, kind: own, params: {does: rule, heal: 10, more: 4, most: 22, says: "a warmth waits in you: the next time attacks cost you HP, you heal 10 %, and 4 % more for each full turn it waited"}, grows: {}}
+  - {id: own_mf7_bid_stillness_lull, affinity: life, name: Calm, kind: condition, params: {condition: lulled, exchanges: 2}, grows: {}}
+  - {id: own_mf7_bid_stillness, affinity: life, name: Calm, kind: own, params: {does: rule, mends: 1, says: "the foe gets back 1 hit of what it had lost"}, grows: {}}
+  - {id: own_mf7_x_oathknight_lay_on_hands, affinity: life, name: "Lay On Hands", kind: own, params: {does: rule, self: 5, foe: 1, settle: 25, below: 50, says: "choose who gets the rest of the healing: you, or a foe at half its HP or less"}, grows: {}}
+  - {id: own_mf7_x_votary_blessing, affinity: life, name: Blessing, kind: own, params: {does: rule, bonus: 20, turns: 3, says: "one kind of roll has 20 more chances in 100 for the next 3 turns"}, grows: {}}
+  - {id: own_mf7_y_soothe, affinity: life, name: Soothe, kind: own, params: {does: rule, quick: 1, says: "it does not use your move for the turn"}, grows: {}}
+  - {id: own_mf7_y_stop_bleeding, affinity: life, name: "Stop Bleeding", kind: own, params: {does: rule, heal: 4, turns: 5, says: "until you attack, 5 turns at most, you heal 4 % each turn"}, grows: {}}
+  - {id: own_mf7_y_vigour, affinity: life, name: Vigour, kind: own, params: {does: rule, skills: 3, says: "your next 3 skills that cost stamina cost nothing"}, grows: {}}
+  - {id: own_mf7_give_and_take, affinity: life, name: "Healing Strike", kind: own, params: {does: rule, heal: 3, says: "you heal 3 % for each foe that stood as you attacked"}, grows: {}}
+  - {id: own_mf7_one_more, affinity: life, name: "Refuse to Fall", kind: own, params: {does: rule, below: 50, says: "below half your HP it needs no roll and always works"}, grows: {}}
+  - {id: own_mf7_take_their_pain, affinity: life, name: "Take Their Pain", kind: own, params: {does: rule, says: "a later turn in which you use a skill that heals you takes away that turn's part"}, grows: {}}
+  # Death
+  - {id: own_mf7_grave_chill, affinity: death, name: "Grave Chill", kind: own, params: {does: rule, cut: 25, most: 75, elite: 50, says: "its attacks do 25 % less, and 25 % less again after each turn in which you don't attack it, to 75 %"}, grows: {}}
+  - {id: own_mf7_witherhand_blow, affinity: death, name: "Witherhand Blow", kind: own, params: {does: rule, condition: withered, turns: 2, says: "a foe that was already Withered stays so for the rest of the fight"}, grows: {}}
+  - {id: own_mf7_grave_shroud, affinity: death, name: "Grave Shroud", kind: own, params: {does: rule, hits: 1, says: "each foe that attacks you this turn is marked with grave dust; when any foe falls, each marked foe loses 1 hit"}, grows: {}}
+  - {id: own_mf7_borrowed_breath, affinity: death, name: "Borrowed Breath", kind: own, params: {does: rule, heal: 12, turns: 2, says: "you heal 12 %, and lose it again if the foe still stands 2 turns later"}, grows: {}}
+  - {id: own_mf7_grave_step, affinity: death, name: "Grave Step", kind: own, params: {does: rule, hits: 1, says: "the first foe with 1 hit or less left to attack you falls into the grave and is beaten"}, grows: {}}
+  - {id: own_mf7_hasten_rot, affinity: death, name: "Hasten Rot", kind: own, params: {does: rule, condition: sundered, turns: 3, most: 3, says: "choose what rots: its armour, or its wounds"}, grows: {}}
+  - {id: own_mf7_x_gravewalker_grave_bond_heal, affinity: death, name: "Grave Bond", kind: bonus, params: {stat: mend, amount: 5, exchanges: 1}, grows: {}}
+  - {id: own_mf7_x_gravewalker_grave_bond, affinity: death, name: "Grave Bond", kind: own, params: {does: rule, heal: 4, most: 20, says: "when the bonded foe falls you heal 4 % for each turn the bond lasted"}, grows: {}}
+  - {id: own_mf7_gather_bones, affinity: death, name: "Gather Bones", kind: own, params: {does: rule, hits: 1, least: 16, says: "when attacks break a shell of 16 % or more, the last foe that attacked this turn loses 1 hit"}, grows: {}}
+  # Blood
+  - {id: own_mf7_bloodletting_cut, affinity: blood, name: "Bloodletting Cut", kind: own, params: {does: rule, condition: bleeding, turns: 3, says: "it bleeds for 3 turns, or until a turn in which it blocks"}, grows: {}}
+  - {id: own_mf7_blood_lash_price, affinity: blood, name: "Blood Lash", kind: blood_price, params: {hits: 0}, grows: {}}
+  - {id: own_mf7_blood_lash, affinity: blood, name: "Blood Lash", kind: own, params: {does: rule, condition: bleeding, turns: 2, quarter: 1, most: 5, says: "the foe bleeds 2 turns, and 1 more for each quarter of your HP that is missing"}, grows: {}}
+  - {id: own_mf7_scab_over_heal, affinity: blood, name: Clot, kind: bonus, params: {stat: mend, amount: 5, exchanges: 1}, grows: {}}
+  - {id: own_mf7_scab_over, affinity: blood, name: Clot, kind: own, params: {does: rule, times: 2, says: "the next 2 times your own skills would cost you HP, they cost none"}, grows: {}}
+  - {id: own_mf7_x_reaver_taste_of_blood, affinity: blood, name: "Taste of Blood", kind: own, params: {does: rule, heal: 5, most: 20, says: "all bleeding on foes ends, and you heal 5 % for each turn it had left"}, grows: {}}
+  - {id: own_mf7_thick_blood, affinity: blood, name: "Thick Blood", kind: own, params: {does: rule, less: 75, says: "every attack on you after the first in a turn does a quarter of its damage"}, grows: {}}
+  - {id: own_mf7_y_warm_blood, affinity: blood, name: "Warm Blood", kind: own, params: {does: rule, heal: 4, turns: 3, says: "for the next 3 turns, each turn in which you attack heals 4 %"}, grows: {}}
+  - {id: own_mf7_y_pain_to_power, affinity: blood, name: "Pain to Power", kind: own, params: {does: rule, price: 8, most: 3, says: "once your roll works, choose how much HP to pay: 8 % for each hit more"}, grows: {}}
+  - {id: own_mf7_pay_up_front, affinity: blood, name: "Costly Strike", kind: own, params: {does: rule, says: "if the foe falls to it you get the HP back"}, grows: {}}
+  # Light
+  - {id: own_mf7_glare, affinity: light, name: Glare, kind: own, params: {does: rule, exchanges: 2, says: "on icy or wet ground the light blinds every foe"}, grows: {}}
+  - {id: own_mf7_radiant_edge, affinity: light, name: "Radiant Edge", kind: own, params: {does: rule, turns: 3, says: "for the next 3 turns all your attacks also count as Light"}, grows: {}}
+  - {id: own_mf7_x_oathknight_oathbound_strike, affinity: light, name: "Oathbound Strike", kind: own, params: {does: rule, condition: sundered, turns: 3, says: "for 3 turns neither you nor that foe can block, and it can't make a heavy attack"}, grows: {}}
+  # Spirit
+  - {id: own_mf7_cold_hand, affinity: spirit, name: "Ghost Hand", kind: own, params: {does: rule, hits: 1, says: "it reaches a foe that is far away, behind a wall or under water, and does 1 more hit there"}, grows: {}}
+  - {id: own_mf7_ghostpalm_strike, affinity: spirit, name: "Ghostpalm Strike", kind: own, params: {does: rule, bonus: 10, most: 30, says: "a roll to make that foe give in has 10 more chances in 100, to 30"}, grows: {}}
+  - {id: own_mf7_y_lend_a_spirit, affinity: spirit, name: "Spirit Guide", kind: own, params: {does: rule, turns: 3, says: "the first time a skill of yours fails in the next 3 turns, you get its cost back and make another move"}, grows: {}}
+  - {id: own_mf7_aunts_warning, affinity: spirit, name: "Spirit's Warning", kind: own, params: {does: rule, says: "the spirit names one thing not to do next turn; do it, and it won't come again in this fight"}, grows: {}}
+
+changes:
+  # Life
+  - {id: hearthward, to: {effects: [own_mf7_hearthward], fx: "Block, and a warmth waits in you. From the next turn on, the first time attacks cost you HP, you heal 10 % of your full HP at the end of that turn, and 4 % more for each full turn the warmth waited, up to 22 %. One at a time"}}
+  - {id: bid_stillness, to: {effects: [own_mf7_bid_stillness_lull, own_mf7_bid_stillness], fx: "One foe grows calm: it can't attack this turn or the next. It wakes as soon as it loses HP. If it had lost HP, it gets back up to 1 hit"}}
+  - {id: x_oathknight_lay_on_hands, to: {effects: [own_mf7_x_oathknight_lay_on_hands], fx: "Heal 10 % of your full HP, then choose. You: heal 5 % more. Or a foe at half its HP or less: it gets back 1 hit, and for the rest of the fight a roll to make it give in has 25 more chances in 100 to succeed. A companion gets back 2 hits as well"}}
+  - {id: x_votary_blessing, to: {effects: [own_mf7_x_votary_blessing], fx: "Block, and choose attacks, blocks or words. For the next 3 turns, that kind of roll has 20 more chances in 100 to succeed. A companion's hits are surer as well"}}
+  - {id: y_soothe, to: {cooldown: 5, effects: [own_mf7_y_soothe], fx: "Heal 10 % of your full HP. It does not use your move for the turn. Outside a fight, end pain, a fever or a hangover"}}
+  - {id: y_stop_bleeding, to: {cooldown: 3, effects: [life_purify, own_mf7_y_stop_bleeding], fx: "Heal 10 % of your full HP, and a bandage holds while you keep still: you heal 4 % at the end of this turn and each later one, for 5 turns at most, until you attack. It also ends 2 costs of a spell that went wrong. Outside a fight, stop anyone's bleeding"}}
+  - {id: y_vigour, to: {effects: [own_mf7_y_vigour], fx: "Block. The next 3 skills you use in this fight that cost stamina cost nothing. Outside a fight, you or someone else can march, work or dance for a day without getting tired"}}
+  - {id: give_and_take, to: {effects: [own_mf7_give_and_take], fx: "1 hit. If it hits, you heal 3 % of your full HP for each foe that was standing when you attacked"}}
+  - {id: one_more, to: {effects: [own_one_more, own_mf7_one_more], fx: "Block. If you have less than half of your full HP, it needs no roll and stops all damage from this turn's attacks. Once in a fight, an attack that would bring you down after you used this leaves you 1 HP"}}
+  - {id: take_their_pain, to: {effects: [own_take_their_pain, own_mf7_take_their_pain], fx: "Block. The HP that attacks would cost you and your companion this turn is lost over the next 3 turns instead, a third each turn. In a turn in which you use a skill that heals you, you don't lose that turn's part"}}
+  # Death
+  - {id: grave_chill, to: {effects: [own_mf7_grave_chill], fx: "1 hit, and the cold stays in the foe for the rest of the fight. Its attacks do 25 % less damage, and 25 % less again after each turn in which you don't attack it, up to 75 % less (50 % for an elite)"}}
+  - {id: witherhand_blow, to: {effects: [own_mf7_witherhand_blow], fx: "1 hit, and the foe is Withered this turn and the next. If it was Withered already, it stays Withered for the rest of the fight"}}
+  - {id: grave_shroud, to: {cooldown: 2, effects: [own_mf7_grave_shroud], fx: "Block. Each foe that attacks you this turn gets grave dust on it. The next time any foe falls, each foe with dust on it loses 1 hit, and the dust is gone"}}
+  - {id: borrowed_breath, to: {effects: [own_mf7_borrowed_breath], fx: "1 hit, and you heal 12 % of your full HP. If that foe is still standing at the end of the turn after next, you lose as much again, but never your last HP"}}
+  - {id: grave_step, to: {cooldown: 3, effects: [own_grave_step, own_mf7_grave_step], fx: "Step down into a grave: no attack reaches you this turn, on any roll. The first foe with 1 hit or less left that attacks you falls in and is beaten, unless it is an elite. You stay in the fight"}}
+  - {id: hasten_rot, again: 1, to: {form: bolt, effects: [own_mf7_hasten_rot], fx: "1 hit. Then choose. Its armour rots: it can't block this turn or the next 2. Or its wounds rot: it loses at once all the hits that burning, bleeding or drowning would still cost it, up to 3, and those end. Outside a fight, rope, wood or leather falls apart"}}
+  - {id: x_gravewalker_grave_bond, to: {effects: [own_mf7_x_gravewalker_grave_bond_heal, own_mf7_x_gravewalker_grave_bond], fx: "Heal 15 % of your full HP and tie yourself to one foe. When that foe falls, you heal 4 % for each turn you were tied to it, the first and the last included, up to 20 %. One bond at a time. A companion gets back 1 hit as well"}}
+  - {id: gather_bones, to: {cooldown: 1, effects: [own_gather_bones, own_mf7_gather_bones], fx: "Block, and bones form a shell that takes 8 % of your full HP in damage before you do. Each use and each foe that falls adds 8 %, up to 24 %. When attacks break a shell that had 16 % or more that turn, the last foe that attacked you loses 1 hit"}}
+  # Blood
+  - {id: bloodletting_cut, to: {effects: [own_mf7_bloodletting_cut], fx: "1 hit, and the foe is Bleeding this turn and the next 2. If it blocks on one of the next 2 turns, the bleeding stops before it costs anything that turn"}}
+  - {id: blood_lash, to: {effects: [own_mf7_blood_lash_price, own_mf7_blood_lash], fx: "Paid in HP. 1 hit, and the foe is Bleeding for 2 turns, and 1 turn more for each quarter of your full HP that you are missing, up to 5 turns in all"}}
+  - {id: scab_over, to: {effects: [own_mf7_scab_over_heal, own_mf7_scab_over], fx: "Heal 15 % of your full HP. The next 2 times in this fight that a skill of yours would cost you HP, it costs none"}}
+  - {id: x_reaver_taste_of_blood, to: {effects: [own_mf7_x_reaver_taste_of_blood], fx: "Heal 10 % of your full HP. All bleeding on foes ends, and you heal 5 % more for each turn it had left, up to 20 %"}}
+  - {id: thick_blood, to: {effects: [own_mf7_thick_blood], fx: "Block. For the rest of the fight, only the first attack on you each turn does full damage: every one after it does a quarter"}}
+  - {id: y_warm_blood, to: {effects: [own_mf7_y_warm_blood], fx: "Block. For the next 3 turns, you heal 4 % of your full HP each turn in which you attack, hit or miss. Outside a fight, you are never cold for a day"}}
+  - {id: y_pain_to_power, to: {cooldown: 2, effects: [own_mf7_y_pain_to_power], fx: "1 hit. Once your roll works, choose how much more: pay 8 % of your full HP for 1 more hit, 16 % for 2, 24 % for 3, or nothing. If the foe blocks you pay nothing. You can't pay with your last HP"}}
+  - {id: pay_up_front, to: {effects: [own_pay_up_front, own_mf7_pay_up_front], fx: "Paid in HP. 3 hits. If the foe falls to this attack, you get back the HP you paid"}}
+  # Light
+  - {id: glare, to: {effects: [light_blind, own_mf7_glare], fx: "1 hit, and the foe is Blinded this turn and the next. On icy or wet ground the light flashes back off the ground and every foe is Blinded"}}
+  - {id: radiant_edge, to: {effects: [own_mf7_radiant_edge], fx: "1 hit. For the rest of this turn and the next 3, every attack you make counts as Light as well as what it is"}}
+  - {id: x_oathknight_oathbound_strike, to: {effects: [own_mf7_x_oathknight_oathbound_strike], fx: "1 hit, and a fair duel for 3 turns, this one included. That foe can't block, and a heavy attack it was planning does not come. You can't block either"}}
+  # Spirit
+  - {id: cold_hand, to: {effects: [own_cold_hand, own_mf7_cold_hand], fx: "1 hit, and a block doesn't stop it. It also reaches a foe that is far away, behind a wall or under water. Such a foe doesn't expect it, and loses 1 more hit"}}
+  - {id: ghostpalm_strike, to: {effects: [own_mf7_ghostpalm_strike], fx: "1 hit. For the rest of the fight, a roll to make that foe give in has 10 more chances in 100 to succeed for each time this has hit it, up to 30"}}
+  - {id: y_lend_a_spirit, to: {effects: [own_mf7_y_lend_a_spirit], fx: "Block. The first time a skill of yours fails in the next 3 turns, you get back what it cost and make another move at once. A companion's hits are surer as well"}}
+  - {id: aunts_warning, to: {effects: [own_aunts_warning, own_mf7_aunts_warning], fx: "No attack does damage to you this turn. Then the spirit names one thing you must not do next turn: first attack, then spend mana, then block, and round again. If you do it, the spirit won't come again in this fight"}}
+
+swaps:
+  - {old: lifebloom_guard, why: "the same as Steady Healing: a block and a little healing each turn"}
+  - {old: y_ghost_touch, why: "the same as Banish: one more hit on a foe of Death or Shadow"}
+
+# What each can really do, for its card (MF16.S3; docs/specs/ability-text.md, "What it can do").
+can:
+  laying_on: "Closes a wound under your palm: a cut hand, a burn, a horse's torn leg, a stranger you want on your side."
+  hearthward: "Keeps a small warmth waiting inside you: for a night in the snow, a cold cell, a plunge into a winter river."
+  bid_stillness: "Takes the fight out of one angry creature: a yard dog, a bolting horse, a drunk with a knife, a crying child."
+  x_oathknight_lay_on_hands: "Heals by touch, an enemy too: a wounded raider who then owes you, a sick child in front of a crowd."
+  x_votary_blessing: "Makes one thing go right for a while: a speech, a shield wall, a wedding, the aim of a nervous archer."
+  y_soothe: "Ends pain, a fever or a hangover in a breath: a sickbed, a scared patient, a jailer who will remember it."
+  y_stop_bleeding: "Stops blood at once and keeps it stopped: on a friend you have to carry, a mare in foal, a trail that gives you away."
+  y_vigour: "Keeps a body going all day without rest: a forced march, a harvest, a rower, a dance nobody else can finish."
+  steady_pulse: "Keeps a heart beating slow and even: through a fever, a long climb, a lie told to a careful listener."
+  give_and_take: "Draws strength out of what you beat on: from a dummy in a yard, a tree you are felling, a crowd in a brawl."
+  one_more: "Keeps you on your feet when you should be lying down: under a falling roof, at a drinking contest, on a last watch."
+  take_their_pain: "Takes someone else's hurt into yourself for a while: a birth, a tooth being pulled, a friend on the rack."
+  dying_breath: "Makes living things droop as you breathe on them: a hedge in your way, a prize garden, a strong man's arm."
+  grave_chill: "Puts a cold into something that only grows: a room nobody will sleep in, a cellar of meat, a sentry's fingers."
+  witherhand_blow: "Withers what your palm closes on, and twice is for good: a rope of ivy, an orchard, a champion's sword arm."
+  grave_shroud: "Leaves grave dust on whoever touches you: to mark a pickpocket, trace a hand on a lock, scare the pious."
+  borrowed_breath: "Lends you breath that is not yours: for a swim through a flooded tunnel, a room of smoke, one last sprint."
+  grave_step: "Lets you sink into the earth and come up nearby: under a fence, out of a locked yard, past a closing ring."
+  hasten_rot: "Rots rope, wood or leather through in a moment: a bridge, a barred door, a saddle strap, a rival's boots."
+  x_gravewalker_grave_bond: "Ties you to one living thing until its end: you will know when an old king dies, or a hunted man."
+  gather_bones: "Calls every bone nearby to you: out of a graveyard, a butcher's yard, a buried secret, a bear's den."
+  bloodletting_cut: "Makes a small cut that won't close: to leave a trail you can follow, spoil a glove, draw off bad blood."
+  blood_lash: "Throws your own blood like a whip: to cut a cord out of reach, put out a candle, sign a wall from afar."
+  scab_over: "Closes a wound with a scab as hard as horn: yours, or a leak in a boat if you have the blood to spare."
+  x_reaver_taste_of_blood: "Tells you whose blood it is by its taste: on a knife, a floor, a shirt someone tried to wash."
+  thick_blood: "Lets you shrug off a crowd's small hurts: a run through thorns, a swarm of bees, a gauntlet of sticks."
+  y_warm_blood: "Keeps you warm for a whole day: in a blizzard, a frozen lake, beside someone who is freezing."
+  y_pain_to_power: "Turns your own pain into force: to snap a chain, lift a fallen beam, stop a runaway cart."
+  pay_up_front: "Puts more into one swing than is good for you: through a door, a tree trunk, a statue's neck."
+  glare: "Throws a flash that wet or icy ground throws back: to blind a hall full of men, signal a ship, spook horses."
+  radiant_edge: "Makes your weapon shine like noon: a lamp in a crypt, a sign to an army, proof of a holy quest."
+  x_oathknight_oathbound_strike: "Binds you and one other to a fair duel that all can see: to settle a feud, or keep a mob out of it."
+  sentence: "Finds whoever can't see it coming: in a dark room, under a pulled-down hood, behind a cloud of flour."
+  cold_hand: "Reaches a hand through walls, water and bars: to lift a key, touch a sleeper, pull a lever in the next room."
+  ghostpalm_strike: "Strikes the spirit and leaves the body whole: to shake a lie loose, sober a drunk, knock a ghost out of its host."
+  y_banish: "Sends a ghost or a dark thing out: from a house, a well, a possessed miller, a mirror that talks back."
+  y_lend_a_spirit: "Asks a spirit to stand behind you while you try something hard: a lock, a leap, a song you half know."
+  aunts_warning: "Brings a spirit that tells you one thing not to do: at a fork in a road, before a wager, at a stranger's table."

@@ -2948,6 +2948,8 @@ class Session:
                 if not payload["left"] and left[payload["foe"]][0] in bestiary:
                     entry = bestiary[left[payload["foe"]][0]]
                     entry["settled"] = entry.get("settled", 0) + 1
+            elif event["type"] == "foe_healed" and payload["foe"] in left:
+                left[payload["foe"]][1] = payload["left"]
             elif event["type"] == "foe_hit" and payload["foe"] in left:
                 left[payload["foe"]][1] -= payload.get("damage", payload["hits"])
                 if left[payload["foe"]][1] <= 0 and left[payload["foe"]][0] in bestiary:

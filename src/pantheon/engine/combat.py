@@ -948,7 +948,8 @@ def _attack(
         effects.story_line(sim, skill, acts)
     if outcome in CLEAN:  # What each affinity's own path makes of it, a plain attack too (MP3).
         up, before = len(state.fight.standing), len(sim.events)
-        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome is Outcome.TRIUMPH)
+        as_well = tuple(own.counts_as(state, data, skill))
+        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome is Outcome.TRIUMPH, as_well)
         words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)

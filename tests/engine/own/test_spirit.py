@@ -193,7 +193,7 @@ def test_spirit_paths_meet(force: Any, monkeypatch: pytest.MonkeyPatch, together
 
 def test_spirit_paths_do_nothing_when_not_carried(force: Any) -> None:
     force(HIT)
-    sim = facing("y_ghost_touch", "y_lend_a_spirit", foes=(BRUTE, *TWO), hits=9)
+    sim = facing("y_ghost_touch", "y_spirit_ward", foes=(BRUTE, *TWO), hits=9)
     play(sim, "attack", "y_ghost_touch")
-    play(sim, "guard", "y_lend_a_spirit")
+    play(sim, "guard", "y_spirit_ward")
     assert the(sim).own == {} and the(sim).own_words == {} and all(not f.own for f in the(sim).foes)

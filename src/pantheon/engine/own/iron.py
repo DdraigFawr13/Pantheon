@@ -81,7 +81,7 @@ class Metal(Path):
         metal = _metal(sim.state, row)
         if not metal:
             return []
-        paid = burn(sim, int(temper.params["pay"]), temper.effect.name)
+        paid = burn(sim, int(temper.params["pay"]), temper.effect.name, price=True)
         made = [self._add(sim, row, what, int(temper.params["each"]) * metal) for what in FORGED]
         move_stock(sim, row, 0)
         return [f"{temper.effect.name} costs the character {paid} HP.", *made]
