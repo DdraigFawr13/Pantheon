@@ -457,16 +457,19 @@ class Database:
             for r in rows
         ]
 
-    def recent_turn_rows(self, timeline_id: str, count: int) -> list[tuple[int, str, str]]:
+    def recent_turn_rows(
+        self, timeline_id: str, count: int, *, every: bool = False
+    ) -> list[tuple[int, str, str]]:
         """The last `count` turns that stand, as (turn, player_input, narration), oldest first: what the
-        player sees (the phone page, D-069). One that was taken back is left out."""
-        undone = self.taken_back(timeline_id)
+        player sees (the phone page, D-069). One that was taken back is left out, or with `every` marked, as
+        the narrator reads it."""
+        undone = set() if every else self.taken_back(timeline_id)
         rows = self.conn.execute(
             "SELECT turn, player_input, narration FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT ?",
             (timeline_id, count + len(undone)),
         ).fetchall()
         stand = [(int(r[0]), r[1], r[2]) for r in rows if r[0] not in undone][:count]
-        return stand[::-1]
+        return self._marked(timeline_id, [*reversed(rows)]) if every else stand[::-1]
 
     def told_scenes(self, timeline_id: str, before: int, *, fighting: bool) -> list[str]:
         """The scenes a trick may quote (D-254), oldest first: the last `before` that stand, or with a fight

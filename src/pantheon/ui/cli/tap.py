@@ -264,6 +264,10 @@ def move_run(what: str, name: str, db_path: Path, world: World, config: Config, 
             where = link.read_text(encoding="utf-8").strip() if link.exists() else "none yet"
             console.print(f"Page link of this run: {where}", markup=False, highlight=False, soft_wrap=True)
             session.refresh_page()
+            if db.latest_timeline() and session.sitting(session.timeline()).on:
+                console.print(
+                    "Then run `session recap`, before a turn: it tells what lasts in this run (D-252)."
+                )
     console.print(f"Runs: {runs.name} is ready to send to game/runs{', after the screen' if opens else ''}.")
 
 

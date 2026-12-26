@@ -101,6 +101,22 @@
 - **Not in these times:** waking the narrator and reading the move (about 9 s, the same in both), and reading the brief, which was cut out in both.
 - **Not measured:** the live page; a typed move, which needs one more step before its result; and whether seeing the result first makes the story less exciting. Only the owner's play can say that.
 
+## Measured after S3
+
+2026-12-26, on two copies of a blind playtest's save, never the owner's. The same ten moves played side by side by one fresh narrator each, on the code before the slice and after it. Times run from the move being given to the turn being saved and its page ready.
+
+| Ten story turns | Before | After |
+|---|---|---|
+| Median | 23.4 s (20.2 to 57.9) | 21.9 s (17.9 to 31.5) |
+| All ten together | 286 s | 227 s |
+| Text read a turn, median | 54,048 characters | 15,037 characters |
+| Commands and other steps, all ten | 55 | 35 |
+
+- **The median's 1.5 s is inside the spread,** with one narrator each way. The larger part of the total's gain is that the short brief fits in one read, and that the narrator before had two refused choices, the one after one.
+- The rules read once at the start of a sitting are 120,814 to 139,206 characters.
+- The largest test save's page went from 184,590 to 122,543 characters with its lessons packed.
+- **Not in these times:** waking the narrator and the page write. **Not measured:** the live page, and a sitting long enough for the narrator to summarise.
+
 ## Limits
 
 - Waking the narrator and reading the move (about 9 s) can't be shortened from here, and writing a scene takes most of the rest. A tap can't get much under 15 s or a story turn much under 30 s on this route (estimates).

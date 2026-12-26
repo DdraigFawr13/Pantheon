@@ -973,6 +973,15 @@ class Lasting(BaseModel):
     day: int
 
 
+class LastCast(BaseModel):
+    """The last clean cast outside a fight, which one that starts there soon may build on (MF16.S4, D-254)."""
+
+    skill: str
+    target: str
+    turn: int
+    place: str | None = None
+
+
 class TiedSpell(BaseModel):
     """A skill a Spell Trigger holds until its event comes (D-208, `engine/rare_field.py`)."""
 
@@ -1178,6 +1187,7 @@ class GameState(BaseModel):
     short_rests: int = 0  # Short rests since the last full rest (G-15).
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
     tricks_told: bool = False  # The player has been told, once, that a fight takes tricks (D-254).
+    last_cast: LastCast | None = None  # Absent from older saves.
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -2061,6 +2071,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.trick_helps += payload["helps"]
             state.fight.cover = payload.get("cover", state.fight.cover)
             state.fight.opening = state.fight.opening or bool(payload.get("opening"))
+            if payload.get("left"):
+                state.last_cast = None
         case "opening_used":
             assert state.fight is not None
             state.fight.opening = False
@@ -2631,7 +2643,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 before = person.warm_today if person.warm_day == payload["day"] else 0
                 person.warm_day, person.warm_today = payload["day"], max(before, payload["size"])
         case "spell_worked":
-            pass
+            if "skill" in payload:  # A clean one, since MF16.S4.
+                state.last_cast = LastCast(
+                    skill=payload["skill"],
+                    target=payload["target"],
+                    turn=payload["turn"],
+                    place=state.place,
+                )
         case "lasting_set":
             state.lasting.pop(payload["purpose"], None)
             state.lasting[payload["purpose"]] = Lasting(

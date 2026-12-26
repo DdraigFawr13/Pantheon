@@ -151,5 +151,7 @@ def test_mem03_session_brief_prints_the_lore_layer(game: Game) -> None:
     assert code == 0
     assert "[Lore and dossiers for this turn:" in out and "## Realms and orders (factions)" in out
     code, out = game("prompt")
-    assert "## Realms and orders" not in out  # The cached instructions hold no per-turn lore.
+    fixed, lasting = out.split("## Where this game stands")
+    assert "## Realms and orders" not in fixed  # The cached instructions hold no per-turn lore.
+    assert "Realms and orders" in lasting
     assert json.loads(SESSION_SUGGEST)

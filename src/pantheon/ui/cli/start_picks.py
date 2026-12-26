@@ -69,18 +69,37 @@ def with_starts(
         for seed, state in ahead
     ]
     marked = glossary.meanings(own[1], data, shown_in(listed))
-    whole = page_text({"cards": listed, "rows": rows, "words": marked}).encode()
     groups = [
         {**g, "more": [[o["id"] for o in hand] for hand in g["more"]]} if "slot" in g and "more" in g else g
         for g in screen["choice_groups"]
     ]
-    packed = {"gzip": base64.b64encode(gzip.compress(whole, mtime=0)).decode()}
-    found = {**screen, "choice_groups": groups, "starts": packed}
+    found = {
+        **screen,
+        "choice_groups": groups,
+        "starts": packed({"cards": listed, "rows": rows, "words": marked}),
+    }
     return found if len(page_text(found).encode()) <= PAGE_BYTES else screen
 
 
+def with_lessons_packed(screen: dict[str, Any], state: GameState, data: GameData) -> dict[str, Any]:
+    """The screen with its lessons for sale packed (MF17.S3): they were up to 74,000 of its characters, and
+    the page unpacks them when the player opens one of the lists. Marked words that only they use go along."""
+    lessons = screen["lessons"]
+    if not lessons or not lessons["groups"]:
+        return screen
+    marked = glossary.meanings(state, data, shown_in(lessons))
+    extra = {k: v for k, v in marked.items() if k not in screen["words"]}
+    names = [{"affinity": g["affinity"], "count": len(g["skills"])} for g in lessons["groups"]]
+    held = packed({"groups": lessons["groups"], "words": extra})
+    return {**screen, "lessons": {"says": lessons["says"], "groups": names, **held}}
+
+
+def packed(whole: dict[str, Any]) -> dict[str, str]:
+    return {"gzip": base64.b64encode(gzip.compress(page_text(whole).encode(), mtime=0)).decode()}
+
+
 def unpacked(found: dict[str, Any]) -> dict[str, Any]:
-    """What `starts` packed. The page does the same."""
+    """What `packed` packed. The page does the same."""
     whole: dict[str, Any] = json.loads(gzip.decompress(base64.b64decode(found["gzip"])))
     return whole
 

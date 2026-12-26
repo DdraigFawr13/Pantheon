@@ -153,9 +153,16 @@ def test_eng12_a_preview_says_what_the_commit_does(force: Any) -> None:
     )
     talk = foe_lines.promise(sim.state, sim.rules, {**check, "move": "settle"})
     assert (
-        talk.short == "Old Boar loses 37 HP"
+        talk.short == f"Old Boar loses 37 of the {105 - size} HP it has left before it gives up"
         and "Presence 33 + 4 for Level 1 = 37. A Triumph takes 74" in talk.full
     )
+
+
+def test_d254_a_talk_that_would_end_it_says_so() -> None:
+    sim = fight(character("iron_strike"), "strike", foes=(RAT,))
+    talk = foe_lines.promise(sim.state, sim.rules, {"move": "settle", "target": "f1", "stat": "presence"})
+    foe = sim.state.fight.foes[0]  # type: ignore[union-attr]
+    assert talk.short == f"{foe.name} gives up"
 
 
 def test_eng12_the_damage_beside_the_odds_is_whole_when_the_foe_has_less_left(force: Any) -> None:
