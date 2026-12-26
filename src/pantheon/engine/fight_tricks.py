@@ -18,7 +18,7 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition, has_effect
 from pantheon.engine.offers import plain
 from pantheon.engine.own.parts import note
-from pantheon.engine.state import WALLED, Fight, Foe, GameState, Ground, TrickDone
+from pantheon.engine.state import WALLED, Fight, Foe, GameState, Ground, LastCast, TrickDone
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import FightTricks, GameData, Skill, TrickFit, TrickResult
 
@@ -32,6 +32,7 @@ YOURS = "you"  # `TrickDone.whose` for a thing of the character's own.
 _FITS: tuple[Literal["poor", "fair", "good"], ...] = ("poor", "fair", "good")
 _COMMON = {"that", "with", "from", "this", "into", "over", "their", "there"}
 _ARTICLE = re.compile(r"^(?:the|a|an|my|your|his|her|its|their)\s+", re.I)
+LEFT_TURNS = 6  # How many story turns a cast outside a fight may matter in one that starts there.
 _MOST_SHOWN = 3  # Told sentences a refused quote is answered with.
 
 
@@ -88,6 +89,17 @@ class FightTrick(BaseModel):
     graded: Annotated[Graded | None, SkipJsonSchema()] = (
         None  # The engine's; one a narrator sends is dropped.
     )
+
+
+class LeftBehind(BaseModel):
+    """What a clean cast from just before the fight does in it (MF16.S4)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    result: Literal["ground", "opening"] = Field(
+        description="ground: they fight on what the cast left; opening: the first clean attack hurts more."
+    )
+    ground: Under | None = Field(default=None, description="With result ground: what it became.")
 
 
 def rules(data: GameData) -> FightTricks:
@@ -384,6 +396,46 @@ def land(
     words = [_do(sim, row, under, foe) for row, (_, under) in zip(rows, done, strict=True)]
     clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS)
     return ["The trick works.", *words], 100 if clean else max(r.stops for r in rows)
+
+
+def last_cast(state: GameState, turn: int) -> LastCast | None:
+    """The clean cast outside a fight that one starting now may still build on."""
+    cast = state.last_cast
+    near = cast is not None and cast.place == state.place and turn - cast.turn <= LEFT_TURNS
+    return cast if near else None
+
+
+def left_note(state: GameState, data: GameData, turn: int | None) -> str:
+    """For the narrator's brief, while a cast could still matter in a fight."""
+    cast = last_cast(state, turn) if turn is not None and state.fight is None else None
+    if cast is None or data.fight_tricks is None:
+        return ""
+    name = next((s.name for s in data.skills if s.id == cast.skill), cast.skill)
+    return (
+        f"{name} worked here on {cast.target}: if a fight starts here by turn {cast.turn + LEFT_TURNS} and "
+        "that matters in it, start_fight takes left, which says what it did."
+    )
+
+
+def check_left(state: GameState, left_: LeftBehind, turn: int) -> None:
+    if last_cast(state, turn) is None:
+        raise Rejected(
+            f"no clean cast was made here in the last {LEFT_TURNS} turns, so nothing is left of it"
+        )
+    if left_.result == GROUND and left_.ground is None:
+        raise Rejected("name the ground it became")
+
+
+def take_left(sim: Simulation, left_: LeftBehind) -> str:
+    """The cast's result as the fight begins, with no roll. It uses up that result and that skill."""
+    cast, row = sim.state.last_cast, rules(sim.rules.data).results[left_.result]
+    assert cast is not None
+    done = TrickDone(result=left_.result, skill=cast.skill)
+    opens = {"opening": True} if row.extra_hit else {}
+    sim.emit(
+        "trick_done", {"trick": done.model_dump(), "helps": [], "used": [row.used], "left": True, **opens}
+    )
+    return _do(sim, row, left_.ground if left_.result == GROUND else None, None)
 
 
 def _do(sim: Simulation, row: TrickResult, under: str | None, foe: Foe | None) -> str:

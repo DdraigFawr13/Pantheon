@@ -656,3 +656,75 @@ def test_d254_j3_a_clean_trick_keeps_its_stop_for_after_a_free_move(force: Any) 
         force(FAIL)
         done = apply_tool(sim, "fight_move", {"move": "attack", "stat": "vigor", "target": "f2"})
         assert done.accepted and (done.data["damage"] == 0) == safe
+
+
+# From outside a fight into it (MF16.S4) ---------------------------------------------------------------------
+
+BURST = {"skill": "water_lash", "purpose": "open", "target": "the cistern wall", "stat": "intellect"}
+WET = {"result": "ground", "ground": "wet"}
+
+
+def cast_first(force: Any, outcome: Outcome = S, turns: int = 1) -> Simulation:
+    """A cast outside a fight, `turns` story turns ago."""
+    sim = held("water_lash", "pinch_of_night")
+    force(outcome)
+    done = apply_tool(sim, "cast", {**BURST, "challenge_tier": 0})
+    assert done.accepted, done.reason
+    sim.turn += turns
+    sim.told = [SCENE]
+    return sim
+
+
+def left(sim: Simulation, what: dict[str, Any] | None = None, foe: Any = HOUND) -> Any:
+    return apply_tool(sim, "start_fight", {"foes": [foe], "reason": "they come", "left": what or WET})
+
+
+def test_d254_j9_what_a_clean_cast_left_is_there_as_the_fight_begins(force: Any) -> None:
+    sim = cast_first(force)
+    assert "Water Lash worked here on the cistern wall" in due_material(sim.state, WORLD, sim.turn)
+    done = left(sim)
+    assert done.accepted, done.reason
+    assert "wet ground" in done.data["left"].lower()
+    assert sim.state.fight is not None and sim.state.fight.ground is not None
+    assert sim.state.fight.ground.id == "wet" and sim.state.last_cast is None
+    assert len(of(sim.events, "check_resolved")) == 1  # Only the cast itself rolled.
+    assert "wet ground" in "\n".join(ledger_lines(sim.events, DATA)).lower()
+    assert "has worked once" in refused(sim, call("ground"))  # Its result and its skill are used up.
+    assert "served one trick" in refused(sim, call("down", skill="water_lash"))
+    assert replay(sim.events).model_dump() == sim.state.model_dump()
+
+
+def test_d254_j9_an_opening_waits_for_the_first_clean_attack(force: Any) -> None:
+    sim = cast_first(force)
+    assert left(sim, {"result": "opening"}).accepted
+    assert sim.state.fight is not None and sim.state.fight.opening
+
+
+@pytest.mark.parametrize(
+    ("outcome", "turns", "place", "foe", "why"),
+    [
+        (COST, 1, None, HOUND, "no clean cast"),
+        (FAIL, 1, None, HOUND, "no clean cast"),
+        (S, 7, None, HOUND, "no clean cast"),
+        (S, 1, "elsewhere", HOUND, "no clean cast"),
+        (S, 1, None, {**HOUND, "threat": "minion", "was": "standard"}, "either was or left"),
+    ],
+)
+def test_d254_j9_nothing_is_left(
+    force: Any, outcome: Outcome, turns: int, place: str | None, foe: Any, why: str
+) -> None:
+    sim = cast_first(force, outcome, turns)
+    if place is not None:
+        sim.state.place = place
+    done = left(sim, foe=foe)
+    assert not done.accepted and why in (done.reason or "") and sim.state.fight is None
+    if "clean" in why:
+        assert "worked here" not in due_material(sim.state, WORLD, sim.turn)
+
+
+def test_d254_j9_only_once_and_ground_needs_a_name(force: Any) -> None:
+    sim = cast_first(force)
+    assert "name the ground" in (left(sim, {"result": "ground"}).reason or "")
+    assert left(sim).accepted
+    assert apply_tool(sim, "end_fight", {"reason": "they run"}).accepted
+    assert "no clean cast" in (left(sim).reason or "")

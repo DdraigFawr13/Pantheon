@@ -13,7 +13,7 @@ from pantheon.engine.state import GameState
 from pantheon.engine.traits import can_do
 from pantheon.ui.cli import cards
 from pantheon.ui.cli.app import main
-from pantheon.ui.cli.skill_cards import CAN, skill_card
+from pantheon.ui.cli.skill_cards import CAN, IDEAS, skill_card
 from pantheon.world import uses
 from pantheon.world.loader import CanonError
 from pantheon.world.schemas import Skill
@@ -106,3 +106,15 @@ def test_d251_two_files_cannot_give_one_skill_a_line(tmp_path: Path) -> None:
         (tmp_path / f"{name}.yaml").write_text("vent: A line.\n", encoding="utf-8")
     with pytest.raises(uses.UsesError, match="vent: twice"):
         uses.read(tmp_path)
+
+
+def test_d254_the_when_row_does_not_forbid_the_ideas() -> None:
+    """MF16.S4: a reader took "When: In a fight" to forbid the uses that the line suggests outside one."""
+    state, silent = somebody(), []
+    for skill in ROWS.values():
+        card = skill_card(state, DATA, skill.id) if skill.can else None
+        when = dict(card.get("facts", [])).get("When") if card else None
+        if when is not None and not when.endswith(IDEAS):
+            silent.append(skill.id)
+        assert when is None or "Outside fights only" not in when
+    assert len(silent) <= 1  # Only one that nobody uses: it works as long as they have it.

@@ -58,6 +58,7 @@ from pantheon.engine import (
 )
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, hour_of
 from pantheon.engine.combat import CAUGHT, intent_label
+from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
@@ -767,6 +768,8 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
     lines += rare_finds.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
+    if left := left_note(state, world.data, turn):
+        lines.append(left)
     lines += [f"In effect, {row['name']}: {row['does']}" for row in own.lasting(state, world.data)]
     lines += vows.lines(state, world.data, turn)
     if state.fight is None:
