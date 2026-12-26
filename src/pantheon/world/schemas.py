@@ -564,6 +564,7 @@ class Skill(_Strict):
     cooldown: int = Field(default=0, ge=0)
     blurb: str = ""  # One line of flavour, shown at the pick (D-087).
     fx: str = ""  # The approved effect text, shown on the sheet (D-098; docs/specs/skills-rework.md).
+    can: str = ""  # What it does to the world, for its card alone, never the narrator's brief (D-251; `uses.py`).
     path: str | None = None  # A class path id: offered only to a character on that path (D-099 (2)).
     cut: bool = False  # Never offered or taught by a shard or discovery; kept if held (D-099 (6)).
     effects: tuple[str, ...] = ()  # 0 to 2 signature ids of the skill's own affinity (`effects.yaml`; D-102).

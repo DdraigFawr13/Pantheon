@@ -20,7 +20,7 @@ from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
-from pantheon.engine.traits import skill_cost, skill_data
+from pantheon.engine.traits import can_do, skill_cost, skill_data
 from pantheon.ui.cli import new_cards, own_lines
 from pantheon.ui.cli.cards import (
     ATTACKER,
@@ -800,11 +800,20 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     skill = skill_data(state, data, skill_id)
     if skill is None or by_hand(state, data, skill):
         return None
-    use = in_use(state, data, skill)
-    if skill.form in ("sense", "shape") and written(state, skill) is None:
-        return _story_card(use)
+    use, own = in_use(state, data, skill), written(state, skill) is not None
+    can = can_do(state, data, skill_id)
+    if skill.form in ("sense", "shape") and not own:
+        return _with_can(can, _story_card(use))
     made = rule_card(state, data, skill)
-    return _with_story(use, made) if skill.id in SAYS and written(state, skill) is None else made
+    return _with_can(can, _with_story(use, made) if skill.id in SAYS and not own else made)
+
+
+CAN = "What it can do"
+
+
+def _with_can(can: str, made: Card) -> Card:
+    """The card with what the skill does to the world and what to try it on, if it has a line (D-251)."""
+    return {**made, "facts": [[CAN, can], *made.get("facts", [])]} if can else made
 
 
 def rule_card(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Card:
