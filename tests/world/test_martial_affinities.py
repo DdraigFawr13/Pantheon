@@ -35,13 +35,13 @@ def test_mas3_every_affinity_has_three_martial() -> None:
 
 
 def test_mas3_every_learnable_martial_skill_is_mapped() -> None:
-    """Every learnable martial skill with no affinity names 1 or 2 affinities; path and evolution skills
+    """Every learnable martial skill with no affinity names 1 or 2 affinities, before those of MF15; path and evolution skills
     are not learnable on the affinity rules and stay unmapped (Assumed, D-140)."""
     plain = {s.id for s in DATA.skills if s.affinity is None and s.form in MARTIAL_FORMS and _learnable(s)}
     assert set(DATA.martial_affinities) == plain
     assert len(plain) == 59  # Counted 2026-12-13: 32 Common, 19 Uncommon, 8 Rare.
     for skill, names in DATA.martial_affinities.items():
-        assert 1 <= len(names) <= 2 and len(set(names)) == len(names), skill
+        assert 1 <= len(set(names) - set(DATA.affinities.later)) <= 2 and len(set(names)) == len(names), skill
         assert set(names) <= set(NAMED), skill
 
 

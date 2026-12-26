@@ -1052,7 +1052,7 @@ class GameState(BaseModel):
     )  # Ranks; on the affinity ruleset, awake ones only.
     ruleset: Literal["classes", "affinity"] = "classes"  # Chosen at creation (MA.S1, D-136).
     fated: bool = False  # Chosen at creation: better odds at the rite and for Talents (MF3.S1, D-206).
-    affinity_values: dict[str, int] = Field(default_factory=dict)  # Affinity ruleset: 19 values, 0 to 100.
+    affinity_values: dict[str, int] = Field(default_factory=dict)  # Affinity ruleset, 0 to 100.
     affinity_start: dict[str, int] = Field(default_factory=dict)  # The rite's values; aptitude reads them.
     affinity_tenths: dict[str, int] = Field(default_factory=dict)  # Growth below one point (MA.S2).
     affinity_grown: dict[str, int] = Field(default_factory=dict)  # Tenths grown today by use and rifts.

@@ -11,7 +11,7 @@ import pytest
 from pantheon.engine.state import VIOLENCE_LEVELS, Creature
 from pantheon.storage.db import Database, TurnRecord
 from pantheon.ui.cli import own_lines
-from pantheon.ui.cli.rolls import AFFINITY_WORDS
+from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
@@ -774,7 +774,7 @@ def test_d213_the_rolls_stay_until_the_opening_then_go(game: Game, tmp_path: Pat
 
 def test_d213_every_named_affinity_has_its_words() -> None:
     assert WORLD.data is not None
-    assert set(AFFINITY_WORDS) == {*WORLD.data.affinities.basic, *WORLD.data.affinities.rare}
+    assert set(affinity_words(WORLD.data)) == {*WORLD.data.affinities.basic, *WORLD.data.affinities.rare}
 
 
 def test_d213_the_page_shows_the_rolls_alone_first_and_folded_over_the_picks() -> None:

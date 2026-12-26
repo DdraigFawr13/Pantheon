@@ -32,9 +32,18 @@ class Affinities(_Strict):
     rare: tuple[str, ...]
     sealed_rare_slots: int = Field(ge=0)
     names: dict[str, str] = Field(default_factory=dict)  # Shown names that differ from the id (D-088).
+    # These four come from `world/data/affinities/` (MF15, D-247; `world/new_affinities.py`).
+    later: tuple[str, ...] = ()  # The open ones among `basic` and `rare`: on the affinity rules alone.
+    closed: tuple[str, ...] = ()  # Listed, not built: no rule, roll, offer or screen knows them.
+    about: dict[str, str] = Field(default_factory=dict)
+    colours: dict[str, tuple[str, int]] = Field(default_factory=dict)  # What Light's colours take from each.
 
     def all_named(self) -> tuple[str, ...]:
         return self.basic + self.rare
+
+    def basic_on(self, affinity_rules: bool) -> tuple[str, ...]:
+        """The basic ones of a ruleset: the class rules keep those they were written for."""
+        return self.basic if affinity_rules else tuple(a for a in self.basic if a not in self.later)
 
     def label(self, affinity: str) -> str:
         """The name players read: `names` if it has one, else the id capitalised. Saves keep the id."""
@@ -2364,6 +2373,7 @@ class GameData(_Strict):
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
     own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
+    own_does: tuple[str, ...] = ()  # Further `OWN_DOES`, of the affinities of MF15.
     grounds: dict[str, GroundRow] = Field(default_factory=dict)  # MP2.S12.
     weathers: dict[str, WeatherRow] = Field(default_factory=dict)  # D-208.
     elements: Elements | None = None

@@ -166,7 +166,7 @@ def _shard_affinities(sim: Simulation) -> tuple[str, ...]:
     rare one that a new character may choose (MP.S2) or that woke in the rite (D-194)."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
-        return data.affinities.basic
+        return data.affinities.basic_on(False)
     rules = data.affinity_rules
     born = (a for a, v in state.affinity_start.items() if v >= rules.awake_at)
     open_ = {*rules.choosable_second, *born}

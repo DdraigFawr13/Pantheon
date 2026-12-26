@@ -33,7 +33,12 @@ def after_rest(sim: Simulation) -> None:
         _lend(sim)
     if kind != "guest":
         return
-    away = [a for a in data.affinities.all_named() if not state.affinities.get(a) and a in data.affinity_kits]
+    later = () if affinity.on(state) else data.affinities.later  # MF15's are for the affinity rules alone.
+    away = [
+        a
+        for a in data.affinities.all_named()
+        if not state.affinities.get(a) and a in data.affinity_kits and a not in later
+    ]
     others = [a for a in away if a != state.guest] or away
     if not others:
         return
