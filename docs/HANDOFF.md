@@ -11,10 +11,8 @@ D-048: a due hook or a moved clock always gets one suggested action leading back
 
 ## Just done
 - 2026-12-26 **Varied and clever skills: the report is out** (D-251, docs only, https://claude.ai/artifact/EeizsEri6t8smvPK9Ap2mw): the goal is a rule in AGENTS.md; tricks in fights, a line on every card, new rules for 255 copied or plain skills and 16 new-affinity ones are Proposed. **Waits on the owner's round `questions-varied-skills-1`.** No affinity build starts before it is answered; MF15.S0 and S1 carry on.
-- 2026-12-26 **MF15.S5a Sand designed and approved** (docs only, `docs/specs/affinity-sand.md`, merged with its PR): every recommendation stands. **Not to be built yet:** S5b waits for S0, S1 and the outcome of the owner's review of varied and clever skills, which may change the design.
-- 2026-12-26 **MF15.S6a Illusion designed and approved** (D-248, PR 386, docs only, `docs/specs/affinity-illusion.md`): nothing cut. **S6b waits** for S0, S1 and the outcome of the review "Make skills varied and clever", which these skills go through first (owner).
+- 2026-12-26 **MF15 designs approved and merged** (docs only, every recommendation stands): S3a Arcane (PR 391, `docs/specs/affinity-arcane.md`), S4a Poison (PR 389, `affinity-poison.md`), S5a Sand (PR 388, `affinity-sand.md`), S6a Illusion (D-248, PR 386, `affinity-illusion.md`). **Their builds (S3b to S6b) wait** for S0, S1 and the outcome of the owner's review of varied and clever skills (D-251), which these skills go through first.
 - 2026-12-26 **Eight new affinities planned** (D-247, milestone MF15, docs only): Force, Arcane, Poison, Sand, Illusion, Conjuring, Summoning and Time, and any affinity at the start. **Next: S0 (groundwork), S1 (the longer lists) and every content form may run at once; builds wait for S0 and S1.** S9a Time: approved, `docs/specs/affinity-time.md`; S9b waits for the review of varied, clever skills too. S7a Conjuring and S8a Summoning: approved, `docs/specs/affinity-conjuring-summoning.md`; S7b and S8b wait for that review too.
-- 2026-12-26 **MF15.S3a Arcane designed and approved** (D-247, docs only, `docs/specs/affinity-arcane.md`, merged with its PR 391): every recommendation stands. **S3b waits** for S0, S1 and the outcome of the review of varied and clever skills, which these skills go through first.
 
 ## Next
 
