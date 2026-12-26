@@ -1680,7 +1680,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             said = f"{talents.label(state, data)}: the third affinity in three turns"
             return _never_rolls(Outcome.TRIUMPH, args, said)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
-        return _rolled_terms(state, data, args, move.move, move.target, activating, in_fight=True)
+        more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
+        return _rolled_terms(state, data, args, move.move, move.target, activating, more, in_fight=True)
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
         return _never_rolls(Outcome.SUCCESS, None, "your Odd Gift never fails")
@@ -4122,7 +4123,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         mix_talents.lands(sim)
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
-        checked = roll_check(sim, request, args.move, args.target, in_fight=True)
+        more = own.choice_bonus(state, sim.rules.data, plain, args.choice)  # MF16.
+        checked = roll_check(sim, request, args.move, args.target, extra=more, in_fight=True)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
     mix_talents.noted(sim, plain)

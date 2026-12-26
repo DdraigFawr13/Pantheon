@@ -13,11 +13,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, talents
+from pantheon.engine import affinity, effects, lessons, own_paths, talents
 from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
-from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of
+from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of, strike_plus
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import can_do, skill_cost, skill_data
@@ -66,8 +66,9 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import varied_cards_s9 as v9
     from pantheon.ui.cli import varied_cards_s10 as v10
     from pantheon.ui.cli import varied_cards_s13 as v13
+    from pantheon.ui.cli import varied_cards_s14 as v14
 
-    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6, v7, v8, v9, v10, v13)
+    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6, v7, v8, v9, v10, v13, v14)
     cards = {skill: write for part in mine for skill, write in part.WRITTEN.items()}
     return cards | {skill: write for words in new_cards.ALL for skill, write in words.written.items()}
 
@@ -932,11 +933,10 @@ def _from_branch(use: Use, said: Sequence[str]) -> list[str]:
 def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     """An attack's card. `own` are lines for a rule of its own, which works on a Triumph or a Success."""
     state, data, skill = use.state, use.data, use.skill
-    size, table = size_of(state, data, skill.id), data.combat.attack_hits
+    table = data.combat.attack_hits
     always = [a for a in use.acts if a.kind == "blood_price" or (a.kind == "extra_hit" and not _when(use, a))]
-    strong = 1 if skill.form == "strike" and size["rarity"] != "common" else 0
-    hits = table["success"] + strong + sum(int(a.params["hits"]) for a in always)
-    through = skill.form == "strike" or use.has("ignore_guard")
+    hits = table["success"] + strike_plus(state, data, skill) + sum(int(a.params["hits"]) for a in always)
+    through = (skill.form == "strike" and not own_paths.guard_stops(data, skill)) or use.has("ignore_guard")
     others, mine = _others(use), lines(use)
     more = [
         *(
