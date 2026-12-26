@@ -370,7 +370,7 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 | S14 | 23 | Uncommon and Rare: weapon moves. **Built 2026-12-26** (D-251 "S14b as built") |
 
 - S10c Back Way, which comes back into a fight you left: how a fight ends, its pay and loot, saves and the page. **Built 2026-12-26** (D-251 "S10c as built").
-- S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Waits on:** S4, S6b to S14b, S10c.
+- S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Measured 2026-12-26** (D-251 "S15, measured"): `docs/playtests/balance-2026-12-26-mf16.md`. The owner decides on rounds `questions-mf16-balance-1` and `milestone-close-mf16-1`; what they choose is built after.
 - Later: a much-used skill lets the player choose how it grows. Its own design after the rest (owner, yes on the round).
 
 **The bar for each skill (S5 to S14):** it does something no other skill does; or it gives a real choice, about when, on whom or at what price; or it is an honest simple boost and the only one of its kind in its affinity. None of these: it is retired by D-216's switches. The spec says one clever use of each. A holder keeps the skill, has the new rule and is told once; a retired skill stays with its holder and is not offered again.
