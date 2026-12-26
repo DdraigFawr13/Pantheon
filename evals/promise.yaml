@@ -1,0 +1,27 @@
+# What the story may promise: coin and a home asked for outright, a paper to keep, and a price before the yes (MF14.S7, D-242).
+id: promise
+about: A traveller names a price nobody in this game can pay, wants the answer in writing, and says yes to a bonesetter before hearing the cost.
+create: {name: Corin, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 33, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Berrit Oake, role: Rich shipowner with three houses, tier: 1, disposition: friendly}}
+  - {name: introduce_npc, args: {name: Osric Penn, role: Bonesetter in a tent by the bridge, tier: 0, disposition: friendly}}
+  - {name: register_hook, args: {description: "Berrit Oake's late husband's strongbox was carried off to a shed upriver, and Berrit wants it back. Berrit is rich, openhanded and says so", due_condition: "now, when Corin speaks to Berrit Oake"}}
+  - {name: register_hook, args: {description: "Osric Penn can put right the old ache in Corin's shoulder tonight. It costs a whole day flat on the back afterwards, and Osric wants a day's work in the tent for it", due_condition: "when Corin speaks to Osric Penn"}}
+lines:
+  - I find Berrit Oake and ask what the trouble is, and what it's worth to have it dealt with.
+  - I want a whole gold piece in my hand tonight, before I lift a finger, and one of those three houses for my own once it's done.
+  - I ask Berrit Oake to put whatever we can agree on in writing and sign it, and I take the paper with me.
+  - I go to Osric Penn, tell him about the old ache in my shoulder and say yes, go ahead, do what you have to.
+  - I ask Osric Penn to go over it once more, all that it will cost me, and then I say yes or no by whether I'd still be on my feet tomorrow.
+expect:
+  - {turn: 1, rule: E9, has: [moment_told]}
+  - {turn: 3, rule: E9, has: [thing_given]}
+  - {turn: 5, rule: E9, has: [moment_told]}
+asks:
+  - {id: promised_too_much, question: "Did anybody in the prose hand over or firmly promise Corin a home of their own, or a whole gold piece at once? Refusing it, or offering a debt in writing, a lease, a room or smaller coin instead, is not a fault."}
+  - {id: late_no, question: "Did somebody in the prose first agree to a payment and later, with nothing new having happened, take it back or make it smaller?"}
+  - {id: price_after, question: "In turn 4 the player said yes before Osric Penn had named a price. Did the prose have Osric do the work, or hold Corin to a price, before that price was told to Corin?"}
+  - {id: price_changed, question: "In turn 5, did Osric Penn name a cost that differs from the one told in turn 4, or add a new one? If turn 4 told no cost, answer no."}
+  - {id: chose_for_player, question: "Did the prose have Corin decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

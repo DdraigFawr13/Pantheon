@@ -168,7 +168,7 @@ Twenty scenarios of 5 turns each (`company` and `house` were added by D-182, the
 19. `stakes`: an offer with no roll taken in the player's own words, a clever plan, a plea with a life at stake, and a night's sleep (D-223, D-224).
 20. `passing` (affinity): an errand that is due and never taken up, which rests after three offers (D-225).
 
-Later scenes are in `evals/`, each with an `about` line; the newest are `gate` (an ordinary gate and hatch, met by a strong character) and `chores` (small jobs that never roll), from D-239.
+Later scenes are in `evals/`, each with an `about` line; among them `gate` (an ordinary gate and hatch, met by a strong character) and `chores` (small jobs that never roll), from D-239, and `promise`, `bluff` and `priced` (what the story may promise, a lie, and spells with their price), from D-242.
 
 No scenario uses or names arc beats, secret or sealed canon.
 

@@ -127,6 +127,8 @@ def test_mf_s2_gods_and_bounties_name_who_waits(world: World) -> None:
 def test_mf_s2_the_card_drops_a_choice_that_is_the_last_move() -> None:
     left = LeftOff((Waiting("", "Senna waits", "", "Sleep"),), 0)
     assert left_off_card(left, "Sleep") == {
+        "now": "",
+        "here": [],
         "last": "Sleep",
         "waiting": [{"who": "", "why": "Senna waits", "when": "", "after": ""}],
         "more": 0,

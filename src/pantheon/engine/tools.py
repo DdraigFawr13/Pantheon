@@ -114,6 +114,7 @@ from pantheon.engine.combat import (
 )
 from pantheon.engine.due import parse_due
 from pantheon.engine.hooks import add_hook
+from pantheon.engine.leftoff import HERE_MOST, present
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
 from pantheon.engine.oaths import (
     after_standing_gain,
@@ -177,6 +178,9 @@ MAX_STANDING_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
 MAX_NPCS_PER_TURN = 2
 MAX_LOCATIONS_PER_TURN = 1
+MAX_THINGS_PER_TURN = 2
+MAX_THINGS = 12  # From the story, carried at once (D-242).
+_TOO_MANY_THINGS = f"at most {MAX_THINGS_PER_TURN} things from the story a turn"
 HEALING_PROFESSIONS = ("physician",)  # Whose Rare Medicine cures an Injury (G-18; D-065 Assumed).
 _SPANS = {  # Minutes in one, and the most one call may ask for.
     "minutes": (1, 240),
@@ -634,7 +638,8 @@ class SendAnimal(_Args):
 class OfferHousemate(_Args):
     """A known person would move into the character's home; the game asks the player to say yes.
 
-    Only when the player has asked them to move in. They are Friendly or Trusted, the home has a guest room,
+    Only when the player has asked them to move in, to a home they own: only the player buys one, on their own
+    page, and nobody in the story can hand one over. They are Friendly or Trusted, the home has a guest room,
     and they run one of its other rooms, which then gives more."""
 
     npc: str = Field(description="The known person's name.")
@@ -1253,8 +1258,28 @@ class AdjustInventory(_Args):
     reason: str
 
 
+class CarryThing(_Args):
+    """The story hands the character a thing that matters and that is no item of the game: a key, a signed
+    note, a letter, a drawing. The player reads it under what they carry; it changes no number. Never for
+    coin, an item on the game's list, or what they only look at."""
+
+    name: Short = Field(description="What it is called, with no digits, such as Pella's spare key.")
+    what: str = Field(
+        default="",
+        max_length=120,
+        description="One short sentence to the player, with no digits: what it is for or who gave it, as far "
+        "as the character knows. Name a thing they carry again to change this.",
+    )
+    gone: bool = Field(
+        default=False,
+        description="True when a thing the sheet lists under story_things is used up, given away or lost; "
+        "name it as the sheet does.",
+    )
+
+
 class AdjustCurrency(_Args):
-    """Coin changes hands in the story: a price paid, wages, a sale. Prices follow the economy list."""
+    """Coin changes hands in the story: a price paid, wages, a sale. Prices follow the economy list. What one
+    turn can bring in has a limit, so nobody in the story promises more at once: for more they owe it."""
 
     amount_cp: int = Field(
         description="Copper, plus to gain or minus to pay; 100 cp is 1 sp (10 cp make a large copper)."
@@ -1384,6 +1409,19 @@ class SuggestActions(_Args):
     """Offer 3 to 4 next actions, differing in kind: one non-violent, and one with a visible cost or risk."""
 
     actions: list[SuggestedAction]
+    now: str = Field(
+        default="",
+        max_length=140,
+        description="Always give it: what is going on as the scene ends, in one short sentence with no "
+        "digits, such as 'Tam has hold of the rope, and the ferry is pulling away.' The player reads it when "
+        "they come back days later, so call the character 'you' and say only what the scene has shown.",
+    )
+    here: list[str] = Field(
+        default_factory=list,
+        description=f"Always give it: who is there as the scene ends, at most {HERE_MOST}, those who matter "
+        "most first. A known person by their name; anybody else as 'name, what they are', such as 'Osk, the "
+        "miller's boy', and only by a name the player has read. Empty when the character is alone.",
+    )
 
 
 class TrialFoeArg(_Args):
@@ -4381,6 +4419,33 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
     return {"item": item.id, "carried": state.inventory.get(item.id, 0)}
 
 
+def _carry_thing(sim: Simulation, args: CarryThing) -> dict[str, Any]:
+    state = sim.state
+    name, what = " ".join(args.name.split()), " ".join(args.what.split())
+    if _DIGIT.search(name + what):
+        raise Rejected("a thing from the story has no digits; write it in words")
+    held = next((g for g in state.given if g.name.casefold() == name.casefold()), None)
+    if args.gone:
+        if held is None:
+            raise Rejected(
+                f"the character does not carry {name}; story_things on the sheet lists what they do"
+            )
+        sim.emit("thing_gone", {"name": held.name})
+        return {"gone": held.name}
+    if any(name.casefold() in (i.id, i.name.casefold()) for i in sim.rules.data.items):
+        raise Rejected(f"{name} is an item of the game: use adjust_inventory")
+    if not what:
+        raise Rejected("say in what, in one short sentence, what it is for or who gave it")
+    if held is None and len(state.given) >= MAX_THINGS:
+        raise Rejected(
+            f"the character carries {MAX_THINGS} things from the story; mark one gone that no longer matters"
+        )
+    _count(sim, "carry_thing", MAX_THINGS_PER_TURN, _TOO_MANY_THINGS)
+    given = {"name": held.name if held else name, "what": f"{what.rstrip('.')}.", "turn": sim.turn}
+    sim.emit("thing_given", given)
+    return {"name": given["name"], "what": given["what"]}
+
+
 def _adjust_currency(sim: Simulation, args: AdjustCurrency) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     if args.amount_cp == 0:
@@ -4391,7 +4456,10 @@ def _adjust_currency(sim: Simulation, args: AdjustCurrency) -> dict[str, Any]:
         bound = scaled(data.rewards.coin_gain_cp_per_turn, state, data)
         gained = sim.call_counts["coin_gained"] + args.amount_cp
         if gained > bound and not sim.exempt_from_limits:
-            raise Rejected(f"at most {format_cp(bound)} comes in one turn at this tier; larger sums are loot")
+            raise Rejected(
+                f"at most {format_cp(bound)} comes in one turn at this tier; more is owed, not handed over: "
+                "say so in the prose, and register_hook the debt"
+            )
         sim.call_counts["coin_gained"] = gained
     sim.emit("currency_changed", {"delta_cp": args.amount_cp, "reason": args.reason})
     return {"purse": format_cp(state.purse_cp)}
@@ -4564,6 +4632,10 @@ def _check_casting(sim: Simulation, actions: list[Action]) -> None:
 
 def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     actions = args.actions
+    if _DIGIT.search(args.now + "".join(args.here)):
+        raise Rejected("now and here take no digits; write them in words")
+    if len(args.here) > HERE_MOST:
+        raise Rejected(f"here names at most {HERE_MOST}: keep those who matter most")
     minimum = 3
     if not sim.state.offer_resolved:  # The game's menu already offers swearing and refusing.
         actions = [a for a in actions if not _OATH_CHOICE.search(a.label)]
@@ -4622,6 +4694,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
     sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled]})
+    if args.now.strip() or args.here:
+        here = [p.model_dump() for p in present(sim.state, args.here)]
+        sim.emit("moment_told", {"turn": sim.turn, "now": " ".join(args.now.split()), "here": here})
     sim.suggested = True
     return {"count": len(actions)}
 
@@ -4836,6 +4911,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
+    "carry_thing": (CarryThing, _carry_thing),
     "set_trial": (SetTrial, _set_trial),
     "suggest_actions": (SuggestActions, _suggest_actions),
     "summarize_scene": (SummarizeScene, _summarize_scene),
@@ -4943,6 +5019,9 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
         ("cast", "purpose"): "Each with its forms, or the only skills that serve it: "
         + "; ".join(f"{p.id} ({', '.join(p.forms or p.skills)})" for p in data.purposes)
         + ".",
+        ("adjust_currency", "amount_cp"): "At most "
+        + format_cp(data.rewards.coin_gain_cp_per_turn)
+        + " comes in in one turn at Tier 1; the due material gives today's limit.",
         ("travel_to", "place"): "Canon places: " + ", ".join(p.id for p in data.regions.places) + ".",
     }
     if capped:
