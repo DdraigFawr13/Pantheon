@@ -89,6 +89,8 @@ def bonuses(
     foe = next((f for f in fight.standing if f.id == target), None)
     if foe is not None and foe.sense_bonus:
         found.append(("Sensed", foe.sense_bonus))
+    if fight.cover == fight.exchange and data.fight_tricks is not None:  # A trick's cover (D-254).
+        found.append(("Cover", data.fight_tricks.results["cover"].next_roll))
     studied = bestiary.edge(state, foe, move) if foe is not None else None
     if studied is not None:  # A creature the character knows well (MF.S3).
         found.append(studied)
@@ -115,7 +117,7 @@ def _ground_bonuses(
     """What the ground adds to a roll to flee, and to one made with a skill it suits (MP2.S12)."""
     fight = state.fight
     row = data.grounds.get(fight.ground.id) if fight is not None and fight.ground is not None else None
-    if row is None:
+    if row is None or move == "trick":  # What the ground suits is the skill's own use (D-254).
         return []
     held = state.skill_notes.get("useful_curse", {}).get("curse") == "limp"  # The ground never holds them.
     limps = held and talents.kind(state, data) == "useful_curse"
@@ -177,13 +179,15 @@ def _talent_bonuses(
         return [(talents.label(state, data), bonus)] if bonus else []
     from pantheon.engine import talent_moves  # It imports this module.
 
-    if grown := talent_moves.bonus(state, data, move, used):
+    if grown := talent_moves.bonus(state, data, move, used if move != "trick" else None):
         return [(talents.label(state, data), grown)]
     if kind is None or used is None or used.id not in state.usable_skills:
         return []
     p, label = talents.params(state, data), talents.label(state, data)
     if kind == "wounded_power":
         return [(label, int(p["bonus"]))] if state.hp * 2 < state.max_hp else []
+    if move == "trick":  # The rest is for a skill's own form or its own use (D-254).
+        return []
     if kind == "purpose_bonus":
         return [(label, int(p["bonus"]))] if state.fight is None and move == p["purpose"] else []
     if not p.get("check_bonus"):
@@ -243,6 +247,7 @@ _STOPPED = {  # A foe with a `no_blow` condition, as the summary tells it (D-198
     "enchanted": "walks towards the song and does not strike",
     "forgetful": "has forgotten what it was about to do",
     "buried": "is buried in sand and cannot strike",
+    "pinned": "is pinned and cannot strike",
 }
 
 
