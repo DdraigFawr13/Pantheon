@@ -1,10 +1,23 @@
-# Summoning (MF15.S8, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
-# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+# Summoning (MF15.S8, D-247): the design is docs/specs/affinity-conjuring-summoning.md, its rules
+# `engine/own/summoning.py`, the cards' words `ui/cli/new_cards/summoning.py`. How such a file works:
+# docs/specs/new-affinities.md.
 id: summoning
 place: 7
 kind: rare
-open: false
+open: true
 adds: Monsters   # In a longer mix name: "Fog Mage of Monsters" (D-215).
+stat: presence
+about: "Strange creatures from somewhere else. Keep one at your side and give it orders, or call something big and hold out until it comes."
+backlash: "Something far away looks up, and for a moment it looks at you."
+kit: [tiny_servant, glowing_moth]
+basics: [know_the_creature, night_watcher]
+style_offer: [rust_eater, burrowing_worm, pack_carrier, riding_beast]
+second_offer: [bat_swarm, keyhole_crawler]
+colour: [shaken, 2]
+does: [creature, rush, as_one, calls, closer]
+martial: [side_by_side, headlong_rush, take_cover, last_warning, bound_away]
+without:
+  element: "No foe resists Summoning or is weak to it, as with the other rare affinities."
 mixes:   # With each affinity before it.
   flame: Drake Rider
   frost: Yeti
@@ -31,3 +44,145 @@ mixes:   # With each affinity before it.
   sand: Scarab Caller
   illusion: White Rabbit Mage
   conjuring: Toy Soldier Mage
+own_things:
+  - id: your_creature
+    affinity: summoning
+    order: 1
+    name: Your Creature
+    skills: [summon_giant, summon_hunter, send_it_forward, fight_as_one]
+    offer: [summon_giant, summon_hunter]
+    params: {cut: 50, sooner: 1}   # Percent off the attack it meets; the turns that brings what is on its way.
+    short: "A creature from somewhere else stands beside you, and does what you tell it."
+    text: "One creature stands beside you. With any move you may tell it to attack or to protect you, and it does so until you say something else. When it protects you, the first attack on you each turn does half damage. It can do that only a few times, then it goes home. When it attacks, a foe loses 1 hit every few turns."
+    meets: "Each time your creature protects you, what is on its way comes 1 turn sooner."
+  - id: on_its_way
+    affinity: summoning
+    order: 2
+    name: On Its Way
+    skills: [quick_imp, horned_charger, distant_dragon, call_it_closer]
+    offer: [quick_imp, horned_charger]
+    short: "Call something from far away, and hold out until it comes."
+    text: "What you call needs time to reach you. The bigger it is, the longer it takes and the harder it hits when it comes. Only one creature can be on its way at a time."
+epics:
+  - id: summon_colossus
+    name: Summon Colossus
+    rarity: epic
+    affinities: [summoning]
+    text: "A creature as tall as a tower comes for ten minutes and does one thing you ask: break a wall, hold a gate or carry you all across."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    params: {minutes: 10}
+    live: true
+effects:
+  - {id: own_bat_swarm, affinity: summoning, name: Bat Swarm, kind: own, params: {does: rule, hits: 1, cut: 50, one_foe: 1, says: "if it was about to attack, its attack costs another foe {hits} instead; on a success at a cost, its attack this turn does {cut} % less"}, grows: {}}
+  - {id: own_burrowing_worm, affinity: summoning, name: Burrowing Worm, kind: own, params: {does: rule, exchanges: 1, slips: 1, says: "next turn, before the foes attack, a worm comes up: under a foe, which is knocked down, or under you, and no attack reaches you that turn"}, grows: {}}
+  - {id: own_rust_eater, affinity: summoning, name: Rust Eater, kind: own, params: {does: rule, exchanges: 3, one_foe: 1, says: "you choose what it eats: the weapon, and the attacks of the next 2 turns do half damage, or the armour, and for the next 2 turns a block does not help it"}, grows: {}}
+  - {id: own_open_call, affinity: summoning, name: Open Call, kind: own, params: {does: rule, no_block: 1, slips: 1, hits: 2, heal: 12, says: "no block and no roll; one of three at random: {hits} to every foe, no attack reaches you this turn, or you heal {heal} %"}, grows: {}}
+  - {id: own_distant_roar, affinity: summoning, name: Distant Roar, kind: own, params: {does: rule, slips: 1, more: 1, says: "no foe attacks this turn, nor next turn if something is on its way"}, grows: {}}
+  - {id: own_trampling_herd, affinity: summoning, name: Trampling Herd, kind: own, params: {does: rule, hits: 1, more: 1, exchanges: 2, one_foe: 1, says: "every other foe loses {hits} too, one that was already knocked down loses {more} more, and every foe is knocked down for {exchanges} turns"}, grows: {}}
+  - {id: own_winged_guardian, affinity: summoning, name: Winged Guardian, kind: own, params: {does: rule, turns: 3, hits: 1, exchanges: 1, says: "you choose: for {turns} turns the first attack on you each turn misses, or a foe is out of the fight this turn, then falls and loses {hits}"}, grows: {}}
+  - {id: own_summon_giant, affinity: summoning, name: Summon Giant, kind: own, params: {does: creature, who: giant, uses: 2, every: 5, hits: 1, says: "a giant stands beside you: it can protect you {uses} times, and attacks every fifth turn if you tell it to"}, grows: {}}
+  - {id: own_summon_hunter, affinity: summoning, name: Summon Hunter, kind: own, params: {does: creature, who: hunter, uses: 1, every: 2, hits: 1, says: "a hunter stands beside you: it can protect you once, and attacks every second turn if you tell it to"}, grows: {}}
+  - {id: own_send_it_forward, affinity: summoning, name: Send It Forward, kind: slip, params: {blows: 1}, grows: {}}
+  - {id: own_send_it_forward_2, affinity: summoning, name: Send It Forward, kind: own, params: {does: rush, hits: 1, says: "your creature rushes at the foe for {hits}, whatever it did last turn"}, grows: {}}
+  - {id: own_fight_as_one, affinity: summoning, name: Fight as One, kind: own, params: {does: as_one, one_foe: 1, hits: 1, says: "{hits} more if your creature is told to attack"}, grows: {}}
+  - {id: own_quick_imp, affinity: summoning, name: Quick Imp, kind: own, params: {does: calls, who: quick imp, turns: 1, hits: 1, says: "it comes at the end of next turn: {hits} to a foe"}, grows: {}}
+  - {id: own_horned_charger, affinity: summoning, name: Horned Charger, kind: own, params: {does: calls, who: horned charger, turns: 2, hits: 1, exchanges: 1, says: "it comes in {turns} turns: {hits} to a foe, and every foe is knocked down"}, grows: {}}
+  - {id: own_distant_dragon, affinity: summoning, name: Distant Dragon, kind: own, params: {does: calls, who: dragon, turns: 4, hits: 2, others: 1, says: "it comes in {turns} turns: {hits} to a foe and {others} to every other"}, grows: {}}
+  - {id: own_call_it_closer, affinity: summoning, name: Call It Closer, kind: own, params: {does: closer, one_foe: 1, turns: 1, says: "what is on its way comes {turns} turn sooner"}, grows: {}}
+  - {id: own_burning_creature, affinity: summoning, name: Burning Creature, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
+  - {id: own_burning_creature_2, affinity: summoning, name: Burning Creature, kind: own, params: {does: rule, one_foe: 1, exchanges: 2, says: "with your creature beside you, every other foe burns too"}, grows: {}}
+  - {id: own_trade_wounds, affinity: summoning, name: Trade Wounds, kind: own, params: {does: rule, heal: 12, pays: 6, says: "you choose: your creature protects you 1 time less and you heal {heal} %, or you lose {pays} % and it can protect you 1 more time"}, grows: {}}
+  - {id: own_signed_contract, affinity: summoning, name: Signed Contract, kind: own, params: {does: rule, turns: 2, says: "for {turns} turns, this one too, your creature stops the whole attack it meets"}, grows: {}}
+  - {id: own_arrive_now, affinity: summoning, name: Arrive Now, kind: own, params: {does: rule, one_foe: 1, says: "what is on its way comes at the end of this turn"}, grows: {}}
+skills:
+  # The skills for fights.
+  - {id: bat_swarm, name: Bat Swarm, affinity: summoning, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_bat_swarm],
+     fx: "1 hit. Bats cover the foe's eyes: if it was about to attack, it attacks another foe instead. On a Success at a cost, it attacks you, but for half damage",
+     can: "Sends a cloud of bats at one head: to spoil an archer's aim, clear a loft, hide a face for some breaths."}
+  - {id: burrowing_worm, name: Burrowing Worm, affinity: summoning, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_burrowing_worm],
+     fx: "Block, and send a worm under a foe or under yourself. Next turn it comes up: a foe is knocked down and its next attack does half damage, or you are carried out of reach and no attack lands",
+     can: "Has a worm as thick as a tree dig for you: under a fence, a tent pole, or your own feet."}
+  - {id: rust_eater, name: Rust Eater, affinity: summoning, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_rust_eater],
+     fx: "1 hit, and a creature eats the foe's iron. Choose its weapon, and its attacks do half damage for the next 2 turns, or its armour, and a block doesn't help it for the next 2 turns",
+     can: "Eats a little iron and leaves rust: a hinge, a chain, a lock, the nails in a coffin."}
+  - {id: open_call, name: Open Call, affinity: summoning, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_open_call],
+     fx: "Call without saying who, and one of three comes at random. One does 2 hits to every foe, one stops every attack this turn, and one heals 12% of your health",
+     can: "Calls whatever is listening: when any help is better than none, and you can live with a surprise."}
+  - {id: distant_roar, name: Distant Roar, affinity: summoning, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_distant_roar],
+     fx: "Block. Something far away roars, and no foe dares to attack this turn. If something of yours is really on its way, they don't dare next turn either",
+     can: "Makes something huge roar far away: to empty a road, scatter a herd, end an argument."}
+  - {id: trampling_herd, name: Trampling Herd, affinity: summoning, form: bolt, rarity: rare, pool: mana, cost: 12, affinity_only: true, effects: [own_trampling_herd],
+     fx: "Every foe loses 1 hit and is knocked down for 2 turns. A foe that was already knocked down loses 2 hits",
+     can: "Sends a herd of heavy beasts straight through: a camp, a hedge, a shield wall, a field of corn."}
+  - {id: winged_guardian, name: Winged Guardian, affinity: summoning, form: ward, rarity: rare, pool: mana, cost: 12, limit: day, affinity_only: true, effects: [own_winged_guardian],
+     fx: "Block, and it lifts you or a foe. You: for 3 turns, the first attack on you each turn misses. A foe: it is out of the fight this turn, then falls and loses 1 hit",
+     can: "Calls great wings that lift one person or one thing for a few breaths: off a ledge, out of a crowd."}
+  # Your Creature, then On Its Way.
+  - {id: summon_giant, name: Summon Giant, affinity: summoning, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 8, affinity_only: true, effects: [own_summon_giant],
+     fx: "Block, and a giant stands beside you. It can protect you 2 times and attacks every fifth turn",
+     can: "Calls a giant to stand beside you for a while: to hold up a beam, block a door, look over a wall."}
+  - {id: summon_hunter, name: Summon Hunter, affinity: summoning, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 5, affinity_only: true, effects: [own_summon_hunter],
+     fx: "Block, and a hunter stands beside you. It can protect you only once, but it attacks every second turn",
+     can: "Calls a lean, silent hunter for a while: to follow a scent, stare a dog down, bring back what ran."}
+  - {id: send_it_forward, name: Send It Forward, affinity: summoning, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 5, affinity_only: true, effects: [own_send_it_forward, own_send_it_forward_2],
+     fx: "Your creature rushes at the foe for 1 hit, whatever it did last turn. No attack reaches you this turn",
+     can: "Sends your creature ahead while you step back: through a door first, into a crowd, onto thin ice."}
+  - {id: fight_as_one, name: Fight as One, affinity: summoning, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_fight_as_one],
+     fx: "1 hit, and 1 more if you told your creature to attack",
+     can: "You and your creature do one thing at the same moment: lift a gate, push a cart, pull a rope."}
+  - {id: quick_imp, name: Quick Imp, affinity: summoning, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_quick_imp],
+     fx: "Block, and call. It comes at the end of next turn and does 1 hit",
+     can: "Calls a small, fast, rude imp that comes a little later: to throw a stone, ring a bell, steal a hat."}
+  - {id: horned_charger, name: Horned Charger, affinity: summoning, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_horned_charger],
+     fx: "Block, and call. It comes in 2 turns, does 1 hit and knocks every foe down: their next attacks do half damage",
+     can: "Calls a horned beast that arrives at a run: through a barred gate, a market stall, a row of men."}
+  - {id: distant_dragon, name: Distant Dragon, affinity: summoning, form: ward, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_distant_dragon],
+     fx: "Block, and call. It comes in 4 turns, does 2 hits to one foe and 1 to every other",
+     can: "Calls a dragon that passes over once, some time after: to burn a bridge, light a signal, end a siege."}
+  - {id: call_it_closer, name: Call It Closer, affinity: summoning, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_call_it_closer],
+     fx: "1 hit, and what is on its way comes 1 turn sooner",
+     can: "Tells what you have called to hurry, and where you are now: in fog, in a maze, in the hold of a ship."}
+  # Outside fights: two that come free, two that are cheap to learn, and five more.
+  - {id: tiny_servant, name: Tiny Servant, affinity: summoning, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A creature as big as your hand fetches one small thing you can see",
+     can: "Fetches one small thing you can see: a key on a hook, a ring in a drain, a letter from a desk."}
+  - {id: glowing_moth, name: Glowing Moth, affinity: summoning, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A bright moth lights your way for an hour",
+     can: "Lights your way for an hour with a moth that can also fly ahead: down a well, along a ceiling."}
+  - {id: know_the_creature, name: Know the Creature, affinity: summoning, form: sense, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Look at a strange creature and know where it comes from and what it wants",
+     can: "Tells you where a strange creature comes from and what it wants: food, its young, a way home."}
+  - {id: night_watcher, name: Night Watcher, affinity: summoning, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "A small creature guards your camp until morning and wakes you if anyone comes",
+     can: "Keeps watch until morning and wakes you: over a camp, a cellar door, a sick friend, a sleeping prisoner."}
+  - {id: pack_carrier, name: Pack Carrier, affinity: summoning, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A strong, slow creature carries your bags for a day",
+     can: "Carries what you would have to leave behind, for a day: bags, a hurt friend, a church bell."}
+  - {id: keyhole_crawler, name: Keyhole Crawler, affinity: summoning, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A thin creature slips through a crack and tells you what is on the other side",
+     can: "Slips through a crack and tells you what is there: behind a door, in a chest, under a floor."}
+  - {id: riding_beast, name: Riding Beast, affinity: summoning, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A creature carries you, as fast as a horse, for half a day",
+     can: "Carries you as fast as a horse, for half a day: after a coach, home before dark, past a toll gate."}
+  - {id: flying_mount, name: Flying Mount, affinity: summoning, form: shape, rarity: uncommon, pool: mana, cost: 8, limit: day, affinity_only: true,
+     fx: "A winged creature carries you and one other over a wall, a river or a gap",
+     can: "Carries you and one other through the air once: over a wall, a river, a gorge, the heads of a mob."}
+  - {id: strange_advisor, name: Strange Advisor, affinity: summoning, form: sense, rarity: uncommon, pool: mana, cost: 8, limit: day, affinity_only: true,
+     fx: "An old creature answers one question about magic, monsters or far places. It tells you if it doesn't know",
+     can: "Answers one question about magic, monsters or far places, or says that it doesn't know."}
+  # With a second affinity.
+  - {id: burning_creature, name: Burning Creature, affinity: summoning, joins: flame, leans: your_creature, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_burning_creature, own_burning_creature_2],
+     fx: "1 hit, and the foe burns for 2 turns. If your creature is with you, every other foe burns too",
+     can: "Sets your creature alight without hurting it: to drive off wolves, light a cave, melt a frozen gate."}
+  - {id: trade_wounds, name: Trade Wounds, affinity: summoning, joins: life, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_trade_wounds],
+     fx: "Block, and move wounds between you and your creature. It protects you 1 time less and you heal 12% of your health, or you pay 6% and it can protect you 1 more time",
+     can: "Moves wounds between you and a creature you called, either way, when one of you needs it more."}
+  - {id: signed_contract, name: Signed Contract, affinity: summoning, joins: binding, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_signed_contract],
+     fx: "Block. For 2 turns, your creature stops the whole attack when it protects you, not half",
+     can: "Binds a creature you called to its word for a while: to watch one thing, touch nothing, keep quiet."}
+  - {id: arrive_now, name: Arrive Now, affinity: summoning, joins: space, leans: on_its_way, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, limit: fight, affinity_only: true, effects: [own_arrive_now],
+     fx: "1 hit, and what is on its way comes this turn",
+     can: "Brings what you called here at once, through a hole in the air: into a locked room, onto a roof."}

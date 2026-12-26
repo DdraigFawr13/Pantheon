@@ -16,7 +16,18 @@ from typing import Any
 from pantheon.engine import grudges, rare, travel, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.rare import Handler, RareUse
-from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Castle, Errand, Ice, Lie, Mask, in_ice
+from pantheon.engine.rare_story_state import (
+    PREFIX,
+    Beaten,
+    Brew,
+    Castle,
+    Errand,
+    Giant,
+    Ice,
+    Lie,
+    Mask,
+    in_ice,
+)
 from pantheon.engine.state import Body, GameState, Hook, Npc, disposition_of
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -584,6 +595,27 @@ def false_place(sim: Simulation, args: RareUse) -> dict[str, Any]:
     }
 
 
+# Summon Colossus --------------------------------------------------------------------------------------------
+
+COLOSSUS = {"break": "breaking", "hold": "holding", "carry": "carrying everyone across"}
+
+
+def summon_colossus(sim: Simulation, args: RareUse) -> dict[str, Any]:
+    """`choice` is the one thing it does, `target` what it does it to."""
+    state = sim.state
+    _quiet(state)
+    if args.choice not in COLOSSUS:
+        raise Rejected(f"choice is the one thing it does: one of {list(COLOSSUS)}")
+    at = _words(args.target, "what it breaks, holds or carries everyone across")
+    minutes = int(_row(sim.rules.data, "summon_colossus").params["minutes"])
+    came = Giant(task=args.choice, at=at, until=state.minutes + minutes)
+    tell(sim, "colossus_came", f"Summon Colossus: {COLOSSUS[args.choice]} {at}", colossus=came.model_dump())
+    return {
+        "summary": f"A creature as tall as a tower comes, and it is {COLOSSUS[args.choice]} {at}. It works "
+        "without a check. In ten minutes it goes home, and it does nothing else before that."
+    }
+
+
 # Bottle a Foe ---------------------------------------------------------------------------------------------
 
 
@@ -777,6 +809,8 @@ def time_passed(sim: Simulation) -> None:
         tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
     if held.mask is not None and state.minutes >= held.mask.until:
         tell(sim, "place_shown", f"Dawn: {held.mask.place} looks like itself again")
+    if held.colossus is not None and state.minutes >= held.colossus.until:
+        tell(sim, "colossus_left", "The colossus goes home")
     if held.brew is not None and held.brew.turn is None and state.minutes >= held.brew.at:
         tell(sim, "poison_works", f"Perfect Poison: the hour has come ({held.brew.does})", turn=sim.turn)
 
@@ -823,6 +857,8 @@ ASKS = {
     "false_place": "target: a place the character can see, such as a camp, a house or a ship; words: what it "
     "looks like instead.",
     "castle_until_dawn": "target: where it stands, in a few words, such as on the hill above the road.",
+    "summon_colossus": "choice: break, hold or carry; target: the wall it breaks, the gate it holds, or what "
+    "it carries everyone across.",
     "perfect_poison": "choice: sleep, sickness or death; target: whom or what it is meant for; other: in how "
     "many hours it works, as a number.",
     "bottle_a_foe": "target: a foe beaten in the last fight, today; other: the object. Called in a fight, it "
@@ -909,6 +945,12 @@ def lines(state: GameState, data: GameData) -> list[str]:
             "comes near sees that. Only the look is changed: sounds, smells and what a hand touches are as "
             "they were."
         )
+    if held.colossus is not None:
+        found.append(
+            f"Summon Colossus: a creature as tall as a tower is {COLOSSUS[held.colossus.task]} "
+            f"{held.colossus.at}. It does that one thing and nothing else, fights nobody for the character, "
+            "and goes home within ten minutes."
+        )
     if held.bottle is not None:
         found.append(f"{held.bottle.name} is sealed in an object the character carries, and cannot act.")
     return found
@@ -941,6 +983,8 @@ def rows(state: GameState, data: GameData) -> dict[str, str]:
         )
     if held.mask is not None:
         found["false_place"] = f"Until dawn, {held.mask.place} looks like {held.mask.looks}."
+    if held.colossus is not None:
+        found["summon_colossus"] = f"It is {COLOSSUS[held.colossus.task]} {held.colossus.at}."
     if held.bottle is not None:
         found["bottle_a_foe"] = f"{held.bottle.name} is in the bottle. Break it in a fight."
     return found
@@ -959,6 +1003,7 @@ HANDLERS = {
     "castle_until_dawn": Handler(castle_until_dawn),
     "perfect_poison": Handler(perfect_poison),
     "false_place": Handler(false_place),
+    "summon_colossus": Handler(summon_colossus),
     "bottle_a_foe": Handler(bottle_a_foe, goes_on=_breaks),
     "call_a_miracle": Handler(call_a_miracle),
 }

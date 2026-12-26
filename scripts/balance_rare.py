@@ -62,6 +62,7 @@ APART = {
     "frozen_sleep": "works outside fights",
     "uncover_the_past": "works outside fights",
     "false_place": "works outside fights",
+    "summon_colossus": "works outside fights",
     "ride_the_wind": "works outside fights",
     "send_your_shadow": "works outside fights",
     "move_a_wound": "works outside fights; it moves an Injury and never removes one",
