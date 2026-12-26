@@ -23,7 +23,7 @@ max_tool_retries = 2
 # These two set what a new run starts with; the run then keeps its own (ENG-14).
 permadeath = false
 violence = "moderate"     # low | moderate | graphic
-adventure_voice = false   # true = the adventure-narration skill's voice, being tested (D-235)
+adventure_voice = false   # true = the adventure-narration skill's voice, being tested; `session set voice` beats it for one run (D-235)
 seed = 0                  # 0 = random per new timeline
 
 [paths]

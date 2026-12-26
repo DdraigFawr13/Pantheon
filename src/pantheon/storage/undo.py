@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pantheon.engine import legend_back
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import replay
+from pantheon.engine.state import PLAYER_SETTINGS, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.storage.db import Database
 
@@ -20,7 +20,8 @@ def take_back(db: Database, tid: str, rules: Rules) -> Simulation:
     rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))  # The dice fall anew.
     sim = Simulation(before, rng, rules, turn + 1)
     legend_back.take_back(sim, turn, began, after.day)
-    if after.violence != sim.state.violence:  # The player's wish, not part of the story (ENG-14).
-        sim.emit("settings_set", {"violence": after.violence})
+    for key in PLAYER_SETTINGS:  # The player's wish, not part of the story (ENG-14).
+        if (wish := getattr(after, key)) != getattr(sim.state, key):
+            sim.emit("settings_set", {key: wish})
     db.take_back(tid, turn, sim.turn, sim.events, rng.state())
     return sim

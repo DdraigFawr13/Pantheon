@@ -1,6 +1,6 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 and S2 are built (D-235 "S1 as built", "S2 as built"). S3's long test and its retest missed on clearness (D-235 "S3 as run", "S3 retest"), so the voice stays off by default.
+- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 and S2 are built (D-235 "S1 as built", "S2 as built"). S3's long test and its retest missed on clearness (D-235 "S3 as run", "S3 retest"), so the voice stays off by default while the owner tries it in one game (D-235 "One game tries it").
 - **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
