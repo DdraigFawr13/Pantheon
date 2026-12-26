@@ -3542,6 +3542,8 @@ def _pool_cost(
         return skill.pool, 0, 0  # Paid for when it was begun (D-210).
     if skill is not None and rare_field.wished(state, name):
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
+    if skill is not None and own.covers(state, data, skill, args.choice):
+        return skill.pool, 0, 0  # A bottled spell was paid for when it was bottled (MF15.S3).
     if skill is not None:
         limits.check(state, skill, args.target)
     skipped = args.talent and talents.act_of(state, data) in WAIT_SKIPPED
@@ -4351,6 +4353,8 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     limits.check(state, skill, None)
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
+    if own.free_use(state, data, skill, args.target):
+        return skill, None, 0
     return skill, *_outside_price(state, data, skill, args)
 
 

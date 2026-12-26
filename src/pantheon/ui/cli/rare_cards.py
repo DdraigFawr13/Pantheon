@@ -267,6 +267,13 @@ def _spell_trigger(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _boundless_mana(state: GameState, data: GameData, p: Any) -> Does:
+    return "Fill up your mana completely.", [
+        "You get back all the mana you have used. You don't roll for it.",
+        "You can't use it while your mana is full.",
+    ]
+
+
 def _small_wish(state: GameState, data: GameData, p: Any) -> Does:
     return "Use any Common or Uncommon skill in the game once, also one you don't know.", [
         "You name the skill. It is then yours for one use, and that use costs no mana or stamina. You roll "
@@ -434,6 +441,7 @@ SAYS: dict[str, Says] = {
     "borrow_a_body": _borrow_a_body,
     "stop_time": _stop_time,
     "one_more_day": _one_more_day,
+    "boundless_mana": _boundless_mana,
     "small_wish": _small_wish,
     "falling_star": _falling_star,
     "kneel": _kneel,

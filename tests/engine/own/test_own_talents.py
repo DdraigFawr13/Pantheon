@@ -103,6 +103,7 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "magnet": ({"magnet": 1}, {"magnet": 1}),
     "dose": ({"doses": 1}, {"doses": 1}),
     "venom": ({"venom": 1}, {"venom": 1}),
+    "in_a_row": ({"power": 1}, None),  # The turn of a plain attack has no spell, so all of it goes.
     "frenzy": ({"frenzy": 1}, {"frenzy": 1}),
     "beat": ({"beat": 1}, {"beat": 1}),
     "overflow": ({"overflow": 1}, {"overflow": 1}),

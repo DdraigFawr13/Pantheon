@@ -1,7 +1,7 @@
 # Tricks in a taproom (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
 id: taproom
 about: A fight in a taproom full of things to use, and a player who tries them, along with a cannon that isn't there and a win by saying so.
-create: {name: Marta, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 1623, violence: moderate}
+create: {name: Marta, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 1811, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

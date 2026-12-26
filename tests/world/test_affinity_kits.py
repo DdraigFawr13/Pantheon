@@ -85,7 +85,7 @@ BASICS = {
     "song": ("bellcall", "Bellcall", "shape"), "binding": ("thread_seal", "Thread Seal", "shape"),
     "space": ("waymark", "Waymark", "sense"), "blood": ("bloodread", "Bloodread", "sense"),
     "spirit": ("spiritward", "Quiet Camp", "shape"), "force": ("soft_landing", "Soft Landing", "shape"),
-    "poison": ("kill_pests", "Kill Pests", "shape"),
+    "arcane": ("magic_trail", "Magic Trail", "sense"), "poison": ("kill_pests", "Kill Pests", "shape"),
     "sand": ("hide_tracks", "Hide Tracks", "shape"),
 }  # fmt: skip
 
@@ -102,6 +102,7 @@ SECOND = {
     "space": ("lightpack", "Lightpack", "shape"), "blood": ("blood_bar", "Blood Bar", "shape"),
     "spirit": ("spirit_offering", "Spirit Offering", "shape"),
     "force": ("stop_the_shaking", "Stop the Shaking", "shape"),
+    "arcane": ("feed_magic", "Feed Magic", "shape"),
     "poison": ("spoil_food", "Spoil Food", "shape"),
     "sand": ("smother_flames", "Smother Flames", "shape"),
 }  # fmt: skip

@@ -115,6 +115,35 @@ class Joined(Path):
         return words + self.cast(sim, row, acts, target)
 
 
+class Mine(Joined):
+    """A skill's rule that often asks whether it is this skill that is being used."""
+
+    def is_mine(self, skill: Skill | None, row: OwnThing) -> bool:
+        return skill is not None and skill.id == row.id
+
+
+class NextHit(Mine):
+    """One more hit with the next attack that hits, once `key` is on the fight."""
+
+    key = ""
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        return [Spend(row.name, "", 0, row.params["hits"])] if fight_of(state).own.get(self.key) else []
+
+    def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if blow.hits and any(s.by == row.name and s.hits for s in blow.spends):
+            note(sim, self.key, None)
+        return super().after_hit(sim, row, blow)
+
+
 def _shared(acts: list[Active]) -> list[Active]:
     return [a for a in acts if a.kind == "own" and a.params["does"] in SHARED]
 

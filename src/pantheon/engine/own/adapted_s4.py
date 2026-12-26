@@ -80,7 +80,7 @@ class HeavyCut(_More):
 
 
 class Cleave(Joined):
-    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+    def goes_on(self, state: GameState, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
         return skill.id == row.id
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
