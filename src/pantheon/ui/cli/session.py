@@ -83,6 +83,7 @@ from pantheon.engine.commands import (
     choose_profession,
     create_character,
     innate_affinity_options,
+    second_affinity_options,
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.leftoff import dated, left_off
@@ -3037,7 +3038,10 @@ class Session:
                     "id": p.id,
                     "name": p.name,
                     "stat": p.stat,
-                    "affinities": list(innate_affinity_options(blank, p.id)),
+                    "affinities": (common := innate_affinity_options(blank, p.id)),
+                    "rare_affinities": [  # Only on the affinity rules (D-247).
+                        a for a in innate_affinity_options(blank, p.id, affinity.AFFINITY) if a not in common
+                    ],
                 }
                 for p in data.peoples
             ],
@@ -3056,7 +3060,7 @@ class Session:
             "affinity_words": {a: [data.affinities.label(a), said] for a, said in AFFINITY_WORDS.items()},
             "second_affinities": [
                 ["", "Rolled"],
-                *([a, data.affinities.label(a)] for a in data.affinity_rules.choosable_second),
+                *([a, data.affinities.label(a)] for a in second_affinity_options(data)),
             ],
             "rites": {
                 "rows": [list(row) for row in RITES],
@@ -3082,6 +3086,7 @@ class Session:
         assert self.world.data is not None
         data = self.world.data
         out = self.console.print
+        blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
         out("[bold]New character[/bold]: ask the player, then run `session create`.")
         out("  Quick start: ask only for a name and one kind of person, then run")
         out("  `session create --name <name> --quick <stat>`. The game rolls the rest, the picks too.")
@@ -3106,8 +3111,11 @@ class Session:
             "`session set violence` changes it."
         )
         out(f"  --ruleset affinity for the experimental rules. {AFFINITY_NOTE}")
-        chosen = "|".join(data.affinity_rules.choosable_second)
-        out(f"  --second {chosen}: with those rules, the second affinity to wake; left out, it is rolled.")
+        rare = ", ".join(data.affinity_rules.choosable_rare)
+        free = " and ".join(p.name for p in data.peoples if len(innate_affinity_options(blank, p.id)) > 2)
+        out(f"  --affinity, with those rules: {free} may also start with a rare one: {rare}.")
+        out("  --second <affinity>: with those rules, the second affinity to wake, any but the first:")
+        out(f"  {', '.join(second_affinity_options(data))}. Left out, a common one is rolled.")
         out("  --rite wild: with those rules, three affinities wake and the dice pick them all;")
         out("  leave out --affinity and --second. The usual rite wakes two, and now and then three.")
         out("  --rite twin: with those rules, two affinities wake, both strong, and never a third.")
@@ -3137,7 +3145,7 @@ class Session:
         stats = dict(zip(order, self.world.data.origins.stat_array, strict=True))
         blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
         try:
-            affinities = innate_affinity_options(blank, args.people)
+            affinities = innate_affinity_options(blank, args.people, args.ruleset)
         except Rejected as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         if args.affinity is None and len(affinities) > 1 and args.rite != "wild":
@@ -3395,7 +3403,7 @@ def add_parser(sub: Any) -> None:
         "--ruleset", choices=("classes", "affinity"), default="classes", help="affinity: no class (D-136)"
     )
     create.add_argument(
-        "--second", help="affinity rules: the second affinity to wake, such as spirit (D-180)"
+        "--second", help="affinity rules: the second affinity to wake, any but the first (D-247)"
     )
     create.add_argument(
         "--rite",

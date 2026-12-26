@@ -2627,6 +2627,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const affText = el("p", "hint"), secondText = el("p", "hint"), affWords = setup.affinity_words || {};
     affText.id = "c-afftext"; secondText.id = "c-secondtext";
     const tellAffinities = () => {
+      offerSecond();
       const [label, does] = affWords[affinity.value] || [], [, also] = affWords[second.value] || [];
       const named = (does || "").startsWith(`${label}.`) ? does : `${label}. ${does}`;
       affText.textContent = !does ? "" : affField.hidden ? `Your innate affinity: ${named}` : does;
@@ -2642,9 +2643,25 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const rules = select("c-rules", setup.rulesets || [["classes", "Classes"]]);
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
     const second = select("c-second", setup.second_affinities || [["", "Rolled"]]);
-    const secondField = field("Second affinity", second);
+    const secondField = field("Second affinity", second), seconds = [...second.options];
     const rite = setup.rites ? setPick("c-rite", "The rite", setup.rites.rows, "usual", setup.rites.hint) : null;
     const fate = setup.fates ? setPick("c-fate", "Your fate", setup.fates.rows, "ordinary", setup.fates.hint) : null;
+    // D-247: the affinity rules add the rare ones for a people free to pick, and the second is any but the first.
+    const listAffinities = () => {
+      const p = setup.peoples.find((x) => x.id === people.value), was = affinity.value;
+      const ids = [...p.affinities, ...(rules.value === "affinity" ? p.rare_affinities || [] : [])];
+      const options = ids.map((a) => { const o = el("option", null, (affWords[a] || [cap(a)])[0]); o.value = a; return o; });
+      // Random: the engine rolls a common one of these at creation (questions-coins-1).
+      if (ids.length > 1) { const r = el("option", null, ids.length > p.affinities.length ? "Random (a common one)" : "Random"); r.value = "random"; options.push(r); }
+      if (was === "wild" && ids.length > 1) options.push(affinity.querySelector('[value="wild"]'));
+      affinity.replaceChildren(...options);
+      affinity.value = options.some((o) => o.value === was) ? was : options[0].value;
+    };
+    const offerSecond = () => {
+      const was = second.value;
+      second.replaceChildren(...seconds.filter((o) => !o.value || o.value !== affinity.value));
+      second.value = was === affinity.value ? "" : was;
+    };
     const wild = () => Boolean(rite) && rules.value === "affinity" && rite.dataset.value === "wild";
     // A wild rite leaves both affinity choices to the dice: the second's field goes, the innate one says so.
     const showSecond = () => {
@@ -2655,13 +2672,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         if (rite) setup.rites.rows.forEach(([v, , text]) => { rite.querySelector(`[data-v="${v}"] .pblurb`).textContent = fated[v] || text; });
       }
       secondField.hidden = !setup.second_affinities || rules.value !== "affinity" || wild();
+      listAffinities();
       affField.hidden = affinity.options.length < 2;
       const rolled = wild() && !affField.hidden, note = affinity.querySelector('[value="wild"]');
       if (rolled && !note) {
         const o = el("option", null, "Rolled by the wild rite"); o.value = "wild";
         affinity.dataset.was = affinity.value; affinity.append(o); affinity.value = "wild";
       }
-      if (!rolled && note) { note.remove(); affinity.value = affinity.dataset.was; }
+      if (!rolled && note) { // The people or the rules may have changed meanwhile, and that one be gone.
+        note.remove(); affinity.value = affinity.dataset.was;
+        if (!affinity.value) affinity.selectedIndex = 0;
+      }
       affinity.disabled = rolled;
       tellAffinities();
     };
@@ -2675,9 +2696,6 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     function sync() {
       const p = setup.peoples.find((x) => x.id === people.value);
       pstatField.hidden = p.stat !== "any";
-      affinity.replaceChildren(...p.affinities.map((a) => { const o = el("option", null, (affWords[a] || [cap(a)])[0]); o.value = a; return o; }));
-      // Random: the engine rolls one of these at creation (questions-coins-1).
-      if (p.affinities.length > 1) { const r = el("option", null, "Random"); r.value = "random"; affinity.append(r); }
       affinity.disabled = false; showSecond();
     }
     function tellOrigin() { // An origin changes no affinity, so the one picked stays (D-242).

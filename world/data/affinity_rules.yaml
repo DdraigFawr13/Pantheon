@@ -33,7 +33,8 @@ stat_of: {stone: vigor, iron: vigor, beast: vigor, blood: vigor,
           flame: intellect, frost: intellect, tide: intellect, mind: intellect, binding: intellect,
           life: resolve, death: resolve, light: resolve, spirit: resolve,
           song: presence, growth: presence}
-choosable_second: [spirit, blood, space, binding]   # rare affinities a new character may choose as the second to wake (D-180, D-198)
+choosable_rare: [spirit, blood, space, binding]   # rare affinities a new character may choose: as the second
+                                      # to wake, or as the first of a people free to pick (D-180, D-198, D-247)
 lasting: {check_bonus: 15, intents: 2}   # a spell that lasts outside fights: one check, or a scouted fight's moves (MP.S3)
 style_offer:                          # each awake affinity offers 3 of its row once, at a full rest (MP.S3, D-180)
   frost: [hairline, grow_a_fang, all_teeth, hold_the_hour]

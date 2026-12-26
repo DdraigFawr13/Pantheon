@@ -332,6 +332,33 @@ def test_second_affinity_field() -> None:
     assert "`second=spirit` as `--second spirit`" in skill
 
 
+def test_d247_the_create_form_offers_every_affinity(game: Game, tmp_path: Path) -> None:
+    """The second lists all 19 and the page leaves the first out; a rare first is listed apart, because only
+    the affinity rules take one."""
+    setup, data = _screen(game, tmp_path)["setup"], WORLD.data
+    assert data is not None
+    basic, rare = list(data.affinities.basic), list(data.affinity_rules.choosable_rare)
+    assert [a for a, _ in setup["second_affinities"]] == ["", *basic, *rare]
+    lists = {p["id"]: (p["affinities"], p["rare_affinities"]) for p in setup["peoples"]}
+    assert lists["humans"] == lists["riftborn"] == (basic, rare)
+    assert all(not lists[p][1] for p in ("fenfolk", "saltborn", "stonekin"))
+    page = TABLE_PAGE.read_text(encoding="utf-8")
+    assert 'rules.value === "affinity" ? p.rare_affinities || [] : []' in page  # An older feed has none.
+    assert "seconds.filter((o) => !o.value || o.value !== affinity.value)" in page
+
+
+def test_d247_session_create_takes_a_rare_first(game: Game) -> None:
+    create = ["create", "--name", "Wren", "--people", "riftborn", "--origin", "toll_ferry_orphan"]
+    code, out = game(*create, "--affinity", "space")
+    assert code == 1 and "innate affinity must be one of" in out  # The class rules keep the common list.
+    code, out = game(*create, "--ruleset", "affinity")
+    assert code == 1 and "space" in out
+    code, out = game(*create, "--ruleset", "affinity", "--affinity", "space", "--second", "space")
+    assert code == 1 and "other than the first" in out
+    code, out = game(*create, "--ruleset", "affinity", "--affinity", "space", "--second", "song")
+    assert code == 0 and {"space", "song"} <= set(game.state()[0].affinities)
+
+
 def test_d194_wild_rite_on_the_create_form(game: Game, tmp_path: Path) -> None:
     """The form offers both rites on the affinity rules; a wild one sends no chosen affinity."""
     path = tmp_path / "screen.json"
