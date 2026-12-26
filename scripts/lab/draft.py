@@ -4,8 +4,9 @@ A draft is a YAML file shaped like those of `world/data/adapted/`: `skills`, `ef
 and the like. Any other table of the game's may be named too (`own_things`, `cards`), with its rows as they
 are in `world/data/`. A row with an id the game has replaces it, and a change is laid over the skill as it is
 now. Two more keys: `with` names the skills one is tried beside, and `rules` a Python file beside the draft,
-for what the engine has no rule for yet: its `RULES`, by skill id or by path id, run for the draft alone.
-That file is code and is run, so a draft is only ever one of our own.
+for what the engine has no rule for yet: its `RULES`, by skill id or by path id, run for the draft alone. A
+`patch()` in it, for what no hook of the engine's can do, is called once and stays, so it must leave every
+other skill as it is. That file is code and is run, so a draft is only ever one of our own.
 """
 
 from __future__ import annotations
@@ -38,13 +39,16 @@ class Draft:
     hands: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     code: Mapping[str, Path] = field(default_factory=dict)  # Rules by skill id or path id.
 
+    of_skills: frozenset[str] = frozenset()  # The keys of `code` that are skills; the others are paths.
+    wordless: tuple[str, ...] = ()  # Its effects with no `says`: the lab fills one in, the game would not.
+
     @contextmanager
     def running(self) -> Iterator[None]:
         """Its own rules in the engine, and the engine's own back again after."""
         tables: tuple[dict[str, Any], dict[str, Any]] = (joined.RULES, own.RULES)
         kept = [dict(t) for t in tables]
         for key, rule in self.code.items():
-            tables[0 if isinstance(rule, Joined) else 1][key] = rule
+            tables[0 if key in self.of_skills or isinstance(rule, Joined) else 1][key] = rule
         try:
             yield
         finally:
@@ -79,6 +83,8 @@ def _code(path: File) -> dict[str, Path]:
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if (patch := getattr(module, "patch", None)) is not None:
+        patch()
     return dict(module.RULES)
 
 
@@ -107,6 +113,9 @@ def load(path: File, rules: Rules) -> Draft:
     if unknown := sorted(set(raw) - set(GameData.model_fields)):
         raise ValueError(f"no such table in the game's data: {', '.join(unknown)}")
     data = rules.data
+    wordless = [e for e in raw.get("effects", ()) if e["kind"] == "own" and "says" not in e.get("params", {})]
+    for effect in wordless:
+        effect["params"] = {**effect.get("params", {}), "says": "its words are not written yet"}
     tables = {table: _merged(data, table, rows) for table, rows in raw.items()}
     tables["purposes"] = tuple(
         p.model_copy(update={"skills": (*p.skills, *serves[p.id])}) if p.id in serves else p
@@ -116,4 +125,6 @@ def load(path: File, rules: Rules) -> Draft:
     tables["adapted"], altered = _adapted(data, skills, changes, swaps)
     tested = tuple(dict.fromkeys([*skills, *altered]))
     replaced = frozenset(tested) & {s.id for s in data.skills_on(True)}
-    return Draft(replace(rules, data=data.model_copy(update=tables)), tested, replaced, hands, code)
+    fresh = replace(rules, data=data.model_copy(update=tables))
+    of_skills = frozenset(code) & {s.id for s in fresh.data.skills_on(True)}
+    return Draft(fresh, tested, replaced, hands, code, of_skills, tuple(e["id"] for e in wordless))

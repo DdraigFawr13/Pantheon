@@ -89,10 +89,14 @@ def test_a_planted_fault_is_found(lab: Any, rules: Any, tmp_path: Path, rule: st
     assert any(fault in line for line in found), found
 
 
+@pytest.mark.parametrize("kind", ["Joined", "Path"])
 def test_a_working_rule_has_no_fault_and_runs_for_the_draft_alone(
-    lab: Any, rules: Any, tmp_path: Path
+    lab: Any, rules: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    code = "hit(self, sim, row, blow): lose(sim, blow.foe, 1, row.name); return []"
+    as_kind = CODE.replace("Joined", "Path").replace("own.joined import", "own.parts import")
+    monkeypatch.setitem(globals(), "CODE", CODE if kind == "Joined" else as_kind)
+    hook = "hit" if kind == "Joined" else "after_hit"  # A path's hook, called for every skill.
+    code = f"{hook}(self, sim, row, blow): lose(sim, blow.foe, 1, row.name); return []"
     planted = _drafted(lab, tmp_path, rules, code)
     table = lab.draft.joined.RULES
     before = dict(table)
@@ -120,6 +124,17 @@ def test_a_draft_adds_rows_and_names_its_own_hand(lab: Any, rules: Any, tmp_path
     file.write_text("skils: []\n", encoding="utf-8")
     with pytest.raises(ValueError, match="skils"):
         lab.draft.load(file, rules)
+
+
+def test_an_effect_with_no_words_is_named_and_still_tested(lab: Any, rules: Any, tmp_path: Path) -> None:
+    code = "hit(self, sim, row, blow): lose(sim, blow.foe, 1, row.name); return []"
+    _drafted(lab, tmp_path, rules, code)
+    file = tmp_path / "draft.yaml"
+    file.write_text(DRAFT.replace(', says: "more"', ""), encoding="utf-8")
+    planted = lab.draft.load(file, rules)
+    assert planted.wordless == ("own_mf7_try",)
+    with planted.running():
+        assert _checked(lab, planted.rules, "rime_dart").faults == {}
 
 
 def test_the_same_skill_with_other_numbers_is_a_copy(lab: Any, rules: Any) -> None:

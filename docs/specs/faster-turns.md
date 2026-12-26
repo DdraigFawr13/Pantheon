@@ -1,6 +1,6 @@
 # Faster turns (milestone MF17)
 
-- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 and S2 start now, beside the skill round. Nothing here is built. The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
+- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 may start, beside the skill round. The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
 - **Read with it:** D-252, D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
 
 ## Answer
@@ -58,6 +58,20 @@
 **Files:** S1 `ui/cli/session.py`, a new `ui/cli/tap.py`, the play skill, the play guard; S2 `docs/play/pantheon-table.html`, `ui/cli/session.py`; S3 `narrator/assemble.py`, `ui/cli/session.py`, `prompts/narrator.md`, the play skill. S1 and S2 share no file with MF16.S2's list. MF15.S1 (merged) and MF16.S4 touch `session.py` and the play skill, so they never run beside each other.
 
 **Acceptance:** ten taps and ten story turns on the Table page timed from the thread's log before and after, medians in the PR; every message form of the page has a test through `session tap`; every way back to the player still changes the screen's `version`; the same seed gives the same results; the narrator check passes after S3.
+
+## Measured after S1
+
+2026-12-26, on a test game with a private test page of its own, never the owner's saves or page. The same session played ten taps with no story and ten story turns the old way, then the same kinds the new way. Times are from the session's log, from the command being sent to the page having changed.
+
+| Median | Before | After |
+|---|---|---|
+| Tap with no story, ten each | 5.2 s | 4.0 s |
+| Story turn, ten each | 14.8 s | 13.4 s |
+| Switch to another run, one each | 9.6 s | 7.0 s |
+
+- **It does not show the 10 s a tap this plan estimated.** The old way was played there already at its best: every command in one go, the page write first. The live Table thread spent 6.6 s in commands, 3.3 s typing them and 4.9 s on the page change (above); here the new way took 1.1 s in the command (median) and the rest in one short reply and the write. Whether the live page gains the 10 s is known only once the owner has played on it.
+- Part of the story turns' gain is shorter scenes: a median of 222 words after, 280 before.
+- Not in these times: waking the narrator and reading the move (about 9 s, the same in both), and reading a long brief, which was cut to its end in both.
 
 ## Limits
 

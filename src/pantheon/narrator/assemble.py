@@ -162,6 +162,14 @@ def reminder(
     return f"{told}\n[The last scene ran {words} words. Bring this one in near {aim}.]"
 
 
+def length_line(words: int, *, fight: bool, voiced: bool) -> str:
+    """The saved scene's length beside what was asked, so the narrator never counts it (MF17.S1)."""
+    asked = SCENE_LENGTH if not voiced else FIGHT_LENGTH if fight else VOICED_LENGTH
+    low, high = (int(n) for n in re.findall(r"\d+", asked))
+    said = "short" if words < low else "long" if words > high else "right"
+    return f"Scene length: {words} words, {said} ({asked} asked)."
+
+
 def people_talk(
     voice: Voice | None,
     state: GameState,

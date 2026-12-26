@@ -212,6 +212,8 @@ def report(results: Sequence[Result]) -> str:
         "every other move, too close to tell, or surely worse. Wins: without the skill, then with it. Adds: "
         "what it adds to a fight, where 1 is a whole HP bar, with its margin.",
     ]
+    if wordless := [e for d in _DRAFTS for e in d.wordless]:
+        lines += ["", f"The game needs a `says` in the params of: {', '.join(wordless)}."]
     if any(r.plan for r in results):
         lines += ["", "How each was played (its hand, then the plan found):", ""]
         lines += [
