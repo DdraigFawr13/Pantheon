@@ -783,7 +783,7 @@
 - {id: own_blow_up_the_rod, affinity: storm, name: Blow Up the Rod, kind: spend_body, params: {of: own_lightning_rod, hits: 2}, grows: {}}
 - {id: own_stone_golem, affinity: stone, name: Stone Golem, kind: body, params: {name: golem, blows: 3, every: 0}, grows: {}}
 - {id: own_repair_golem, affinity: stone, name: Repair Golem, kind: mend_body, params: {of: own_stone_golem, blows: 1}, grows: {}}
-- {id: own_call_a_wolf, affinity: beast, name: Call a Wolf, kind: body, params: {name: wolf, blows: 2, every: 2}, grows: {}}
+- {id: own_call_a_wolf, affinity: beast, name: Call a Wolf, kind: body, params: {name: wolf, blows: 2, every: 3}, grows: {}}
 - {id: own_hunt_together, affinity: beast, name: Hunt Together, kind: extra_hit, params: {hits: 1, when: {body_stands: own_call_a_wolf}}, grows: {}}
 - {id: own_raise_the_dead, affinity: death, name: Raise the Dead, kind: body, params: {name: risen corpse, blows: 2, every: 2, fallen: 1}, grows: {}}
 - {id: own_corpse_burst, affinity: death, name: Corpse Burst, kind: spend_body, params: {of: own_raise_the_dead, hits: 1, others: 1}, grows: {}}

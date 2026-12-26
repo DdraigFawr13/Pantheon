@@ -166,18 +166,18 @@ def test_changed_sees_a_new_number_and_not_a_new_word(lab: Any, rules: Any) -> N
 @pytest.mark.parametrize(
     ("better", "adds", "wins", "said"),
     [
-        (0, 0.0, 0.9, "not worth a turn"),
-        (0, 0.3, 0.9, None),  # Seldom surely best, and still the fights go better with it.
-        (7, 0.3, 0.9, "one button"),
-        (3, 0.3, 0.99, "strong"),
-        (3, 0.3, 0.9, None),
+        (0, 0.0, 0.8, "not worth a turn"),
+        (0, 0.3, 0.8, None),  # Seldom surely best, and still the fights go better with it.
+        (7, 0.3, 0.8, "one button"),
+        (3, 0.3, 0.86, "strong"),
+        (3, 0.3, 0.85, None),
     ],
 )
 def test_what_the_numbers_point_at(lab: Any, better: int, adds: float, wins: float, said: str | None) -> None:
     result = lab.Result("x", "X", False, lab.Hand(("x",), "intellect", 1), "", [])
     result.found = lab.choice.Found(allowed=10, better=better)
     result.adds, result.error = adds, 0.02
-    result.with_it, result.without = {"1 elite": wins}, {"1 elite": 0.8}
+    result.with_it, result.without = {"1 elite": 1.0, "2 elites": wins}, {"1 elite": 0.8, "2 elites": 0.7}
     found = lab.look_at(result)
     assert found == [] if said is None else [f for f in found if f.startswith(said)] == found != []
 

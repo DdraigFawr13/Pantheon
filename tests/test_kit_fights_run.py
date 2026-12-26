@@ -23,6 +23,7 @@ MOVED = {
     "test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd",
     "test_a_paths_kit_wins_enough",
 }
+BEGUN_THERE = {"test_what_was_turned_down_stays_under_the_line"}  # Never in it: fights of MF16.S17's line.
 
 
 def _workflow(name: str) -> Any:
@@ -40,7 +41,7 @@ def test_only_the_kit_fights_left_the_every_push_run() -> None:
         for name, found in vars(kit_tests).items()
         if any(m.name == MARK for m in getattr(found, "pytestmark", []) if name.startswith("test_"))
     }
-    assert marked == MOVED
+    assert marked == MOVED | BEGUN_THERE
     naming = {
         file.name
         for file in (ROOT / "tests").rglob("*.py")

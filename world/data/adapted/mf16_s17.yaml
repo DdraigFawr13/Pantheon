@@ -1,0 +1,18 @@
+# Six skills or pairs that won too often, turned down (MF16.S17, D-251 "S17 as built"; measured in
+# docs/playtests/balance-2026-12-26-mf16-s17.md). Set Your Feet's number is in `mf16_s14.yaml`, with its rule. Call a
+# Wolf's bite every third turn is in `effects.yaml`, as Hunt Together asks for that wolf by its id.
+
+slice: mf16_s17
+
+effects:
+  - {id: own_mf7_heavy_parry, affinity: light, name: Heavy Parry, kind: answer, params: {intent: heavy, hits: 2}, grows: {}}
+  - {id: own_mf7_perfect_parry, affinity: light, name: Perfect Parry, kind: answer, params: {intent: any, hits: 1}, grows: {}}
+  - {id: own_mf7_wickskin, affinity: flame, name: Living Torch, kind: stance, params: {sides: [{name: Lit, adjective: true, gives: {attack: 10}, strikers: {condition: burning, exchanges: 1}, pays: 7}]}, grows: {}}
+
+changes:
+  - {id: call_a_wolf, to: {cooldown: 7, fx: "Block, and a wolf stands beside you. It takes the first attack on you each turn, 2 in all, and bites the first foe every third turn. Then it waits 7 turns"}}
+  - {id: lightning_rod, to: {cooldown: 4, fx: "Block, and a rod stands beside you. It takes the first attack on you each turn, 2 in all, and strikes the first foe every second turn. Then it waits 4 turns"}}
+  - {id: heavy_parry, to: {cooldown: 2, effects: [own_mf7_heavy_parry], fx: "Block. The first heavy attack on you does no damage, and that foe loses 2 hits. Then it waits 2 turns"}}
+  - {id: perfect_parry, to: {cooldown: 4, effects: [own_mf7_perfect_parry], fx: "Block. The first attack on you, of any kind, does no damage, and that foe loses 1 hit. Then it waits 4 turns"}}
+  - {id: wickskin, to: {effects: [own_mf7_wickskin], fx: "Block, and catch fire. Your attacks have 10 more chances in 100 to succeed, and each foe that attacks you burns for 1 turn. You lose 7 % of your full HP each turn. Used again, the fire goes out"}}
+  - {id: bank_the_fire, to: {cooldown: 2, fx: "Block, and build 2 heat, up to 3, for Release Heat. Each foe that attacks you burns for 1 turn. Then it waits 2 turns"}}

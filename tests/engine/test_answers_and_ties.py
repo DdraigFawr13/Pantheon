@@ -468,7 +468,7 @@ def test_skills_used_the_wrong_way_round_keep_their_rules(force: Any) -> None:
     assert len(of(done["events"], "intents_scouted")) == 2
     sim = foes(fight(talented("wrong_way_round", "perfect_parry"), *("strike",) * 2), 30, 30)
     move(armed(sim, "heavy"), move="attack", target="f2", skill="perfect_parry", talent=True)
-    assert left(sim)[0] == 28
+    assert left(sim)[0] == 29
 
 
 def test_a_parried_blow_counts_as_stopped(force: Any) -> None:
@@ -480,10 +480,10 @@ def test_a_parried_blow_counts_as_stopped(force: Any) -> None:
 
 
 def test_a_foe_felled_by_a_parry_is_not_hit_again(force: Any) -> None:
-    sim = foes(fight(talented("spare_motion", "perfect_parry"), *("strike",) * 2), 2, 30)
+    sim = foes(fight(talented("spare_motion", "perfect_parry"), *("strike",) * 2), 1, 30)
     force(Outcome.SUCCESS)
     done = move(armed(sim), move="guard", skill="perfect_parry", talent=True)
-    assert [(p["foe"], p["hits"]) for p in of(done["events"], "foe_hit")] == [("f1", 2)]
+    assert [(p["foe"], p["hits"]) for p in of(done["events"], "foe_hit")] == [("f1", 1)]
 
 
 @pytest.mark.parametrize("skill", ["perfect_parry", "tie_together"])
