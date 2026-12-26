@@ -180,6 +180,13 @@ INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',37,2,'time_advance
 INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',38,2,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": "The knocking may stop before you are back", "label": "Tie Joss to the rope and see him safely up", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": {"added": "", "approach": "other", "asks": null, "category": "athletics", "challenge_tier": 1, "difficulty": "routine", "find_companion": false, "follows": null, "grave": false, "grudge": null, "helped_by": null, "idea": null, "job": null, "overcome": null, "pay_with_coin": false, "pay_with_hp": false, "pay_with_stamina": false, "plan": "", "search": false, "skill": null, "speciality": null, "stakes": "The rubble shifts and hurts you in the gap", "stat": "agility", "study": null, "trial": false, "trial_hook": null, "uses": null, "vow": null, "wilds": false, "without_plan": null}, "cost": "The gap may close on you", "label": "Squeeze through the gap toward the knocking", "leads_to": null, "rare": null, "tag": "agility", "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Shout down and find out who is there", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Ask Pell how long the shaft will hold", "leads_to": null, "rare": null, "tag": null, "violent": false}]}');
 INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',39,2,'moment_told','{"here": [{"name": "Joss", "role": ""}, {"name": "Edric Pell", "role": ""}, {"name": "Sorrel Calloway", "role": ""}], "now": "Joss is free, the shaft is coming down, and someone is knocking from below.", "turn": 2}');
 INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',40,2,'odds_shown','{"actions": [1, 2, 3], "seen": [[2, 56]]}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',41,3,'npc_introduced','{"deeds": [{"day": 0, "text": "You asked her for work when nobody would hire a riftborn, and your handwriting won you the job.", "turn": 3, "up": true}], "disposition": "friendly", "heard_of": true, "id": "tamsin_roe", "name": "Tamsin Roe", "region": "ford_reaches", "role": "rifter crew leader", "talks": "Brisk and warm, gives orders as favours, and goes quiet when it is really bad.", "tier": 1, "turn": 3}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',42,3,'hook_closed','{"hook_id": 5, "reason": "The knocking is known to be Tamsin''s; it goes on as a new thread."}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',43,3,'hook_registered','{"description": "Tamsin is trapped in the passage under the gap and weakening. Something further down has heard her knocking and is answering it; it is coming up toward her.", "due_condition": "when someone goes down, or when they all leave", "id": 6, "known": "Tamsin is trapped below the gap, and something further down is knocking back.", "source_choice": "You saw Joss safely out first", "turn": 3, "wants": "Needs you to get her out before the shaft falls in.", "who": "Tamsin Roe"}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',44,3,'time_advanced','{"minutes": 10, "reason": "getting Joss up the shaft", "span": "minutes"}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',45,3,'actions_suggested','{"actions": [{"breaks": null, "check": {"added": "", "approach": "other", "asks": null, "category": "athletics", "challenge_tier": 1, "difficulty": "routine", "find_companion": false, "follows": null, "grave": false, "grudge": null, "helped_by": null, "idea": null, "job": null, "overcome": null, "pay_with_coin": false, "pay_with_hp": false, "pay_with_stamina": false, "plan": "", "search": false, "skill": null, "speciality": null, "stakes": "The rubble shifts and hurts you in the gap", "stat": "agility", "study": null, "trial": false, "trial_hook": null, "uses": null, "vow": null, "wilds": false, "without_plan": null}, "cost": "The shaft may fall in behind you", "label": "Go down through the gap on Pell''s rope", "leads_to": null, "rare": null, "tag": "agility", "violent": false}, {"breaks": null, "check": null, "cost": "She gets there first and will never let you forget it", "label": "Let Sorrel go down and work the rope with Pell", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "Tamsin waits below with whatever is knocking back", "label": "Climb out with the others and send for a crew", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": null, "label": "Shout down to Tamsin and ask what she can see", "leads_to": null, "rare": null, "tag": null, "violent": false}]}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',46,3,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}, {"name": "Edric Pell", "role": ""}], "now": "Joss is safe, Tamsin is trapped below, and something deeper has started knocking back.", "turn": 3}');
+INSERT INTO "event" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',47,3,'odds_shown','{"actions": [1, 2, 3], "seen": [[1, 56]]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -366,5 +373,24 @@ Then they heard it. Where the wall had stood there was a black gap, and from som
 Ddraig could tie Joss to the rope and see him safe first (no roll), though the knocking might stop by then. He could squeeze into the gap now (Agility fair 56%), before it closed, or shout down and find out who it was (no roll).
 
 Sorrel had already picked up the lantern.',0,6826,0,0);
+INSERT INTO "turn" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',3,'Help get joss tied up and lifted out then reassess','Ddraig passed the rope under Joss''s arms and tied it, and then tied it again, because his hands were shaking and he didn''t trust the first knot.
+
+"That''s Tamsin knocking," Joss said. "She was in front. She''s always in front." He took hold of Ddraig''s wrist. "You won''t leave her, will you?"
+
+Tamsin Roe led the crew. When Ddraig came to Cinder Ford looking for work, people had looked at his eyes, seen a riftborn, and remembered they weren''t hiring. Tamsin had looked at his handwriting.
+
+"Hold on with both hands," Ddraig told him, and shouted up. Whoever was at the top began to haul. He kept a hand under Joss''s good foot for as long as he could reach it. Joss swung, hit the side, swore in a very small voice, and went on rising until two pairs of arms dragged him over the edge into the daylight.
+
+The rope came back down empty.
+
+So that was one. Ddraig wiped his face and made himself look at the rest of it. Grit was running steadily out of the shaft wall. Pell had seen it too.
+
+"A quarter of an hour, if we''re lucky," the Registrar said. "I can hold a rope for one of you. I can''t do it for two."
+
+"Me, then," said Sorrel, who was lying on her belly with the lantern pushed into the gap. "It drops to a passage. I can see the floor."
+
+Ddraig could go down himself (Agility fair 56%), with the shaft ready to fall in behind him. He could let Sorrel go and work the rope with Pell (no roll), and she would never let him forget it. Or they could all climb out (no roll) and leave Tamsin to wait for a proper crew.
+
+She knocked again, weaker now. Far below her, something knocked back.',0,6988,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
