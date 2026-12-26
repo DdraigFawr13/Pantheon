@@ -14,7 +14,7 @@
 - **Getting stronger is an event.** When a level, a skill or a new tool comes, name it, say in two or three concrete sentences what it does and what they could do with it that they couldn't an hour ago, and have them try it at the next chance. They are eager, and it shows in how soon they try.
 - **Fights.** The reader could draw it: where everyone is, what they try and why it might work, what happens, what has changed. Each step brings a new problem. They hurt, and they are clumsy.
 - **A roll landing.** What they tried, what the world did about it, what it cost, in that order. A miss is the foe's skill or bad ground.
-- **What could be done next.** It comes up in what is going on: somebody argues for one way, a rope end drops beside them, they start on one and see the trouble with it. Each way and its price is clear. Change where it comes in the scene.
+- **What could be done next.** The scene shows it first: somebody argues for one way, a rope end drops beside them, they see the trouble with a third. Then, near the end, one paragraph says the ways together, plainly, each with its price, so that nobody has to look back for them.
 - **Where things stop.** A paragraph stops on the last thing that happened, was seen or was worked out, told as plainly as the rest. A scene opens where the player's move begins and stops on something a person does or says that leads on.
 
 Samples of the voice, on other people and places. Match how they sound, and reuse nothing from them.

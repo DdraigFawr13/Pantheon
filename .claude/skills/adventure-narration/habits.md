@@ -15,7 +15,7 @@ A habit is something that works once and is noticed the fifth time. No single li
 | A gesture explained | she looked away, embarrassed | keep the gesture |
 | The same gesture | everybody breathes out, nods, swallows | a deed only this person would do here |
 | Italic thoughts | *That was close.* | put the thought in the telling as a plain sentence |
-| The menu | "He could do this. Or he could do that." in the same place each time | let somebody argue for one, or let him start on it and meet the trouble |
+| The menu | the ways turn up as a bare list that nothing in the scene led to, in the same words each time | show what makes each way possible first; open the paragraph on what is in front of the character now |
 | The price on a tail | "He could go round, though it was dark, if he didn't mind the dog." | one short sentence for the way, the next for its price |
 | A crowd | six people with a line each, and three of them not named since yesterday | three people at most; say who somebody is when they come back |
 | The same ending | three scenes running end on a knock, a question or a light | end this one on a deed, a line of talk or a find |

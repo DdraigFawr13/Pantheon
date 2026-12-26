@@ -21,7 +21,7 @@ One voice for a whole adventure, from the first scene to the two hundredth. The 
 2. Settle three things before the first word: what changes in this scene, what stands in the way, and what each person in it wants right now.
 3. Start where the reader's last move begins. Place them in the room in two or three plain sentences if the room is new.
 4. Tell what happens in order, a paragraph for each small piece of experience.
-5. Let what could be done next come up inside the scene, clearly, with what each way costs.
+5. Let the scene show what could be done next, then say the ways together near the end, clearly, with what each costs.
 6. Stop on something a person does or says that leads on.
 
 ## Check it
@@ -41,6 +41,6 @@ Fix what you find and stop. A scene polished three times sounds polished.
 `pantheon.md` holds what belongs to this game alone: how odds, the Ledger and skills enter the prose, how choices are told, how long a scene runs, and how each god talks. A written person's voice stays on that person's own card, and nothing secret, sealed or from an arc goes into any file here.
 
 - **The game reads two of these files itself** (D-235, `docs/specs/narrator-voice.md`): `session prompt` prints `voice.md` and the scene rules of `pantheon.md`, and each turn's brief ends on the one-sentence voice and names how a god in the scene talks. `src/pantheon/narrator/voice.py` does the reading and stops with an error when a part is missing. It is off until `adventure_voice = true` stands under `[gameplay]` in `config.toml`.
-- **The game counts habits itself** (`src/pantheon/narrator/habits.py`): after each scene the next brief says how the last three gave their choices, names another way, and names one worn habit at most. How long a scene and a fight turn run is in `narrator/assemble.py`.
+- **The game counts habits itself** (`src/pantheon/narrator/habits.py`): after each scene the next brief says where the choices go, and names one worn habit at most. How long a scene and a fight turn run is in `narrator/assemble.py`.
 - **When you play or narrate the game,** use the `play` skill; it brings the voice with it. Don't load this one as well.
 - **After a change to `voice.md` or `pantheon.md`,** run `uv run pytest tests/narrator/test_voice_d235.py tests/narrator/test_habits_mvs2.py` and the `eval` skill. The bold "In one sentence" line, the headings of `pantheon.md` and the god names are read by code; keep their form.

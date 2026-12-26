@@ -177,28 +177,10 @@ def given(scene: str) -> Given | None:
 
 # What the next brief says ----------------------------------------------------------------------------------
 
-# Ways to bring the choices up, and the shape each makes. The first is the furthest from a list at the end.
-WAYS: tuple[tuple[Given, str], ...] = (
-    (
-        Given(late=False, together=False, said=False),
-        "the first way is in plain sight in the opening paragraph, and each other way turns up later, in a "
-        "paragraph of its own, as the character gets on with what the player typed",
-    ),
-    (
-        Given(late=False, together=True, said=True),
-        "somebody argues for one way in the first half of the scene, and the character sees the other ways "
-        "then and there; then the scene goes on and something else happens",
-    ),
-    (
-        Given(late=False, together=False, said=True),
-        "somebody offers or asks for one thing early on, and the character sees the other ways "
-        "for themselves in later paragraphs, from what is in the room",
-    ),
-    (
-        Given(late=False, together=True, said=False),
-        "halfway through, something goes wrong or turns up, and the ways to meet it are told right there; "
-        "the rest of the scene shows what is changing meanwhile",
-    ),
+# What comes after the paragraph of choices, turn about, so that scenes don't all close alike.
+AFTER = (
+    "and it is the last paragraph of the scene",
+    "and after it one last short paragraph in which somebody does or says something that leads on",
 )
 CURES: Mapping[str, tuple[str, str]] = {
     "italic": ("put thoughts in italics", "write every thought as a plain sentence in ordinary type"),
@@ -215,30 +197,22 @@ CURES: Mapping[str, tuple[str, str]] = {
 _LIMITS = {"italic": 0}
 
 
-def way_for(scenes: Sequence[str], turn: int) -> str:
-    """How this scene brings its choices up: a way the last scenes did not use, a different one each turn."""
-    used = {g for g in map(given, scenes[-SCENES:]) if g is not None}
-    left = [way for shape, way in WAYS if shape not in used] or [way for _, way in WAYS]
-    return left[turn % len(left)]
-
-
 def choices_line(scenes: Sequence[str], turn: int, *, fight: bool = False) -> str:
-    """How the last scenes gave their choices, and another way for this one. In a `fight` the game lists the
-    moves, so the way is only for a turn that ends it."""
-    way = (
-        f"{way_for(scenes, turn)}. If that cannot fit what the player typed, find another way, but no run of "
-        "choices near the end. Each way is one short sentence of its own with its mark at the end, and its "
-        "price is the next short sentence, said outright, never a tail with though, if, unless, but or which"
+    """Where this scene's choices go: together near the end (owner, 2026-12-25, D-235), and a word when the
+    last scene put them elsewhere. In a `fight` the game lists the moves, so it is only for a turn that ends
+    it."""
+    where = (
+        f"together in one paragraph near the end, {AFTER[turn % len(AFTER)]}. The character weighs two or "
+        "three ways, each with its mark before the full stop and its price said outright, naming who loses "
+        "what: some prices in the same sentence, some in the next. No way is offered "
+        "earlier, and none in somebody's speech"
     )
     if fight:
-        return f"[If this turn ended the fight, the scene has choices again: {way}.]"
-    past = [g.words() for g in map(given, scenes[-SCENES:]) if g is not None]
-    told = ""
-    if past:
-        told = f"The last {_scenes(len(past))} with choices gave them "
-        told += past[0] if len(set(past)) == 1 else f"like this, oldest first: {'; '.join(past)}"
-        told += ". "
-    return f"[{told}Choices in this scene: {way}.]"
+        return f"[If this turn ended the fight, the scene has choices again: {where}.]"
+    last = given(scenes[-1]) if scenes else None
+    strayed = last is not None and not (last.late and last.together and not last.said)
+    told = f"The last scene gave its choices {last.words()}. " if last is not None and strayed else ""
+    return f"[{told}Choices in this scene: {where}.]"
 
 
 def habit_line(scenes: Sequence[str], samples: str = "") -> str:

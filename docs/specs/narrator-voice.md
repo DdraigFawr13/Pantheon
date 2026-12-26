@@ -1,6 +1,6 @@
 # One narrator voice, as a skill (MV)
 
-- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 and S2 are built (D-235 "S1 as built", "S2 as built"). S3's long test did not pass on clearness (D-235 "S3 as run"), so the voice stays off by default.
+- **Status:** Accepted (owner, 2026-12-25, D-235): in between, picked on round `questions-voice-2`, rewritten to those answers and approved to build on. S1 and S2 are built (D-235 "S1 as built", "S2 as built"). S3's long test and its retest missed on clearness (D-235 "S3 as run", "S3 retest"), so the voice stays off by default.
 - **Evidence:** `docs/research/2026-12-25-narrator-voice.md`. **(owner)** marks what the owner settled on the form; none of the defaults there was vetoed. **(default)** is ours.
 
 ## Problem
@@ -39,7 +39,7 @@ The owner has met several narrators and wants "a consistent single style". Today
 1. **Prompt.** Take out the don'ts and the old sample; keep the rules that are not about voice (belongings, dice, gods, violence, content limits). The voice text adds about 2,000 tokens (the game's own estimate, S1) to the fixed part of the prompt, not to a turn's 20,000.
 2. **Reminder.** `REMINDER` in `assemble.py` says the voice in one sentence, read from `voice.md`.
 3. **Play skill.** The check before `finish` becomes: read the scene beside the samples and fix what sounds like someone else. It drops its own description of the old voice.
-4. **Choices (owner).** Spread through the scene, in a different way each time, always clear. Asking alone did not do it (a list of choices in 13 of 13 scenes of the last run), so the engine helps: it tells the narrator how the last three scenes gave their choices and names another way for this one.
+4. **Choices (owner, changed 2026-12-25).** Together in one paragraph near the end, always clear, each with its price. At first they were spread through the scene, a different way each time; the long test showed that this made the voice hard to follow, and the owner put them back together. The brief says where they go, and says so when the last scene strayed.
 5. **Length (owner).** Fight turns aim for 150 to 200 words, other scenes stay as they are. The brief already carries the last scene's real length.
 6. **A habits check in code (default).** After each scene, count: italic thoughts, comparisons, feelings named outright ("he was relieved"), a dry remark by the teller, stats named in prose, a "could... or" paragraph in the same place as last time, the same kind of ending three times running, one closing remark shape repeated, a dry one-liner ending a paragraph more than twice in a scene, a thing given a mind ("the step thought again"). It never refuses a scene, because a refusal costs the owner the wait. It puts one line in the next brief, such as "The last three scenes ended on a knock; end this one another way."
 7. **Person cards (default).** Each god, and each person the owner has met twice, has one line on how they talk, in the brief whenever they are in the scene. Gods' lines come from canon, and gaps go to `docs/canon_gaps.md`.
