@@ -130,6 +130,12 @@ def one_foe(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "one_foe")
 
 
+def quiet(data: GameData, skill: Skill | None) -> bool:
+    """Whether no foe notices an attack with it: it wakes nobody, and who is hidden stays hidden (MF16:
+    `quiet: 1`)."""
+    return _says(data, skill, "quiet")
+
+
 def lets_strike(data: GameData, skill: Skill | None) -> bool:
     """Whether a clean attack with it leaves its foe free to attack this turn (MF7: `lets_strike: 1`)."""
     return _says(data, skill, "lets_strike")

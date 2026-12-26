@@ -84,6 +84,12 @@ def outside(foe: Foe) -> bool:
     return OUTSIDE in foe.own
 
 
+def _can_lose(sim: Simulation, foe: Foe) -> int:
+    """The HP the foe can lose now: all it has, or all but the last of it on holy ground (Sanctuary, MF16)."""
+    fight = sim.state.fight
+    return max(0, foe.hp - (1 if fight is not None and fight.holy else 0))
+
+
 def _waits(sim: Simulation, foe: Foe, hits: int, damage: int) -> Landed:
     """A foe outside time loses nothing yet."""
     for key, more in ((WAITING_HP, damage), (WAITING_HITS, hits)):
@@ -100,7 +106,7 @@ def lets_land(sim: Simulation, foe: Foe, more: int, **said: Any) -> Landed:
             sim.emit("own_changed", {"key": key, "to": None, "foe": foe.id})
     if not damage:
         return Landed()
-    damage = min(foe.hp, damage + more * hit(sim.state, sim.rules.data))
+    damage = min(_can_lose(sim, foe), damage + more * hit(sim.state, sim.rules.data))
     _lose(sim, foe, hits + more, damage, said)
     return Landed(hits + more, damage)
 
@@ -122,20 +128,22 @@ def land(
         return Landed(spare=max(0, hits))
     if outside(foe):
         return _waits(sim, foe, hits, hits * size)
-    damage, spare = min(foe.hp, done * size), hits - done
+    damage, spare = min(_can_lose(sim, foe), done * size), hits - done
+    if damage <= 0:
+        return Landed()
     said |= {"overkill": spare} if over and spare else {}
     _lose(sim, foe, done, damage, said)
     return Landed(done, damage, spare)
 
 
 def fell(sim: Simulation, foe: Foe, **said: Any) -> Landed:
-    """It takes all the HP the foe has left, whatever a hit's size."""
+    """It takes all the HP the foe has left, whatever a hit's size; not the last of it on holy ground."""
     return cut(sim, foe, foe.hp, **said)
 
 
 def cut(sim: Simulation, foe: Foe, damage: int, **said: Any) -> Landed:
     """The foe loses this much HP, a share of what it has and not a hit; the count is in its own `hit_hp`."""
-    damage = min(foe.hp, damage)
+    damage = min(_can_lose(sim, foe), damage)
     if damage <= 0:
         return Landed()
     done = math.ceil(damage / foe.hit_hp)

@@ -45,7 +45,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Wind (1): Rebound
 - Iron (9): Iron Bulwark, Iron Fetters, Pinning Rune, Bind the Blade, Wrench, Battle Rhythm, Notch, Scrap Strike, Burst Armour
 
-## S12: 30 skills, Uncommon and Rare
+## S12: 30 skills, Uncommon and Rare (built 2026-12-26, `varied-skills/s12.md`)
 
 - Stone (4): Earthen Rampart, Granite Skin, Statue Breaker, Avalanche
 - Growth (6): Grasping Roots, Bramble Hedge, Sting, Heartwood, Constrict, Sharp Thorns

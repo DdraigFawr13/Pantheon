@@ -376,7 +376,8 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
             continue
         shielded = ally.shield > 0
         full = rules.heavy_blow_hits if foe.intent == "heavy" else 1
-        hits = min(ally.hits_left, full - (1 if shielded else 0))
+        most = ally.hits_left - (1 if fight.holy else 0)  # Nobody falls on holy ground (MF16).
+        hits = min(most, full - (1 if shielded else 0))
         left = ally.hits_left - hits
         sim.emit(
             "companion_hit",
