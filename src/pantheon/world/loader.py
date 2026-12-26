@@ -676,9 +676,9 @@ def _own_problems(data: GameData, affinities: set[str]) -> list[str]:
 
 
 def _joined_problems(data: GameData, affinities: set[str]) -> list[str]:
-    """A joined skill names two different affinities, is Uncommon, waits 3 turns, has its own effects and is for
-    the affinity rules alone; it leans on a path of one of the two, and nothing but a full rest gives it (MP3,
-    D-199)."""
+    """A joined skill names two different affinities, is Uncommon, waits 3 turns (longer only where it was turned
+    down, D-251), has its own effects and is for the affinity rules alone; it leans on a path of one of the two,
+    and nothing but a full rest gives it (MP3, D-199)."""
     problems = [f"skill {s.id}: leans on a path but joins nothing" for s in data.skills if s.leans and not s.joins]
     offered = {s for t in data.own_things for s in t.skills}
     offered |= {s for row in data.affinity_rules.style_offer.values() for s in row} | data.basic_ids()
@@ -693,8 +693,10 @@ def _joined_problems(data: GameData, affinities: set[str]) -> list[str]:
             continue
         if s.joins not in affinities or s.affinity in (None, s.joins):
             problems.append(f"skill {s.id}: joins {s.affinity} and {s.joins}, which are not two affinities")
-        if (s.rarity, s.cooldown, s.affinity_only, bool(s.effects), s.classes) != ("uncommon", 3, True, True, ()):
-            problems.append(f"skill {s.id}: a joined skill is Uncommon, waits 3, is affinity_only and has effects")
+        shape = (s.rarity, s.cooldown >= 3, s.affinity_only, bool(s.effects), s.classes)
+        if shape != ("uncommon", True, True, True, ()):
+            problems.append(f"skill {s.id}: a joined skill is Uncommon, waits 3 or more, is affinity_only "
+                            "and has effects")  # fmt: skip
         if s.path or s.evolution or s.needs or s.id in offered:
             problems.append(f"skill {s.id}: a joined skill comes only from a full rest")
         if s.leans is not None and of.get(s.leans) not in s.affinities:

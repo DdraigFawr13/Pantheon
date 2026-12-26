@@ -214,8 +214,9 @@ def test_every_hand_is_held_to_the_line_against_two_elites(kits: Any) -> None:
     assert kits.problems(apart, row, before) == []
 
 
-# One for each skill or pair MF16.S17 turned down that a kit holds; no kit holds Set Your Feet.
-CUT = ("Champion", "Furnace", "Wolf with Thick Hide", "Thunder with a rod", "Living Torch")
+# One for each skill or pair MF16.S17 turned down that a kit holds (none holds Set Your Feet), then S19's.
+CUT = ("Champion", "Furnace", "Wolf with Thick Hide", "Thunder with a rod", "Living Torch",
+       "Iron Mountain", "Everywhere at Once", "Golem-maker")  # fmt: skip
 
 
 @pytest.mark.kit_fights
