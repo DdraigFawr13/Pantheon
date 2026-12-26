@@ -370,7 +370,11 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 | S14 | 23 | Uncommon and Rare: weapon moves. **Built 2026-12-26** (D-251 "S14b as built") |
 
 - S10c Back Way, which comes back into a fight you left: how a fight ends, its pay and loot, saves and the page. **Built 2026-12-26** (D-251 "S10c as built").
-- S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Measured 2026-12-26** (D-251 "S15, measured"): `docs/playtests/balance-2026-12-26-mf16.md`. The owner decides on rounds `questions-mf16-balance-1` and `milestone-close-mf16-1`; what they choose is built after.
+- S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Measured 2026-12-26** (D-251 "S15, measured"): `docs/playtests/balance-2026-12-26-mf16.md`. Answered 2026-12-26, all as recommended: S16 to S18 build it.
+- S16 the simulated kit fights in a test run of their own, started when fight rules or skills change and at a milestone's end; the every-push run is back in its 90 s. It lists what moved, and every moved test still runs before a change to those files merges. Files: `.github/workflows/`, `pyproject.toml`, `tests/` (`test_balance_*.py` first), AGENTS.md. No game rule. **Waits on:** nothing.
+- S17 the new line, and the six cuts. First the line (two elites, at most 85 %) in `scripts/balance_kits.py`, `scripts/skill_lab.py`, their tests, `docs/skill-testing.md` and `docs/specs/skill-design.md`; then Call a Wolf, Lightning Rod, Heavy and Perfect Parry, Living Torch, Build Heat and Set Your Feet, from the numbers in `docs/playtests/balance-2026-12-26-mf16.md`. No kit ends over the line, none under the floor, and the Common parries lose as little as they can. **Waits on:** S16, which moves the same tests.
+- S18 talking a foe down is 10 in 100 easier when it is pinned or disarmed, and for a really good offer; talking only, and the odds card says why. Files: `engine/settle.py`, `engine/tools.py`, `engine/preview.py`, the narrator's instructions. A test shows that attacks gain nothing. **Waits on:** nothing.
+- **Order of S16 to S18 (Assumed):** S16 and S18 side by side, then S17. S17 and S18 both move `RULES_VERSION`, HANDOFF and DECISIONS, and so does MF15.S10b: merge one at a time. S17 goes before MF15.S10b if it can, so that joined skills are measured against the new line.
 - Later: a much-used skill lets the player choose how it grows. Its own design after the rest (owner, yes on the round).
 
 **The bar for each skill (S5 to S14):** it does something no other skill does; or it gives a real choice, about when, on whom or at what price; or it is an honest simple boost and the only one of its kind in its affinity. None of these: it is retired by D-216's switches. The spec says one clever use of each. A holder keeps the skill, has the new rule and is told once; a retired skill stays with its holder and is not offered again.
@@ -379,7 +383,7 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 
 **Order of the builds:** S2 and S3; then S4 beside Force (MF15.S2b) and S6b; then the next affinity and the next copies as places free, S7b to S10b before S11b to S14b (Assumed: S6b, S8b, S9b; then S7b, S10b, S13b; then S11b, S12b, S14b, three at a time).
 
-**Acceptance:** each slice's checks pass; a save from before loads, replays and shows the new rules once; each swap can be put back alone; no kit passes 97 % against an elite (D-199), and if tricks break that line, tricks get weaker first; the full test run stays in its time budget; the fresh player's test finds tricks neither ignored nor always granted.
+**Acceptance:** each slice's checks pass; a save from before loads, replays and shows the new rules once; each swap can be put back alone; no kit passes 97 % against an elite (D-199; from S17 on 85 % against two elites), and if tricks break that line, tricks get weaker first; the full test run stays in its time budget; the fresh player's test finds tricks neither ignored nor always granted.
 
 ## MF17: Faster turns
 
