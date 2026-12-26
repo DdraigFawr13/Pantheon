@@ -160,7 +160,7 @@ def test_joined_skills_turned_down_may_come_again() -> None:
 
 
 def test_a_later_affinitys_one_pick_can_be_turned_down_and_is_not_asked_again() -> None:
-    sim = begun(2)  # One whose next rest offers a style of that affinity's.
+    sim = begun()
     name = next(a for a in DATA.affinities.basic if a not in sim.state.affinities)
     wake(sim, name)
     rested(sim)

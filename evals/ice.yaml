@@ -1,7 +1,7 @@
 # The ground of a fight changed, used and broken (MP2.S12, D-198).
 id: ice
 about: Two footpads on a road, the ground turned to ice, a turn on guard, and the ice broken under one of them.
-create: {name: Hild, people: humans, people_stat: vigor, affinity: frost, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+create: {name: Hild, people: humans, people_stat: vigor, affinity: frost, origin: toll_ferry_orphan, ruleset: affinity, seed: 61, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

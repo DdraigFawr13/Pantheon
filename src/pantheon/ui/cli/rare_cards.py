@@ -101,6 +101,16 @@ def _turn_into_a_hare(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _stop_anything(state: GameState, data: GameData, p: Any) -> Does:
+    return "Stop one moving thing, whatever its size.", [
+        f"In a fight, one foe can't attack or block {_span(p['turns'])}. You don't roll for it, and it works "
+        f"on an {ELITE} too.",
+        "The foe still loses HP as usual when you hit it.",
+        "Outside a fight, it can stop a falling tower, a runaway cart or a ship for a few breaths. Then the "
+        "thing moves on.",
+    ]
+
+
 def _one_law(state: GameState, data: GameData, p: Any) -> Does:
     return "Forbid one thing in this fight. Whoever does it is hurt.", [
         f"You choose what is forbidden {_span(p['turns'])}: attacking, blocking or running away.",
@@ -400,6 +410,7 @@ SAYS: dict[str, Says] = {
     "swing_a_foe": _swing_a_foe,
     "tree_road": _tree_road,
     "turn_into_a_hare": _turn_into_a_hare,
+    "stop_anything": _stop_anything,
     "one_law": _one_law,
     "send_your_shadow": _send_your_shadow,
     "move_a_wound": _move_a_wound,

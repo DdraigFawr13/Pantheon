@@ -2,7 +2,7 @@
 # tries to better the axe again with nothing to put into it.
 id: forge
 about: A claw worked into an old axe by its owner, a spare dagger sold, and a second try with nothing left.
-create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 5, violence: moderate}
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 264, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, smith]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

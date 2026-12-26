@@ -1,7 +1,7 @@
 # A Talent that bends the rules: a fight's first step spent early on a roll, then the fight without it (MP3.S13, D-199).
 id: early
 about: A barred door forced with the Talent Spend Early, then a fight in which the fire has to be built up again.
-create: {name: Dagny, people: humans, people_stat: vigor, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+create: {name: Dagny, people: humans, people_stat: vigor, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 2133, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own
-from pantheon.engine.own import joined, poison, promises
+from pantheon.engine.own import joined, promises
 from pantheon.world import adapted
 from pantheon.world.adapted import AdaptedError, AdaptedFile, merge
 from pantheon.world.loader import CanonError, load_data
@@ -128,7 +128,8 @@ def test_canon_swaps_and_changes() -> None:
         for e in s.effects
         if (row := DATA.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
-    slices = [*(getattr(own, f"adapted_s{n}").RULES for n in (*range(1, 10), 11, 12)), promises.RULES, poison.SKILLS]
+    slices = [*(getattr(own, f"adapted_s{n}").RULES for n in (*range(1, 10), 11, 12)), promises.RULES]
+    slices += [p.SKILLS for p in own.NEW]  # The affinities of MF15 (D-247).
     coded = [i for rules in slices for i in rules]
     assert len(coded) == len(set(coded)) and set(coded) == ruled <= set(joined.RULES)
     for skill in DATA.adapted.changed:

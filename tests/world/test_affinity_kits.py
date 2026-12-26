@@ -84,7 +84,8 @@ BASICS = {
     "death": ("deaths_tale", "Death's Tale", "sense"), "mind": ("clear_mind", "Clear Mind", "shape"),
     "song": ("bellcall", "Bellcall", "shape"), "binding": ("thread_seal", "Thread Seal", "shape"),
     "space": ("waymark", "Waymark", "sense"), "blood": ("bloodread", "Bloodread", "sense"),
-    "spirit": ("spiritward", "Quiet Camp", "shape"), "poison": ("kill_pests", "Kill Pests", "shape"),
+    "spirit": ("spiritward", "Quiet Camp", "shape"), "force": ("soft_landing", "Soft Landing", "shape"),
+    "poison": ("kill_pests", "Kill Pests", "shape"),
 }  # fmt: skip
 
 
@@ -98,7 +99,9 @@ SECOND = {
     "death": ("gravecalm", "Gravecalm", "shape"), "mind": ("mindnote", "Mindnote", "shape"),
     "song": ("worksong", "Labour Song", "shape"), "binding": ("knotread", "Knotread", "sense"),
     "space": ("lightpack", "Lightpack", "shape"), "blood": ("blood_bar", "Blood Bar", "shape"),
-    "spirit": ("spirit_offering", "Spirit Offering", "shape"), "poison": ("spoil_food", "Spoil Food", "shape"),
+    "spirit": ("spirit_offering", "Spirit Offering", "shape"),
+    "force": ("stop_the_shaking", "Stop the Shaking", "shape"),
+    "poison": ("spoil_food", "Spoil Food", "shape"),
 }  # fmt: skip
 
 

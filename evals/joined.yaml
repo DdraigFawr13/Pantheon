@@ -1,7 +1,7 @@
 # A joined skill on ground made ready for it, and a Talent that lets it be used again at once (MP3.S12, S13, D-199).
 id: joined
 about: Three raiders on a road, the ground soaked, lightning sent through the water, and a Talent called on to do it twice.
-create: {name: Merrit, people: humans, people_stat: intellect, affinity: storm, origin: ledger_clerk, ruleset: affinity, seed: 10, violence: moderate}
+create: {name: Merrit, people: humans, people_stat: intellect, affinity: storm, origin: ledger_clerk, ruleset: affinity, seed: 1072, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

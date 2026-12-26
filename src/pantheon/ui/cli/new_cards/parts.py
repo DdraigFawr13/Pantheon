@@ -6,12 +6,14 @@ those only inside a function or for type checking.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from pantheon.engine.effects import Active
+    from pantheon.engine.state import Foe, GameState
+    from pantheon.engine.timeline import Simulation
     from pantheon.ui.cli.cards import Card
     from pantheon.ui.cli.path_cards import Of
     from pantheon.ui.cli.skill_cards import Use
@@ -35,5 +37,11 @@ class Words:
     helps: dict[str, str] = field(default_factory=dict)
     # `skill_cards.whole_cards`, by skill.
     written: dict[str, Callable[[Use], Card]] = field(default_factory=dict)
-    # `adapted_cards_s9.answer_words`: what an attack that asks after its roll offers, by the choice.
-    answers: dict[str, str] = field(default_factory=dict)
+    # `fight_cards.py`: what an order given with a move does, with the copy of the fight changed so that the
+    # rest of the card knows of it (None: not an order of this affinity). `marks`: what `own.foe_marks` puts
+    # on a foe.
+    chosen: Callable[[Simulation, str], Sequence[str] | None] | None = None
+    asked: Callable[[GameState, Foe, str], str | None] | None = (
+        None  # The same for what is chosen after a roll.
+    )
+    marks: dict[str, tuple[str, str]] = field(default_factory=dict)

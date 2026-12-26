@@ -1,7 +1,7 @@
 # A due thread the player never takes up: it is offered three times, then rests (MF8.S5, D-225).
 id: passing
 about: An errand that is due and never taken up, on a slow day by the river and in the market.
-create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 285, violence: moderate}
+create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 1086, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

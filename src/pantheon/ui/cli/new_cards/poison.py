@@ -285,6 +285,9 @@ def _bad_blood(use: Use) -> Card:
     ])  # fmt: skip
 
 
+# When Delayed Poison works, chosen after the roll.
+WHEN = {rules.NEXT: "It can't attack next turn", rules.AFTER: "It can't attack the turn after"}
+
 WORDS = Words(
     paths={"dose": _doses, "venom": _venom},
     leads={
@@ -352,5 +355,5 @@ WORDS = Words(
         "kill_or_cure": _kill_or_cure,
         "bad_blood": _bad_blood,
     },
-    answers={rules.NEXT: "It can't attack next turn", rules.AFTER: "It can't attack the turn after"},
+    asked=lambda state, foe, choice: WHEN.get(choice),
 )

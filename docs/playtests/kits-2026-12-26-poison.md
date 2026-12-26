@@ -1,8 +1,8 @@
 # Affinity play types, 2026-12-26
 
-Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.177: 1000 seeds a row, a level-1 character on the affinity ruleset, no armour, rank 1 skills.
+Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.178: 1000 seeds a row, a level-1 character on the affinity ruleset, no armour, rank 1 skills.
 
-Only 17 of 395 kits: poison.
+Only 17 of 410 kits: poison.
 
 | Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |
 |---|---|---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Only 17 of 395 kits: poison.
 | Toxic Wind | 1.08 | 7.4 | 1.17 | 0.16 | 100% | 100% | 96% | yes |
 | Kill or Cure | 0.93 | 7.4 | 1.15 | 0.16 | 100% | 100% | 96% | yes |
 | Bad Blood | 1.43 | 7.2 | 0.30 | 2.87 | 100% | 96% | 96% | yes |
-| Delayed Poison | 0.93 | 7.4 | 0.92 | 0.16 | 100% | 100% | 97% | to compare |
+| Delayed Poison | 1.01 | 7.4 | 0.99 | 0.16 | 100% | 100% | 97% | to compare |
 | Burnt and poisoned skin | 1.52 | 7.4 | 1.16 | 0.16 | 100% | 100% | 99% | to compare |
 | Bad Reaction | 1.68 | 7.4 | 1.16 | 0.16 | 100% | 100% | 99% | to compare |
 | Poison Fog, burnt | 1.02 | 7.4 | 1.14 | 0.16 | 100% | 100% | 99% | to compare |
@@ -58,7 +58,7 @@ A path's kit (MP3, D-199) also wins at most 97% against the elite, or its today 
 - Venomous Bite: control 1.13, over twice the class bar of 0.22
 - Toxic Wind: control 1.17, over twice the class bar of 0.22
 - Kill or Cure: control 1.15, over twice the class bar of 0.22
-- Delayed Poison: control 0.92, over twice the class bar of 0.22
+- Delayed Poison: control 0.99, over twice the class bar of 0.22
 - Burnt and poisoned skin: control 1.16, over twice the class bar of 0.22
 - Bad Reaction: control 1.16, over twice the class bar of 0.22
 - Poison Fog, burnt: control 1.14, over twice the class bar of 0.22

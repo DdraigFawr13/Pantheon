@@ -42,7 +42,12 @@ def _choices(**changes: Any) -> CharacterChoices:
     return CharacterChoices(**(base | changes))
 
 
-def made(seed: int = 1, **changes: Any) -> Simulation:
+# The tests that build on this file's character count on its waking Water and a plain Frost. Each affinity
+# that opens (MF15) moves the dice: then change this one number, and `ROLLED`, to a seed that passes here.
+SEED = 629
+
+
+def made(seed: int = SEED, **changes: Any) -> Simulation:
     sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 0)
     create_character(sim, _choices(**changes))
     return sim
@@ -246,15 +251,15 @@ def test_mas1_event_fold_round_trip() -> None:
 
 # Spirit at creation (MP.S2, play-types.md J4; D-180) --------------------------------------------------------
 
-ROLLED = {  # Seed 1's rite; each affinity that opens (MF15) takes a roll, so those after it move.
-    "flame": 1, "frost": 12, "tide": 22, "storm": 9, "wind": 8, "stone": 6, "iron": 8, "growth": 3,
-    "beast": 5, "light": 2, "shadow": 8, "life": 4, "death": 7, "mind": 5, "song": 5, "poison": 3,
-    "binding": 1, "space": 0, "blood": 2, "spirit": 2,
+ROLLED = {  # The rite of `SEED`.
+    "flame": 0, "frost": 12, "tide": 29, "storm": 5, "wind": 7, "stone": 1, "iron": 3, "growth": 1,
+    "beast": 7, "light": 4, "shadow": 0, "life": 0, "death": 7, "mind": 6, "song": 0, "force": 4,
+    "poison": 5, "binding": 2, "space": 0, "blood": 4, "spirit": 4,
 }  # fmt: skip
 
 
 def test_rolled_second_is_unchanged() -> None:
-    assert made(1).state.affinity_values == ROLLED
+    assert made().state.affinity_values == ROLLED
 
 
 CHOOSABLE = ("spirit", "blood", "space", "binding")  # First or second (D-247); loot opens each one held.
@@ -267,7 +272,7 @@ def test_every_rare_affinity_may_be_chosen() -> None:
 
 @pytest.mark.parametrize("chosen", CHOOSABLE)
 def test_a_rare_affinity_can_be_the_second(chosen: str) -> None:
-    state, rules = made(1, second_affinity=chosen).state, DATA.affinity_rules
+    state, rules = made(second_affinity=chosen).state, DATA.affinity_rules
     values = state.affinity_values
     assert _awake(state) == {"tide", chosen}
     assert rules.rite.second[0] <= values[chosen] <= rules.rite.second[1]
@@ -306,7 +311,7 @@ def _found(sim: Simulation) -> set[str]:
 @pytest.mark.parametrize("chosen", CHOOSABLE)
 def test_awake_rare_affinity_drops_shards(chosen: str) -> None:
     basic = set(DATA.affinities.basic)
-    sim = made(1, second_affinity=chosen)
+    sim = made(second_affinity=chosen)
     assert _found(sim) == basic | {chosen}
     taught = {random_skill_shard(sim, chosen, r, "test") for r in ("common", "uncommon") for _ in range(60)}
     assert {SKILLS[s].affinity for s in taught if s} == {chosen}
@@ -326,8 +331,8 @@ def test_loot_without_spirit_is_unchanged() -> None:
             create_character(sim, _choices(ruleset=ruleset))
             if ruleset == "classes":  # Spirit by another road, on the class rules, finds none either.
                 sim.state.affinities["spirit"] = 1
-            later = DATA.affinities.later if ruleset == "classes" else ()  # Class rules keep the older ones.
-            assert _found(sim) == set(DATA.affinities.basic) - set(later)
+            basic = DATA.affinities.basic_on(affinity_rules=ruleset == "affinity")
+            assert _found(sim) == set(basic)
             events.append([p for t, p in sim.events if t == "shard_gained"])
         assert events[0] == events[1]
 

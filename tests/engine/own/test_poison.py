@@ -11,7 +11,7 @@ from pantheon.engine.magic import apply_condition
 from pantheon.engine.own.poison import AFTER, NEXT, OLDER
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
-from pantheon.ui.cli.adapted_cards_s9 import answer_words
+from pantheon.ui.cli.fight_cards import _answered
 from pantheon.ui.cli.path_cards import both, path_card
 from pantheon.ui.cli.skill_cards import skill_card
 from tests.engine.own.test_joined_skills import healed, share, wound
@@ -199,7 +199,7 @@ def test_eng01_delayed_poison_asks_when_it_works(force: Any, choice: str, waits:
     sim = ready("delayed_poison")
     done = attack(sim, "delayed_poison")
     assert done["result"]["choose"] == [NEXT, AFTER]  # The page shows it, and it waits for the answer.
-    assert answer_words(sim.state, the(sim).foes[0], choice).startswith("It can't attack")
+    assert _answered(sim.state, the(sim).foes[0], choice).startswith("It can't attack")
     move(sim, move="attack", skill="delayed_poison", target="f1", choice=choice)
     stopped = []
     for _ in range(3):

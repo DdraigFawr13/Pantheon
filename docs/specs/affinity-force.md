@@ -2,7 +2,7 @@
 
 - **Status:** Approved as recommended, no cuts (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Round `review-force-1` was closed with no answer saved on it.
 - **Better rules (MF16.S5, D-251, 2026-12-26):** Force Bolt, Soften the Blow, Flooring Punch, Press Down and Crushing Grip have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
-- **The build (S2b)** waits for MF16.S2. The review "Make skills varied and clever" these skills had to go through first is done (D-251): see the line above.
+- **Built (S2b, 2026-12-26, rules 2026.12.177):** D-247 "S2b as built". Three numbers changed so that no way of playing passes 97 % against an elite: Soften the Blow takes 40 % (was half), Force Wall 20 % for each stored force (was 10 %), and Ride the Recoil needs 4 turns between uses (was 3). The tables hold the numbers as built. The final fights: `docs/playtests/kits-2026-12-26-force.md`.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Force is what a hit is made of.** You keep the force of attacks on you and give it back, or put too much into your own attack and pay for it. Wind pushes foes away, Stone stands still and takes it, Force hits back.
@@ -14,9 +14,9 @@
 | Skill | Kind | What the player reads |
 |---|---|---|
 | Release Force | Common attack | 1 hit, and 1 more for each stored force. It uses only as much as the foe needs. |
-| Force Wall | Common block | Block, and use all your stored force. For the next 2 turns attacks on you do 10% less damage for each one you used. |
+| Force Wall | Common block | Block, and use all your stored force. For the next 2 turns attacks on you do 20% less damage for each one you used. |
 | Shockwave | Uncommon attack, needs 2 stored force | 1 hit, and every other foe loses 1 hit. With 3 stored force, every other foe also falls. It uses all of it. |
-| Ride the Recoil | Common move, 3 turns between uses | No attack lands on you this turn. If you go all out next turn, attacks on you don't do double damage. |
+| Ride the Recoil | Common move, 4 turns between uses | No attack lands on you this turn. If you go all out next turn, attacks on you don't do double damage. |
 | Full Swing | Uncommon attack | 3 hits instead of 1. Attacks on you do double damage this turn and next turn. |
 
 **Stored Force (`stored_force`, order 1).** Stock `force`, 3 at most, kept until used or the fight ends.
@@ -29,9 +29,9 @@
 
 **With both:** going all out also stores 1 force.
 
-## Measured
+## Measured before the build
 
-A throwaway prototype in a scratch copy; `balance_kits`, `BALANCE_LEVEL=1`, 1,000 seeds, wins in percent. The kits hold Force Bolt, a block that gives 10 defence for 2 turns, and the path's skills.
+These are the design's numbers, with the old rules of five skills. A throwaway prototype in a scratch copy; `balance_kits`, `BALANCE_LEVEL=1`, 1,000 seeds, wins in percent. The kits hold Force Bolt, a block that gives 10 defence for 2 turns, and the path's skills.
 
 | Kit | Three minions | Two standard foes | Elite | Two elites | Turns, one elite |
 |---|---|---|---|---|---|
@@ -44,7 +44,7 @@ A throwaway prototype in a scratch copy; `balance_kits`, `BALANCE_LEVEL=1`, 1,00
 | Both | 99.0 | 97.0 | 97.5 | 54.7 | 3.9 |
 
 - **Over the line:** both paths together win 97.5 % against an elite, over the 97 % line. S2b turns a number down. Triple damage was not tried; at 2.5 times, both together won 96.9 %.
-- **Turned:** Force Wall gives 10 % for each stored force, not 20 % (Stored Force won 98.2 % at 20). Recoil doubles attacks, not half again as much: at 150 % always going all out was as good as choosing.
+- **Turned (the build turned it back, as the skills around it changed):** Force Wall gives 10 % for each stored force, not 20 % (Stored Force won 98.2 % at 20). Recoil doubles attacks, not half again as much: at 150 % always going all out was as good as choosing.
 - **Weak spot:** against two elites, always going all out still beats choosing. Against one elite, Recoil wins faster, not more often.
 - **What meeting adds:** no wins (97.5 against 97.8 % with the paths apart).
 - **Not measured:** every skill outside the two paths but Force Bolt and the block, the joined skills and the Epic. The build measures them.
@@ -57,7 +57,7 @@ Prototype, results and form generator: `pantheon-plan/tools/force/` in the proje
 | Skill | Kind | What the player reads |
 |---|---|---|
 | Force Bolt | Common attack, your starting skill | 1 hit, and you choose where the foe is pushed. Into another foe: that foe's attack this turn does half damage. Off balance: if this foe attacks next turn, it does a quarter less damage. |
-| Soften the Blow | Common block | Block, and leave a cushion of force around you. It waits until a turn in which attacks get through to you, and takes half of that turn's damage. The force stays in it: after that, your next attack that hits does 1 more hit. You can have one cushion at a time. |
+| Soften the Blow | Common block | Block, and leave a cushion of force around you. It waits until a turn in which attacks get through to you, and takes 40% of that turn's damage. The force stays in it: after that, your next attack that hits does 1 more hit. You can have one cushion at a time. |
 | Flooring Punch | Common attack | 1 hit. The foe's own swing throws it. If it was about to attack, it falls: its attacks do half damage this turn and the next. If that was a heavy attack, it also can't attack next turn. If it was blocking, it stays on its feet. |
 | Throw Back | Common block, 2 turns between uses | Block. The first foe that attacks you this turn falls. |
 | Burst Forward | Common move, 3 turns between uses | Force throws you across the ground. No attack lands on you this turn, and your next attack that hits does 1 more hit. |

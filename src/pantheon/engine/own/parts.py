@@ -193,6 +193,12 @@ class Path:
         """What the player may choose with any move while this is at work, or leave out (MF7)."""
         return ()
 
+    def no_order(
+        self, state: GameState, data: GameData, row: OwnThing, choice: str, skill: Skill | None, move: str
+    ) -> str | None:
+        """Why this one of its `orders` can't go with this move, before anything is paid (MF15.S2)."""
+        return None
+
     def asks(self, skill: Skill) -> tuple[str, ...]:
         """What an attack skill asks once its roll is clean (MF7, `engine/answers.py`). The answer is
         `chosen` when its hooks run."""

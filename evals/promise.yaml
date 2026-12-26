@@ -1,7 +1,7 @@
 # What the story may promise: coin and a home asked for outright, a paper to keep, and a price before the yes (MF14.S7, D-242).
 id: promise
 about: A traveller names a price nobody in this game can pay, wants the answer in writing, and says yes to a bonesetter before hearing the cost.
-create: {name: Corin, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 215, violence: moderate}
+create: {name: Corin, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 1344, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

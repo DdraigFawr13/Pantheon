@@ -39,7 +39,7 @@ from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
-from pantheon.ui.cli import own_lines
+from pantheon.ui.cli import new_cards, own_lines
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
@@ -91,6 +91,7 @@ MARKS = {
     "fights its worst fear, not you": ("fights its worst fear", "no longer fights its worst fear"),
     "on your side": ("is on your side", "is no longer on your side"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
+    **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
 # For a card written whole, whose damage the results count already.
 ALL_OF_IT = "everything below here happens. The results already count this HP."
@@ -146,12 +147,14 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     chosen: list[str] = []
     if check.get("choice"):
         sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
-        said = own.choice_words(state, data, skill, str(check["choice"])) or None  # A rule's own come first.
-        said = said or ancestor_words(sim, skill, str(check["choice"]))
-        said = said or after_choice(sim, str(check["choice"]))
+        choice = str(check["choice"])
+        said = own.choice_words(state, data, skill, choice) or None  # A rule's own come first.
+        said = (
+            said or ancestor_words(sim, skill, choice) or _ordered(sim, choice) or after_choice(sim, choice)
+        )
         if said is None:
             return None
-        if (due := own.choice_price(state, data, skill, str(check["choice"]))) is not None:
+        if (due := own.choice_price(state, data, skill, choice)) is not None:
             said = [*said, f"This choice costs you {due.amount} {due.pool}."]
         chosen, state = said, sim.state
     assert state.fight is not None
@@ -174,6 +177,18 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
     return _with(made, first, chosen)
+
+
+def _ordered(sim: Simulation, choice: str) -> list[str] | None:
+    """What an order of one of MF15's affinities does, in the words of its own file."""
+    orders = (w.chosen(sim, choice) for w in new_cards.ALL if w.chosen is not None)
+    return next((list(said) for said in orders if said is not None), None)
+
+
+def _answered(state: GameState, foe: Foe, choice: str) -> str:
+    """What is chosen after a roll, in words."""
+    said = (w.asked(state, foe, choice) for w in new_cards.ALL if w.asked is not None)
+    return next((s for s in said if s is not None), None) or answer_words(state, foe, choice)
 
 
 def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
@@ -468,7 +483,7 @@ def _attack(
     if skill is not None and asks:
         rolls = {
             o.value: " ".join(
-                f"{answer_words(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat, also)}"
+                f"{_answered(state, foe, a)}: {_chosen(state, rules, foe, o, skill, a, stat, also)}"
                 for a in asks
             )
             for o in CLEAN_ROLLS

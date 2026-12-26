@@ -80,7 +80,8 @@ def danger(sim: Simulation, foe: int = 0) -> int:
 def test_each_joins_a_pair_that_had_none() -> None:
     assert len(SKILLS) == 6 and set(RULES) == set(SKILLS)
     pairs = [frozenset(s.affinities) for s in own_paths.joined_skills(DATA)]
-    assert len(pairs) == len(set(pairs)) == 81 and all(len(p) == 2 for p in pairs)
+    assert len(pairs) == len(set(pairs)) and all(len(p) == 2 for p in pairs)
+    assert sum(not p & set(DATA.affinities.later) for p in pairs) == 76
     for s in SKILLS.values():
         assert (s.rarity, s.cost, s.cooldown, s.leans) == ("uncommon", 8, 3, None)
 
