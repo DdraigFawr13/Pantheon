@@ -1,11 +1,11 @@
 # Illusion: its skills and two paths (MF15.S6)
 
-- **Status:** Proposed (2026-12-26). Waits on round `review-illusion-1` on the form inbox. The owner approved only the idea, "foes can't tell which of you is real" (D-247). Nothing is built.
+- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. **Not to be built yet:** the owner wants these skills to go through whatever comes out of the review "Make skills varied and clever" first, so skills here may still change.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Illusion tricks the eyes, Mind works in the head.** Illusion changes what a foe sees, so a foe attacks the wrong thing; a blinded foe can't be fooled by a double or a false attack. Mind changes what a foe thinks and feels, and keeps Mirror Images. Shadow keeps being unseen and changing your face; Illusion changes only how things, clothes and places look.
 
-**Defaults on the form:** Presence; a rare affinity; 20 skills, 4 joined skills, 1 Epic; no conditions on a plain hit and no row in `elements.yaml`, as the other rare ones.
+**Defaults, approved with the form:** Presence; a rare affinity; 20 skills, 4 joined skills, 1 Epic; no conditions on a plain hit and no row in `elements.yaml`, as the other rare ones.
 
 ## Paths
 
@@ -89,6 +89,6 @@ Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the pr
 
 Hide Among Doubles leans on `doubles`; without it, only the first part and Shadow's hiding work.
 
-## Mix names (for S0, which holds all 180; the owner sees these on this round)
+## Mix names (for S0, which holds all 180; the owner saw these on the round)
 
 Flame: Heat Haze Mage, Frost: Snowblind Mage, Water: Reflection Mage, Storm: Flicker Mage, Wind: Veil Dancer, Stone: Opal Mage, Iron: Fool's Gold Mage, Growth: Orchid Mage, Beast: Chameleon, Light: Prism Mage, Shadow: Masked Mage, Life: Butterfly Mage, Death: Waxwork Mage, Mind: Dream Weaver, Song: Stage Magician, Binding: Marionette Mage, Space: Labyrinth Mage, Blood: Red Mask Mage, Spirit: Will-o'-the-Wisp, Force: Phantom Fist, Arcane: Grand Illusionist, Poison: Toadstool Mage, Sand: Mirage Mage. Alone: Illusion Mage. As a further affinity: "of Masks". Conjuring, Summoning and Time name their pair with Illusion in their own forms.
