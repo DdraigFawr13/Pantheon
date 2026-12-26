@@ -1,6 +1,7 @@
 # Arcane: its skills and two paths (MF15.S3)
 
-- **Status:** Accepted (owner, 2026-12-26, D-247 "Arcane's design"), all as recommended, subject to the review of varied and clever skills, which these skills go through before any build. Nothing is built.
+- **Status:** Accepted (owner, 2026-12-26, D-247 "Arcane's design"), all as recommended, and through the review of varied and clever skills (D-251): see the next line. Nothing is built; S3b waits for MF16.S2 and S3.
+- **Better rules (MF16.S5, D-251, 2026-12-26):** Arcane Bolt and Arcane Ward have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Arcane is only mana.** Other affinities spend mana to make something; Arcane makes the spending a choice each turn. Counterspell and Turn Back Time stay Space's.
@@ -58,8 +59,8 @@ Prototype and generators for this file and the form: `pantheon-plan/tools/arcane
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Arcane Bolt | Common attack, your starting skill | 1 hit. Your next attack has 10 more chances in 100 to hit. |
-| Arcane Ward | Common block | Block. You have 10 more defence for 2 turns. |
+| Arcane Bolt | Common attack, your starting skill | 1 hit. If it misses, the bolt isn't lost. It circles until your next attack that hits, and does 1 more hit then. Only one bolt can circle at a time, so a second miss adds nothing. |
+| Arcane Ward | Common block | Block. If no foe attacks you this turn, the ward isn't used up. It waits, and on the first turn in which a foe attacks you, it blocks all of that turn's attacks with the roll you made for it, while you make any move you like. Only one ward can wait at a time. |
 | Mana Blade | Common weapon attack | 1 hit, and you get 4 mana back. It costs stamina and no mana, so it isn't a spell. |
 | Draw In Mana | Common block, 3 turns between uses | Block, and get back 15% of your mana. Outside a fight, draw the mana out of a magic thing you touch: a lock, a trap or a lamp stops working until tomorrow. |
 | Mana Step | Common move, 3 turns between uses | No attack lands on you this turn. Outside a fight, take up to 5 steps on thin air. |

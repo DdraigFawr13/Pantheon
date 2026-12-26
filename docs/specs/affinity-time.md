@@ -1,7 +1,8 @@
 # Time: skills and two paths (MF15.S9a)
 
 - **Status:** Approved (D-247, owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Every skill is kept and every recommendation stands; round `review-time-1` is closed, with nothing saved on it.
-- **Before the build:** the owner's review of making skills varied and clever comes first, and these skills go through whatever it settles. Then S9b builds, last and alone.
+- **Better rules (MF16.S5, D-251, 2026-12-26):** Slow Motion, Too Late, Days of Healing and Stand Still have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
+- **Before the build:** the owner's review of varied and clever skills is done (D-251): see the line above. S9b waits for MF16.S2 and S3, and builds last and alone.
 - **Asked** (owner, 2026-12-26): Time, on the idea "act twice now and lose a turn later". Rare, no god at first (D-247). Main stat Resolve (Assumed).
 - **Stays apart:** Time moves turns, Space moves places. No Time skill undoes a turn (Space keeps Turn Back Time and Undo), kills by ageing (Death's hour) or repeats the player's own turn (Shadow).
 
@@ -23,7 +24,7 @@
 - At most one extra move a turn, whatever gives it.
 - D-210: a borrowed move can't finish a two-turn spell the turn it begins; a lost turn makes a begun spell wait. A foe rushing a caster wins over a loop. Neither is tested.
 - Stop Time's free moves can't pay a turn. Not tested.
-- Time's two-turn spell: a longer Stand Still, then no foe can attack for a turn. Numbers from the build.
+- Time's two-turn spell: a longer Stand Still (its new rule, 1 turn more), then no foe can attack for a turn. Numbers from the build.
 
 ## Measured
 
@@ -59,13 +60,13 @@ The sketch and the form's generator are in the project's files, `pantheon-plan/t
 
 | Skill | Kind | What it does |
 |---|---|---|
-| Slow Motion | Common attack | 1 hit. That foe moves slowly: its attacks do half damage for 2 turns. |
-| Too Late | Common attack, costs stamina | 1 hit. It lands before the foe can block, so a block doesn't help the foe. |
+| Slow Motion | Common attack | 1 hit. The foe's next attack hangs in the air and does nothing on its turn. It lands together with the attack after it, at a quarter of its damage. If you stop that one, with a block, a dodge or a good hit, you stop both. |
+| Too Late | Common attack, costs stamina, 2 turns between uses | You let the foe act first. 2 hits, and a block doesn't help it, but your hit doesn't stop its attack this turn unless it falls. |
 | Skip Ahead | Common move, 3 turns between uses | No attack lands on you this turn. Every other skill you are waiting for is ready 1 turn sooner. |
-| Days of Healing | Common heal | You heal 4% of your full HP at the end of each of the next 4 turns. |
+| Days of Healing | Common heal, on top of your move, 4 turns between uses | The days start to gather, and you still make your move this turn. On any later turn, with any move, take them all at once: you heal 4 % of your full HP if you take them on the next turn, 8 % on the one after, and so on up to 16 %. Then they are gone. |
 | Slow Air | Common block, 3 turns between uses | Block. For 3 turns, the attacks of every foe do a quarter less damage. |
 | Not Yet | Uncommon block, 3 turns between uses | Block. Damage that gets through reaches you at the end of next turn. If the foe that did it is down by then, you lose nothing. |
-| Stand Still | Uncommon, 3 turns between uses | The foe you choose can't attack for 2 turns. |
+| Stand Still | Uncommon, 4 turns between uses | The foe stands outside time for this turn and the next 2. It can't attack or block, and hits on it do nothing yet. When time comes back, all of them land at once, and 1 more. If you never hit it, nothing lands. |
 | Try Again | Uncommon block | Block. The next time one of your attacks misses in this fight, it rolls once more. |
 
 ### Outside fights

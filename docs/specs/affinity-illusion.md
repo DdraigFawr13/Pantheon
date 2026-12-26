@@ -1,6 +1,7 @@
 # Illusion: its skills and two paths (MF15.S6)
 
-- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. **Not to be built yet:** the owner wants these skills to go through whatever comes out of the review "Make skills varied and clever" first, so skills here may still change.
+- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. The review "Make skills varied and clever" they had to go through first is done (D-251): see the next line. The build waits for MF16.S2 and S3.
+- **Better rules (MF16.S5, D-251, 2026-12-26):** False Blade, False Pit and Shimmer have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Illusion tricks the eyes, Mind works in the head.** Illusion changes what a foe sees, so a foe attacks the wrong thing; a blinded foe can't be fooled by a double or a false attack. Mind changes what a foe thinks and feels, and keeps Mirror Images. Shadow keeps being unseen and changing your face; Illusion changes only how things, clothes and places look.
@@ -55,9 +56,9 @@ Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the pr
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| False Blade | Common attack | 1 hit. The foe blocks a blade that isn't there, so its block doesn't help it. |
-| False Pit | Common attack | 1 hit. The foe jumps away from a hole that isn't there and falls: its attacks do half damage for 2 turns. |
-| Shimmer | Common block | Block. Your outline blurs: you have 15 more defence for 2 turns. |
+| False Blade | Common attack | 1 hit, and the foe waits for a second blade that never comes: next turn it blocks and doesn't attack. A heavy attack follows, as after any block. Used again on that next turn, it is only a hit. |
+| False Pit | Common attack | 1 hit, and a hole that isn't there opens beside the foe. Choose where it jumps. Back, if there is another foe: next turn it can't attack you, and your attacks can't reach it. Toward you: it can still attack you, but your attack on it next turn does 1 more hit, and a block doesn't help it. |
+| Shimmer | Common block | Block. You are a blur for 3 turns, this one included: each attack on you misses 1 time in 3. A foe that you hit sees you clearly again. An attack that does no damage, such as False Attack, doesn't show you. |
 | Play Dead | Common move, once a fight | No attack lands on you this turn. Your next attack that hits does 1 more hit. Outside a fight, anyone who only looks at you thinks you are dead. |
 | False Arrows | Uncommon attack | 1 hit. Every other foe ducks from arrows that aren't there: its attack this turn does half damage. |
 | Wrong Face | Uncommon attack, needs two foes | One foe looks like you this turn. Every other foe attacks it instead of you, for 1 hit each. |

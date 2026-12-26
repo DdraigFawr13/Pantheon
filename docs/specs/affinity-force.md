@@ -1,7 +1,8 @@
 # Force: its skills and two paths (MF15.S2)
 
 - **Status:** Approved as recommended, no cuts (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Round `review-force-1` was closed with no answer saved on it.
-- **The build (S2b) does not start yet.** These skills first go through what comes out of the review "Make skills varied and clever", as the owner asked, and may change there. S2b also waits on S0 and S1 (D-247).
+- **Better rules (MF16.S5, D-251, 2026-12-26):** Force Bolt, Soften the Blow, Flooring Punch, Press Down and Crushing Grip have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
+- **The build (S2b)** waits for MF16.S2 and S3. The review "Make skills varied and clever" these skills had to go through first is done (D-251): see the line above.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
 **Force is what a hit is made of.** You keep the force of attacks on you and give it back, or put too much into your own attack and pay for it. Wind pushes foes away, Stone stands still and takes it, Force hits back.
@@ -55,14 +56,14 @@ Prototype, results and form generator: `pantheon-plan/tools/force/` in the proje
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Force Bolt | Common attack, your starting skill | 1 hit. A foe that is blocking takes it too. |
-| Soften the Blow | Common block | Block. You have 10 more defence for 2 turns. |
-| Flooring Punch | Common attack | 1 hit, and the foe falls: its attacks do half damage for 2 turns. |
+| Force Bolt | Common attack, your starting skill | 1 hit, and you choose where the foe is pushed. Into another foe: that foe's attack this turn does half damage. Off balance: if this foe attacks next turn, it does a quarter less damage. |
+| Soften the Blow | Common block | Block, and leave a cushion of force around you. It waits until a turn in which attacks get through to you, and takes half of that turn's damage. The force stays in it: after that, your next attack that hits does 1 more hit. You can have one cushion at a time. |
+| Flooring Punch | Common attack | 1 hit. The foe's own swing throws it. If it was about to attack, it falls: its attacks do half damage this turn and the next. If that was a heavy attack, it also can't attack next turn. If it was blocking, it stays on its feet. |
 | Throw Back | Common block, 2 turns between uses | Block. The first foe that attacks you this turn falls. |
 | Burst Forward | Common move, 3 turns between uses | Force throws you across the ground. No attack lands on you this turn, and your next attack that hits does 1 more hit. |
-| Press Down | Uncommon attack | 1 hit, and 1 more if the foe has fallen. It stays down 1 turn longer. |
+| Press Down | Uncommon attack | 1 hit, and the foe is heavy for 3 turns, this one included. The first time it falls in those turns, whatever made it fall, it loses 2 more hits. |
 | Battering Ram | Uncommon attack | 1 hit, and 1 more if the foe is blocking. Its block doesn't help it. |
-| Crushing Grip | Uncommon attack, 2 turns between uses | 1 hit. Force closes around the foe, and it can't attack next turn. |
+| Crushing Grip | Uncommon attack, 4 turns between uses | 1 hit, and force closes around the foe. On each later turn, with any move, you choose. Hold on: you pay 6 mana and it can't attack this turn, for 2 turns at most. Crush it: it loses 1 hit at the end of the turn and is free. |
 | Force Bubble | Uncommon block | Block. A shell takes the next damage you would lose, up to 12% of your HP. When it breaks, every foe that attacked you that turn falls. |
 | Give It All Back | Rare attack, once a fight | One foe loses as much HP as attacks have cost you over the last 2 turns, up to 3 hits. |
 | Hold Everything Still | Rare block, once a fight | This turn and next turn no foe can attack, and neither can you. |
