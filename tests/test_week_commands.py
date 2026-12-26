@@ -53,7 +53,7 @@ def test_session_week_settles_saves_and_prints_the_begin_line(game: Game, tmp_pa
 def test_session_week_stops_on_a_warning_until_go(game: Game, tmp_path: Path) -> None:  # noqa: F811
     game.started()
     pad(game.db)
-    hook = {"id": 90, "turn": 9, "description": "the rope", "due_condition": "x", "who": "Tam",
+    hook = {"id": 90, "turn": 4, "description": "the rope", "due_condition": "x", "who": "Tam",
             "promise": "bring the rope", "deadline_day": 3}  # fmt: skip
     record(game.db, ("hook_registered", hook))
     assert any("bring the rope" in line for line in card(game, tmp_path)["warns"])

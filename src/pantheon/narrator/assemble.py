@@ -435,13 +435,7 @@ def _beat_line(world: World, beat_id: str) -> str:
 def _trust_lines(state: GameState, data: GameData) -> list[str]:
     """People who wait on the character but are not in the People list, and who may act unasked (MF.S5)."""
     lines = []
-    waiting = dict.fromkeys(
-        h.who
-        for h in state.hooks
-        if h.who and not (h.resolved or h.job or h.bounty or h.grudge or h.past or h.written)
-    )  # A job's client is often an office, and the board pays for it.
-    missing = [who for who in waiting if trust.find(state, who) is None]
-    if missing:
+    if missing := trust.unmet(state, data):
         lines.append(
             "Not in the known people yet, so nothing they learn is remembered; introduce_npc each one that "
             f"is a person when they next appear: {', '.join(missing)}."
@@ -677,7 +671,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     if state.npcs:
         lines.append("Known people, how they see the character and why (they act and speak from it):")
         lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))
-        lines += [f"- {trust.person_line(n)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
+        lines += [f"- {trust.person_line(n, state.day)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
     lines += written.lines(state, world.data)

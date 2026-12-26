@@ -124,7 +124,7 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
         whole = state.stats.get(stat, 0) + foe_hp.for_level(state, data)
         parts = f"{_parts(state, data, stat, False)} = {n}" if whole == n else f"{n}, the least it can take"
         top = n * settle.PASSES[Outcome.TRIUMPH]
-        return Promise(f"takes {n} HP", f"HP it loses: {parts}. A Triumph takes {top}.")
+        return Promise(f"{foe.name} loses {n} HP", f"HP it loses: {parts}. A Triumph takes {top}.")
     skill = skill_data(state, data, check.get("skill"))
     if check.get("move") != "attack" or no_hit(data, skill) or any(check.get(c) for c in ASKS):
         return Promise()

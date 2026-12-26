@@ -152,7 +152,7 @@ def test_eng12_a_preview_says_what_the_commit_does(force: Any) -> None:
         f"enough to beat the foe, the other {size} goes to the next foe."
     )
     talk = foe_lines.promise(sim.state, sim.rules, {**check, "move": "settle"})
-    assert talk.short == "takes 37 HP" and "Presence 33 + 4 for Level 1 = 37. A Triumph takes 74" in talk.full
+    assert talk.short == "Old Boar loses 37 HP" and "Presence 33 + 4 for Level 1 = 37. A Triumph takes 74" in talk.full
 
 
 def test_eng12_the_damage_beside_the_odds_is_whole_when_the_foe_has_less_left(force: Any) -> None:

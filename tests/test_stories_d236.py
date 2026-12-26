@@ -145,7 +145,8 @@ def test_d236_an_unanswered_card_means_not_now() -> None:
     stories.settle(sim)
     sim = later(sim)
     stories.settle(sim)
-    assert of(sim, "story_refused") == [{"story": "test_ferry", "reason": "lapsed", "turn": sim.turn}]
+    told = {"story": "test_ferry", "reason": "lapsed", "turn": sim.turn, "asked": True}
+    assert of(sim, "story_refused") == [told]
 
 
 # J2: one at a time.

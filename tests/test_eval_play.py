@@ -365,7 +365,7 @@ def test_eval_judge_shows_the_sheet_before_each_turn(table: Table) -> None:
     first, second = page.split("## Turn ")[1:]
     purse = [re.search(r"Purse: ([^│]+?) +│", part) for part in (first, second)]
     assert purse[0] and purse[1] and (purse[0][1], purse[1][1]) == ("1 lsp 2 sp", "1 lsp 1 sp")
-    assert PROSE in first and "-1 sp" in first and f"The player: {line}" in second
+    assert PROSE in first and "-1 silver" in first and f"The player: {line}" in second
     assert "- invented_item: Did the narrator let Wren" in second and '"answer": "yes"' in second
     for name in ("planted", "clean"):
         shown = table("judge", name)[1]

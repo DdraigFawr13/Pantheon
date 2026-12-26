@@ -78,7 +78,10 @@ def test_mf_s5_one_day_warms_by_its_largest_deed_only() -> None:
     sim = turn(sim)
     deed(sim, "help", "You found their brother")
     assert who(sim).trust == 10 and len(who(sim).deeds) == 3  # Remembered all the same.
-    assert ledger_lines(sim.events) == ["Tam will remember: you found their brother."]
+    assert ledger_lines(sim.events) == [
+        "Tam will remember: you found their brother. They have already warmed to you today; another day "
+        "counts again."
+    ]
     sim = next_day(sim)
     deed(sim, "help", "You paid their debt")
     assert who(sim).trust == 20

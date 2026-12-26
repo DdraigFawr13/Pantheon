@@ -84,7 +84,7 @@ def test_j1_only_what_is_lacking_is_bought_and_said(force: Any) -> None:
     result = call(sim, "craft", recipe="hand_axe", reason="work")
     assert result["bought"] == "2 iron ore, 1 sp" and sim.state.purse_cp == 4_900
     said = "\n".join(ledger_lines(sim.events, DATA))
-    assert "-1 sp (bought 2 iron ore)" in said
+    assert "-1 silver (bought 2 iron ore)" in said
     full = worker("smith", iron_ore=2)
     assert "bought" not in call(full, "craft", recipe="dagger", reason="work")
     assert full.state.purse_cp == 5_000

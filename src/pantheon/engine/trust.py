@@ -9,6 +9,8 @@ counts. After a betrayal nobody returns to Trusted until the character makes tha
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from typing import Any
 
 from pantheon.engine import rare_story_state
 from pantheon.engine.state import (
@@ -20,6 +22,8 @@ from pantheon.engine.state import (
     disposition_of,
 )
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.names import name_words, same_name
+from pantheon.world.schemas import GameData
 
 SIZES = {
     "kindness": 5,
@@ -42,6 +46,35 @@ def find(state: GameState, name: str) -> Npc | None:
     """A person in the People list, by exact name ignoring case."""
     wanted = name.strip().casefold()
     return next((n for n in state.npcs if n.name.casefold() == wanted), None)
+
+
+def unmet(state: GameState, data: GameData) -> list[str]:
+    """Who waits on the character by the open hooks and is not in the People list. Leaves out what is no
+    person, a known place, item or faction, and another way to write somebody known, whom `introduce_npc`
+    would refuse (D-242). A job's client is often an office, and the board pays for it."""
+    waiting = dict.fromkeys(
+        h.who
+        for h in state.hooks
+        if h.who and not (h.resolved or h.job or h.bounty or h.grudge or h.past or h.written)
+    )
+    people = [name_words(n.name) for n in state.npcs]
+    things = {" ".join(name_words(name)) for name in _things(state, data)}
+    return [
+        who
+        for who in waiting
+        if (words := name_words(who))
+        and " ".join(words) not in things
+        and not any(same_name(words, met) for met in people)
+    ]
+
+
+def _things(state: GameState, data: GameData) -> Iterator[str]:
+    """The names this game has for what is not a person."""
+    yield from (p.name for p in state.locations)
+    yield from (p.name for p in data.regions.places)
+    yield from (r.name for r in data.regions.regions)
+    yield from (i.name for i in data.items)
+    yield from (f.name for f in data.factions)
 
 
 def known(state: GameState, name: str) -> Npc:
@@ -154,6 +187,27 @@ def persuade(sim: Simulation, person: Npc) -> str:
     return after
 
 
+def warmed(person: Npc, day: int) -> str:
+    """That they have warmed to the character today, and whether that is all one day gives (D-242); empty on
+    any other day, for someone out of reach, and while a betrayal holds them back."""
+    if person.gone or person.betrayed or person.warm_day != day or not person.warm_today:
+        return ""
+    if person.warm_today >= FULL_WARMTH:
+        return "warmed to you, as much as one day allows"
+    return "warmed to you a little"
+
+
+def warmed_row(state: GameState, person: Npc) -> list[list[str]]:
+    """The same as a row of the People list, for the page."""
+    return [["Today", words]] if (words := warmed(person, state.day)) else []
+
+
+def already_warm(deed: dict[str, Any]) -> str:
+    """What a good deed's Ledger line adds when that day had already warmed them all it could."""
+    capped = deed["size"] > 0 and not deed["delta"] and not deed["betrayed"] and deed["trust"] < 100
+    return " They have already warmed to you today; another day counts again." if capped else ""
+
+
 def fate_words(person: Npc) -> str:
     """Why they are out of reach, for the narrator; empty while they are not."""
     return {
@@ -163,12 +217,15 @@ def fate_words(person: Npc) -> str:
     }.get(person.fate, "")
 
 
-def person_line(person: Npc) -> str:
-    """What the narrator reads of a person: how they see the character, and the deeds behind it."""
+def person_line(person: Npc, day: int | None = None) -> str:
+    """What the narrator reads of a person: how they see the character, and the deeds behind it. With the
+    `day`, also that they have warmed all they can today, so nobody guesses another reason (D-242)."""
     line = f"{person.name}, {person.role}, Tier {person.tier}, {person.disposition}"
     if person.deeds:
         told = " ".join(f"({'warmer' if d.up else 'colder'}) {d.text}" for d in person.deeds[-SHOWN:][::-1])
         line += f"; remembers, newest first: {told}"
+    if day is not None and warmed(person, day) and person.warm_today >= FULL_WARMTH:
+        line += "; has warmed to the character today as much as one day allows"
     line += fate_words(person)
     if person.dreamt_on is not None:
         line += (
