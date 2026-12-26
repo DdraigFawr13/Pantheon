@@ -141,6 +141,12 @@ class Path:
         """Why a skill with a rule of its own can't be used on this foe now, before anything is paid."""
         return None
 
+    def skill_not_on(
+        self, state: GameState, data: GameData, row: OwnThing, skill: Skill, foe: Foe
+    ) -> str | None:
+        """The same, for a path that asks it of one of its skills (MF15)."""
+        return self.not_on(state, data, row, foe)
+
     def sure(
         self,
         state: GameState,
@@ -496,7 +502,7 @@ def note(sim: Simulation, key: str, to: int | str | None, foe: Foe | None = None
     sim.emit("own_changed", {"key": key, "to": to, **where, **({"tag": tag} if tag else {})})
 
 
-def remember(sim: Simulation, row: OwnThing, tag: str = "", **kept: int | str | None) -> None:
+def remember(sim: Simulation, row: OwnThing, tag: str = "", **kept: Any) -> None:
     """Set what a skill keeps from one fight to the next (`GameState.skill_notes`); None takes it off. The
     Ledger says `tag`."""
     sim.emit("skill_noted", {"skill": row.id, "set": kept, **({"tag": tag} if tag else {})})
@@ -592,16 +598,21 @@ def stops(data: GameData, condition: str) -> bool:
 def can_stop(sim: Simulation, foe: Foe) -> bool:
     """No lock: a path or a joined skill can't stop a foe that anything stopped in the last 3 exchanges, or
     that still is."""
+    return may_stop(sim.state, sim.rules.data, foe)
+
+
+def may_stop(state: GameState, data: GameData, foe: Foe) -> bool:
+    """`can_stop`, where a move is only looked at."""
     if (
         foe.far
         or foe.walled
         or foe.under
         or foe.ours
-        or any(left > 0 and stops(sim.rules.data, c) for c, left in foe.conditions.items())
+        or any(left > 0 and stops(data, c) for c, left in foe.conditions.items())
     ):
         return False
     last = foe.own.get("stopped")
-    return last is None or fight_of(sim.state).exchange > last + LOCK
+    return last is None or fight_of(state).exchange > last + LOCK
 
 
 def stop(sim: Simulation, foe: Foe) -> bool:

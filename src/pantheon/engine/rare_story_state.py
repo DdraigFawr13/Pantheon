@@ -47,6 +47,15 @@ class Risen(BaseModel):
     until: int
 
 
+class Brew(BaseModel):
+    """The one poison Perfect Poison has made (MF15.S4)."""
+
+    does: str  # sleep, sickness or death.
+    meant: str  # Whom or what it is meant for.
+    at: int  # When it works, in minutes since the start of play.
+    turn: int | None = None  # The turn its hour came in.
+
+
 class Beaten(BaseModel):
     """A foe of the last fight won: what a wound can be moved into, or a bottle can hold."""
 
@@ -70,6 +79,7 @@ class Wonders(BaseModel):
     kin: str | None = None  # The id of the one person who is Blood Kin.
     bottle: Beaten | None = None
     freed: Beaten | None = None  # The bottled foe while it fights its one fight.
+    brew: Brew | None = None
     beaten: list[Beaten] = Field(default_factory=list)
     beaten_day: int = -1
 
@@ -176,6 +186,13 @@ def fold(state: GameState, type_: str, p: dict[str, Any]) -> None:
             held.lie = Lie(**p["lie"])
         case "lie_known":
             held.lie = None
+        case "poison_made":
+            held.brew = Brew(**p["brew"])
+        case "poison_works":
+            assert held.brew is not None
+            held.brew.turn = p["turn"]
+        case "poison_told":
+            held.brew = None
         case "bottled":
             held.bottle = Beaten(**p["foe"])
             held.beaten = [b for b in held.beaten if b.name != p["foe"]["name"]]

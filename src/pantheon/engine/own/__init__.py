@@ -315,7 +315,7 @@ def check(
     why = rule.refusal(state, data, path, skill) if asks else None
     foe = next((f for f in fight_of(state).reachable if f.id == target), None)
     if why is None and asks and foe is not None:
-        why = rule.not_on(state, data, path, foe)
+        why = rule.skill_not_on(state, data, path, skill, foe)
     if why is not None:
         raise Rejected(why)
 

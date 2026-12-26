@@ -116,6 +116,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("force", 3, result="fled", threat="elite"),
         ],
     ),
+    "perfect_poison": (
+        fought("poison", 2, hp=50, turns=4, threat="elite"),
+        [
+            fought("poison", 2, hp=50, turns=4),
+            fought("poison", 1, hp=50, turns=4, threat="elite"),
+            fought("poison", 2, hp=40, turns=4, threat="elite"),
+            fought("poison", 2, hp=50, turns=3, threat="elite"),
+            fought("poison", 2, hp=50, turns=4, threat="elite", result="fled"),
+        ],
+    ),
 }
 
 

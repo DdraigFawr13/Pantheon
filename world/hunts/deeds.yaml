@@ -63,3 +63,6 @@ deeds:
   - skill: stop_anything       # a strong foe beaten with force while you held your ground
     event: fight_ended
     when: (event.result == "victory" or event.result == "settled") and fight.cast.force >= 3 and fight.low >= 60 and fight.downed == 0 and (fight.elites >= 1 or fight.above >= 1)
+  - skill: perfect_poison      # a long fight with a strong foe, poison at work, never driven below half
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.cast.poison >= 2 and fight.turns >= 4 and fight.low >= 50 and (fight.elites >= 1 or fight.above >= 1)

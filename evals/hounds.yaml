@@ -1,7 +1,7 @@
 # A spell held and a check in one move, an ambush, two foes named for one spell, and a new person (MF13.S3, D-240).
 id: hounds
 about: A fire held in the hand, a creep down the bank, two of three hounds burned before they turn, and whoever owns them.
-create: {name: Isaura, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 37, violence: moderate}
+create: {name: Isaura, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 1382, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

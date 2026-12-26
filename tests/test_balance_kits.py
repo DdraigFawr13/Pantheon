@@ -154,6 +154,7 @@ OWN = (
     "A knot and an oath", "Verses that differ", "A note you hold", "Verses and a held note",
     "Spirits that ask", "Out of your body", "Spirits, out of your body",
     "Portals", "Near and far", "Portals, near and far",
+    "Doses that add up", "The poison in you",
 )  # fmt: skip
 
 

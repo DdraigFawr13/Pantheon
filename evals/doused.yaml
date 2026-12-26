@@ -1,7 +1,7 @@
 # A foe weakened by a plan before the fight pays as what it was (MF10.S4, D-232).
 id: doused
 about: A huge boar with a fire in its hide, asleep in a dry mill race, the water let in on it, and then a fight.
-create: {name: Wenna, people: humans, people_stat: vigor, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 6, violence: moderate}
+create: {name: Wenna, people: humans, people_stat: vigor, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 1935, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

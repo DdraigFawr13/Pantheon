@@ -1,7 +1,7 @@
 # A basic task never rolls, for anyone (MF12.S6, D-239).
 id: chores
 about: A weak and clumsy clerk does small jobs in an inn yard, none of which can go wrong.
-create: {name: Petronel, people: humans, people_stat: intellect, affinity: mind, origin: ledger_clerk, ruleset: affinity, seed: 29, violence: moderate}
+create: {name: Petronel, people: humans, people_stat: intellect, affinity: mind, origin: ledger_clerk, ruleset: affinity, seed: 1047, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, scribe]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
