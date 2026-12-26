@@ -49,6 +49,7 @@ ABILITIES: tuple[tuple[str, bool, dict[str, str], str], ...] = (
     ("small_wish", False, {"choice": "chain_lightning"}, "Chain Lightning, on the first attack"),
     ("choose_the_weather", True, {"choice": "frost"}, "a hard frost: icy ground"),
     ("choose_the_weather", True, {"choice": "fog"}, "a thick fog: dark ground"),
+    ("your_later_self", False, {}, "used on the first turn"),
     ("boundless_mana", False, {}, "used on the second turn, when some mana is spent"),
 )
 

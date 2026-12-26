@@ -31,6 +31,7 @@ STORM, UPWARD, STAR, NIGHT, STILL, GIANT = (
     "stop_time",
     "wake_the_giant",
 )
+LATER_SELF = "your_later_self"
 TRIGGER, WISH, WEATHER = "spell_trigger", "small_wish", "choose_the_weather"
 MANA = "boundless_mana"
 DUE, SPENDING = 1, 2  # What `FROZEN` holds: the turn to lose is the next one, or this one.
@@ -40,6 +41,7 @@ FROZEN, _DID, ME = (
     "me",
 )  # Longest Night: who did what last turn, and the character's turn.
 MOVED = "stop_time:moved"  # The exchange in which a move was taken while time stood still.
+AWAY = "your_later_self:away"  # The same two stages, for the turn spent as the one who came to help.
 FROZEN_MOVE = "frozen"  # The move of a turn the character spends frozen.
 _ACTS = ("attack", "guard", "step", "run", "still")  # What `own.act_of` may say.
 LET_GO = "let_go"  # The choice that says a Spell Trigger's story event has come true.
@@ -135,6 +137,11 @@ def stop_time(sim: Simulation, _: RareUse) -> dict[str, Any]:
     return {"summary": f"{said}, none of which may hurt anyone. Then this turn's own move."}
 
 
+def later_self(sim: Simulation, _: RareUse) -> dict[str, Any]:
+    turns = int(params(sim.rules.data, LATER_SELF)["turns"])
+    return _begin(sim, LATER_SELF, f"for {turns} turns the character of later today fights beside them")
+
+
 def _lay(sim: Simulation, to: str, tag: str) -> None:
     fight = _fight(sim)
     if fight.ground is None or fight.ground.id != to:
@@ -210,6 +217,11 @@ def out_of_reach(state: GameState) -> bool:
     return _on(state.fight, UPWARD)
 
 
+def elsewhere(state: GameState) -> bool:
+    """The character is back in the turns they were helped in, and no foe's blow finds them."""
+    return state.fight is not None and state.fight.rare.get(AWAY) == SPENDING
+
+
 Lose = Callable[[Simulation, int, str, str], int]  # `combat._lose`: what saves from a Down is tried.
 
 
@@ -233,6 +245,12 @@ def end(sim: Simulation, act: str, lose: Lose) -> int:
         harm += _self_harm(sim, STAR, act)
         _lay(sim, "broken", "Broken ground")
         _wreck(sim)
+    if _on(fight, LATER_SELF):
+        near = next(iter(fight.reachable), None)
+        dropped += _strike(sim, near, LATER_SELF) if near is not None else 0
+        if _turn(fight, LATER_SELF) >= int(params(data, LATER_SELF)["turns"]):
+            said = f"{name_of(data, LATER_SELF)}: now you go back to help"
+            rare.mark(sim, {LATER_SELF: 0, AWAY: DUE}, said)
     if _on(fight, GIANT):
         felled, hurt = _giant(sim)
         dropped, harm = dropped + felled, harm + hurt
@@ -330,16 +348,29 @@ def seen(sim: Simulation, act: str) -> list[Foe]:
 
 
 def thaw(sim: Simulation, resolved: dict[str, Any]) -> dict[str, Any]:
-    """After a move: a character who froze loses the next turn at once, so nobody has to play it."""
+    """After a move: a character who froze loses the next turn at once, so nobody has to play it. So does one
+    who goes back to be their own Later Self."""
     from pantheon.engine import combat  # It imports this module.
 
     if sim.state.fight is not None and not sim.state.downed and sim.state.fight.rare.get(FROZEN) == DUE:
         rare.mark(sim, {FROZEN: SPENDING})
         lost = combat.resolve_exchange(sim, FROZEN_MOVE, None, None)
-        resolved |= {k: lost[k] for k in ("hp", "fight_over")}
-        resolved["damage"] += lost["damage"]
-        resolved["summary"] += f" The next turn, frozen: {lost['summary']}"
+        lost["summary"] = f"The next turn, frozen: {lost['summary']}"
+        add_turn(resolved, lost)
+    if sim.state.fight is not None and not sim.state.downed and sim.state.fight.rare.get(AWAY) == DUE:
+        rare.mark(sim, {AWAY: SPENDING})
+        said = "The next turn, the character is gone: they are the one who helped, and no attack finds them."
+        add_turn(resolved, combat.resolve_exchange(sim, "still", None, None, done={"summary": said}))
+        if sim.state.fight is not None:
+            rare.mark(sim, {AWAY: 0})
     return resolved
+
+
+def add_turn(resolved: dict[str, Any], lost: dict[str, Any]) -> None:
+    """A turn nobody played, told with the one before it."""
+    resolved |= {k: lost[k] for k in ("hp", "fight_over")}
+    resolved["damage"] += lost["damage"]
+    resolved["summary"] += f" {lost['summary']}"
 
 
 # Spell Trigger ----------------------------------------------------------------------------------------------
@@ -682,6 +713,10 @@ def chips(state: GameState, data: GameData) -> list[str]:
     if turn := _turn(fight, GIANT):
         left = int(params(data, GIANT)["turns"]) - turn + 1
         found.append(f"{name_of(data, GIANT)}: {left} turn{'s' if left > 1 else ''} left")
+    if turn := _turn(fight, LATER_SELF):
+        left = int(params(data, LATER_SELF)["turns"]) - turn + 1
+        last = f"{left} turns left" if left > 1 else "this is the last turn"
+        found.append(f"{name_of(data, LATER_SELF)}: {last}; the turn after, you are gone and do nothing")
     if n := still(state):
         found.append(f"{name_of(data, STILL)}: {n} move{'s' if n > 1 else ''} left; none may hurt anyone")
     return found
@@ -744,6 +779,7 @@ HANDLERS = {
     NIGHT: Handler(night),
     STILL: Handler(stop_time),
     GIANT: Handler(giant),
+    LATER_SELF: Handler(later_self),
     TRIGGER: Handler(tie, goes_on=_comes_true),
     WISH: Handler(wish),
     WEATHER: Handler(choose_weather),

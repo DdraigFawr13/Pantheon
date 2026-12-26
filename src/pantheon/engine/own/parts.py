@@ -232,6 +232,16 @@ class Path:
         it came with none (MF7)."""
         return []
 
+    def idles(self, state: GameState, row: OwnThing, choice: str) -> str:
+        """The words, if this one of its orders makes the whole turn one of doing nothing: no roll, no block,
+        and the foes attack (MF15.S9)."""
+        return ""
+
+    def takes_turn(self, sim: Simulation, row: OwnThing) -> str:
+        """A turn is closed and the fight goes on: the words if the character loses the next one at once
+        (MF15.S9). What it notes is there for that turn."""
+        return ""
+
     def order_price(
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
@@ -375,7 +385,7 @@ class Path:
         return []
 
     def brought_down(self, sim: Simulation, row: OwnThing, foe: Foe) -> list[str]:
-        """A skill's rule: an attack with that skill, clean or not, took this foe's last hit."""
+        """An attack with one of its own skills (`sim.by`), clean or not, took this foe's last hit."""
         return []
 
     def after_cast(
@@ -389,6 +399,13 @@ class Path:
         choice: str | None,
     ) -> list[str]:
         """Any skill but an attack has been used, whatever its roll."""
+        return []
+
+    def landed(
+        self, sim: Simulation, row: OwnThing, skill: Skill, target: str | None, short: int
+    ) -> list[str]:
+        """A two-turn spell has landed on its target, whichever spell it is (D-210), and done all that its
+        data says. `short`: how much smaller each number is, landed at a cost (MF15.S9)."""
         return []
 
     def quick(self, row: OwnThing, skill: Skill) -> bool:

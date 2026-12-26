@@ -1136,6 +1136,7 @@ def pay_debts(sim: Simulation) -> None:
     state = sim.state
     for e in waiting(state.fight, "pay"):
         _land_later(sim, e)
+    _forgiven(sim)
     held = sum(state.fight.harm) if state.fight is not None else 0
     if held:
         _set_harm(sim, [])
@@ -1165,6 +1166,9 @@ def exiling(acts: list[Active]) -> Active | None:
 
 
 # Holding harm (MP2.S10) -------------------------------------------------------------------------------------
+
+
+FROM_FOE = "@"  # In a key of `Fight.harm_by`, before the id of the foe that part came from (`put_off`).
 
 
 def _set_harm(
@@ -1229,8 +1233,36 @@ def withhold(sim: Simulation, amount: int) -> tuple[int, str]:
     return 0, f"{said}."
 
 
+def put_off(sim: Simulation, by: str, shares: dict[str, int], turns: int, said: str) -> None:
+    """A rule puts the blows' HP off to the end of the turn `turns` after this one (MF15.S9). `shares` is what
+    came from which foe, by id: that part never comes if the foe is down by then."""
+    fight = sim.state.fight
+    assert fight is not None
+    parts, held = list(fight.harm), dict(fight.harm_by)
+    for foe, amount in shares.items():
+        key, late = f"{by}{FROM_FOE}{foe}" if foe else by, [*[0] * turns, amount]
+        parts, held[key] = _added(parts, late), _added(held.get(key, []), late)
+    _set_harm(sim, parts, said, held)
+
+
+def _forgiven(sim: Simulation) -> None:
+    """What was put off from a foe that is down never comes."""
+    fight = sim.state.fight
+    down = {f.id for f in fight.foes if not f.hp} if fight is not None else set()
+    gone = {k for k in fight.harm_by if k.partition(FROM_FOE)[2] in down} if fight is not None else set()
+    if fight is None or not gone:
+        return
+    parts = list(fight.harm)
+    for key in gone:
+        parts = [max(0, a - b) for a, b in zip_longest(parts, fight.harm_by[key], fillvalue=0)]
+    lost = sum(fight.harm) - sum(parts)
+    said = f"{lost} HP of held harm never comes: the foe is down"
+    _set_harm(sim, parts, said, {k: v for k, v in fight.harm_by.items() if k not in gone})
+
+
 def harm_due(sim: Simulation) -> int:
     """At the exchange's end: the part of the held harm that comes off now. The caller takes it."""
+    _forgiven(sim)
     fight = sim.state.fight
     if fight is None or not fight.harm:
         return 0

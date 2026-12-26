@@ -207,7 +207,11 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
             return None
         if (due := own.choice_price(state, data, skill, choice)) is not None:
             said = [*said, f"This choice costs you {due.amount} {due.pool}."]
+        idle = own.idles(state, data, choice)
         chosen, state = said, sim.state
+        if idle:
+            heeds = _heeds(state, data, move, skill)
+            return card("", [*heeds, *chosen, _still(_attackers(state, data), state)])
     assert state.fight is not None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
     made: Card | None = None

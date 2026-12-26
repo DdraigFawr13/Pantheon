@@ -726,7 +726,8 @@ def after_hit(sim: Simulation, blow: Blow) -> list[str]:
 
 def brought_down(sim: Simulation, skill: Skill, foe: Foe) -> list[str]:
     """An attack with this skill, clean or not, took the foe's last hit."""
-    return [w for p, row in _acting(sim) if row.id == skill.id for w in p.brought_down(sim, row, foe)]
+    mine = (f for f in _acting(sim) if skill.id in f[1].skills)
+    return [w for p, row in mine for w in p.brought_down(sim, row, foe)]
 
 
 # Any other skill --------------------------------------------------------------------------------------------
@@ -743,6 +744,11 @@ def after_cast(
     return [
         w for p, row in _acting(sim) for w in p.after_cast(sim, row, skill, outcome, acts, target, choice)
     ]
+
+
+def landed(sim: Simulation, skill: Skill, target: str | None, short: int) -> list[str]:
+    """A two-turn spell has landed (D-210)."""
+    return [w for p, row in _acting(sim) for w in p.landed(sim, row, skill, target, short)]
 
 
 def healed(sim: Simulation, skill: Skill | None, asked: int, given: int) -> None:
@@ -897,6 +903,22 @@ def pays_hp(sim: Simulation, amount: int) -> tuple[int, list[str]]:
         amount -= paid
         words += [said] if said else []
     return amount, words
+
+
+# A turn of doing nothing (MF15.S9) --------------------------------------------------------------------------
+
+
+def idles(state: GameState, data: GameData, choice: str | None) -> str:
+    """The words, if this order makes the whole turn one of doing nothing."""
+    if choice is None or state.fight is None:
+        return ""
+    given = [(p, row) for p, row in _paths(state, data) if choice in p.orders(state, row)]
+    return next((said for p, row in given if (said := p.idles(state, row, choice))), "")
+
+
+def takes_turn(sim: Simulation) -> str:
+    """The words, if a rule takes the character's next turn now."""
+    return next((said for p, row in _acting(sim) if (said := p.takes_turn(sim, row))), "")
 
 
 # The turn, and the exchange's end ---------------------------------------------------------------------------

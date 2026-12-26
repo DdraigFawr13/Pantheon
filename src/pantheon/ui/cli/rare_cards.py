@@ -230,6 +230,18 @@ def _longest_night(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _your_later_self(state: GameState, data: GameData, p: Any) -> Does:
+    n = p["turns"]
+    return "You from later today comes and helps you.", [
+        f"At the end of each turn, the first foe on the list loses {_hp(state, data, p['hits'])}, even if it "
+        f"is blocking. This lasts {n} turns. The turn you use this is the first.",
+        "You still make your own move in each of these turns.",
+        "In the turn after that, you go back to do the helping. You do nothing in that turn, but no attack "
+        "reaches you.",
+        "If the fight ends first, you don't lose a turn.",
+    ]
+
+
 # In a fight and in the story ------------------------------------------------------------------------------
 def _tree_road(state: GameState, data: GameData, p: Any) -> Does:
     return "Step into a tree and come out of another tree far away.", [
@@ -479,6 +491,7 @@ SAYS: dict[str, Says] = {
     "wake_the_giant": _wake_the_giant,
     "call_a_miracle": _call_a_miracle,
     "longest_night": _longest_night,
+    "your_later_self": _your_later_self,
 }
 # What keeps an ability with no count of uses from being used at will.
 OWN_LIMIT = {

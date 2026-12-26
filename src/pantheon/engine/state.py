@@ -1698,6 +1698,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if mark.kind == "weather":
                 old_marks = [m for m in old_marks if (m.kind, m.region) != ("weather", mark.region)]
             state.world_marks = [*old_marks, mark]
+        case "waits_shortened":  # Skip Ahead (MF15.S9): every other skill's wait.
+            but, off = payload["but"], payload["turns"]
+            fewer = {k: n if k == but else n - off for k, n in state.cooldowns.items()}
+            state.cooldowns = {k: n for k, n in fewer.items() if n > 0}
         case "skill_forgotten":  # A Skill for a Life (D-207).
             assert state.fight is not None
             state.fight.talent_uses += 1

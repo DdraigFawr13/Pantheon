@@ -44,6 +44,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | S14b | A set number of hits, `own_hits`, whatever the rarity |
 | MF15.S7b | Built 2026-12-26. It added, for all: `Path.picked` (a skill's own choice, told to its rule before the move is played and on the card, so that `extra_hits`, `ignores_guard` and the like can use it) |
 | MF15.S8b | Built 2026-12-26. It added, for all: `effects.dismiss_body` (sends home whoever stands beside the character) and `effects.CREATURE`, which `helpers` counts, so a rule that asks whether someone fights beside you sees a summoned creature too |
+| MF15.S9b | Built 2026-12-26. It added, for all: `Path.idles` (an order that makes the whole turn one of doing nothing), `Path.takes_turn` (the character loses the next turn), `Path.landed` (told that a two-turn spell has landed), `effects.put_off` (harm that comes later, each foe's part apart), `foe_hp.outside` and `lets_land` (what a foe loses waits, then lands at once), the event `waits_shortened`, and `rare_field.elsewhere` (no attack reaches you). `Path.brought_down` is now told of a kill by any skill of its row; `sim.by` says which |
 | MF15 builds | Being told that a foe fell; late hits (Illusion, Time) |
 
 **Back Way (S10) was a slice of its own, S10c**, as it opens a finished fight again: how a fight ends, its pay, its loot, saves and the Table page.

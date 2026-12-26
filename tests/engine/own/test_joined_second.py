@@ -558,8 +558,10 @@ def test_joined_skills(force: Any, skill: str) -> None:
     if skill == "trade_wounds":  # It needs a creature.
         for key, to in (("creature", "summon_giant"), ("creature_uses", 2), ("creature_since", 1)):
             sim.emit("own_changed", {"key": key, "to": to})
+    if row.form == "mend":  # Refused while the HP is full.
+        sim.state.wounds = 9
     before, start = sim.state.model_copy(deep=True), len(sim.events)
-    how = {"move": "flee", "ward": "guard", "guard": "guard"}.get(row.form, "attack")
+    how = {"move": "flee", "ward": "guard", "guard": "guard", "mend": "cast"}.get(row.form or "", "attack")
     aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))
     choices = joined.rule_of(row).choices(row) if own_paths.has_rule(DATA, row) else ()
     more = {"target": "f1"} if aims else {}

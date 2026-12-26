@@ -139,7 +139,9 @@ def test_an_affinity_not_built_yet_holds_its_mix_names(
     design["mixes"]["stone"] = "Fossil Mage"
     assert any("the mix of stone and time" in e for e in errors(tool, design, data))
     design["id"] = "time"
-    assert errors(tool, design, data) == []
+    pairs = {a: {b: n for b, n in row.items() if b != "time"} for a, row in data.mixes.pairs.items()}
+    before = data.model_copy(update={"mixes": data.mixes.model_copy(update={"pairs": pairs})})
+    assert errors(tool, design, before) == []  # As it was before Time opened, the last of MF15's eight.
 
 
 def test_the_draft_rows_are_rows_the_game_takes(tool: Any, design: dict[str, Any]) -> None:

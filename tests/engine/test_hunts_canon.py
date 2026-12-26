@@ -188,6 +188,17 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("summoning", 3, foes=2, turns=5, result="fled", threat="elite"),
         ],
     ),
+    "your_later_self": (
+        fought("time", 3, foes=2, hp=50, turns=6, threat="elite"),
+        [
+            fought("time", 3, foes=2, hp=50, turns=6),
+            fought("time", 2, foes=2, hp=50, turns=6, threat="elite"),
+            fought("time", 3, hp=50, turns=6, threat="elite"),
+            fought("time", 3, foes=2, hp=50, turns=5, threat="elite"),
+            fought("time", 3, foes=2, hp=40, turns=6, threat="elite"),
+            fought("time", 3, foes=2, hp=50, turns=6, result="fled", threat="elite"),
+        ],
+    ),
 }
 
 

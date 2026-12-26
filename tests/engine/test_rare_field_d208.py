@@ -182,6 +182,35 @@ def test_d208_the_character_freezes_too_and_loses_the_next_turn(force: Any) -> N
     same_when_replayed(sim)
 
 
+# Your Later Self --------------------------------------------------------------------------------------------
+
+
+def test_d247_your_later_self_hits_for_three_turns_and_takes_the_next(force: Any) -> None:
+    costs = []
+    for helped in (True, False):
+        sim = boars(someone(), "guard", "guard")
+        if helped:
+            use(sim, "your_later_self")
+        force(SUCCESS)
+        assert sim.state.fight is not None
+        lost, found = [], left(sim)
+        for n in range(3):
+            assert any("Your Later Self" in c for c in rare_field.chips(sim.state, DATA)) == helped
+            sim.state.fight.foes[1].intent_queue = ["strike"]
+            done = turn(sim, "guard", "strike", move="guard")["result"]
+            now = left(sim)
+            lost.append([a - b for a, b in zip(found, now, strict=True)])
+            found = now
+            assert sim.state.fight.exchange == n + (3 if helped and n == 2 else 2)
+        assert lost == ([[1, 0]] * 3 if helped else [[0, 0]] * 3)
+        assert ("the one who helped" in done["summary"]) == helped and not sim.state.fight.rare
+        costs.append(done["damage"])
+        force(FAILURE)
+        assert turn(sim, "strike", "strike", move="guard")["result"]["damage"] > 0 and left(sim) == found
+        same_when_replayed(sim)
+    assert costs[0] == costs[1]  # No attack found them in the turn they spent helping.
+
+
 # Stop Time --------------------------------------------------------------------------------------------------
 
 

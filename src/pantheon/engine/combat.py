@@ -312,7 +312,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
         or foe.foiled
         or has_effect(data, foe, "no_blow")
     )  # Held, frightened, asleep.
-    stopped = stopped or rare_field.out_of_reach(state)  # D-208.
+    stopped = stopped or rare_field.out_of_reach(state) or rare_field.elsewhere(state)  # D-208.
     stopped = stopped or (state.fight is not None and state.fight.caught)  # D-240.
     if intent.damage_percent == 0 or stopped:
         return 0
@@ -1135,6 +1135,7 @@ def land_long(
         got, why = _land(sim, foe, hits, skill, {"source": "long", "tag": skill.name})
         words.append(_taken(foe.name, got.damage, foe.hp, why))
     words += casting.land(sim, skill, short, waits)
+    words += own.landed(sim, skill, target, short)
     ran = sum(f.settled for f in state.fight.foes) - ran  # One that ran was not brought down.
     dropped = up - len(state.fight.standing) - ran
     done = {"summary": " ".join(words), "block": block, "walled": walled, "dropped": dropped}
