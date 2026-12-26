@@ -32,6 +32,8 @@ DRAWING = "drawing"  # The last exchange that Draw the Lightning covers.
 TUNED = "tuned"  # Marked by Storm Song: this guard loses no charge.
 OVERLOADED = "overloaded"  # Marked by a hit that overloads, for the thunder after it.
 
+DODGE, DODGES = "spark_dodge", "dodges"  # The skill, marked when it is used; how many attacks miss.
+
 DUE = "thunder"  # The exchange at whose end it sounds.
 STORMED = "stormed"  # Marked by a clean Storm hit.
 STRUCK = "stormed_foe"  # The foe last hit so, in `Fight.own_words`.
@@ -45,15 +47,42 @@ def _releases(row: OwnThing, acts: list[Active]) -> bool:
     return any(a.kind == "release" and a.params["count"] == row.stock for a in acts)
 
 
+def _dodge(data: GameData, skill: Skill) -> dict[str, int]:
+    """The numbers of Spark Dodge's own effect (MF16.S6b); none for another skill."""
+    rows = [data.effect_of(e) for e in skill.effects] if skill.id == DODGE else []
+    return {k: n for row in rows if row is not None for k, n in row.params.items() if isinstance(n, int)}
+
+
 class Charge(Path):
     fed = True
 
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        """Spark Dodge spends as many charges as the player says."""
+        most = min(_dodge(data, skill).get("most", 0), fight_of(state).counts.get(row.stock or "", 0))
+        return tuple(str(n) for n in range(1, most + 1))
+
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
-        if skill.id != "spark_dodge":
+        if skill.id != DODGE:
             return None
         if fight_of(state).extra_move:
             return f"{skill.name} can't be a second move"
         return None if fight_of(state).counts.get(row.stock or "", 0) else "you hold no charge to spend"
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        if choice == "1":
+            return ["You use up 1 charge, and the worst attack on you this turn misses."]
+        return [f"You use up {choice} charges, and the {choice} worst attacks on you this turn miss."]
+
+    def quick(self, row: OwnThing, skill: Skill) -> bool:
+        return skill.id == DODGE
+
+    def dodges(self, sim: Simulation, row: OwnThing, coming: list[Foe]) -> list[Foe]:
+        if not marked(sim.state, DODGE):
+            return []
+        from pantheon.engine import combat  # It is built on this package.
+
+        worst = sorted(coming, key=lambda f: -combat.blow_percent(sim.state, sim.rules.data, f))
+        return worst[: fight_of(sim.state).own.get(DODGES, 0)]
 
     def extra_hits(
         self,
@@ -101,7 +130,11 @@ class Charge(Path):
             note(sim, DRAWING, fight_of(sim.state).exchange + int(draw.params["exchanges"]) - 1)
         if doing(acts, "tune") is not None:
             return self._tune(sim, row)
-        return [spend(sim, skill.name, row.stock, 1)] if skill.id == "spark_dodge" else []
+        if skill.id != DODGE:
+            return []
+        mark(sim, DODGE)
+        note(sim, DODGES, int(choice or 1))
+        return [spend(sim, skill.name, row.stock, int(choice or 1))]
 
     def _tune(self, sim: Simulation, row: OwnThing) -> list[str]:
         """Storm Song: a charge for each verse held, which stay; 1 while no verses are counted."""

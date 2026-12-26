@@ -51,9 +51,6 @@ MORE_WHEN = {
 # What a path does for one of its skills by the skill's id, which no effect of the skill says.
 BY_SKILL: dict[str, list[str]] = {
     "slip_away": ["You are [[path_hidden|Hidden]] from next turn."],
-    "spark_dodge": [
-        "This uses up 1 [[path_charge|charge]]. You can't use it without one, or as your second move."
-    ],
     "push_away": [
         "Foes that are [[path_magnet|magnetised]] are thrown back.",
         "You can use this skill only while at least one foe is magnetised.",

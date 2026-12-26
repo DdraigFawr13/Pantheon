@@ -195,7 +195,9 @@ def test_d237_a_blocking_move_or_a_dead_target_has_no_weakness() -> None:
 
 
 def test_d237_the_fight_names_resting_skills_until_they_are_ready(force: Any) -> None:
-    ward = next(s for s in DATA.skills if s.cooldown == 2 and s.form == "ward" and s.affinities == ("tide",))
+    ward = next(
+        s for s in DATA.skills_on(True) if s.cooldown == 2 and s.form == "ward" and s.affinities == ("tide",)
+    )
     sim = facing(ward.id)
     sim.state.wounds = 0
     assert fight_cards.resting(sim.state, DATA) == []

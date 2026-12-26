@@ -1,5 +1,6 @@
-"""MF7's close-out, number 18 (D-216): the five Common guards that hit back work on the turn they are used and
-then wait, so plain Flame, Growth and Binding no longer win nearly every fight."""
+"""MF7's close-out, number 18 (D-216): the Common guards that hit back work on the turn they are used and
+then wait, so plain Flame, Growth and Binding no longer win nearly every fight. Ember Mantle was the
+fifth, until MF16.S6b gave it a rule of its own (test_varied_s6)."""
 
 from typing import Any
 
@@ -19,8 +20,7 @@ from tests.world.test_data import WORLD
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
-GUARDS = ("ember_mantle", "barkskin", "thornbark_guard", "debt_ward", "chainbound_parry")
-THORNS = GUARDS[1:]  # These take the hit at once; the mantle's Burning takes it at the turn's end.
+GUARDS = ("barkskin", "thornbark_guard", "debt_ward", "chainbound_parry")
 WAIT = 3
 
 
@@ -33,7 +33,7 @@ def used(sim: Any, skill: str) -> dict[str, Any]:
     return move(armed(sim), move="guard", skill=skill)
 
 
-def test_d216_the_slice_changes_these_five_and_nothing_else() -> None:
+def test_d216_the_slice_changes_these_four_and_nothing_else() -> None:
     mine = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s10")
     assert {c.id for c in mine.changes} == set(GUARDS)
     assert not mine.skills and not mine.swaps
@@ -62,7 +62,7 @@ def test_d216_it_can_be_used_again_after_three_turns(force: Any, skill: str) -> 
     assert left(sim) == 7
 
 
-@pytest.mark.parametrize("skill", THORNS)
+@pytest.mark.parametrize("skill", GUARDS)
 def test_d216_class_characters_keep_the_old_rule(force: Any, skill: str) -> None:
     sim = fight(character(skill, rules=CANON), "strike", foes=({**HOUND, "threat": "elite"},))
     assert not affinity.on(sim.state)

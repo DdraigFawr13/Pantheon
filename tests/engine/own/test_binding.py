@@ -143,7 +143,7 @@ def test_a_knot_is_loose_when_a_tied_foe_burns_down(force: Any) -> None:
 def test_a_knot_tightens_once_a_turn_with_two_moves(force: Any) -> None:
     force(HIT)
     sim = setting(pair("spark_dodge"), "static", 2)
-    play(sim, "flee", "spark_dodge")
+    play(sim, "flee", "spark_dodge", choice="1")
     play(sim, "attack")
     assert knot(sim) == 1
 
@@ -283,7 +283,7 @@ def test_a_guard_and_an_attack_in_one_turn_is_no_guarding_turn(force: Any) -> No
     sim = setting(facing(*OATH, "spark_dodge", hits=30), "static", 2)
     swear(sim, "never_guard")
     setting(sim, "static", 2)
-    play(sim, "flee", "spark_dodge")
+    play(sim, "flee", "spark_dodge", choice="1")
     assert _broken(sim, play(sim, "guard"))
 
 

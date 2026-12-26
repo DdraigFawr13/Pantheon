@@ -16,9 +16,11 @@ def due(state: GameState, data: GameData) -> list[Skill]:
     """The changed skills the character holds and has not been told of."""
     if not data.adapted.changed or not affinity.on(state):
         return []
-    return [s for s in data.adapted.changed if s.id in state.skills and s.id not in state.changes_known]
+    adapted, known = data.adapted, state.changes_known
+    return [s for s in adapted.changed if s.id in state.skills and adapted.change_key(s.id) not in known]
 
 
 def tell(sim: Simulation) -> None:
     for skill in due(sim.state, sim.rules.data):
-        sim.emit("skill_changed", {"skill": skill.id, "name": skill.name, "text": skill.fx})
+        key = sim.rules.data.adapted.change_key(skill.id)
+        sim.emit("skill_changed", {"skill": skill.id, "name": skill.name, "text": skill.fx, "known": key})

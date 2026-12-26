@@ -256,6 +256,7 @@ def test_eng02_an_order_has_a_price_paid_before_the_move(monkeypatch: pytest.Mon
     sim = one(monkeypatch, rule, "rime_dart", foes=TWO)
     shown = card(sim, move="guard", choice="hold f2")
     assert "You hold Ash Hound." in shown and "This choice costs you 6 mana." in shown
+    rule.heard.clear()  # The card carries the order out on a copy.
     force(HIT)
     before = sim.state.mana
     done = attack(sim, choice="hold f2")

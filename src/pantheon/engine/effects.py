@@ -344,7 +344,7 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             ties = "ties it to the next foe" if n["foes"] == 2 else f"ties up to {n['foes']} foes"
             return f"{name}: {ties}: {_tie_words(n['shares'], n['foes'])}"
         case "later":
-            return f"{name}: {_later_words(n, f'in {n["turns"]} turns')}"
+            return f"{name}: {_later_words(n, f'in {n["turns"]} turn{_s(n["turns"])}')}"
         case "hasten":
             return f"{name}: what you have waiting lands now"
         case "pass_debt":

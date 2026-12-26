@@ -32,7 +32,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 
 | Build | What only it needs |
 | --- | --- |
-| S6b | A wall or a drop in the scene (Shove) |
+| S6b | Built 2026-12-26. It added, for all: `Path.scene` with `fight_move`'s `seen` (a choice that the place must allow), `Path.not_with` (a choice that can't go with this foe), `Path.may_leave_out` (the first choice is the default), `Path.dodges`, `Simulation.choice` (what was chosen with the move), and `again` on a change (a skill changed twice is told twice) |
 | S7b | A turn more for boosts that already run (Anchored); a hit on the way out (Running Wolf) |
 | S8b | HP given back to a foe; a changed HP price |
 | S9b | A held roll (Fate's Thread); a near miss (Lucky Charm); being told that running away worked (Silent Steps) |

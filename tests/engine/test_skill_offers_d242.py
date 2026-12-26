@@ -47,8 +47,8 @@ def test_a_shape_or_a_sense_is_for_life_outside_fights(skill: str) -> None:
 
 
 def test_so_is_a_ward_that_a_purpose_names() -> None:
-    assert SKILLS["y_water_breathing"].form == "ward"
-    assert usable.outside(DATA, SKILLS["y_water_breathing"])
+    old = next(s for s in DATA.skills if s.id == "y_water_breathing")  # The class rules' own row is one.
+    assert old.form == "ward" and usable.outside(DATA, old)
 
 
 @pytest.mark.parametrize(

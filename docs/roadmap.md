@@ -353,7 +353,7 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 
 | Slice | Skills | Which |
 | --- | --- | --- |
-| S6 | 32 | Common: Flame, Frost, Water, Storm, Wind |
+| S6 | 32 | Common: Flame, Frost, Water, Storm, Wind. **Built 2026-12-26** (D-251 "S6b as built") |
 | S7 | 31 | Common: Stone, Iron, Growth, Beast |
 | S8 | 40 | Common: Life, Death, Blood, Light, Spirit |
 | S9 | 34 | Common: Mind, Song, Shadow, Binding, Space |

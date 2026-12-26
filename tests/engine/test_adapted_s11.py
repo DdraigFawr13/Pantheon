@@ -81,12 +81,12 @@ def same(sim: Simulation) -> bool:
 
 
 def test_d216_a_mark_knows_the_skill_that_left_it(force: Any) -> None:
-    sim = facing("shear_the_rivets", "frostbite_cut")
+    sim = facing("shear_the_rivets", "rime_dart")
     force(HIT)
     use(sim, "shear_the_rivets")
     assert by(sim) == {"sundered": "shear_the_rivets"}
-    use(sim, "frostbite_cut")
-    assert by(sim)["chilled"] == "frostbite_cut" and by(sim)["sundered"] == "shear_the_rivets"
+    use(sim, "rime_dart")
+    assert by(sim)["chilled"] == "rime_dart" and by(sim)["sundered"] == "shear_the_rivets"
     for _ in range(3):  # It goes as the mark does.
         move(armed(sim), move="guard")
     assert not by(sim) and not the(sim).foes[0].conditions
@@ -125,8 +125,7 @@ def test_d216_a_mark_no_skill_left_has_none(force: Any) -> None:
 @pytest.mark.parametrize(
     ("skill", "mark"),
     [
-        ("ember_mantle", "burning"),  # On who strikes, at the turn's end.
-        ("wickskin", "burning"),  # A stance does it each turn.
+        ("wickskin", "burning"),  # On who strikes; a stance does it each turn.
         ("backwash", "prone"),
     ],
 )
@@ -192,7 +191,7 @@ def test_d216_class_characters_events_are_as_they_were(force: Any) -> None:
 
 def test_d216_a_fight_saved_before_the_slice_loads_and_goes_on(force: Any) -> None:
     """Its marks are no skill's: they stay, and count for nothing, until a skill leaves them again."""
-    sim = mixed(facing("set_them_off", "shear_the_rivets", "frostbite_cut"), "iron", "frost")
+    sim = mixed(facing("set_them_off", "shear_the_rivets", "rime_dart"), "iron", "frost")
     force(HIT)
     use(sim, "shear_the_rivets")
     old = [(t, {k: v for k, v in p.items() if k != "by"}) for t, p in sim.events]
@@ -203,7 +202,7 @@ def test_d216_a_fight_saved_before_the_slice_loads_and_goes_on(force: Any) -> No
     sim.state = GameState.model_validate(raw)
     assert the(sim).foes[0].conditions["sundered"] and not by(sim)
     assert "no foe has a mark" in refused(sim, move="attack", target="f1", skill="set_them_off")
-    use(sim, "frostbite_cut")
+    use(sim, "rime_dart")
     assert struck(use(sim, "set_them_off")) == 1
 
 
@@ -212,10 +211,10 @@ def test_d216_a_fight_saved_before_the_slice_loads_and_goes_on(force: Any) -> No
 
 def marked(*foes: dict[str, Any]) -> Simulation:
     """Sundered by an Iron skill and chilled by a Frost one, both on the first foe."""
-    sim = facing("set_them_off", "shear_the_rivets", "frostbite_cut", "water_lash", foes=foes or (BRUTE,))
+    sim = facing("set_them_off", "shear_the_rivets", "rime_dart", "water_lash", foes=foes or (BRUTE,))
     mixed(sim, "iron", "frost", "tide")
     use(sim, "shear_the_rivets")
-    use(sim, "frostbite_cut")
+    use(sim, "rime_dart")
     return sim
 
 
@@ -329,7 +328,7 @@ def test_d216_a_full_rest_offers_set_them_off_to_whoever_has_two_affinities() ->
     sim.emit("skill_gained", {"skill": "shear_the_rivets", "rank": 1, "rarity": "common"})
     sim.emit("skill_gained", {"skill": "cold_shell", "rank": 1, "rarity": "common"})  # It leaves no mark.
     assert SET not in own_paths.joinable(sim.state, DATA)
-    sim.emit("skill_gained", {"skill": "frostbite_cut", "rank": 1, "rarity": "common"})
+    sim.emit("skill_gained", {"skill": "rime_dart", "rank": 1, "rarity": "common"})
     assert SET in own_paths.joinable(sim.state, DATA)
     seen: set[str] = set()
     for _ in range(12):
