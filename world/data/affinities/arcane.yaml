@@ -1,0 +1,28 @@
+# Arcane (MF15.S3, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: arcane
+place: 2
+kind: rare
+open: false
+adds: Runes   # In a longer mix name: "Fog Mage of Runes" (D-215).
+mixes:   # With each affinity before it.
+  flame: Fireworks Mage
+  frost: Winter Wizard
+  tide: Wishing Well Mage
+  storm: Bottled Storm Mage
+  wind: Flying Carpet Mage
+  stone: Stone Circle Mage
+  iron: Wizard Knight
+  growth: Fairy Ring Mage
+  beast: Griffin
+  light: Lighthouse Mage
+  shadow: Warlock
+  life: Unicorn
+  death: Lich
+  mind: Library Sage
+  song: Choirmaster
+  binding: Rune Binder
+  space: Stargazer
+  blood: Blood Sorcerer
+  spirit: Tarot Mage
+  force: Battle Mage
