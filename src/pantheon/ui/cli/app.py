@@ -134,10 +134,19 @@ from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 type Ask = Callable[[str], str]
 
 OPENING_INPUT = (
-    "[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall "
-    "into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens "
-    "in the character's mind for the first time, at Level 1: a page in their own handwriting that they do "
-    "not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]"
+    "[The game begins. Open with The Awakening. The reader knows nothing yet, so the scene starts before "
+    "anything breaks, with one paragraph of three to five plain sentences that leaves no question open: who "
+    "the character is, what the Sunken Stair is (a rift, a tear in the ground with a dungeon in it, under a "
+    "ruined mill), who the Rifters are (people who go down into rifts for what can be won there), what work "
+    "the character is doing for them there today, and what that work is for, all in your own words. The "
+    "first sentence is a complete thought by itself: whatever the character is doing, it says why. Nothing "
+    "is named, counted or carried without the reader being told what it is for. Then narrate the collapse "
+    "of the Stair as it happens, the fall into the dark and the character surviving it, in few words. No "
+    "god appears and no Oath is offered. The Ledger opens in the character's mind for the first time, at "
+    "Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a "
+    "rescuer near and one clear short-term goal. Because of its first paragraph this one scene may run to "
+    "350 words in all, and no further: count them, and cut talk and extra dangers before you cut that "
+    "paragraph.]"
 )
 _REFUSE_TERMS = "No class or level. You grow through shards, gear, allies and reputation."
 _BAR_WIDTH = 10

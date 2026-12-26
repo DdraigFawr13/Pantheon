@@ -323,3 +323,19 @@ def test_mvs3_a_new_character_can_begin_in_the_new_voice_and_a_reroll_keeps_it(
     assert game.state()[0].voice == "new"
     assert game("create", *wren, "--fresh", "--voice", "today")[0] == 0
     assert game.state()[0].voice == "today"
+
+
+@pytest.mark.parametrize("voice", ["today", "new"])
+def test_d235_the_opening_first_says_who_does_what_and_why(tmp_path: Path, capsys: Any, voice: str) -> None:
+    """The owner met "writing down the last lantern" as a game's first words and asked what for."""
+    game = Game(tmp_path, capsys)
+    game.create()
+    game.choose_start()
+    assert game("set", "voice", voice)[0] == 0
+    code, brief = game("begin")
+    brief = " ".join(brief.split())
+    assert code == 0, brief
+    explained = [
+        brief.find(words) for words in ("knows nothing yet", "who the character is", "what that work is for")
+    ]
+    assert -1 not in explained and max(explained) < brief.find("narrate the collapse")

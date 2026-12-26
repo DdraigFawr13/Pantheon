@@ -15,12 +15,14 @@ from typing import Annotated, Any, Literal, Self, cast
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
     ValidationError,
     model_validator,
 )
+from pydantic_core import ErrorDetails
 
 from pantheon.engine import (
     adapted_talents,
@@ -120,7 +122,7 @@ from pantheon.engine.combat import (
 from pantheon.engine.due import parse_due
 from pantheon.engine.fight_tricks import FightTrick, LeftBehind, check_left, take_left
 from pantheon.engine.hooks import add_hook
-from pantheon.engine.leftoff import HERE_MOST, present
+from pantheon.engine.leftoff import HERE_MOST, listed, present
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
 from pantheon.engine.oaths import (
     after_standing_gain,
@@ -461,7 +463,10 @@ class IntroduceNpc(_Args):
         description="Their name. Never the first name of somebody known: two people who share one mix the "
         "player up, so the engine refuses it."
     )
-    role: Short = Field(description="What they do, such as rifter; vessel:<god id> for a god's Vessel.")
+    role: Short = Field(
+        description="What they do, in at most 40 characters, such as rifter; vessel:<god id> for a "
+        "god's Vessel."
+    )
     tier: int = Field(ge=0, le=8, description="Their Tier, 0 to 8.")
     disposition: Literal["friendly", "neutral", "wary", "hostile"]
     why: str = Field(
@@ -1399,7 +1404,8 @@ class SuggestedAction(_Args):
     purpose: str | None = Field(
         default=None,
         description="When check names a skill: what the skill does here, one of cast's purposes. Picking the "
-        "action then casts it, and the engine sets the difficulty. Or other, when it does none of them.",
+        "action then casts it, and the engine sets the difficulty. Or other, when it does none of them. "
+        "Leave it out when no skill is named, and for an Odd Gift, which takes no check either.",
     )
     target: str | None = Field(
         default=None, description="With purpose: what the skill works on, as cast's target."
@@ -1417,7 +1423,7 @@ class SuggestedAction(_Args):
     leads_to: str | None = Field(
         default=None,
         description="Only on the one action that leads back to the due material's `Way back:` thread: that "
-        "thread's id, as given there.",
+        "thread's id, as given there. No action has it when there is no such line, or in a fight.",
     )
 
 
@@ -1450,11 +1456,12 @@ class SuggestActions(_Args):
         "digits, such as 'Tam has hold of the rope, and the ferry is pulling away.' The player reads it when "
         "they come back days later, so call the character 'you' and say only what the scene has shown.",
     )
-    here: list[str] = Field(
+    here: Annotated[list[str], BeforeValidator(listed)] = Field(
         default_factory=list,
-        description=f"Always give it: who is there as the scene ends, at most {HERE_MOST}, those who matter "
-        "most first. A known person by their name; anybody else as 'name, what they are', such as 'Osk, the "
-        "miller's boy', and only by a name the player has read. Empty when the character is alone.",
+        description=f"Always give it: who is there as the scene ends, a list with one entry a person, at "
+        f"most {HERE_MOST}, those who matter most first. A known person by their name; anybody else as "
+        "'name, what they are', such as 'Osk, the miller's boy', and only by a name the player has read. "
+        "An empty list when the character is alone.",
     )
 
 
@@ -4863,6 +4870,8 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
         return stored
     skill = skill_data(state, data, check.skill)
     if action.purpose is not None and action.purpose.lower() != offers.OTHER:
+        if check.skill == GIFT:
+            raise Rejected("an Odd Gift rolls nothing: leave out check and purpose, and let the label say it")
         if skill is None:
             raise Rejected("purpose says what a skill does: name the skill in the check")
         if not action.target:
@@ -5277,12 +5286,19 @@ def _shut_by_trial(sim: Simulation, name: str, args: _Args) -> bool:
     return name not in open_now and name != "set_trial"
 
 
+def _plain(error: ErrorDetails) -> str:
+    """One field's fault, saying what to write where pydantic's own words leave that open."""
+    if error["type"] == "list_type":
+        return 'write a list, one entry each, such as ["one", "two"]'
+    return error["msg"].removeprefix("Value error, ")
+
+
 def refusal_words(exc: Exception) -> str:
     """Why a call was refused, in short lines the narrator can act on."""
     if not isinstance(exc, ValidationError):
         return str(exc)
     return "; ".join(
-        ": ".join(filter(None, (".".join(str(p) for p in e["loc"]), e["msg"].removeprefix("Value error, "))))
+        ": ".join(filter(None, (".".join(str(p) for p in e["loc"]), _plain(e))))
         for e in exc.errors()[:MAX_REJECTION_DETAIL]
     )
 

@@ -1,6 +1,6 @@
 # Faster turns (milestone MF17)
 
-- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 is built (D-252 "S2 as built"; timings under "Measured after S2"). S4 is built (D-252 "S4 as built"; timings under "Measured after S4"). The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
+- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 is built (D-252 "S2 as built"; timings under "Measured after S2"). S4 is built (D-252 "S4 as built"; timings under "Measured after S4"). S5, added after the four, is built (D-252 "S5 as built"; "Measured after S5"). The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
 - **Read with it:** D-252, D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
 
 ## Answer
@@ -116,6 +116,21 @@
 - The rules read once at the start of a sitting are 120,814 to 139,206 characters.
 - The largest test save's page went from 184,590 to 122,543 characters with its lessons packed.
 - **Not in these times:** waking the narrator and the page write. **Not measured:** the live page, and a sitting long enough for the narrator to summarise.
+
+## Measured after S5
+
+2026-12-26, fresh narrators (Opus 5.6) on new test games, today's voice. "Refused" counts first saves that did not go through.
+
+| Narrators | Before | After |
+|---|---|---|
+| Read the whole tool list: 4 games of four turns, and 4 openings | 1 of 20 refused | not run |
+| Saw only its first 30,000 characters: 3 openings each way, the same seeds | 3 of 3 refused | 0 of 3 refused |
+| The list | 94,265 characters | 63,850 characters |
+
+- **Where it comes from:** while testing the openings (PR 447), 5 of 10 narrators had their first save refused, 4 of them because `here` was no list. That did not come back in the 20 saves of narrators told to read everything, and came at once (2 of 3) when the list was cut. That those four had not read to its end is an inference; their screens are gone.
+- **What else was refused with the cut list:** `introduce_npc` without `tier` and `disposition` (3 of 3) or with a role over 40 characters (2 of 3), and `register_hook` without `due_condition` (1 of 3). The one refusal with the whole list was an Odd Gift offered with a check. The fifth refusal of PR 447 left no record of its reason.
+- **Small samples:** three openings each way show the cause is gone, not a rate. Later turns were not played on the new list. The seconds saved were not timed: a refused save costs at least one more reply.
+- Cost: about 2.25M tokens for 14 narrators.
 
 ## Limits
 
