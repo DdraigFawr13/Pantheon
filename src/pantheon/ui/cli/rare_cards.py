@@ -326,6 +326,16 @@ def _move_a_wound(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _perfect_poison(state: GameState, data: GameData, p: Any) -> Does:
+    return "Make one poison that nobody can taste, find or trace.", [
+        "You choose what it does: sleep, sickness or death.",
+        "You also choose the hour it starts to work, from the next hour to "
+        f"{rare_story.POISON_HOURS // 24} days from now. Before that, it does nothing.",
+        "You still have to get it into someone. The story decides if you can.",
+        "You can have one at a time.",
+    ]
+
+
 def _take_a_memory(state: GameState, data: GameData, p: Any) -> Does:
     return "Make one person forget one thing.", [
         "It must be someone you know. It can be a face, a debt, or something you did.",
@@ -394,6 +404,7 @@ SAYS: dict[str, Says] = {
     "send_your_shadow": _send_your_shadow,
     "move_a_wound": _move_a_wound,
     "false_death": _false_death,
+    "perfect_poison": _perfect_poison,
     "take_a_memory": _take_a_memory,
     "lead_the_dance": _lead_the_dance,
     "spell_trigger": _spell_trigger,

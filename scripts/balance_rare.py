@@ -65,6 +65,7 @@ APART = {
     "take_a_memory": "works outside fights",
     "one_more_day": "works outside fights",
     "everyone_believes": "works outside fights",
+    "perfect_poison": "works outside fights",
 }
 
 
@@ -100,7 +101,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int) -> str:
     with ProcessPoolExecutor(jobs) as pool:
         got = {w[1:4]: g for w, g in zip(work, pool.map(measure, work), strict=True)}
     lines = [
-        f"# All 30 rarer abilities, {date}",
+        f"# All {len(listed)} rarer abilities, {date}",
         "",
         f"Written by `scripts/balance_rare.py` (MF4.S5, D-208), rules {bench._version()}: {runs} seeds a "
         f"fight, a level-{talents.kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "

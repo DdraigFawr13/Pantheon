@@ -107,6 +107,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
     "fall_upward": (fought("space", 2, hp=80), [fought("space", 2, hp=70)]),
     "blood_kin": (befriended(trust.TRUST_FLOORS["trusted"] - 1), [befriended(100), befriended(0)]),
     "borrow_a_body": odds("perception", 45),
+    "perfect_poison": (
+        fought("poison", 2, hp=50, turns=4, threat="elite"),
+        [
+            fought("poison", 2, hp=50, turns=4),
+            fought("poison", 1, hp=50, turns=4, threat="elite"),
+            fought("poison", 2, hp=40, turns=4, threat="elite"),
+            fought("poison", 2, hp=50, turns=3, threat="elite"),
+            fought("poison", 2, hp=50, turns=4, threat="elite", result="fled"),
+        ],
+    ),
 }
 
 

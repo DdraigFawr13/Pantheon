@@ -60,3 +60,6 @@ deeds:
   - skill: borrow_a_body       # seeing what somebody meant to hide
     event: check_resolved
     when: event.category == "perception" and event.odds <= 45 and event.passed
+  - skill: perfect_poison      # a long fight with a strong foe, poison at work, never driven below half
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.cast.poison >= 2 and fight.turns >= 4 and fight.low >= 50 and (fight.elites >= 1 or fight.above >= 1)

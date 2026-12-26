@@ -35,3 +35,5 @@ class Words:
     helps: dict[str, str] = field(default_factory=dict)
     # `skill_cards.whole_cards`, by skill.
     written: dict[str, Callable[[Use], Card]] = field(default_factory=dict)
+    # `adapted_cards_s9.answer_words`: what an attack that asks after its roll offers, by the choice.
+    answers: dict[str, str] = field(default_factory=dict)

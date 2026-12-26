@@ -9,6 +9,7 @@ from pantheon.engine import casting, rare_field
 from pantheon.engine.checks import Outcome
 from pantheon.engine.fight_tricks import FightTrick, used_line
 from pantheon.engine.preview import offer_trick, preview_text, reasons
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import WALLED, Foe, GameState, Given, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import FightMove, apply_tool, check_preview
@@ -640,6 +641,7 @@ def test_d254_j3_after_a_clean_trick_nobody_even_tries(force: Any) -> None:
     """The ice that the trick made has nobody to trip: no foe attacks in that turn."""
     for outcome, tries in ((COST, 2), (S, 0)):
         sim = ready()
+        sim.rng = RngStreams.from_seed(1)  # Dice that trip both, when they try.
         force(outcome)
         play(sim, call("ground"))
         assert len(of(sim.events, "blow_strayed")) == tries

@@ -1154,7 +1154,7 @@ class FightMove(_Args):
     choice: str | None = Field(
         default=None,
         description="Only for a skill that asks the player to choose, or with any move while a skill at "
-        "work takes orders (Wake the Trees, Four Seasons). A refusal lists the choices.",
+        "work takes orders (Wake the Trees, Four Seasons, Collect Poison). A refusal lists the choices.",
     )
     overspend: bool = Field(default=False, description="True if the player chose to spend below zero.")
     trait: bool = Field(default=False, description="True to call on the class's once-per-fight trait now.")

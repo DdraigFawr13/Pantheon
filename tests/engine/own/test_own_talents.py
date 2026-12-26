@@ -101,6 +101,8 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "embers": ({"embers": 1}, {"embers": 1}),
     "metal": ({"metal": 1}, {"metal": 1}),
     "magnet": ({"magnet": 1}, {"magnet": 1}),
+    "dose": ({"doses": 1}, {"doses": 1}),
+    "venom": ({"venom": 1}, {"venom": 1}),
     "frenzy": ({"frenzy": 1}, {"frenzy": 1}),
     "beat": ({"beat": 1}, {"beat": 1}),
     "overflow": ({"overflow": 1}, {"overflow": 1}),

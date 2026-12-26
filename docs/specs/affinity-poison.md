@@ -1,9 +1,9 @@
-# Poison (MF15.S4a, design)
+# Poison (MF15.S4)
 
-- **Status:** Accepted, every recommendation (owner, 2026-12-26, in chat, on Poison and Arcane: "Go with what you recommend I like both of those as well"). **Not to be built yet:** the design first goes through what comes out of the review of varied and clever skills ("they should all go through whatever we come up with for the other skills"), and may change there. **Decisions:** D-247. The build is MF15.S4b.
+- **Status:** Accepted, every recommendation (owner, 2026-12-26, in chat, on Poison and Arcane: "Go with what you recommend I like both of those as well"). **Built 2026-12-26** (MF15.S4b, rules 2026.12.177). **Decisions:** D-247, with "S4b Poison as built" for what is assumed. The two skills the build turned are marked "as built" below.
 - **Answers:** none was saved on the round `questions-poison-1`, so the recommendations stand: doses as written, The Poison in You as the second path, poison works on everything (the story says how it eats stone, dulls a ghost, rots a corpse), the six older skills that poison a foe also leave a dose, no skill is cut and no default is vetoed. The round is closed.
 - **What the owner approved** (D-247): doses add up and never wear off; when they match the health a foe has left, it drops.
-- **Changed on the way** (owner, 2026-12-26: "I want skills to actually feel varied and interesting and like I can use them in clever ways. Think more like path of ascension"): eight plain skills of the first draft (a cut that poisons, a hit that does more to a poisoned foe, a plain heal and the like) gave way to ones with a second use, a set-up or a decision. **No build starts until the owner has read the report on varied skills** that the same message asks for.
+- **Changed on the way** (owner, 2026-12-26: "I want skills to actually feel varied and interesting and like I can use them in clever ways. Think more like path of ascension"): eight plain skills of the first draft (a cut that poisons, a hit that does more to a poisoned foe, a plain heal and the like) gave way to ones with a second use, a set-up or a decision. The review of varied skills (D-251) then asked for no other change.
 - **Read with it:** `affinity-own.md` (the test for a path, the strength band), `ability-text.md` (the wording), `docs/names.md` (names).
 
 ## Words used here
@@ -13,7 +13,7 @@
 - **Dose:** new, and not the same as poisoned. A number kept on one foe for the fight; only a character who carries Doses That Add Up leaves any.
 - **This turn:** the turn you use the skill, the foes' attacks in it included.
 - **Extra hit:** the attack takes the HP of one more of your hits.
-- C is Common (cost 5), U Uncommon (cost 8), R Rare (cost 12). Strikes and Guards cost stamina, the rest mana. "Wait 2": used on turn 1, usable again on turn 3.
+- C is Common (cost 5), U Uncommon (cost 8), R Rare (cost 12). Strikes and Guards cost stamina, the rest mana. "Wait 2": used on turn 1, usable again on turn 4 (as built: the wait every skill has).
 
 ## Path 1: Doses That Add Up
 
@@ -79,10 +79,10 @@ Each joined skill is Uncommon and waits 3 turns. The first four need Doses That 
 
 | Affinities | Skill | Kind | What it does |
 |---|---|---|---|
-| Poison + Beast | Venomous Bite | Strike | Attack one foe. A good hit leaves 2 doses, not 1, and heals 3 % of your full HP. |
+| Poison + Beast | Venomous Bite | Strike | Attack one foe. As built: a good hit leaves 1 dose, or 2 if the foe already has one, and heals 3 % of your full HP. |
 | Poison + Growth | Poison Thorns | Guard | Block this turn. Each foe that attacks you this turn gets 2 doses. |
 | Poison + Wind | Toxic Wind | Bolt | Attack one foe. A good hit leaves its dose, and then every other foe with fewer doses is raised to the same number. |
-| Poison + Life | Kill or Cure | Ward | Block this turn, and heal 5 % of your full HP for every dose in all foes, 20 % at most. The doses stay. |
+| Poison + Life | Kill or Cure | Ward | Block this turn, and, as built, heal 10 % of your full HP for every dose in all foes, 30 % at most. The doses stay. |
 | Poison + Blood | Bad Blood | Strike | Attack one foe. A good hit does 1 extra hit, costs you 8 % of your full HP and gives you 1 poison to carry. |
 
 **Epic: Perfect Poison** (once a week, outside fights). "Make one poison that nobody can taste, find or trace. Choose what it does, sleep, sickness or death, and the hour it starts." How it is found stays hidden, as for every Epic (D-208).
@@ -109,7 +109,7 @@ The names for mixes with Poison are on MF15.S0's form, not here.
 
 ## Measured (2026-12-26)
 
-A throwaway copy of the real engine at 98e8d61 with these rules in it, not the build. 200 seeds a row, scripted moves, no armour. Left: Level 1, as the kit reports since MF9.S5. Right: Level 7 against one foe a Tier up. The build's own report decides.
+A throwaway copy of the real engine at 98e8d61 with these rules in it, not the build. 200 seeds a row, scripted moves, no armour. Left: Level 1, as the kit reports since MF9.S5. Right: Level 7 against one foe a Tier up. The build's own report, `docs/playtests/kits-2026-12-26-poison.md`, replaces it.
 
 | Kit | 1 standard | 3 minions | 1 elite | standard, Tier up | elite, Tier up | 2 minions, Tier up |
 |---|---|---|---|---|---|---|

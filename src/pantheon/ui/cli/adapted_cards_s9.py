@@ -15,6 +15,7 @@ from pantheon.engine.own import adapted_s9 as rules
 from pantheon.engine.own.joined import BLEEDING
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
+from pantheon.ui.cli import new_cards
 from pantheon.ui.cli.adapted_cards_s8 import ANSWERS, BOSS, SAY, STOPS, THROUGH, _attack, _own, _turns
 from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, also, card, chances
 from pantheon.ui.cli.skill_cards import (
@@ -265,7 +266,9 @@ def answer_words(state: GameState, foe: Foe, choice: str) -> str:
     if does == rules.FALL:
         return "It falls"
     if does != rules.ATTACK or state.fight is None:
-        return ANSWERS[choice]
+        return (
+            next((w.answers[choice] for w in new_cards.ALL if choice in w.answers), None) or ANSWERS[choice]
+        )
     name = next(f.name for f in state.fight.foes if f.id == at)
     return "It attacks itself" if at == foe.id else f"It attacks {name}"
 
