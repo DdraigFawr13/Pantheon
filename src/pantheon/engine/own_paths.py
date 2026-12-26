@@ -130,6 +130,19 @@ def one_foe(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "one_foe")
 
 
+def own_hits(data: GameData, skill: Skill | None) -> int | None:
+    """How many hits a Strike's Success does in place of what its rarity gives, as its rule says (MF16:
+    `own_hits` on its `own` effect); None for one that says nothing."""
+    rows = [data.effect_of(e) for e in skill.effects] if skill is not None else []
+    says = [e.params.get("own_hits") for e in rows if e is not None and e.kind == "own"]
+    return next((n for n in says if isinstance(n, int)), None)
+
+
+def guard_stops(data: GameData, skill: Skill | None) -> bool:
+    """Whether a foe that is blocking loses nothing to a Strike, on any roll (MF16: `guard_stops: 1`)."""
+    return _says(data, skill, "guard_stops")
+
+
 def lets_strike(data: GameData, skill: Skill | None) -> bool:
     """Whether a clean attack with it leaves its foe free to attack this turn (MF7: `lets_strike: 1`)."""
     return _says(data, skill, "lets_strike")

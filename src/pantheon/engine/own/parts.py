@@ -36,6 +36,7 @@ class Blow:
     spends: list[Spend]
     best: bool = False  # The roll was the best result there is.
     also: tuple[str, ...] = ()  # What a rule at work makes the attack count as (`Path.counts_as`).
+    spare: int = 0  # The hits the foe did not need, less the one a Triumph takes on (MF16).
 
     @property
     def felled(self) -> bool:
@@ -319,6 +320,15 @@ class Path:
         """Why this choice of its skill's can't go with this target (MF16)."""
         return None
 
+    def choice_bonus(self, state: GameState, row: OwnThing, choice: str) -> int:
+        """What this choice of its own skill's adds to the move's roll, under its name (MF16)."""
+        return 0
+
+    def warns(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
+        """The words for the card under a move: what it does to a rule that is at work, such as ending it.
+        Asked before the move, so `act.outcome` is None (MF16)."""
+        return ""
+
     def scene(self, choice: str) -> str:
         """What a scene the player has read must have shown for this choice of its skill's, in words; empty if
         it asks for nothing (MF16, `FightMove.seen`)."""
@@ -379,6 +389,11 @@ class Path:
     ) -> list[Spend]:
         """Hits a clean attack adds, and what they cost. `own.spending` caps them."""
         return []
+
+    def most_hits(self, state: GameState, row: OwnThing, skill: Skill | None) -> int | None:
+        """The most hits an attack may do to its target now, whatever would add to them; None sets no limit
+        (MF16). Nothing is spent for hits it doesn't let through."""
+        return None
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """A clean attack has landed, a plain one too, also one that did nothing (`blow.hits` 0)."""
@@ -693,6 +708,15 @@ def gain_mana(sim: Simulation, amount: int, name: str) -> str:
         return ""
     sim.emit("pools_restored", {"mana": back, "stamina": 0, "reason": name})
     return f"{name} gives back {back} mana."
+
+
+def gain_stamina(sim: Simulation, amount: int, name: str) -> str:
+    """The same for stamina (MF16)."""
+    back = min(max(0, sim.state.stamina_spent), amount)
+    if back <= 0:
+        return ""
+    sim.emit("pools_restored", {"mana": 0, "stamina": back, "reason": name})
+    return f"{name} gives back {back} stamina."
 
 
 def share_of(whole: int, percent: int) -> int:
