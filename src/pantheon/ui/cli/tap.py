@@ -22,10 +22,12 @@ from pantheon.world.loader import World
 RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
 ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
+SMALL = r"(?:(?:point|skill|ready) \w+|paths \w+ \w+)"
+ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
 OPTION = re.compile(r"(\d+)\. (.+)", re.S)
-REMAKE = re.compile(r"(\d+) of (\S+?)(?:; talents (\d+))?")
+REMAKE = re.compile(r"(\d+) of (\S+?)(?:; talents (\d+))?(?:; choose (.+))?")
 CREATE_KEYS = (
     *("quick", "name", "age", "people", "people_stat", "affinity", "origin", "stats", "flaw", "debt"),
     *("ruleset", "fate", "rite", "second", "permadeath", "violence", "past"),
@@ -110,7 +112,7 @@ def take(session: Session, body: str) -> None:
         told = run_step(session, step) or told
     if told:
         run_step(session, ["begin", "--", told])
-    elif kind in ("create", "choose") and not session.begun():
+    elif (kind in ("create", "choose") or "; choose " in body) and not session.begun():
         try:  # The last choice before the story: it opens now. The page shows any that are left.
             run_step(session, ["begin"])
         except ChoicesDue as exc:
@@ -132,7 +134,12 @@ def read(session: Session, kind: str, rest: str) -> Steps:
     """The steps of one message. The player's own words come after `--`, so none is read as a flag."""
     match kind, rest:
         case "move", said if said:
-            return [move(session, said)]
+            before: Steps = []
+            if found := ALONG.search(said):
+                before, said = along(found[1]), said[: found.start()]
+            return [*before, move(session, said)]
+        case "with", _ if found := ALONG.fullmatch(f"; with: {rest}"):
+            return along(found[1])
         case "go", "":
             return [["go"]]
         case "back off", "":
@@ -142,7 +149,8 @@ def read(session: Session, kind: str, rest: str) -> Steps:
         case "create", fields if fields:
             return [create(fields)]
         case "remake", which if found := REMAKE.fullmatch(which):
-            return [["remake", found[1], found[2], *(["--talents", found[3]] if found[3] else [])]]
+            taken = ["remake", found[1], found[2], *(["--talents", found[3]] if found[3] else [])]
+            return [taken, *(choices(found[4]) if found[4] else [])]
         case "week", picks if picks:
             return [["week", "--go", "--", picks]]
         case "paths", paths if paths:
@@ -179,6 +187,21 @@ def move(session: Session, said: str) -> list[str]:
         if 1 <= number <= len(shown) and shown[number - 1].label.split() == picked[2].split():
             return ["begin", *flags, "--option", str(number)]
     return ["begin", *flags, "--", said]
+
+
+def along(items: str) -> Steps:
+    """Small choices that take no turn, sent with the next move or on their own (MF17.S2)."""
+    steps = {
+        "point": ["choose", "--"],
+        "skill": ["choose", "--"],
+        "ready": ["ready", "--"],
+        "paths": ["carry", "--"],
+    }
+    found = []
+    for item in items.split(", "):
+        kind, *ids = item.split()
+        found.append([*steps[kind], *([kind] if kind in ("point", "skill") else []), *ids])
+    return found
 
 
 def choices(picks: str) -> Steps:

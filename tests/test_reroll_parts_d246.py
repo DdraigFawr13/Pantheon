@@ -116,4 +116,4 @@ def test_d246_no_talent_rerolls_once_the_opening_begins(game: Game, tmp_path: Pa
 def test_d246_the_page_turns_talents_itself_and_sends_the_ones_in_view() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert "send(" not in _page_function(page, "talentsAt") + _page_function(page, "handRow")
-    assert "talentsAt(s, 0)" in _page_function(page, "handOf")
+    assert "talentsAt(s, rollAt.n)" in _page_function(page, "handOf")

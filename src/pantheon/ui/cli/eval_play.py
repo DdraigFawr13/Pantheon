@@ -175,7 +175,9 @@ def _build(scenario: Scenario, path: Path, config: Config, console: Console) -> 
         for kind, choice in scenario.choose:
             state = game.make_offers(game.state())
             if choice == FIRST:
-                offered = {g["kind"]: g["options"] for g in game.choice_groups(state)}
+                offered = {
+                    g["kind"]: g["options"] for g in reversed(game.choice_groups(state))
+                }  # The first wins.
                 if not offered.get(kind):
                     raise SessionError(f"no {kind} is offered")
                 choice = str(offered[kind][0]["id"])

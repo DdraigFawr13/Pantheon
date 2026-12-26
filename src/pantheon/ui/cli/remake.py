@@ -7,6 +7,7 @@ have hands of their own; only what the player takes is saved.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from pantheon.engine import rerolls
@@ -58,20 +59,28 @@ def talents_shown(state: GameState, data: GameData, hands: list[list[str]]) -> d
     return {"hands": hands, "cards": cards}
 
 
+def ahead(choices: CharacterChoices, rules: Rules, seed: int) -> list[tuple[int, GameState]]:
+    """Each reroll of the affinities, as creation would leave it, with the seed that makes it."""
+    found = []
+    for other in reroll_seeds(seed, BATCH):
+        sim = Simulation(GameState(), RngStreams.from_seed(other), rules, 0)
+        create_character(sim, choices)
+        found.append((other, sim.state))
+    return found
+
+
 def rows(
-    choices: CharacterChoices, rules: Rules, seed: int, talents: dict[str, Any] | None = None
+    made: Sequence[tuple[int, GameState]], data: GameData, talents: dict[str, Any] | None = None
 ) -> list[dict[str, Any]]:
     """Each reroll of the affinities as the card shows it. The stats are left out: no dice touch them.
     `talents` is what `talents_shown` gave. A reroll keeps them, so it says only what differs: `hands` where a
     Talent had to give way, by the hand's number, and `cards` that are new or read otherwise."""
     found = []
     had = talents or {"hands": [], "cards": {}}
-    for number, other in enumerate(reroll_seeds(seed, BATCH), 1):
-        sim = Simulation(GameState(), RngStreams.from_seed(other), rules, 0)
-        create_character(sim, choices)
-        card = rolls.card(sim.state, rules.data, begun=False) or {}
-        kept = rerolls.keep_talents(sim.state, rules.data, had["hands"])
-        new = talents_shown(sim.state, rules.data, kept)["cards"]
+    for number, (_, state) in enumerate(made, 1):
+        card = rolls.card(state, data, begun=False) or {}
+        kept = rerolls.keep_talents(state, data, had["hands"])
+        new = talents_shown(state, data, kept)["cards"]
         found.append(
             {
                 "n": number,

@@ -56,6 +56,17 @@ FORMS: dict[str, list[list[str]]] = {
         ["begin", "--ally-trait", "off", "--companion", "strike", "--option", "1"]
     ],
     "move: weave 2": [["begin", "--", "weave 2"]],
+    "move: 2. I wait; companion: cover; ally trait: on; with: point vigor, point agility, skill s_1": [
+        ["choose", "--", "point", "vigor"],
+        ["choose", "--", "point", "agility"],
+        ["choose", "--", "skill", "s_1"],
+        ["begin", "--ally-trait", "on", "--companion", "cover", "--", "2. I wait"],
+    ],
+    "move: I go; with: him": [["begin", "--", "I go; with: him"]],
+    "with: paths hidden momentum, ready tree_road": [
+        ["carry", "--", "hidden", "momentum"],
+        ["ready", "--", "tree_road"],
+    ],
     "move: --I run; then I hide": [["begin", "--", "--I run; then I hide"]],
     "move: I wait; companion: cover": [["begin", "--companion", "cover", "--", "I wait"]],
     "move: 1. I light the lamp 2. I read": [["begin", "--", "1. I light the lamp 2. I read"]],
@@ -76,6 +87,11 @@ FORMS: dict[str, list[list[str]]] = {
     "choose: offer story:yes": [["choose", "--", "offer", "story:yes"]],
     "remake: 7 of abcd1234": [["remake", "7", "abcd1234"]],
     "remake: 7 of abcd1234; talents 2": [["remake", "7", "abcd1234", "--talents", "2"]],
+    "remake: 7 of abcd1234; talents 2; choose talent salt_luck; skill s_1": [
+        ["remake", "7", "abcd1234", "--talents", "2"],
+        ["choose", "--", "talent", "salt_luck"],
+        ["choose", "--", "skill", "s_1"],
+    ],
     "week: train lore; work": [["week", "--go", "--", "train lore; work"]],
     "paths: hidden momentum": [["carry", "--", "hidden", "momentum"]],
     "learn: clear_mind": [["learn", "--", "clear_mind"]],
