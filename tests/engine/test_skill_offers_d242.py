@@ -63,7 +63,7 @@ def test_a_fight_skill_with_a_use_beside_it_is_not(skill: str) -> None:
 
 
 def test_eng01_every_levels_offer_holds_one_for_life_outside_fights() -> None:
-    for name in sorted({*DATA.affinities.basic, *DATA.affinity_rules.choosable_second}):
+    for name in sorted({*DATA.affinities.basic, *DATA.affinity_rules.choosable_rare}):
         sim = only(name)
         for _ in range(12):  # Three at random missed it in Tide and Spirit most of the time.
             _offer_affinity_skills(sim)

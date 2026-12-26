@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import affinity, mixes, own
-from pantheon.engine.commands import create_character
+from pantheon.engine.commands import create_character, innate_affinity_options, second_affinity_options
 from pantheon.engine.own import joined, light
 from pantheon.engine.progression import absorb_shard
 from pantheon.engine.rng import RngStreams
@@ -21,7 +21,7 @@ from pantheon.world import new_affinities
 from pantheon.world.loader import CanonError, load_data
 from pantheon.world.schemas import GameData
 from tests.conftest import WORLD
-from tests.engine.test_affinity_rite import _choices, made
+from tests.engine.test_affinity_rite import HUMAN, _choices, made
 from tests.world.stand_in import fill, shut
 
 assert WORLD.data is not None
@@ -56,7 +56,7 @@ def test_mf15_the_eight_are_listed_and_a_closed_one_is_nowhere_in_the_game() -> 
     assert listed.closed == tuple(CLOSED) and listed.later == tuple(i for i in FILES if i not in CLOSED)
     known = {
         *listed.all_named(), *DATA.affinity_rules.stat_of, *DATA.affinity_kits, *listed.about,
-        *affinity_words(DATA), *DATA.affinity_rules.choosable_second,
+        *affinity_words(DATA), *DATA.affinity_rules.choosable_rare,
         *(a for s in DATA.skills for a in s.affinities), *(t.affinity for t in DATA.own_things),
         *made().state.affinity_values,
     }  # fmt: skip
@@ -118,6 +118,19 @@ def _made(data: GameData, **changes: Any) -> Simulation:
     sim = Simulation(GameState(), RngStreams.from_seed(1), Rules(data, {}), 0)
     create_character(sim, _choices(**changes))
     return sim
+
+
+def test_mf15_an_open_one_can_be_chosen_first_or_second_but_never_on_the_class_rules(
+    loaded: Callable[..., GameData],
+) -> None:
+    data, before = loaded(*FILES), loaded()
+    sim = Simulation(GameState(), RngStreams.from_seed(1), Rules(data, {}), 0)
+    named = set(data.affinities.all_named())
+    assert set(second_affinity_options(data)) == set(innate_affinity_options(sim, "humans", "affinity")) == named
+    assert innate_affinity_options(sim, "humans") == before.affinities.basic
+    picks = {"innate_affinity": "time", "second_affinity": "sand"}
+    woke = _made(data, **{**HUMAN, **picks}).state.affinities
+    assert {"time", "sand"} <= set(woke)
 
 
 def _in(data: GameData, sim: Simulation) -> Simulation:

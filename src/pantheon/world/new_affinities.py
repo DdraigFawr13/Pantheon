@@ -131,6 +131,7 @@ def merge(raw: dict[str, Any], files: list[AffinityFile]) -> dict[str, Any]:
             table: {**rules.get(table, {}), **{f.id: getattr(f, table) for f in live if getattr(f, table)}}
             for table in ("style_offer", "second_offer")
         },
+        "choosable_rare": [*rules.get("choosable_rare", ()), *(f.id for f in live if f.kind == "rare")],
     }
     raw["backlash"] = {
         **raw["backlash"],

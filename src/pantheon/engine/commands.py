@@ -16,6 +16,7 @@ from pantheon.engine.progression import (
 from pantheon.engine.state import STATS, debt_hook, first_offer_key
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import needs_attunement, trait_of
+from pantheon.world.schemas import GameData
 
 
 class CharacterChoices(BaseModel):
@@ -30,7 +31,7 @@ class CharacterChoices(BaseModel):
     innate_affinity: str | None = None  # An option of the people, or "random" (D-150).
     unwritten: bool = False  # Close the Ledger at the Awakening: the harder road (D-119).
     ruleset: Literal["classes", "affinity"] = "classes"  # The affinity ruleset is experimental (D-136).
-    second_affinity: str | None = None  # On that ruleset, a rare one the player chose to wake (MP.S2, D-180).
+    second_affinity: str | None = None  # On that ruleset, any but the first; None is rolled (D-180, D-247).
     rite: affinity.Rite = "usual"  # On that ruleset: wild or twin instead (D-194, D-217).
     fate: Literal["ordinary", "fated"] = "ordinary"  # On that ruleset: better odds, with a floor (D-206).
     quick: bool = False  # Everything but the name and the first stat was rolled (`quick.roll`, D-242).
@@ -40,14 +41,23 @@ SIGN = "Sign: at the rite the Ledger marked one line twice, and someone there no
 RANDOM = "random"  # An innate affinity choice that the engine rolls from the people's options (D-150).
 
 
-def innate_affinity_options(sim: Simulation, people_id: str) -> tuple[str, ...]:
+def innate_affinity_options(sim: Simulation, people_id: str, ruleset: str = "classes") -> tuple[str, ...]:
+    """What a character of this people may choose as its first affinity. A people free to pick has every basic
+    one, and on the affinity ruleset the rare ones too (D-247)."""
     data = sim.rules.data
     people = next((p for p in data.peoples if p.id == people_id), None)
     if people is None:
         raise Rejected(f"unknown people: {people_id}")
     if people.innate_affinity[0] in ("any_basic", "birth_rift"):
-        return data.affinities.basic
+        if affinity.named(ruleset):
+            return second_affinity_options(data)
+        return data.affinities.basic_on(affinity_rules=False)
     return people.innate_affinity
+
+
+def second_affinity_options(data: GameData) -> tuple[str, ...]:
+    """What may be chosen as the second affinity, less the first, or as a free people's first (D-247)."""
+    return (*data.affinities.basic, *data.affinity_rules.choosable_rare)
 
 
 def create_character(sim: Simulation, choices: CharacterChoices) -> None:
@@ -63,8 +73,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     second = choices.second_affinity
     if second is not None and not on_affinity:
         raise Rejected("a second affinity is chosen only on the affinity ruleset")
-    if second is not None and second not in data.affinity_rules.choosable_second:
-        offered = ", ".join(data.affinity_rules.choosable_second)
+    if second is not None and second not in second_affinity_options(data):
+        offered = ", ".join(second_affinity_options(data))
         raise Rejected(f"the second affinity is rolled, or one of: {offered}")
     wild = choices.rite == "wild"
     if choices.rite != "usual" and not on_affinity:
@@ -78,7 +88,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         raise Rejected("age must be 16 to 30")
     if set(choices.stats) != set(STATS) or sorted(choices.stats.values()) != sorted(data.origins.stat_array):
         raise Rejected(f"stats must assign {list(data.origins.stat_array)} across {list(STATS)}")
-    options = innate_affinity_options(sim, choices.people)
+    options = innate_affinity_options(sim, choices.people, choices.ruleset)
     people = next(p for p in data.peoples if p.id == choices.people)
     origin = next((o for o in data.origins.origins if o.id == choices.origin), None)
     if origin is None:
@@ -89,10 +99,13 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     innate = choices.innate_affinity or (options[0] if len(options) == 1 else RANDOM if wild else None)
     if wild and (second is not None or (innate != RANDOM and len(options) > 1)):
         raise Rejected("a wild rite rolls every affinity: choose neither the innate one nor the second")
-    if innate == RANDOM:  # The player leaves it to the dice: one of the people's options (D-150).
-        innate = options[sim.rng.roll("world", len(options)) - 1]
+    if innate == RANDOM:  # The dice pick one of the people's common ones (D-150), but not the second.
+        rolled = tuple(a for a in options if a not in (*data.affinity_rules.choosable_rare, second))
+        innate = rolled[sim.rng.roll("world", len(rolled)) - 1]
     if innate not in options:
         raise Rejected(f"innate affinity must be one of {list(options)} or {RANDOM}")
+    if innate == second:
+        raise Rejected(f"the second affinity must be one other than the first, {innate}")
 
     stats = dict(choices.stats)
     stats[people_stat] += 3

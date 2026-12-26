@@ -61,6 +61,7 @@ from pantheon.engine.commands import (
     choose_profession,
     create_character,
     innate_affinity_options,
+    second_affinity_options,
 )
 from pantheon.engine.due import mark_due
 from pantheon.engine.grudges import shown as foe_name
@@ -270,9 +271,9 @@ RITES = (
     (
         "wild",
         "A wild rite",
-        "Three affinities wake and the dice pick all three, the first from your people's list. Your first "
-        "starts at 18 to 30. Each other one starts at 10 to 17, but 1 time in 5 it is strong and starts at "
-        "25 to 30.",
+        "Three affinities wake and the dice pick all three, the first from your people's common ones. Your "
+        "first starts at 18 to 30. Each other one starts at 10 to 17, but 1 time in 5 it is strong and "
+        "starts at 25 to 30.",
     ),
     (
         "twin",
@@ -302,8 +303,8 @@ FATES = (
 _FATED_STRONG = "Two strong affinities wake, each at 25 to 30."
 FATED_RITES = {
     "usual": f"{_FATED_STRONG} None, one or two weaker ones wake too, each as likely, at 10 to 17.",
-    "wild": f"The dice pick every affinity, the first from your people's list. {_FATED_STRONG} One or two "
-    "weaker ones wake too, each as likely, at 10 to 17.",
+    "wild": f"The dice pick every affinity, the first from your people's common ones. {_FATED_STRONG} One or "
+    "two weaker ones wake too, each as likely, at 10 to 17.",
     "twin": f"{_FATED_STRONG} No weaker one wakes at the start.",
 }
 
@@ -320,12 +321,6 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     people_stat = None
     if next(p for p in data.peoples if p.id == people).stat == "any":
         people_stat = _pick(ask, console, "Which stat gets your people's +3?", [(s, s) for s in STATS])
-    options = innate_affinity_options(sim, people)
-    innate = options[0]
-    if len(options) > 1:
-        innate = _pick(
-            ask, console, "Your innate affinity", [*((a, a) for a in options), ("random", "random")]
-        )
     origin = _pick(
         ask,
         console,
@@ -346,14 +341,20 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
             "The Ledger opens",
             [("awaken", "Read it"), ("unwritten", "Close it"), ("affinity", "Read it on the affinity rules")],
         )
+    options = innate_affinity_options(sim, people, "affinity" if road == "affinity" else "classes")
+    innate = options[0]
+    if len(options) > 1:  # After the road: the affinity rules have a longer list (D-247).
+        innate = _pick(
+            ask, console, "Your innate affinity", [*((a, a) for a in options), ("random", "random")]
+        )
     second, rite, fate = "", "usual", "ordinary"
     if road == "affinity":
         fate = _pick(ask, console, "Your fate", [(id_, f"{name}. {text}") for id_, name, text in FATES])
         texts = {id_: text for id_, _, text in RITES} | (FATED_RITES if fate == "fated" else {})
         rite = _pick(ask, console, "The rite", [(id_, f"{name}. {texts[id_]}") for id_, name, _ in RITES])
     if road == "affinity" and rite != "wild":
-        rare = [(a, data.affinities.label(a)) for a in data.affinity_rules.choosable_second]
-        second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *rare])
+        others = [(a, data.affinities.label(a)) for a in second_affinity_options(data) if a != innate]
+        second = _pick(ask, console, "The second affinity to wake", [("", "Rolled"), *others])
     create_character(
         sim,
         CharacterChoices(

@@ -257,11 +257,12 @@ def test_rolled_second_is_unchanged() -> None:
     assert made(1).state.affinity_values == ROLLED
 
 
-CHOOSABLE = ("spirit", "blood", "space", "binding")  # Blood, Space and Binding since MP2.S5 (D-198).
+CHOOSABLE = ("spirit", "blood", "space", "binding")  # First or second (D-247); loot opens each one held.
 
 
 def test_every_rare_affinity_may_be_chosen() -> None:
-    assert DATA.affinity_rules.choosable_second == CHOOSABLE and set(CHOOSABLE) == set(DATA.affinities.rare)
+    rare, later = set(DATA.affinities.rare), set(DATA.affinities.later)  # MF15's join as each opens (D-247).
+    assert set(DATA.affinity_rules.choosable_rare) == rare and set(CHOOSABLE) == rare - later
 
 
 @pytest.mark.parametrize("chosen", CHOOSABLE)
@@ -281,8 +282,8 @@ def test_a_rare_affinity_can_be_the_second(chosen: str) -> None:
 @pytest.mark.parametrize(
     ("changes", "why"),
     [
-        ({"second_affinity": "frost"}, "rolled, or one of: spirit, blood, space, binding"),
-        ({"second_affinity": "flame"}, "rolled, or one of: spirit"),
+        ({"second_affinity": "tide"}, "other than the first"),  # The people's own (D-247).
+        ({"second_affinity": "margin"}, "rolled, or one of: flame"),
         ({"second_affinity": "spirit", "ruleset": "classes"}, "only on the affinity ruleset"),
         ({"second_affinity": "blood", "ruleset": "classes"}, "only on the affinity ruleset"),
     ],
@@ -316,7 +317,7 @@ def test_awake_rare_affinity_drops_shards(chosen: str) -> None:
 def test_loot_without_spirit_is_unchanged() -> None:
     """The same dice find the same things as with no second affinity to choose, on either ruleset."""
     closed = DATA.model_copy(
-        update={"affinity_rules": DATA.affinity_rules.model_copy(update={"choosable_second": ()})}
+        update={"affinity_rules": DATA.affinity_rules.model_copy(update={"choosable_rare": ()})}
     )
     for ruleset in ("classes", "affinity"):
         events = []

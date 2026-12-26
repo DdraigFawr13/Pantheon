@@ -30,6 +30,8 @@ The schema, with a word on each field, is `AffinityFile` in `src/pantheon/world/
 9. Run the full test run. **About twenty tests with a fixed seed will fail,** since the rite now rolls among one more. Give each a seed that rolls what it tests; never change what it checks. With Force alone opened as a stand-in (2026-12-26) they were in `test_eval_play.py`, `test_affinity_rite.py`, `test_affinity_kits.py`, `test_skill_offers_d232.py`, `test_skill_offers_d242.py`, `test_lessons_d214.py` and `test_use_with_no_roll.py`. The other failures name words or skills still to be filled.
 10. Grade its kits (D-199: 75 to 97 % against an elite), and again if a rule they use changed on `main`.
 
+An open affinity can be chosen at the start by itself: first by Humans and Riftborn, second by anyone, never on the class rules. No list needs a change.
+
 ## Still shared
 
 `engine/combat.py`, the hooks in `engine/own/parts.py`, `RULES_VERSION`, `world/power_tiers.md`, the seeds of step 9, HANDOFF and DECISIONS. An Epic's rule is code in the `engine/rare_*.py` modules and its card in `rare_cards.py`; its deed is in `world/hunts/`, which is kept from the owner. So builds merge one at a time.

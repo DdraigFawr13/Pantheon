@@ -90,9 +90,9 @@ def _strengthen(sim: Simulation, innate: str, others: tuple[str, ...], kind: Rit
 def rite(sim: Simulation, innate: str, chosen: str | None = None, kind: Rite = "usual") -> tuple[str, ...]:
     """Roll a value for each named affinity on the `world` stream, in `affinities.yaml` order:
     the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
-    second wakes in place of the rolled one, which stays hidden; the dice fall the same (MP.S2). Any
-    beyond those wake last, as faint as the second (D-194); then some come out strong (D-217). Returns the
-    ones beyond the first two."""
+    second, common or rare (D-247), wakes in place of the rolled one, which stays hidden; the dice fall the
+    same (MP.S2). Any beyond those wake last, as faint as the second (D-194); then some come out strong
+    (D-217). Returns the ones beyond the first two."""
     data = sim.rules.data
     rules = data.affinity_rules
     basic, rare = data.affinities.basic, data.affinities.rare
