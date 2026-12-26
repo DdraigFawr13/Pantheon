@@ -24,7 +24,15 @@ from pantheon.engine import (
     way_out,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
-from pantheon.engine.magic import attack_affinities, guarding, hit_conditions, hit_length, size_of, weak_to
+from pantheon.engine.magic import (
+    attack_affinities,
+    guarding,
+    hit_conditions,
+    hit_length,
+    size_of,
+    strike_plus,
+    weak_to,
+)
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import plain
@@ -159,7 +167,7 @@ def _attack_rule(state: GameState, data: GameData, check: dict[str, Any], skill:
     foe = next((f for f in fight.standing if f.id == check.get("target")), None) if fight else None
     form = skill.form if skill is not None else None
     sized = size_of(state, data, skill.id) if skill is not None else {}
-    plus = 1 if form == "strike" and sized.get("rarity") != "common" else 0
+    plus = strike_plus(state, data, skill)
     melts = effects.ignores_guard(effects.active(state, data, skill)) if form in effects.HIT_FORMS else False
     danced = rare_foes.in_step(state)  # Its guard is down before the blow (D-208).
     guarded = foe is not None and not danced and form != "strike" and not melts and _guarding(data, foe)

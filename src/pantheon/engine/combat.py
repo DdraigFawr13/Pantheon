@@ -68,6 +68,7 @@ from pantheon.engine.magic import (
     second_marks,
     size_of,
     spend_lent,
+    strike_plus,
     tick_conditions,
     wake,
     weak_to,
@@ -663,14 +664,22 @@ def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None
 
 
 def _land(
-    sim: Simulation, foe: Foe, hits: int, skill: Skill | None, extra: dict[str, Any], plus: int = 0
+    sim: Simulation,
+    foe: Foe,
+    hits: int,
+    skill: Skill | None,
+    extra: dict[str, Any],
+    plus: int = 0,
+    most: int | None = None,
 ) -> tuple[foe_hp.Landed, str]:
     """A hit after guard: its element and pair steps, then `foe_hit` with its damage (Build rules, hit order).
 
-    A shatter takes the burning off. Returns what landed, and the reason in brackets for the summary or ""."""
+    A shatter takes the burning off. `most`: a rule lets no more hits than this through (MF16). Returns what
+    landed, and the reason in brackets for the summary or ""."""
     data = sim.rules.data
     mine = attack_affinities(sim.state, data, skill)
     wanted, element, pair = hits_after_modifiers(data, foe, skill, hits, mine, plus)
+    wanted = wanted if most is None else min(wanted, most)
     affinity = _element_named(data, foe, mine, element)
     why = [
         f"weak to {affinity}" if element == "weak" else f"resists {affinity}" if element else "",
@@ -750,18 +759,23 @@ def _struck_hits(
     if first and fight.tracked and not fight.struck and outcome not in _LANDED:
         hits *= int(first.params["multiplier"])  # Long Hunt: the first clean hit on a tracked quarry.
         struck = True
-    if form == "strike" and skill is not None and size_of(state, data, skill.id)["rarity"] != "common":
-        hits += 1  # A Strike from Uncommon adds a hit after the ambush multiplier (magic S1).
+    if form == "strike":
+        hits += strike_plus(state, data, skill)  # After the ambush multiplier (magic S1).
     through = effects.ignores_guard(acts) or (outcome in CLEAN and own.ignores_guard(state, data, foe, skill))
     if form != "strike" and _guarded(data, foe) and not through:
         hits = max(0, hits - 1)
-    return legend_fights.struck(state, data, outcome, hits, act), struck
+    if own_paths.guard_stops(data, skill) and _guarded(data, foe) and not through:
+        hits = 0
+    hits = legend_fights.struck(state, data, outcome, hits, act)
+    most = own.most_hits(state, data, skill)  # MF16.
+    return hits if most is None else min(hits, most), struck
 
 
 def _opening(state: GameState, data: GameData, outcome: Outcome, skill: Skill | None) -> int:
     """The hit that a trick's opening adds to a clean attack, past the foe's guard (D-254). Not to a skill
     that does no hits: the opening waits for one that does."""
     ready = state.fight is not None and state.fight.opening and outcome in CLEAN
+    ready = ready and own.most_hits(state, data, skill) is None  # A limit would waste it (MF16).
     return int(ready and not own_paths.no_hit(data, skill))
 
 
@@ -784,6 +798,8 @@ def _spends(
     assert state.fight is not None
     mine = attack_affinities(state, data, skill)
     base, _, _ = hits_after_modifiers(data, foe, skill, hits, mine, plus)
+    if (most := own.most_hits(state, data, skill)) is not None:  # Nothing is given up for no more (MF16).
+        return min(base, most), None, None, []
     passed = effects.passing(state.fight, acts, base)
     base += int(passed[0].params["hits"]) if passed is not None else 0
     needs = foe_hp.needs(foe, size)
@@ -889,7 +905,8 @@ def _attack(
     # What the signatures' `when` read, before this hit changes the foe.
     seen = effects.facts(data, foe, state.fight)
     spends: list[effects.Spend] = []
-    plus = effects.extra_hits(acts, seen)
+    most = own.most_hits(state, data, skill)  # MF16.
+    plus = effects.extra_hits(acts, seen) if most is None else 0
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts, act)
     if own_move and (more := _opening(state, data, outcome, skill)):
         hits += more
@@ -901,7 +918,7 @@ def _attack(
         base, shed, given, spends = _spends(
             state, data, foe, skill, acts, hits, plus, foe_hp.hit(state, data, sim.rolled), act == "heal"
         )
-        passed = effects.passing(state.fight, acts, base)
+        passed = effects.passing(state.fight, acts, base) if most is None else None
         if passed is not None:
             melted.append(effects.pass_on(sim, *passed))
             plus += int(passed[0].params["hits"])
@@ -921,11 +938,12 @@ def _attack(
         melted += effects.run_dry(sim) if base else []
     tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
     knot = state.fight.tie
-    struck_for, why = _land(sim, foe, hits, skill, plus_tag, plus)
+    struck_for, why = _land(sim, foe, hits, skill, plus_tag, plus, most)
     hits, left = struck_for.hits, foe.hp
     dropped = 1 if hits and not left else 0
     words = [*melted, *tying, _taken(foe.name, struck_for.damage, left, why)]
-    bare = own_paths.no_hit(data, skill)  # MF7: only its rule works on the foe.
+    bare = own_paths.no_hit(data, skill) or most == 0  # MF7: only its rule works on the foe.
+    spare = struck_for.spare
     if bare and skill is not None:
         words = [] if outcome in CLEAN else [f"{skill.name} fails to take hold of {foe.name}."]
     if given is not None and given.params.get("others"):
@@ -937,9 +955,9 @@ def _attack(
     words += drained
     own.healed(sim, skill, worth, min(worth, room))
     if outcome is Outcome.TRIUMPH and struck_for.spare and not left:
-        carried, carry_words = _carry(
-            sim, foe, min(struck_for.spare, table.attack_hits["triumph"] - table.attack_hits["success"])
-        )
+        goes_on = min(spare, table.attack_hits["triumph"] - table.attack_hits["success"])
+        spare -= goes_on
+        carried, carry_words = _carry(sim, foe, goes_on)
         dropped += carried
         words.append(carry_words)
     if form in ("bolt", "strike") and skill is not None:
@@ -982,7 +1000,7 @@ def _attack(
     if outcome in CLEAN:  # What each affinity's own path makes of it, a plain attack too (MP3).
         up, before = len(state.fight.standing), len(sim.events)
         as_well = tuple(own.counts_as(state, data, skill))
-        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome is Outcome.TRIUMPH, as_well)
+        blow = own.Blow(foe, skill, hits, acts, seen, spends, outcome is Outcome.TRIUMPH, as_well, spare)
         words += own.after_hit(sim, blow) + own_talents.shared(sim, blow)
         words += landed_words(sim.events[before:], {f.id: f for f in state.fight.foes})
         dropped += up - len(state.fight.standing)

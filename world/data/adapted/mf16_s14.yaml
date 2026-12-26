@@ -1,0 +1,81 @@
+# The rarer weapon moves that were copies (MF16.S14b, D-251). The rules are in `src/pantheon/engine/own/varied_s14.py`;
+# the drafts and what was measured are in docs/specs/varied-skills/s14.md. `own_hits` is how many hits the skill itself
+# does on a Success, in place of what its rarity gives (`engine/own_paths.py`).
+
+slice: mf16_s14
+
+effects:
+  - {id: own_mf7_shoulder_in, affinity: martial, name: Shoulder In, kind: own, params: {does: rule, turns: 2, other: 1, says: "the foe you hit falls against another foe, which can't attack this turn; with no other foe, it can't block next turn"}, grows: {}}
+  - {id: own_mf7_hold_the_line, affinity: martial, name: Hold the Line, kind: own, params: {does: rule, short: 2, long: 3, one: 2, each: 1, says: "you hold for 2 or 3 turns and only block; then one foe that attacked you in that time loses 2 hits, or after 3 turns each of them loses 1"}, grows: {}}
+  - {id: own_mf7_hamstring, affinity: martial, name: Hamstring, kind: own, params: {does: rule, falls: 99, elite: 2, says: "each time the foe makes a heavy attack in this fight, it falls and can't attack or block next turn; an elite falls twice at most"}, grows: {}}
+  - {id: own_mf7_shieldwall, affinity: martial, name: Shieldwall, kind: own, params: {does: rule, turns: 2, part: 50, most: 1, says: "for 3 turns, this one included, attacks on you do half damage even while you attack, and an attack of yours does 1 hit at most"}, grows: {}}
+  - {id: own_mf7_hew, affinity: martial, name: Hew, kind: own, params: {does: rule, more: 1, most: 2, says: "each Hew on the same foe goes into the same cut: 2 hits, then 3, then 4"}, grows: {}}
+  - {id: own_mf7_twin_shafts, affinity: martial, name: Twin Shafts, kind: own, params: {does: rule, own_hits: 1, turns: 3, hits: 1, says: "the second arrow waits 3 turns: on a turn in which you block or use a Move, shoot it at any foe for 1 hit with no roll"}, grows: {}}
+  - {id: own_mf7_lunge, affinity: martial, name: Lunge, kind: own, params: {does: rule, hits: 1, part: 50, says: "once you have hit, choose: pull back, and the other foes' attacks do half damage this turn, or drive on for 1 more hit and no block next turn"}, grows: {}}
+  - {id: own_mf7_flurry, affinity: martial, name: Flurry, kind: own, params: {does: rule, own_hits: 2, three: 15, four: 35, says: "choose 2, 3 or 4 hits before you roll; 3 costs 15 chances in 100 and 4 costs 35"}, grows: {}}
+  - {id: own_mf7_unmoving, affinity: martial, name: Unmoving, kind: own, params: {does: rule, says: "if you made no attack last turn, no attack costs you HP this turn, with no roll"}, grows: {}}
+  - {id: own_mf7_last_warning, affinity: martial, name: Last Warning, kind: own, params: {does: rule, no_hit: 1, left: 2, elite: 1, hits: 2, says: "a foe with 2 hits left or less gives up, alive; any other loses 2 hits the next time it attacks you"}, grows: {}}
+  - {id: own_mf7_maul, affinity: martial, name: Maul, kind: own, params: {does: rule, own_hits: 1, turns: 3, elite: 2, more: 50, says: "the foe is held down while you attack only it, 3 turns at most, and other foes' attacks do half again as much damage"}, grows: {}}
+  - {id: own_mf7_hammer_blow, affinity: martial, name: Hammer Blow, kind: own, params: {does: rule, hits: 1, most: 3, says: "the dent stays: the first time each other attack skill of yours hits this foe, it does 1 more hit, 3 times at most"}, grows: {}}
+  - {id: own_mf7_t2_sellsword_unbroken, affinity: martial, name: Unbroken, kind: own, params: {does: rule, turns: 3, left: 1, hits: 1, most: 3, says: "for 3 turns attacks can't take you below 1 HP and nothing heals you; each turn on which they would have felled you gives your next hit 1 more hit"}, grows: {}}
+  - {id: own_mf7_t2_sellsword_pommel_blow, affinity: martial, name: Pommel Blow, kind: own, params: {does: rule, turns: 1, says: "another Strike skill used next turn costs no stamina"}, grows: {}}
+  - {id: own_mf7_t2_cutpurse_low_blow, affinity: martial, name: Low Blow, kind: own, params: {does: rule, own_hits: 1, says: "no roll, it always works, and the foe can't attack this turn; once on each foe"}, grows: {}}
+  - {id: own_mf7_t2_warden_dig_in, affinity: martial, name: Set Your Feet, kind: own, params: {does: rule, defence: 10, says: "attacks on you do less damage for as long as you attack only one foe, use no Move and don't run"}, grows: {}}
+  - {id: own_mf7_t2_warden_hammerfall, affinity: martial, name: Groundfall, kind: own, params: {does: rule, hits: 2, says: "2 more hits on a foe that is Prone, and the ground breaks"}, grows: {}}
+  - {id: own_mf7_t2_reaver_gut_hook, affinity: martial, name: Gut Hook, kind: own, params: {does: rule, own_hits: 1, turns: 3, hits: 1, says: "the hook stays in for 3 turns: on each one in which you don't attack this foe, it loses 1 hit"}, grows: {}}
+  - {id: own_mf7_t2_wayfinder_leg_shot, affinity: martial, name: Leg Shot, kind: own, params: {does: rule, turns: 3, says: "for the next 3 turns, on a turn in which you use a Move, this foe's attack misses you"}, grows: {}}
+  - {id: own_mf7_t2_wayfinder_arrowrain, affinity: martial, name: Arrowrain, kind: own, params: {does: rule, own_hits: 1, guard_stops: 1, hits: 1, again: 6, more: 25, says: "1 hit on every foe that isn't blocking; used again on the very next turn it costs 6 stamina, and attacks on you do a quarter more damage"}, grows: {}}
+  - {id: own_mf7_t2_fistsworn_leg_sweep, affinity: martial, name: Leg Sweep, kind: own, params: {does: rule, turns: 2, says: "choose: one foe loses 2 hits and falls, or every foe that isn't blocking falls and loses nothing"}, grows: {}}
+  - {id: own_mf7_t2_fistsworn_rooted_stance, affinity: martial, name: Horse Stance, kind: own, params: {does: rule, defence: 10, turns: 2, percent: 10, most: 3, says: "for 2 turns attacks on you do less damage, and each attack aimed at you gives back 10 % of your full stamina, 3 a turn at most"}, grows: {}}
+  - {id: own_mf7_t2_fistsworn_hollow_strike, affinity: martial, name: Hollow Strike, kind: own, params: {does: rule, own_hits: 3, foes: 2, says: "3 hits in all, and those that a foe doesn't need to fall go on to the next foe you choose"}, grows: {}}
+
+changes:
+  - {id: shoulder_in, to: {effects: [own_mf7_shoulder_in], fx: "2 hits, and you shove the foe into another foe you choose: that one can't attack this turn. If there is no other foe, the one you hit can't block next turn. A foe that something stopped in the last 3 turns isn't stopped again"}}
+  - {id: hold_the_line, to: {cooldown: 4, effects: [own_mf7_hold_the_line], fx: "Block, and choose how long you hold the line: 2 turns or 3, this one included. Until then you can only block, with a skill or without. At the end of the last turn, the foes that attacked you while you held pay for it. After 2 turns: one of them, which you choose, loses 2 hits. After 3 turns: each of them loses 1 hit. If you do anything but block before then, nothing happens to them"}}
+  - {id: hamstring, to: {effects: [own_mf7_hamstring], fx: "2 hits, and the foe is lame for the rest of the fight. A heavy attack is too much for the leg: each time the foe makes one, it still does its damage, but then the foe falls, and on the next turn it can't attack or block. An elite falls twice at most"}}
+  - {id: shieldwall, to: {cooldown: 4, effects: [own_mf7_shieldwall], fx: "Block, and the shield stays locked in front of you for the next 2 turns. On those turns attacks on you do half damage even while you attack, but your own attacks do 1 hit at most. A Move takes you out from behind it and ends it"}}
+  - {id: hew, to: {effects: [own_mf7_hew], fx: "2 hits, and the cut stays open for the rest of the fight. The next Hew that hits the same foe goes into the same cut: 3 hits, and 4 each time after that. What you do in between doesn't matter"}}
+  - {id: twin_shafts, to: {effects: [own_mf7_twin_shafts], fx: "1 hit, and you keep the second arrow on the string. On one of the next 3 turns, if you block or use a Move, you can shoot it as well, at any foe: 1 hit with no roll. A foe that is blocking loses nothing to it. You can have one arrow waiting at a time"}}
+  - {id: lunge, to: {cooldown: 2, effects: [own_mf7_lunge], fx: "2 hits. If you succeed, you then choose. Pull back: the attacks of the other foes do half damage this turn. Drive on: 1 more hit, but you can't block next turn"}}
+  - {id: flurry, to: {effects: [own_mf7_flurry], fx: "Choose before you roll how many times you strike. Twice: 2 hits. Three times: 3 hits, with 15 fewer chances in 100 to succeed. Four times: 4 hits, with 35 fewer chances in 100"}}
+  - {id: unmoving, to: {cooldown: 2, effects: [own_mf7_unmoving], fx: "Block. If you made no attack last turn, you are already still: you don't roll, and no attack costs you HP this turn. The first turn of a fight counts as a turn after no attack"}}
+  - {id: last_warning, to: {effects: [own_mf7_last_warning], fx: "You stop your weapon at the foe's throat, and it loses no HP. If it has 2 hits left or less, or 1 for an elite, it gives up: it is alive, out of the fight, and counts as beaten. Any other foe is warned: the next time it attacks you in this fight, it loses 2 hits. The last foe of a rift never gives up, but you can warn it"}}
+  - {id: maul, to: {cooldown: 2, effects: [own_mf7_maul], fx: "1 hit, and you hold the foe down. It can't attack or block for as long as you attack it on each turn, whether your roll succeeds or not: 3 turns at most, this one included, or 2 for an elite. While you hold it, the attacks of other foes do half again as much damage to you. It gets up when you do anything else. A foe that something stopped in the last 3 turns can't be held down"}}
+  - {id: hammer_blow, to: {effects: [own_mf7_hammer_blow], fx: "2 hits, and a dent that stays for the rest of the fight. Every other attack skill of yours does 1 more hit the first time it hits this foe. This works for 3 different skills at most. An attack without a skill doesn't count. One dent on a foe"}}
+  - {id: t2_sellsword_unbroken, to: {limit: fight, effects: [own_mf7_t2_sellsword_unbroken], fx: "Block. For this turn and the next 2, attacks can't take you below 1 HP, and nothing can heal you. Each turn on which they would have taken you to 0 HP makes you angrier: your next attack that hits does 1 more hit for each such turn, 3 more at most. Once a fight"}}
+  - {id: t2_sellsword_pommel_blow, to: {cooldown: 2, effects: [own_mf7_t2_sellsword_pommel_blow], fx: "2 hits with the wrong end of the sword, so the blade is still raised. If you use another Strike skill next turn, it costs no stamina"}}
+  - {id: t2_cutpurse_low_blow, to: {effects: [own_mf7_t2_cutpurse_low_blow], fx: "1 hit, and the foe can't attack this turn. It always works, with no roll, even if the foe is blocking. Nobody falls for it twice: once on each foe in a fight"}}
+  - {id: t2_warden_dig_in, to: {effects: [own_mf7_t2_warden_dig_in], fx: "Block, and set your feet. For the rest of the fight attacks on you do less damage (10 more defence), whether you block or attack. It lasts for as long as you stay turned to one foe: the first foe you attack after this. It ends when you attack another foe, use a Move or try to run away. If that foe falls, you can turn to a new one"}}
+  - {id: t2_warden_hammerfall, to: {cooldown: 2, effects: [own_mf7_t2_warden_hammerfall], fx: "2 hits, and 2 more if the foe is on the ground (Prone). If you hit such a foe, the ground breaks under it: the fight is on broken ground for the rest of the fight. On broken ground, each foe that attacks you on a turn in which you block falls"}}
+  - {id: t2_reaver_gut_hook, to: {effects: [own_mf7_t2_reaver_gut_hook], fx: "1 hit, and the hook stays in for the next 3 turns. At the end of each of them, if you didn't attack this foe on that turn, you pull: it loses 1 hit. It doesn't matter what you did instead. One hook on a foe"}}
+  - {id: t2_wayfinder_leg_shot, to: {effects: [own_mf7_t2_wayfinder_leg_shot], fx: "2 hits, and an arrow in the leg for the next 3 turns. On any of them in which you use a Move, the foe can't keep up and its attack misses you. If every foe still standing has an arrow in the leg, running away needs no roll"}}
+  - {id: t2_wayfinder_arrowrain, to: {effects: [own_mf7_t2_wayfinder_arrowrain], fx: "1 hit on every foe. A foe that is blocking loses nothing. If you use it again on the very next turn, you keep shooting: it costs 6 stamina instead of 12, but attacks on you do a quarter more damage that turn. It stays so until you do something else"}}
+  - {id: t2_fistsworn_leg_sweep, to: {cooldown: 2, effects: [own_mf7_t2_fistsworn_leg_sweep], fx: "Choose. Low: 2 hits on one foe, and it is Prone this turn and next turn. Wide: no foe loses HP, and every foe that isn't blocking is Prone this turn and next turn. The attacks of a foe that is Prone do half damage"}}
+  - {id: t2_fistsworn_rooted_stance, to: {effects: [own_mf7_t2_fistsworn_rooted_stance], fx: "Block. This turn and next turn, attacks on you do less damage (10 more defence), and each attack aimed at you gives you back 10 % of your full stamina, whether it hurts you or not, up to 3 attacks a turn"}}
+  - {id: t2_fistsworn_hollow_strike, to: {cooldown: 2, effects: [own_mf7_t2_fistsworn_hollow_strike], fx: "3 hits. If the foe falls with fewer, the rest go through it to another foe you choose, even if that one is blocking, and from there to a third"}}
+
+# What each can really do, for its card (MF16.S3; docs/specs/ability-text.md, "What it can do").
+can:
+  shoulder_in: "Knocks one thing over with another: a sentry into a door, a barrel into a cart, a shelf into a wall."
+  hold_the_line: "Keeps a narrow place shut for a while: a door, a bridge, the top of a stair."
+  hamstring: "Leaves someone unable to run: a thief on the way out, a messenger, a horse before a chase."
+  shieldwall: "Gives others something to stand behind: from arrows, from falling stones, from a crowd."
+  hew: "Fells what stands, one cut after another in the same place: a tree, a post, a barred door."
+  twin_shafts: "Sends two arrows from one place, a moment apart: at a rope and the sack it carries, at two lamps."
+  lunge: "Reaches a step further than anyone expects: over a ditch, across a table, through a closing gate."
+  flurry: "Knocks many times, light and quick as drumming: on a door, on a drum, on a row of hanging pots."
+  unmoving: "Lets you stand still and not be pushed: in a crowd, in a strong wind, in a swift stream."
+  last_warning: "Makes someone stop and think again: a drunk with a knife, a cutpurse, a sentry about to ring the bell."
+  maul: "Pins something about as heavy as you to the floor: a frightened calf, a brawler, a flapping sail."
+  hammer_blow: "Dents metal and drives things in: a helmet, a lock plate, a fence post, a tent peg."
+  t2_sellsword_unbroken: "Keeps you on your feet a little longer when anyone else would drop: on a march, in a fire, in a storm."
+  t2_sellsword_pommel_blow: "Hits hard without cutting: a sleepy sentry, a jammed latch, a stubborn barrel lid."
+  t2_cutpurse_low_blow: "Plays a dirty trick that works once on anybody: a bully, a bouncer, the champion of a tavern."
+  t2_warden_dig_in: "Braces you against a weight or a rush: a door being forced, a loose cart, a rope that pulls."
+  t2_warden_hammerfall: "Breaks a stone floor or a road under you: a cellar roof, a frozen pond, a paved yard."
+  t2_reaver_gut_hook: "Hooks something and drags it closer: a boat, a sack on a ledge, a rider's belt."
+  t2_wayfinder_leg_shot: "Slows whoever is coming after you: a hunter, a hound, a horse on a narrow road."
+  t2_wayfinder_arrowrain: "Covers a wide place in arrows, so that nobody crosses it: a yard, a gate, a ford."
+  t2_fistsworn_leg_sweep: "Takes the feet from under a whole row: dancers, sentries in a line, stools at a bar."
+  t2_fistsworn_rooted_stance: "Lets you stand for hours without tiring: on watch, on a ship's deck, under a heavy load."
+  t2_fistsworn_hollow_strike: "Hits what is behind the thing you touch: a bolt on the far side of a door, a jar behind a board."

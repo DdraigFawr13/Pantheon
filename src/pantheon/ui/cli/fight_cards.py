@@ -39,7 +39,14 @@ from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
-from pantheon.ui.cli import new_cards, own_lines, varied_cards_s8, varied_cards_s12, varied_cards_s13
+from pantheon.ui.cli import (
+    new_cards,
+    own_lines,
+    varied_cards_s8,
+    varied_cards_s12,
+    varied_cards_s13,
+    varied_cards_s14,
+)
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
@@ -144,6 +151,15 @@ MARKS = {
     "accused, easier to talk down": ("is readier to give in", ""),
     "censured, times": ("has been told {n} times", ""),
     "can't attack": ("can't attack", "can attack again"),
+    "fallen, can't attack or block": ("falls, and can't attack or block next turn", "is up again"),
+    "lame": ("is lame, and falls after its heavy attacks", ""),
+    "cut by your Hew": ("has a deep cut from your Hew", ""),
+    "warned": ("loses HP the next time it attacks you", "is no longer warned"),
+    "pinned under you": ("stays down for as long as you attack it", "gets up"),
+    "dented, skills it still helps": ("has a dent in it", "has no use of its dent left for you"),
+    "your hook in it": ("has your hook in it", "has no hook in it any more"),
+    "arrow in the leg": ("has an arrow in the leg", "has no arrow in the leg any more"),
+    "attacked your line": ("pays for its attack when you stop holding the line", ""),
     "molten metal on it": ("has molten metal on it", "has no molten metal on it any more"),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
@@ -194,7 +210,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if skill is not None and check.get("long"):
         long = _long(state, rules, skill, check)
         weak = weakness(state, data, check, skill)
-        return long and _with(long, [*_heeds(state, data, move, skill), *([weak] if weak else [])])
+        return long and _with(long, [*_heeds(state, data, check, skill), *([weak] if weak else [])])
     if skill is not None and by_hand(state, data, skill):
         return None
     if answers.asked(state) is not None:
@@ -219,7 +235,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         idle = own.idles(state, data, choice)
         chosen, state = said, sim.state
         if idle:
-            heeds = _heeds(state, data, move, skill)
+            heeds = _heeds(state, data, check, skill)
             return card("", [*heeds, *chosen, _still(_attackers(state, data), state)])
     assert state.fight is not None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
@@ -237,7 +253,11 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         made = _study(state, data, foe) if move == "study" else _settle(state, data, foe, stat)
     if made is None:
         return None
-    first = [*_heeds(state, data, move, skill), *snowed(state), *_while_casting(state, move, skill)]
+    first = [
+        *_heeds(state, data, check, skill),
+        *snowed(state),
+        *_while_casting(state, move, skill),
+    ]
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
     return _with(made, first, chosen)
@@ -264,12 +284,13 @@ def _answered(state: GameState, foe: Foe, choice: str) -> str:
     found = next((s for s in said if s is not None), None)
     for rows in (varied_cards_s8, varied_cards_s12, varied_cards_s13):
         found = found or rows.answered(state, choice)
+    found = found or varied_cards_s14.answered(choice)
     return found or answer_words(state, foe, choice)
 
 
 def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
     """What a trick does (D-254). A skill in it has no part in the fight but its price."""
-    first = [*_heeds(state, rules.data, fight_tricks.MOVE, None)]
+    first = [*_heeds(state, rules.data, {"move": fight_tricks.MOVE}, None)]
     first += _while_casting(state, fight_tricks.MOVE, None)
     try:
         return trick_card(state, rules, check, lambda s: _attackers(s, rules.data), first)
@@ -309,7 +330,10 @@ def _let_go(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | Non
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
     if foe is None:
         return None
-    first, left = [*_heeds(state, rules.data, move, None), *_while_casting(state, move, skill)], [foe]
+    first, left = (
+        [*_heeds(state, rules.data, {"move": move}, None), *_while_casting(state, move, skill)],
+        [foe],
+    )
     if snowed(state) and len(state.fight.reachable) > 1:
         size = foe_hp.hit(state, rules.data, check.get("stat")) * rules.data.combat.attack_hits["success"]
         names = listed([f.name for f in state.fight.reachable], "or")
@@ -389,9 +413,9 @@ def _rarer(state: GameState, data: GameData, skill_id: str) -> Card | None:
     return {"lead": "", "does": [made["lead"], *made["does"], *more], "facts": facts}
 
 
-def _heeds(state: GameState, data: GameData, move: str, skill: Skill | None) -> list[str]:
+def _heeds(state: GameState, data: GameData, check: dict[str, Any], skill: Skill | None) -> list[str]:
     """What is on in the fight that changes this move, whatever it is."""
-    fight, said = state.fight, []
+    fight, said, move = state.fight, [], str(check["move"])
     assert fight is not None
     if lost := rare_foes.breach_cost(state, data, move, skill.form if skill is not None else None):
         said.append(f"This is forbidden now, so it costs you {lost} HP.")
@@ -401,7 +425,7 @@ def _heeds(state: GameState, data: GameData, move: str, skill: Skill | None) -> 
         said.append("Time stands still, so no foe attacks you after this move.")
     elif fight.free_move:
         said.append("You get one more move after this one. Foes attack only after that.")
-    return said
+    return said + own.warnings(state, data, move, skill, check.get("target"))
 
 
 def _unanswered(state: GameState) -> bool:
