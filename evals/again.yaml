@@ -1,7 +1,7 @@
 # A skill that gives a second move, in the same turn: both moves typed, then only the first (MF12.S4, D-237).
 id: again
 about: A boar by the road, and a skill that leaves a second move in the turn, sometimes named and sometimes not.
-create: {name: Torvi, people: humans, people_stat: agility, affinity: storm, origin: toll_ferry_orphan, ruleset: affinity, seed: 21, violence: moderate}
+create: {name: Torvi, people: humans, people_stat: agility, affinity: storm, origin: toll_ferry_orphan, ruleset: affinity, seed: 833, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

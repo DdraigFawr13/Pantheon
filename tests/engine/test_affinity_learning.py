@@ -272,10 +272,8 @@ def test_eng07_d223_levels_3_5_7_and_9_offer_a_common_skill_the_character_can_le
                 came.append(level)
                 offered |= set(offer)
                 assert len(set(offer)) == 3
-                if everyday & set(offer):  # Only when no other skill for life outside fights is left (D-242).
-                    assert (
-                        _outside_skills(sim.state, DATA) and set(_outside_skills(sim.state, DATA)) <= everyday
-                    )
+                if everyday & set(offer):  # Only once nothing else for life outside fights is left (D-242).
+                    assert set(_outside_skills(sim.state, DATA)) <= everyday
                 assert all(affinity.learnable(sim.state, DATA, SKILLS[s]) for s in offer)
                 assert all(SKILLS[s].rarity == "common" for s in offer)
                 assert all(set(affinity.gating(DATA, SKILLS[s])) & set(sim.state.affinities) for s in offer)

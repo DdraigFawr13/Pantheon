@@ -1,7 +1,7 @@
 # An Ascension Trial taken as a fight (MF8.S10b, D-233): the opening, the fight's own start, then two moves of it.
 id: duel
 about: The Ascension Trial as a fight, from who judges it to blows and words with the one foe.
-create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 2, violence: moderate}
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 1627, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

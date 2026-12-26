@@ -1154,7 +1154,7 @@ class FightMove(_Args):
     choice: str | None = Field(
         default=None,
         description="Only for a skill that asks the player to choose, or with any move while a skill at "
-        "work takes orders (Wake the Trees, Four Seasons). A refusal lists the choices.",
+        "work takes orders (Wake the Trees, Four Seasons, Collect Poison). A refusal lists the choices.",
     )
     seen: str | None = Field(
         default=None,

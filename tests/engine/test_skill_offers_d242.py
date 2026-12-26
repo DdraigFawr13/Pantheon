@@ -105,7 +105,7 @@ def test_eng01_every_paths_offer_has_one_beside_the_paths_own() -> None:
     for seed in range(1, 25):
         sim = begun(seed)
         rested(sim)
-        offers = [o for o in sim.state.skill_offers if SKILLS[o[0]].joins is None]
+        offers = [o for o in sim.state.skill_offers if not SKILLS[o[0]].rest_only]
         assert offers
         for offer in offers:
             assert offer[0] in pathed and len(offer) <= 3 and len(outside(offer)) == 1

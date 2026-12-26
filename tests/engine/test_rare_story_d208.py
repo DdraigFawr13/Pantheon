@@ -78,7 +78,7 @@ def test_d208_a_save_from_before_reads_and_nothing_held_means_no_lines() -> None
 def test_d208_all_eleven_are_in_play() -> None:
     assert DATA.rare_skills is not None
     live = {s.id for s in DATA.rare_skills.skills if s.live}
-    assert len(rare_story.HANDLERS) == 11 and set(rare_story.HANDLERS) <= live
+    assert len(rare_story.HANDLERS) == 12 and set(rare_story.HANDLERS) <= live
     assert set(rare_story.ASKS) == set(rare_story.HANDLERS)
     assert "Ride the Wind takes target" in told(able(make(), "ride_the_wind"))
 
@@ -519,6 +519,39 @@ def test_d208_only_a_foe_beaten_today_goes_in_the_bottle() -> None:
     fled = fight(WOLF)
     call(fled, "end_fight", reason="x")
     assert "nobody" in wont(fled, "bottle_a_foe", target="Split-Ear")
+
+
+# Perfect Poison (MF15.S4, D-247) ----------------------------------------------------------------------------
+
+
+def test_d247_perfect_poison_waits_for_its_hour_and_is_told_once() -> None:
+    sim = make()
+    for wrong, why in (
+        ({"choice": "madness"}, "sleep"),
+        ({"target": ""}, "meant for"),
+        ({"other": "soon"}, "a number"),
+        ({"other": "0"}, "a number"),
+        ({"other": "145"}, "a number"),
+    ):
+        ask = {"choice": "sleep", "target": "the judge", "other": "10", **wrong}
+        assert why in wont(sim, "perfect_poison", **ask)
+    use(sim, "perfect_poison", choice="sleep", target="the judge", other="10")
+    assert "not worked yet" in wont(sim, "perfect_poison", choice="death", target="a rat", other="1")
+    assert rare_story.rows(sim.state, DATA)["perfect_poison"].endswith("in 10 hours.")
+    assert "nothing before its hour" in told(turn(sim))
+    call(sim, "advance_time", span="day", reason="travel")
+    assert "The hour of Perfect Poison has come" in told(sim) and "can't be woken" in told(sim)
+    assert_replays(sim)
+    rare_story.settle(sim := turn(sim))
+    assert "Perfect Poison" not in told(sim) and sim.state.wonders.brew is None
+
+
+def test_d247_perfect_poison_is_used_with_the_shared_tool_and_not_in_a_fight() -> None:
+    ask = {"choice": "sleep", "target": "the judge", "other": "10"}
+    sim = able(make(), "perfect_poison")
+    call(sim, "use_rare_skill", skill="perfect_poison", **ask)
+    assert sim.state.wonders.brew is not None and of(sim.events, "rare_used")
+    assert "fight" in wont(fight(WOLF, sim=make()), "perfect_poison", **ask)
 
 
 # Call a Miracle ---------------------------------------------------------------------------------------------

@@ -16,7 +16,7 @@ from typing import Any
 from pantheon.engine import grudges, rare, travel, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.rare import Handler, RareUse
-from pantheon.engine.rare_story_state import PREFIX, Beaten, Errand, Ice, Lie, in_ice
+from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Errand, Ice, Lie, in_ice
 from pantheon.engine.state import Body, GameState, Hook, Npc, disposition_of
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -34,6 +34,12 @@ MIRACLE_MEND = 33  # Percent of the most HP a god gives back in a fight; outside
 # What a foe let out of its bottle is worth: the blows it takes, and how many exchanges lie between its own.
 BOTTLED = {"minion": (1, 3), "standard": (1, 2), "elite": (1, 2)}
 BOTTLE = "bottle"  # The `effect` of the body it stands as.
+POISONS = {  # What Perfect Poison may do, and what the narrator is told of it at its hour.
+    "sleep": "whoever took it sleeps for a night and can't be woken before",
+    "sickness": "whoever took it is badly sick for three days",
+    "death": "whoever took it dies",
+}
+POISON_HOURS = 144  # The furthest its hour may be: the next one can be made a day later.
 TASKS = {"follow": "following", "listen": "listening to", "fetch": "bringing back"}
 MIRACLES = ("mend", "cure", "shelter", "strike", "sign")
 ME = ("me", "myself", "self", "you", "yourself", "the character")
@@ -520,6 +526,29 @@ def _lie_ends(sim: Simulation, lie: Lie) -> None:
     )
 
 
+# Perfect Poison -------------------------------------------------------------------------------------------
+
+
+def perfect_poison(sim: Simulation, args: RareUse) -> dict[str, Any]:
+    """`choice` is what it does, `target` whom or what it is meant for, `other` in how many hours it works."""
+    state = sim.state
+    _quiet(state)
+    if args.choice not in POISONS:
+        raise Rejected(f"choice is what it does: one of {list(POISONS)}")
+    meant = _words(args.target, "whom or what the poison is meant for")
+    hours = int(args.other) if args.other.strip().isdecimal() else 0
+    if not 1 <= hours <= POISON_HOURS:
+        raise Rejected(f"other is in how many hours it works: a number from 1 to {POISON_HOURS}")
+    if state.wonders.brew is not None:
+        raise Rejected("the last one has not worked yet")
+    brew = Brew(does=args.choice, meant=meant, at=state.minutes + hours * 60)
+    tell(sim, "poison_made", f"Perfect Poison: {args.choice}, for {meant}", brew=brew.model_dump())
+    return {
+        "summary": f"The character has one poison that nobody can taste, find or trace: {args.choice}, for "
+        f"{meant}. It does nothing before its hour. Getting it into someone is still up to the character."
+    }
+
+
 # Bottle a Foe ---------------------------------------------------------------------------------------------
 
 
@@ -709,6 +738,8 @@ def time_passed(sim: Simulation) -> None:
         tell(sim, "laid_to_rest", f"Dawn: {person.name}'s one day is over", npc=person.id)
     if held.errand is not None and held.errand.back_turn is None and state.minutes >= held.errand.back_at:
         tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
+    if held.brew is not None and held.brew.turn is None and state.minutes >= held.brew.at:
+        tell(sim, "poison_works", f"Perfect Poison: the hour has come ({held.brew.does})", turn=sim.turn)
 
 
 def settle(sim: Simulation) -> None:
@@ -717,6 +748,9 @@ def settle(sim: Simulation) -> None:
     errand = state.wonders.errand
     if errand is not None and errand.back_turn is not None and errand.back_turn < sim.turn:
         tell(sim, "shadow_told", "")
+    brew = state.wonders.brew
+    if brew is not None and brew.turn is not None and brew.turn < sim.turn:
+        tell(sim, "poison_told", "")
     person = kin(state)
     if person is not None and (person.gone or person.disposition in ("wary", "hostile")):
         tell(sim, "kin_ended", f"Blood Kin: {person.name} is your kin no longer")
@@ -747,6 +781,8 @@ ASKS = {
     "one_more_day": "target: the dead person; introduce_npc them first if they are not known.",
     "everyone_believes": "words: the one false thing; target: the place; other: the known people there, "
     "with commas.",
+    "perfect_poison": "choice: sleep, sickness or death; target: whom or what it is meant for; other: in how "
+    "many hours it works, as a number.",
     "bottle_a_foe": "target: a foe beaten in the last fight, today; other: the object. Called in a fight, it "
     "breaks the bottle, at no cost.",
     "call_a_miracle": "words: what the player asked; choice: how the god answers, yours to pick as that god "
@@ -808,6 +844,17 @@ def lines(state: GameState, data: GameData) -> list[str]:
             f"Everyone Believes: until the next dawn everyone in {held.lie.place} takes this as true: "
             f"{held.lie.words}. They act on it and no check is needed to be believed. It is still false."
         )
+    if held.brew is not None and held.brew.turn is None:
+        found.append(
+            f"Perfect Poison: one poison for {held.brew.meant}, {held.brew.does}. Nobody can taste, find or "
+            "trace it, and it does nothing before its hour. The engine says when that is."
+        )
+    elif held.brew is not None:
+        found.append(
+            f"The hour of Perfect Poison has come. If it got into someone, meant or not ({held.brew.meant}), "
+            f"{POISONS[held.brew.does]}, and nobody can tell why. Tell it when the character sees or hears "
+            "of it. If nobody took it, it is only wasted."
+        )
     if held.bottle is not None:
         found.append(f"{held.bottle.name} is sealed in an object the character carries, and cannot act.")
     return found
@@ -831,6 +878,11 @@ def rows(state: GameState, data: GameData) -> dict[str, str]:
         found["one_more_day"] = f"{person.name} lives until the next dawn."
     if held.lie is not None:
         found["everyone_believes"] = f"Until dawn, {held.lie.place} believes: {held.lie.words}."
+    if held.brew is not None:
+        when = max(0, -(-(held.brew.at - state.minutes) // 60))
+        found["perfect_poison"] = f"One poison for {held.brew.meant}: {held.brew.does}, " + (
+            f"in {when} hour{'' if when == 1 else 's'}." if when else "now."
+        )
     if held.bottle is not None:
         found["bottle_a_foe"] = f"{held.bottle.name} is in the bottle. Break it in a fight."
     return found
@@ -846,6 +898,7 @@ HANDLERS = {
     "blood_kin": Handler(blood_kin),
     "one_more_day": Handler(one_more_day),
     "everyone_believes": Handler(everyone_believes),
+    "perfect_poison": Handler(perfect_poison),
     "bottle_a_foe": Handler(bottle_a_foe, goes_on=_breaks),
     "call_a_miracle": Handler(call_a_miracle),
 }

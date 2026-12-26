@@ -14,7 +14,7 @@ from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.skill_cards import lessons_card
 from tests.conftest import WORLD
 from tests.engine.test_affinity_learning import _shard
-from tests.engine.test_affinity_rite import from_before, made
+from tests.engine.test_affinity_rite import SEED, from_before, made
 from tests.engine.test_play_types_outside import do, no
 
 assert WORLD.data is not None
@@ -22,7 +22,7 @@ DATA = WORLD.data
 SKILLS = {s.id: s for s in DATA.skills}
 
 
-def begun(seed: int = 1, **changes: Any) -> Simulation:
+def begun(seed: int = SEED, **changes: Any) -> Simulation:
     """A new character, in Cinder Ford, who has made the starting picks."""
     sim = made(seed, **changes)
     while sim.state.skill_offers:
@@ -48,11 +48,11 @@ def test_eng01_a_start_is_one_picked_skill_for_each_affinity(changes: dict[str, 
 
 
 def earned(state: GameState) -> bool:
-    """Whether every offer open is one that rests still make: a joined skill, or the skills of a path
+    """Whether every offer open is one that rests still make: a joined skill or a mix's, or those of a path
     with one for life outside fights beside them (D-242)."""
     pathed = {s for t in DATA.own_things for s in t.offer}
     pathed |= {s.id for s in DATA.skills_on(True) if usable.outside(DATA, s)}
-    return all(SKILLS[o[0]].joins is not None or set(o) <= pathed for o in state.skill_offers)
+    return all(SKILLS[o[0]].rest_only or set(o) <= pathed for o in state.skill_offers)
 
 
 def test_d199_rests_offer_a_new_character_the_paths_as_before_and_no_play_types() -> None:
@@ -63,7 +63,7 @@ def test_d199_rests_offer_a_new_character_the_paths_as_before_and_no_play_types(
         state = sim.state
         assert earned(state)
         have = {t.affinity for t in own_paths.started(state, DATA)}
-        have |= {str(SKILLS[o[0]].affinity) for o in state.skill_offers if SKILLS[o[0]].joins is None}
+        have |= {str(SKILLS[o[0]].affinity) for o in state.skill_offers if not SKILLS[o[0]].rest_only}
         assert have == set(state.affinities)
 
 
