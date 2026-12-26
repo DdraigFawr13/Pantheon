@@ -1,0 +1,76 @@
+# MF16.S6a (D-251): a rule of its own, or retirement, for the 32 copied or plain Common skills of Flame, Frost, Water,
+# Storm and Wind. A draft in the shape of world/data/adapted/*.yaml, read by nothing yet; S6b builds it. Why, the clever
+# uses, the hooks and the test fights: s6.md beside this file.
+#
+# Not in here, as they stay as they are, each the one plain skill of its kind in its affinity: cinder_shot, rime_dart,
+# mending_tide, in_and_out.
+# When this goes into world/data/adapted/, the rows for `ember_mantle` (s10.yaml) and `thunderclap_kick` (s1.yaml) come
+# out of those files: the loader refuses two changes of one skill.
+slice: mf16_s6
+
+effects:
+  # Flame
+  - {id: own_mf7_ember_brand, affinity: flame, name: Ember Brand, kind: own, params: {does: rule, hits: 1, says: "a brand that you wake with a later move: 1 hit, and the foe can't block that turn"}, grows: {}}
+  - {id: own_mf7_ember_mantle, affinity: flame, name: Ember Mantle, kind: own, params: {does: rule, most: 2, says: "your next Flame attack does 1 more hit for each foe that attacks you now, 2 at most"}, grows: {}}
+  - {id: own_mf7_tinderline, affinity: flame, name: Spreading Flame, kind: own, params: {does: rule, exchanges: 1, says: "the fire jumps to a new foe each turn until it has burned them all"}, grows: {}}
+  - {id: own_mf7_glowing_hilt, affinity: flame, name: Red-Hot Hilt, kind: own, params: {does: rule, turns: 3, hits: 1, less: 50, says: "for 3 turns what the foe holds burns it: blocking costs it 1 hit, and its heavy attacks do half damage"}, grows: {}}
+  - {id: own_mf7_delayed_blast, affinity: flame, name: Delayed Blast, kind: own, params: {does: rule, turns: 1, hits: 1, hp_percent: 10, says: "at the end of next turn it hits every foe, and you too unless you block or move on that turn"}, grows: {}}
+  # Frost
+  - {id: own_mf7_ice_skates, affinity: frost, name: Ice Skates, kind: own, params: {does: rule, quick: 1, less: 25, says: "attacks do a quarter less damage this turn, and on icy ground none reaches you; you still make a move"}, grows: {}}
+  - {id: own_mf7_frostbite_cut, affinity: frost, name: Frostbite Cut, kind: own, params: {does: rule, each: 1, most: 2, says: "frostbite grows each turn you leave the foe alone, and your next hit on it does that much more"}, grows: {}}
+  - {id: own_mf7_hairline, affinity: frost, name: Crack the Ice, kind: own, params: {does: rule, hits: 1, says: "on a chilled or held foe: 1 more hit, the foe is free, and the ground is icy for the rest of the fight"}, grows: {}}
+  # Water
+  - {id: own_mf7_tideward, affinity: tide, name: Ebb, kind: own, params: {does: rule, most: 3, says: "out of reach for 1, 2 or 3 turns, in which you can't attack"}, grows: {}}
+  - {id: own_mf7_water_lash, affinity: tide, name: Water Lash, kind: own, params: {does: rule, exchanges: 2, hits: 1, says: "pull its feet away, or pull it in front of another foe's attack"}, grows: {}}
+  - {id: own_mf7_clear_spring, affinity: tide, name: Healing Spring, kind: own, params: {does: rule, heal: 3, turns: 6, says: "heals you each turn until an attack costs you HP"}, grows: {}}
+  - {id: own_mf7_round_again, affinity: tide, name: Returning Wave, kind: own, params: {does: rule, times: 2, hits: 1, says: "each later turn in a row that you block, the wave does 1 hit"}, grows: {}}
+  # Storm
+  - {id: own_mf7_thunderstep, affinity: storm, name: Flash Step, kind: own, params: {does: rule, quick: 1, says: "the next time an attack of yours fails, no attack reaches you that turn"}, grows: {}}
+  - {id: own_mf7_static_skin, affinity: storm, name: Static Skin, kind: own, params: {does: rule, turns: 3, exchanges: 2, says: "the next foe that you touch, or that hurts you, can't attack on the turn after"}, grows: {}}
+  - {id: own_mf7_wild_surge, affinity: storm, name: Wild Surge, kind: own, params: {does: rule, hits: 1, heal: 5, exchanges: 2, says: "what else it does changes every turn, and you see it before you choose"}, grows: {}}
+  - {id: own_mf7_bang, affinity: storm, name: Bang, kind: own, params: {does: rule, says: "every heavy attack of this turn comes next turn instead"}, grows: {}}
+  - {id: own_mf7_thunderclap_run, affinity: storm, name: Thunderclap Kick, kind: own, params: {does: rule, hits: 1, exchanges: 2, says: "out of a Move skill: 1 more hit, and the foe falls"}, grows: {}}
+  - {id: own_mf7_before_the_thunder, affinity: storm, name: Piercing Bolt, kind: own, params: {does: rule, hits: 1, says: "each time the bolt brings a foe down, it flies on into the next one"}, grows: {}}
+  - {id: own_mf7_spark_dodge, affinity: storm, name: Spark Dodge, kind: own, params: {does: rule, quick: 1, says: "each charge you spend makes one attack miss"}, grows: {}}
+  # Wind
+  - {id: own_mf7_hard_gust, affinity: wind, name: Shove, kind: own, params: {does: rule, hits: 1, exchanges: 2, says: "what is behind the foe decides what else happens"}, grows: {}}
+  - {id: own_mf7_tailwind, affinity: wind, name: Tailwind, kind: own, params: {does: rule, less: 75, says: "attacks do a quarter of their damage this turn, and next turn you make two moves"}, grows: {}}
+  - {id: own_mf7_turning_wind, affinity: wind, name: Turning Wind, kind: own, params: {does: rule, turns: 3, says: "plain attacks miss you for 3 turns, heavy ones come through"}, grows: {}}
+  - {id: own_mf7_dust_devil, affinity: wind, name: Dust Devil, kind: own, params: {does: rule, turns: 4, less: 20, exchanges: 1, says: "a whirl that softens attacks until you throw it and blind every foe"}, grows: {}}
+
+changes:
+  # Flame
+  - {id: ember_brand, to: {effects: [own_mf7_ember_brand], fx: "1 hit, and a brand stays on the foe. On any later turn you can wake it along with your move: the foe loses 1 hit first, and it can't block that turn. One brand at a time"}}
+  - {id: ember_mantle, to: {cooldown: 3, effects: [own_mf7_ember_mantle], fx: "Block. For each foe that attacks you this turn, your next Flame attack that hits does 1 more hit, 2 at most"}}
+  - {id: tinderline, to: {effects: [own_mf7_tinderline], fx: "1 hit, and the foe burns this turn. Each turn after that, the fire jumps to a foe that it hasn't burned yet, for 1 turn. When there is none left, it goes out"}}
+  - {id: glowing_hilt, to: {effects: [own_mf7_glowing_hilt], fx: "1 hit, and what the foe holds is red-hot for 3 turns, this one included. In that time, each turn in which it blocks costs it 1 hit, and its heavy attacks do half damage"}}
+  - {id: delayed_blast, to: {cooldown: 3, effects: [own_mf7_delayed_blast], fx: "Block, and leave a fire burning between you and the foes. It blows up at the end of next turn: every foe loses 1 hit, even if it blocks. You are in it too: if you attack on that turn, you lose 10 % of your full HP, but never your last HP. If you block or use a Move skill instead, you are out of its way"}}
+  # Frost
+  - {id: y_ice_skates, to: {cooldown: 3, effects: [own_mf7_ice_skates], fx: "Attacks on you do a quarter less damage this turn. On icy ground, none reaches you at all. You still make a move this turn"}}
+  - {id: frostbite_cut, to: {effects: [own_mf7_frostbite_cut], fx: "1 hit, and frostbite sets in. It grows by 1 at the end of each later turn in which you don't attack that foe, 2 at most. Your next hit on the foe does 1 more hit for each, and the frostbite is gone"}}
+  - {id: hairline, to: {effects: [own_mf7_hairline], fx: "1 hit. If the foe is chilled or held, its ice breaks off: it loses 1 more hit and is no longer chilled or held, and the pieces make the ground icy for the rest of the fight"}}
+  # Water
+  - {id: tideward, to: {limit: fight, effects: [own_mf7_tideward], fx: "Choose 1, 2 or 3 turns, this one included. For that long no attack reaches you, and you can't attack. You can still block, heal or use anything else. Once a fight"}}
+  - {id: water_lash, to: {effects: [own_mf7_water_lash], fx: "1 hit, and choose. Pull its feet away: its attacks do half damage this turn and next turn. Or pull it in front of you: the next attack that another foe makes on you this turn hits it instead, for 1 hit"}}
+  - {id: y_water_breathing, to: {form: shape, fx: "Outside a fight, you and up to 3 others you touch can breathe under water for one scene"}}
+  - {id: y_water_walk, to: {form: shape, fx: "Outside a fight, you and up to 3 others you touch can walk on water for one scene"}}
+  - {id: clear_spring, to: {cooldown: 3, effects: [own_mf7_clear_spring], fx: "Block, and a spring opens at your feet. At the end of this turn and the next 5 you heal 3 % of your full HP. The first attack that costs you HP turns it to mud, and it is gone"}}
+  - {id: round_again, to: {cooldown: 3, effects: [own_mf7_round_again], fx: "Block, and set a wave going. At the end of each turn after this one, if you blocked again, it does 1 hit to one foe. It ends at the first turn in which you don't block, or after 2 hits"}}
+  # Storm
+  - {id: thunderstep, to: {limit: fight, effects: [own_mf7_thunderstep], fx: "Get ready, and still make a move this turn. The next time an attack of yours fails in this fight, you are gone in a flash: no attack reaches you that turn. Once a fight"}}
+  - {id: static_skin, to: {cooldown: 3, effects: [own_mf7_static_skin], fx: "Block, and hold a shock in your skin for the 3 turns after this one. It goes into the first foe that you hit up close or whose attack costs you HP. That foe can't attack on the turn after"}}
+  - {id: x_wildblood_wild_surge, to: {effects: [own_mf7_wild_surge], fx: "1 hit, and what the storm adds. That changes every turn, and the card shows it before you choose. Strong: 1 more hit. Wide: every other foe loses 1 hit. Shock: the foe can't attack next turn. Kind: you heal 5 % of your full HP"}}
+  - {id: y_bang, to: {effects: [own_mf7_bang], fx: "1 hit, and a clap of thunder. Every foe that was about to make a heavy attack jumps: it does nothing this turn, and makes that attack next turn instead. Each foe jumps once a fight"}}
+  - {id: thunderclap_kick, to: {effects: [own_mf7_thunderclap_run], fx: "1 hit. If you used a Move skill last turn or earlier this turn, it does 1 more hit and the foe falls: its attacks do half damage this turn and next turn"}}
+  - {id: before_the_thunder, to: {effects: [own_mf7_before_the_thunder], fx: "1 hit. If that brings the foe down, the bolt flies on: the next foe loses 1 hit, even if it is blocking. If that one falls too, it flies on again, until a foe is left standing"}}
+  - {id: spark_dodge, to: {effects: [own_mf7_spark_dodge], fx: "Spend 1, 2 or 3 charges. For each, one attack on you this turn misses, the worst one first. You still make a move this turn"}}
+  # Wind
+  - {id: hard_gust, to: {effects: [own_mf7_hard_gust], fx: "1 hit. What is behind the foe decides the rest. Nothing: it falls, and its attacks do half damage this turn and next turn. Another foe: both fall, for this turn. A wall: 1 more hit. A drop: it is out of the fight, but an elite only falls down. A wall or a drop works once a fight"}}
+  - {id: tailwind, to: {cooldown: 3, effects: [own_mf7_tailwind], fx: "Run with the wind. Attacks on you do only a quarter of their damage this turn. Next turn you make two moves"}}
+  - {id: turning_wind, to: {cooldown: 3, effects: [own_mf7_turning_wind], fx: "Block. For 3 turns, this one included, the wind turns every plain attack aside: it misses you. A heavy attack comes straight through"}}
+  - {id: y_dust_devil, to: {form: ward, cooldown: 3, effects: [own_mf7_dust_devil], fx: "Block, and a whirl of dust spins in front of you for 4 turns, this one included. Attacks do 20 % less damage to you. From next turn on you can throw it along with your move: every foe's attacks do half damage that turn, and the whirl is gone"}}
+
+swaps:
+  - {old: grounding_strike, why: "the same rule as Crack the Ice had, and Thunderclap Kick is Storm's own strike"}
+  - {old: empty_fist, why: "Shove as a punch: the same hit and the same fall"}
+  - {old: y_feather_fall, why: "Wind Leap already breaks a fall, and in a fight it was a plain block"}
