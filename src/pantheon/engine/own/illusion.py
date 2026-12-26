@@ -50,6 +50,8 @@ RISES = "play_dead"  # The next hit does more.
 DUCKS, FACE, CROWD = "false_arrows", "wrong_face", "false_crowd"
 UNREAL, WOUND, BENT, BURNS = "nothing_is_real", "false_wound", "bend_the_light", "false_fire"
 ELSEWHERE = "hits_another"  # On a foe: the turn its attack hits another foe in.
+BURSTING = "bursting_double"  # The turn from which doubles burst (`joined_new.BurstingDouble`).
+BURST_ON = "burst_a_double"  # On a foe: the turn it struck such a double in.
 
 
 def _now(state: GameState) -> int:
@@ -71,14 +73,14 @@ def _others(state: GameState, foe: Foe) -> list[Foe]:
 # Which One Is You -------------------------------------------------------------------------------------------
 
 
-def _held(state: GameState) -> int:
+def doubles_up(state: GameState) -> int:
     return fight_of(state).counts.get("double", 0)
 
 
-def _stand(sim: Simulation) -> None:
-    """Every double stands again, and nobody knows any more which one is the character."""
+def stand_up(sim: Simulation, n: int | None = None) -> None:
+    """Every double stands again, or `n` of them, and nobody knows any more which one is the character."""
     row = _row(sim.rules.data, DOUBLES)
-    move_stock(sim, row, sim.rules.data.counts[str(row.stock)].max)
+    move_stock(sim, row, sim.rules.data.counts[str(row.stock)].max if n is None else n)
     for foe in fight_of(sim.state).foes:
         note(sim, KNOWS, None, foe)
 
@@ -93,7 +95,9 @@ class WhichOneIsYou(Path):
     """Doubles that foes strike at, until a hit shows which one is real."""
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
-        return "a double still stands beside you" if skill.id == "make_doubles" and _held(state) else None
+        return (
+            "a double still stands beside you" if skill.id == "make_doubles" and doubles_up(state) else None
+        )
 
     def after_cast(
         self,
@@ -108,8 +112,8 @@ class WhichOneIsYou(Path):
         return _make(sim) if doing(acts, "doubles") is not None else []
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        if marked(sim.state, MADE) and not _held(sim.state):  # While one stands, no others come.
-            _stand(sim)
+        if marked(sim.state, MADE) and not doubles_up(sim.state):  # While one stands, no others come.
+            stand_up(sim)
 
     def extra_hits(
         self,
@@ -120,31 +124,33 @@ class WhichOneIsYou(Path):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        together, held = doing(acts, "together"), _held(state)
+        together, held = doing(acts, "together"), doubles_up(state)
         if together is None or not held:
             return []
         return [Spend(together.effect.name, str(row.stock), held, held)]
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if not blow.hits or not blow.foe.hp or not _held(sim.state) or blow.foe.own.get(KNOWS):
+        if not blow.hits or not blow.foe.hp or not doubles_up(sim.state) or blow.foe.own.get(KNOWS):
             return []
         note(sim, KNOWS, 1, blow.foe)
         return [f"{blow.foe.name} has seen which one is the character."]
 
     def strays(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
-        held = _held(sim.state)
+        held = doubles_up(sim.state)
         if foe.own.get(KNOWS):
             note(sim, KNOWS, None, foe)
             return None
         if not held or _blind(foe) or sim.rng.roll("world", held + 1) == 1:
             return None
         move_stock(sim, row, held - 1)
+        if fight_of(sim.state).own.get(BURSTING):
+            note(sim, BURST_ON, _now(sim.state), foe)
         if met(sim.state, sim.rules.data, ILLUSION):
             _fool(sim, foe)
         return astray(sim, foe, f"{foe.name} strikes a double, and it is gone")
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
-        return {"knows which one is you": 1} if foe.own.get(KNOWS) and _held(state) else {}
+        return {"knows which one is you": 1} if foe.own.get(KNOWS) and doubles_up(state) else {}
 
 
 # Real or False ----------------------------------------------------------------------------------------------
@@ -338,7 +344,7 @@ class Shimmer(_Lasts):
         return []
 
     def strays(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
-        if not self.left(sim.state, row) or foe.own.get(SEES) or _held(sim.state):
+        if not self.left(sim.state, row) or foe.own.get(SEES) or doubles_up(sim.state):
             return None
         return misses(sim, foe, row.params["one_in"], "the blur")
 

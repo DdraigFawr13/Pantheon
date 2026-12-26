@@ -59,6 +59,7 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s9 as s9
     from pantheon.ui.cli import adapted_cards_s11 as s11
     from pantheon.ui.cli import adapted_cards_s12 as s12
+    from pantheon.ui.cli import joined_new_cards as mf15
     from pantheon.ui.cli import promise_cards
     from pantheon.ui.cli import varied_cards_s6 as v6  # MF16.
     from pantheon.ui.cli import varied_cards_s7 as v7
@@ -70,7 +71,29 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import varied_cards_s13 as v13
     from pantheon.ui.cli import varied_cards_s14 as v14
 
-    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6, v7, v8, v9, v10, v11, v12, v13, v14)
+    mine = (
+        s1,
+        s2,
+        s3,
+        s4,
+        s6,
+        s7,
+        s8,
+        s9,
+        s11,
+        s12,
+        promise_cards,
+        mf15,
+        v6,
+        v7,
+        v8,
+        v9,
+        v10,
+        v11,
+        v12,
+        v13,
+        v14,
+    )
     cards = {skill: write for part in mine for skill, write in part.WRITTEN.items()}
     return cards | {skill: write for words in new_cards.ALL for skill, write in words.written.items()}
 
