@@ -766,7 +766,10 @@ def test_an_older_character_gets_the_second_offer_once_the_first_is_answered() -
     pick_skill(sim, first[0])
     start = len(sim.events)
     rest(sim)
-    assert offers(sim, start) == [["soak_the_ground"]] and sim.state.style_offered[-1] == "tide:2"
+    ((second, beside),) = offers(sim, start)  # The other is for life outside fights (D-242).
+    assert (
+        second == "soak_the_ground" and beside not in ROWS["tide"] and sim.state.style_offered[-1] == "tide:2"
+    )
     pick_skill(sim, "soak_the_ground")
     start = len(sim.events)
     rest(sim)
@@ -784,7 +787,8 @@ def test_one_from_before_owes_none_and_one_that_wakes_later_does() -> None:
     new.state.style_offered.append(fresh)  # Its first offer was made and answered.
     start = len(new.events)
     rest(new)
-    assert [sorted(o) for o in offers(new, start)].count(sorted(SECOND[fresh])) == 1
+    # Two of its three, as the third place is for life outside fights (D-242).
+    assert [len(set(o) & set(SECOND[fresh])) for o in offers(new, start)].count(2) == 1
 
 
 # What the narrator is told ----------------------------------------------------------------------------------
