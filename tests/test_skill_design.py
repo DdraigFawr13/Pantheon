@@ -136,9 +136,9 @@ def test_a_name_kept_from_the_owner_is_taken_but_not_shown(
 def test_an_affinity_not_built_yet_holds_its_mix_names(
     tool: Any, design: dict[str, Any], data: GameData
 ) -> None:
-    design["mixes"]["stone"] = "Troll Caller"
-    assert any("the mix of stone and summoning" in e for e in errors(tool, design, data))
-    design["id"] = "summoning"
+    design["mixes"]["stone"] = "Fossil Mage"
+    assert any("the mix of stone and time" in e for e in errors(tool, design, data))
+    design["id"] = "time"
     assert errors(tool, design, data) == []
 
 

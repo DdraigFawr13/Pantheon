@@ -94,6 +94,7 @@ STANCE = "stance"  # The `source` of the HP a stance costs.
 LATER = "later"  # The `source` of the hits, healing and price of an effect that waited.
 HARM = "held_harm"  # The `source` of held harm as it comes off.
 BODY = "body"  # The `source` of the hits a body strikes, or costs the others as it is given up.
+CREATURE = "creature"  # In `Fight.own_words`: the skill whose creature is beside the character (Summoning).
 AIMED = "aimed"  # On a foe: the exchange in which the character's helpers strike at it (Side by Side).
 HIT_FORMS = ("bolt", "strike")
 SELF_FORMS = ("ward", "guard", "wall", "move")  # Their signatures fire when cast, on the character.
@@ -1307,6 +1308,12 @@ def _set_body(sim: Simulation, body: Body | None, said: str) -> str:
     return f"{said}."
 
 
+def dismiss_body(sim: Simulation) -> None:
+    """Whatever stands beside the character goes, as another one comes in its place (MF15.S8)."""
+    if sim.state.fight is not None and sim.state.fight.body is not None:
+        _set_body(sim, None, f"Your {sim.state.fight.body.name} is gone")
+
+
 def _mine(fight: Fight, effect: str) -> Body | None:
     """The body that is up, if this effect raised it."""
     return fight.body if fight.body is not None and fight.body.effect == effect else None
@@ -1379,10 +1386,11 @@ def body_takes(sim: Simulation, foe: Foe) -> str:
 
 
 def helpers(fight: Fight) -> bool:
-    """Whether anyone fights beside the character: a companion, a body, a summons or a ghost pack."""
+    """Whether anyone fights beside the character: a companion, a body, a creature, a summons, a pack."""
     called = any(e.kind == "summon" and e.left > 0 for e in fight.self_effects)
     ally = fight.ally is not None and fight.ally.hits_left > 0
-    return ally or called or fight.body is not None or bool(fight.own.get("pack"))
+    mine = fight.body is not None or bool(fight.own.get("pack")) or CREATURE in fight.own_words
+    return ally or called or mine
 
 
 def helped_at(fight: Fight, last: bool = False) -> Foe | None:

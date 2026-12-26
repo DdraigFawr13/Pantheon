@@ -87,7 +87,8 @@ BASICS = {
     "spirit": ("spiritward", "Quiet Camp", "shape"), "force": ("soft_landing", "Soft Landing", "shape"),
     "arcane": ("magic_trail", "Magic Trail", "sense"), "poison": ("kill_pests", "Kill Pests", "shape"),
     "sand": ("hide_tracks", "Hide Tracks", "shape"), "illusion": ("spot_a_fake", "Spot a Fake", "sense"),
-    "sand": ("hide_tracks", "Hide Tracks", "shape"), "conjuring": ("floating_lamp", "Floating Lamp", "shape"),
+    "conjuring": ("floating_lamp", "Floating Lamp", "shape"),
+    "summoning": ("know_the_creature", "Know the Creature", "sense"),
 }  # fmt: skip
 
 
@@ -108,6 +109,7 @@ SECOND = {
     "sand": ("smother_flames", "Smother Flames", "shape"),
     "illusion": ("show_what_i_saw", "Show What I Saw", "shape"),
     "conjuring": ("pen_and_paper", "Pen and Paper", "shape"),
+    "summoning": ("night_watcher", "Night Watcher", "shape"),
 }  # fmt: skip
 
 

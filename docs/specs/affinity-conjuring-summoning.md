@@ -1,6 +1,6 @@
 # Conjuring and Summoning: their skills and paths (MF15.S7, S8)
 
-- **Status:** Approved by the owner, 2026-12-26, in chat ("I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"), read as rounds `review-conjuring-1` and `review-summoning-1` with every recommendation and no cuts; neither round had a saved answer. **Subject to the skills review** ("Make skills varied and clever"): these skills go through what it decides. **Conjuring is built, 2026-12-26** (MF15.S7b, rules 2026.12.186): D-247 "S7b Conjuring as built" says what is assumed and measured. Where the build turned something, the tables say "as built". Summoning (S8b) is not built; "For Summoning's build" says what it can use.
+- **Status:** Approved by the owner, 2026-12-26, in chat ("I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"), read as rounds `review-conjuring-1` and `review-summoning-1` with every recommendation and no cuts; neither round had a saved answer. **Subject to the skills review** ("Make skills varied and clever"): these skills go through what it decides. **Conjuring is built, 2026-12-26** (MF15.S7b, rules 2026.12.186): D-247 "S7b Conjuring as built" says what is assumed and measured. Where the build turned something, the tables say "as built". **Summoning is built, 2026-12-26** (MF15.S8b, rules 2026.12.187): D-247 "S8b as built, Summoning".
 - **Read with it:** D-247, `affinity-own.md` (terms, path rules, the strength band), `ability-text.md`, `docs/names.md`.
 
 ## The line between them
@@ -73,18 +73,18 @@ Rules: conjured things can't be sold, eaten or turned into coin (what Pen and Pa
 
 ## Summoning
 
-Rules: one body at your side at a time (a wolf, a golem or a summoned creature sends the other away); a companion still fights beside both. A creature goes home, it doesn't die. The creatures are strange ones from somewhere else, not animals of this world. **The world files have no such place:** S8b lists the gap in `docs/canon_gaps.md` and shows the owner a short canon note first.
+Rules: one body at your side at a time (a wolf, a golem or a summoned creature sends the other away); a companion still fights beside both. A creature goes home, it doesn't die. The creatures are strange ones from somewhere else, not animals of this world. **The world files have no such place:** S8b lists the gap in `docs/canon_gaps.md` and shows the owner a short canon note first. As built: G-50, with the note in round `audit-veto-summoning-1`; no skill names a place.
 
 ### Path 1: Your Creature
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Summon Giant | Common block, 5 turns between uses | Block, and a giant stands beside you. It can protect you 2 times and attacks every fourth turn. |
+| Summon Giant | Common block, 8 turns between uses (as built; it was 5) | Block, and a giant stands beside you. It can protect you 2 times and attacks every fifth turn (as built; it was every fourth). |
 | Summon Hunter | Common block, 5 turns between uses | Block, and a hunter stands beside you. It can protect you only once, but it attacks every second turn. |
 | Send It Forward | Uncommon move, 5 turns between uses | Your creature rushes at the foe for 1 hit, whatever it did last turn. No attack reaches you this turn. |
 | Fight as One | Uncommon attack, 3 turns between uses | 1 hit, and 1 more if you told your creature to attack. |
 
-**Exactly.** Any move may carry the order `attack` or `protect`; with none, the last one holds; a new creature protects. Protect: the first blow each turn × 50 %, and one use is gone; at 0 it goes home. Attack: at End the first foe within reach loses 1, every 4th turn (giant) or 2nd (hunter) since its last. Send It Forward resets that count.
+**Exactly.** Any move may carry the order `attack` or `protect`; with none, the last one holds; a new creature protects. Protect: the first blow each turn × 50 %, and one use is gone; at 0 it goes home. Attack: at End the first foe within reach loses 1, every 5th turn (giant, as built) or 2nd (hunter) since its last. Send It Forward resets that count.
 
 ### Path 2: On Its Way
 
@@ -103,13 +103,13 @@ Rules: one body at your side at a time (a wolf, a golem or a summoned creature s
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Bat Swarm | Common attack | 1 hit. Bats cover the foe's eyes: its attack this turn hits another foe instead. If there is no other foe, it does half damage. |
-| Burrowing Worm | Common block | Block, and send a worm under a foe or under yourself. Next turn it comes up: a foe is knocked down and loses 1 hit, or you are carried out of reach and no attack lands. |
-| Rust Eater | Common attack | 1 hit, and a creature eats the foe's iron. Choose its weapon, and its attacks do half damage for 2 turns, or its armour, and it can't block for 2 turns. |
-| Open Call | Uncommon, 3 turns between uses | Call without saying who, and one of three comes at random. One does 1 hit to every foe, one stops every attack this turn, and one heals 12% of your health. |
-| Distant Roar | Uncommon block, 4 turns between uses | Block. Something far away roars, and no foe dares to attack this turn. If something of yours is really on its way, they don't dare next turn either. |
+| Bat Swarm | Common attack | 1 hit. Bats cover the foe's eyes: if it was about to attack, it attacks another foe instead. As built: on a Success at a cost it attacks you, but for half damage; on a better roll a lone foe doesn't attack that turn anyway. |
+| Burrowing Worm | Common block, 3 turns between uses (as built) | Block, and send a worm under a foe or under yourself. Next turn it comes up: a foe is knocked down (as built, for no hit), or you are carried out of reach and no attack lands. |
+| Rust Eater | Common attack | 1 hit, and a creature eats the foe's iron. Choose its weapon, and its attacks do half damage for the next 2 turns, or its armour, and a block doesn't help it for the next 2 turns (as built: not this turn, and you choose after the roll). |
+| Open Call | Uncommon, 3 turns between uses | Call without saying who, and one of three comes at random. One does 2 hits to every foe (as built; it was 1), one stops every attack this turn, and one heals 12% of your health. As built: no roll and no block. |
+| Distant Roar | Uncommon, 4 turns between uses | As built: no roll and no block. Something far away roars, and no foe dares to attack this turn. If something of yours is really on its way, they don't dare next turn either. |
 | Trampling Herd | Rare attack | Every foe loses 1 hit and is knocked down for 2 turns. A foe that was already knocked down loses 2 hits. |
-| Winged Guardian | Rare block, once a day | Block, and it lifts you or a foe. You: for 3 turns, the first attack on you each turn misses. A foe: it is out of the fight for 1 turn, then falls and loses 2 hits. |
+| Winged Guardian | Rare block, once a day | Block, and it lifts you or a foe. You: for 3 turns, the first attack on you each turn misses. A foe: it is out of the fight for 1 turn, then falls and loses 1 hit (as built; it was 2). |
 
 ### Skills outside fights
 
@@ -132,7 +132,7 @@ Rules: one body at your side at a time (a wolf, a golem or a summoned creature s
 | Burning Creature | Summoning + Flame | 1 hit, and the foe burns for 2 turns. If your creature is with you, every other foe burns too. |
 | Trade Wounds | Summoning + Life | Block, and move wounds between you and your creature. It protects you 1 time less and you heal 12% of your health, or you pay 6% and it can protect you 1 more time. |
 | Signed Contract | Summoning + Binding | Block. For 2 turns, your creature stops the whole attack when it protects you, not half. |
-| Arrive Now | Summoning + Space | Once a fight. 1 hit, and what is on its way comes this turn. |
+| Arrive Now | Summoning + Space | Once a fight, and 3 turns between uses (as built). 1 hit, and what is on its way comes this turn. |
 | Summon Colossus | Epic, once a week | A creature as tall as a tower comes for ten minutes and does one thing you ask: break a wall, hold a gate or carry you all across. |
 
 ## Test fights (2026-12-26)
@@ -162,7 +162,7 @@ A throwaway prototype on the real engine, with Iron and Spirit standing in and b
 ## For the builds
 
 - **Settled by S7b:** an attack skill's choice made before its roll reaches its rule through `Path.picked`, on the card too.
-- S8b builds after S7b, as both keep things standing beside the character.
+- S8b was built after S7b. It keeps its creature in keys of its own on the fight (`own/summoning.py`), not among the three things that stand.
 - Prototype, output and the forms' generator: `pantheon-plan/tools/conjuring-summoning/` in the project files.
 
 ### For Summoning's build
