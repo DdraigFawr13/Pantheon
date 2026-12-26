@@ -17,7 +17,7 @@ from pantheon.engine.state import GameState, apply_event, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines, main
-from tests.conftest import WORLD
+from tests.conftest import WORLD, made_once
 from tests.trial_scene import open_trial, step
 
 assert WORLD.data is not None
@@ -48,6 +48,10 @@ SEED = 1100
 
 
 def made(seed: int = SEED, **changes: Any) -> Simulation:
+    return made_once(("made", seed, repr(sorted(changes.items()))), RULES, lambda: _made(seed, **changes))
+
+
+def _made(seed: int, **changes: Any) -> Simulation:
     sim = Simulation(GameState(), RngStreams.from_seed(seed), RULES, 0)
     create_character(sim, _choices(**changes))
     return sim

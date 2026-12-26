@@ -18,7 +18,7 @@ from tests.conftest import WORLD
 from tests.engine.test_own import CANON, awake
 from tests.narrator.test_loop import MockClient, call, tools
 from tests.test_session import SUGGEST as SUGGESTED
-from tests.test_session import Game
+from tests.test_session import Game, played_once
 
 assert WORLD.data is not None
 DATA = WORLD.data
@@ -27,10 +27,7 @@ RUNE = {"skill": EDGE, "purpose": "use", "target": "self", "stat": "resolve", "c
 CLIMB = {"stat": "agility", "difficulty": "hard", "challenge_tier": 1, "stakes": "the climb"}
 
 
-@pytest.fixture
-def game(tmp_path: Path, capsys: Any) -> Game:
-    """Someone on the affinity rules who holds Edge Rune, with a turn begun."""
-    game = Game(tmp_path, capsys)
+def _begun(game: Game) -> None:
     made = ["--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "1"]
     assert game("create", *made, "--ruleset", "affinity")[0] == 0
     assert game("choose", "profession", "hunter")[0] == 0
@@ -44,6 +41,13 @@ def game(tmp_path: Path, capsys: Any) -> Game:
         gained: EventRecord = ("skill_gained", {"skill": EDGE, "rank": 1, "rarity": "common"})
         db.commit_events(tid, db.last_turn(tid) + 1, [gained], db.rng_state(tid))
     assert game("begin", "I draw the rune on my blade, then climb")[0] == 0
+
+
+@pytest.fixture
+def game(tmp_path: Path, capsys: Any) -> Game:
+    """Someone on the affinity rules who holds Edge Rune, with a turn begun."""
+    game = Game(tmp_path, capsys)
+    played_once(tmp_path, "edge rune", lambda: _begun(game))
     return game
 
 

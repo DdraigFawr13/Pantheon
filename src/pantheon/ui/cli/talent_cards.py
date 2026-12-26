@@ -7,7 +7,8 @@ params as they grow, so a card is right at every Tier. The Talents about paths a
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import cache
 from typing import Any
 
 from pantheon.engine import affinity, talents
@@ -54,14 +55,21 @@ class Held(Sized):
                 found.append((tier, last := new))
         return found
 
+    def totals(self, key: str) -> list[tuple[int, int]]:
+        """The same for one of its params: most never grow, and a page asks for hundreds."""
+        assert self.data.talents is not None
+        if not any(key in step.add for step in self.data.talents.growth.get(self.talent.kind, ())):
+            return []
+        return self.later(lambda p, _: int(p.get(key, 0)))
+
     def grows(self, key: str, say: Callable[[int], str] = str) -> str:
         """The totals to come: "2 from Tier 2, 3 from Tier 4"; empty if it stays as it is."""
-        steps = self.later(lambda p, _: int(p.get(key, 0)))
+        steps = self.totals(key)
         return listed([f"{say(n)} from Tier {tier}" for tier, n in steps], "and") if steps else ""
 
     def extra(self, whose: str, key: str = "check_bonus") -> list[tuple[str, str]]:
         """The row of a bonus to rolls that grows by Tier, with what it applies to."""
-        have, steps = int(self.p.get(key, 0)), self.later(lambda p, _: int(p.get(key, 0)))
+        have, steps = int(self.p.get(key, 0)), self.totals(key)
         to_come = ", ".join(f"{n} from [[tier|Tier]] {tier}" for tier, n in steps)
         if have:
             more = f" At a higher Tier: {to_come}." if steps else ""
@@ -108,13 +116,18 @@ def more_turns(n: int) -> str:
     return count(n, "more turn")
 
 
-def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
+@cache
+def _writers() -> Mapping[str, Callable[[Held], Card]]:
+    """What writes the card of each kind of Talent."""
     from pantheon.ui.cli.adapted_cards_s11 import TALENTS
     from pantheon.ui.cli.talent_cards_more import MORE
     from pantheon.ui.cli.talent_cards_s5 import S5
 
-    held = Held(state, data, talent)
-    return {**KINDS, **MORE, **S5, **TALENTS}[talent.kind](held)
+    return {**KINDS, **MORE, **S5, **TALENTS}
+
+
+def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
+    return _writers()[talent.kind](Held(state, data, talent))
 
 
 def talent_view(state: GameState, data: GameData) -> dict[str, Any] | None:

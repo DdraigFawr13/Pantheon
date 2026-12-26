@@ -16,7 +16,7 @@ from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
 from tests.conftest import WORLD
-from tests.test_session import FIGHT_SUGGEST, Game, _start_a_fight
+from tests.test_session import FIGHT_SUGGEST, Game, _start_a_fight, played_once
 
 
 @pytest.fixture
@@ -768,9 +768,14 @@ def _create(game: Game, tmp_path: Path, *extra: str) -> dict[str, Any]:
         "--affinity",
         "mind",
     ]
-    code, out = game(*create, "--origin", "toll_ferry_orphan", "--seed", "3", *extra)
-    assert code == 0, out
-    return _screen(game, tmp_path)
+
+    def play() -> None:
+        code, out = game(*create, "--origin", "toll_ferry_orphan", "--seed", "3", *extra)
+        assert code == 0, out
+        _screen(game, tmp_path)
+
+    played_once(tmp_path, ("mind", extra), play)
+    return dict(json.loads((tmp_path / "screen.json").read_text(encoding="utf-8")))
 
 
 def _screen(game: Game, tmp_path: Path) -> dict[str, Any]:

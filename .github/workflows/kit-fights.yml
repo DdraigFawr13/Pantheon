@@ -1,0 +1,63 @@
+# The simulated kit fights (tests marked `kit_fights`), a run of their own since MF16.S16 (D-251): they are the
+# largest part of the test run and only fight rules, skills and the kits themselves can change what they say.
+# It starts by itself when one of those files changes, in a ready PR (drafts skip, CI-06) and on `main`; at the
+# end of a milestone start it with "Run workflow". A red run here blocks a merge as a red CI does (AGENTS.md).
+name: Kit fights
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # tests/test_kit_fights_run.py holds this list to the files the kits really load, and the two lists alike.
+    paths:
+      - "src/pantheon/__init__.py"
+      - "src/pantheon/engine/**"
+      - "src/pantheon/sealed/**"
+      - "src/pantheon/world/**"
+      - "world/**"
+      - "scripts/**"
+      - "docs/playtests/role-bars.yaml"
+      - "tests/conftest.py"
+      - "tests/test_balance_kits.py"
+      - "tests/world/test_data.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/kit-fights.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/pantheon/__init__.py"
+      - "src/pantheon/engine/**"
+      - "src/pantheon/sealed/**"
+      - "src/pantheon/world/**"
+      - "world/**"
+      - "scripts/**"
+      - "docs/playtests/role-bars.yaml"
+      - "tests/conftest.py"
+      - "tests/test_balance_kits.py"
+      - "tests/world/test_data.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/kit-fights.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # As in ci.yml: draft-time runs get their own group, so a late draft event can't cancel the ready run.
+  group: kit-fights-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kit-fights:
+    name: ${{ github.event.pull_request.draft && 'kit fights (draft)' || 'kit fights' }}
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -n auto -m kit_fights

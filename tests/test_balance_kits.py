@@ -1,4 +1,7 @@
-"""The affinity play types hold in the real engine (docs/specs/play-types.md, balance; D-180)."""
+"""The affinity play types hold in the real engine (docs/specs/play-types.md, balance; D-180).
+
+The tests marked `kit_fights` play whole fights. They have a run of their own (MF16.S16, D-251), `uv run
+pytest -n auto -m kit_fights`: `kit-fights.yml` starts it when fight rules or skills change."""
 
 from __future__ import annotations
 
@@ -39,6 +42,7 @@ def kits(monkeypatch: pytest.MonkeyPatch) -> Any:
     return found["balance_kits"]
 
 
+@pytest.mark.kit_fights
 def test_frost_kits_hold(kits: Any) -> None:
     rules = kits.bench.load_rules()
     plays = [k for k in kits.KITS if k.affinity == "frost" and not (k.path or k.apart)]
@@ -55,6 +59,7 @@ def test_frost_kits_hold(kits: Any) -> None:
     assert [w for w in wrong["Icicle Rack"] if w.startswith("wins")] == [], rows
 
 
+@pytest.mark.kit_fights
 @pytest.mark.parametrize(("affinity", "size"), [("tide", 8), ("spirit", 7)])
 def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None:
     rules = kits.bench.load_rules()
@@ -90,6 +95,7 @@ PUSHED = {
 }
 
 
+@pytest.mark.kit_fights
 @pytest.mark.parametrize("affinity", sorted(PUSHED))  # One test each, so `-n auto` can share them out.
 def test_one_kit_for_each_affinity(kits: Any, affinity: str) -> None:
     (kit,) = (k for k in kits.KITS if k.name == PUSHED[affinity])
@@ -123,6 +129,7 @@ def test_a_weak_kit_is_named(kits: Any) -> None:
     assert kits.problems(rack, better, {**better, "elite": 0.75}) == []
 
 
+@pytest.mark.kit_fights
 @pytest.mark.parametrize("name", ["Raiser", "Raiser, Common"])
 def test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd(
     kits: Any, monkeypatch: pytest.MonkeyPatch, name: str
@@ -164,6 +171,7 @@ OWN = (
 )  # fmt: skip
 
 
+@pytest.mark.kit_fights
 @pytest.mark.parametrize("name", OWN)
 def test_a_paths_kit_wins_enough(kits: Any, name: str) -> None:
     """At 20 seeds only the floor can be held; the 200-seed report holds the whole band."""
