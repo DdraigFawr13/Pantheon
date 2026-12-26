@@ -1,6 +1,7 @@
 """M4.S4 (D-135 (3), spec branching.md D5 and D7): a filled clock runs its written effects and stays full;
 session play can fork a timeline, and two forks diverge in clocks and beats."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -220,7 +221,7 @@ def test_m4_session_fork_makes_the_branch_live(tmp_path: Path, capsys: Any) -> N
     assert lines[1].startswith("* ") and lines[1].endswith(f"turns 0 to 0, from turn 0 of {parent[:8]}")
     screen = tmp_path / "screen.json"
     assert game("screen", str(screen))[0] == 0
-    assert '"branch": "Branch ' in screen.read_text(encoding="utf-8")
+    assert json.loads(screen.read_text(encoding="utf-8"))["branch"].startswith("Branch ")
 
 
 def test_m4_session_fork_waits_for_the_turn_in_progress(tmp_path: Path, capsys: Any) -> None:
@@ -237,4 +238,4 @@ def test_m4_an_unforked_game_shows_no_branch(tmp_path: Path, capsys: Any) -> Non
     game.create()
     screen = tmp_path / "screen.json"
     assert game("screen", str(screen))[0] == 0
-    assert '"branch": ""' in screen.read_text(encoding="utf-8")
+    assert json.loads(screen.read_text(encoding="utf-8"))["branch"] == ""

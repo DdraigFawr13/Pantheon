@@ -1286,9 +1286,10 @@ def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
     return {"fx": sheet_words(state, data, skill)} if made is None else {"about": made}
 
 
-def lessons_card(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town."""
-    if not affinity.on(state):
+def lessons_card(state: GameState, data: GameData, begun: bool = True) -> dict[str, Any] | None:
+    """The page's Lessons card (D-214): what the town here teaches, by affinity, or where to find a town.
+    None before the story has `begun`, when nobody can take a lesson yet."""
+    if not affinity.on(state) or not begun:
         return None
     terms, why = data.affinity_rules.lessons, lessons.refusal(state, data)
     says = (

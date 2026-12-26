@@ -222,6 +222,7 @@ from pantheon.ui.cli import (
     rolls,
     shard_cards,
     standing_text,
+    start_picks,
     story_cards,
     tier_cards,
 )
@@ -1589,7 +1590,7 @@ class Session:
         return self.db_path.with_name("screen.json")
 
     def write_screen(self, path: Path) -> None:
-        path.write_text(json.dumps(self.screen(), indent=1), encoding="utf-8")
+        path.write_text(start_picks.page_text(self.screen()), encoding="utf-8")
 
     def refresh_page(self) -> None:
         """Write the page's data after a step. The step itself is done, so a failure here only says so."""
@@ -1613,7 +1614,7 @@ class Session:
             raise SessionError("a note needs words")
         shown = self.screen()
         shown |= {"note": words.strip(), "version": f"{shown['version']}:note-{secrets.token_hex(4)}"}
-        self.screen_path.write_text(json.dumps(shown, indent=1), encoding="utf-8")
+        self.screen_path.write_text(start_picks.page_text(shown), encoding="utf-8")
         self.say_ready()
 
     def screen_version(self, tid: str, events: int) -> str:
@@ -1934,29 +1935,20 @@ class Session:
             for option in groups[-1]["options"]:
                 option["blurb"] = STAT_WORDS[option["id"]]
                 option["about"] = stat_card(state, data, option["id"])
-        if state.skill_offers:
-            names = known_skills(state, data)
-            group(
-                "skill",
-                skill_offer_title(state, data) + pick_place(state, events_of),
-                [(o, names[o].name, names[o].rarity.capitalize()) for o in open_offer(state)],
-            )
-            for option in groups[-1]["options"]:
-                option |= offer_text(state, data, option["id"])
-            if seed is not None and (hands := start_deals(state, data, seed)):
-                groups[-1]["more"] = [
-                    [
-                        {"id": o, "name": names[o].name, "detail": names[o].rarity.capitalize()}
-                        | offer_text(state, data, o)
-                        for o in hand
-                    ]
-                    for hand in hands
-                ]
-            if can_decline(state):
-                none = {"id": DECLINE, "name": "Learn none", "detail": declined_words(state, data)}
-                groups[-1]["options"].append(none)
+        for place, view in enumerate(start_picks.one_by_one(state, begun), 1):
+            title = skill_offer_title(view, data) + pick_place(view, events_of)
+            group("skill", title, [])
+            skills = groups[-1]
+            skills["options"] = [start_picks.option(view, data, o) for o in open_offer(view)]
+            if place > 1:  # The page keeps one pick for each group, by this name or else its kind.
+                skills["slot"] = f"skill#{place}"
+            if seed is not None and (hands := start_deals(view, data, seed)):
+                skills["more"] = [[start_picks.option(view, data, o) for o in hand] for hand in hands]
+            if can_decline(view):
+                none = {"id": DECLINE, "name": "Learn none", "detail": declined_words(view, data)}
+                skills["options"].append(none)
             if begun:
-                groups[-1]["waits"] = True
+                skills["waits"] = True
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(
@@ -2672,7 +2664,7 @@ class Session:
             "home": home.screen(state, data),
             "rare": rare_screen(state, data),
             "paths": path_cards.screen(state, data) if affinity.on(state) else None,
-            "lessons": lessons_card(state, data),
+            "lessons": lessons_card(state, data, begun=self.begun()),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "gear": [
                 {
@@ -2744,7 +2736,7 @@ class Session:
                 state, events_of=logged, begun=self.begun(), seed=self.db.seed(tid)
             ),
             "rolled": rolls.card(state, data, begun=bool(rows)),
-            **self.reroll_view(tid, state),
+            **self.reroll_view(tid, state, ahead := self.rolls_ahead(tid)),
             "who_you_are": quick_start.who_you_are(state, data, last),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,
@@ -2772,7 +2764,10 @@ class Session:
             shown["skills_help"],
             "[[insight|Insight]]",
         ]  # Words outside a card (D-223).
-        return {**shown, "words": glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])}
+        shown["words"] = glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])
+        if not ahead or not start_picks.unpicked(state, logged):
+            return shown
+        return start_picks.with_starts(shown, (self.db.seed(tid), state), ahead, data)
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
         """The Omens button for each standing foe, while the gift is unspent this fight (D-059)."""
@@ -3259,11 +3254,15 @@ class Session:
             return []
         return remake.talent_hands(self.db.events(tid), self.rules.data, self.db.seed(tid))
 
-    def reroll_view(self, tid: str, state: GameState) -> dict[str, Any]:
+    def rolls_ahead(self, tid: str) -> list[tuple[int, GameState]]:
+        """The rerolls of the affinities the page can show, each with its seed."""
+        again = self.rerolls(tid)
+        return remake.ahead(again, self.rules, self.db.seed(tid)) if again else []
+
+    def reroll_view(self, tid: str, state: GameState, made: list[tuple[int, GameState]]) -> dict[str, Any]:
         """What the page needs to look through rerolls by itself: of the affinities, and of the Talents."""
         shown = remake.talents_shown(state, self.rules.data, self.talent_hands(tid))
-        again = self.rerolls(tid)
-        rows = remake.rows(again, self.rules, self.db.seed(tid), shown) if again else []
+        rows = remake.rows(made, self.rules.data, shown)
         return {"rerolls": rows, "talent_hands": shown}
 
     def remake(self, number: int, of: str, hand: int | None = None) -> None:

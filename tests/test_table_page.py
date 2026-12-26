@@ -845,9 +845,9 @@ def test_d242_a_new_turn_keeps_a_point_in_hand() -> None:
     """The card folds to its line, which names the pick; only its own message or "Not now" uses it up."""
     html = TABLE_PAGE.read_text(encoding="utf-8")
     end = _page_function(html, "endSent")
-    assert "delete picks[p.split(" in end and "picks = {}" not in end
+    assert 'if (kinds.includes(k.split("#")[0])) delete picks[k]' in end and "picks = {}" not in end
     render = _page_function(html, "render")
-    assert "if (!all.some((g) => g.kind === k" in render  # On offer counts, open or folded.
+    assert "if (!all.some((g) => slotOf(g) === k" in render  # On offer counts, open or folded.
     assert "ready && !(pointOpen && s.in_progress)" in render  # No confirming while a turn is written.
     assert 'Picked but not ${skill ? "confirmed" : "placed"} yet:' in _page_function(html, "pointLine")
     assert "pointOpen === g.kind && inHand(g).length" in _page_function(html, "pointWaits")

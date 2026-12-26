@@ -1,6 +1,6 @@
 # Faster turns (milestone MF17)
 
-- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 may start, beside the skill round. The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
+- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 is built (D-252 "S1 as built"; timings under "Measured after S1"). S2 is built (D-252 "S2 as built"; timings under "Measured after S2"). The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
 - **Read with it:** D-252, D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
 
 ## Answer
@@ -72,6 +72,21 @@
 - **It does not show the 10 s a tap this plan estimated.** The old way was played there already at its best: every command in one go, the page write first. The live Table thread spent 6.6 s in commands, 3.3 s typing them and 4.9 s on the page change (above); here the new way took 1.1 s in the command (median) and the rest in one short reply and the write. Whether the live page gains the 10 s is known only once the owner has played on it.
 - Part of the story turns' gain is shorter scenes: a median of 222 words after, 280 before.
 - Not in these times: waking the narrator and reading the move (about 9 s, the same in both), and reading a long brief, which was cut to its end in both.
+
+## Measured after S2
+
+2026-12-26, on two test games with the private test page of S1, never the owner's saves or page. The fullest start: a fated character of a wild rite with four affinities, one affinity reroll taken, then every pick, up to the point where the narrator starts to write the opening. One character each way. Times are from the session's log, from the command being sent to the page having changed.
+
+| From the form's page to the opening being written | Before | After |
+|---|---|---|
+| Taps the player waits for | 5 | 1 |
+| Commands and page writes | 27.7 s (5.6, 5.4, 3.3, 5.9, 7.5) | 5.8 s |
+| With the wake and reading the move, about 9 s a tap (from "Measured", **estimate**) | about 73 s | about 15 s |
+
+- Without a reroll it was four taps and 22.1 s before. A character with fewer affinities had fewer taps to lose: two affinities took two pick messages, now one.
+- Making the character takes 0.1 to 0.2 s longer (1.36 to 1.41 s against 1.22 to 1.26 s, three each), as every pick is worked out ahead.
+- The screen of a new character is 190,871 to 239,557 bytes over eight starts (it was 294,783 as written before, on the start timed here).
+- **Not measured:** the live page, with its real wake; how long a phone takes to unpack the skills; and writing the opening, which S2 does not change. The small choices sent along with a move save one tap each (4.0 s in "Measured after S1", plus the wake); that was not timed apart.
 
 ## Limits
 

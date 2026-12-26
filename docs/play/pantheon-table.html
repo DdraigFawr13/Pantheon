@@ -114,8 +114,9 @@ h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted)
 /* D-244: the reroll buttons stay in reach under the thumb while the rolls scroll. */
 .rbar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(var(--brass-soft), var(--brass-soft)), var(--page); border-top: 1px solid var(--line); }
 .rbar .rbtns { display: flex; flex-wrap: wrap; gap: 8px; }
-.rbar .again, .due.rolled > .again { border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
+.rbar .again, .due > .again, .prow .again { border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
 .rbar button { min-height: 48px; }
+.due > .again, .prow .again { min-height: 48px; }
 .hands { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hands .again { min-height: 44px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
 .rbar .confirm { flex: 1 1 auto; }
@@ -518,7 +519,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .week .weekpick { display: grid; gap: 6px; }
 .week select { width: 100%; min-height: 44px; font: 1rem var(--prose); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: var(--ink); }
 .week .warn { border-left: 3px solid var(--blood); padding-left: 10px; font: .95rem/1.45 var(--prose); }
-.week .prow { display: flex; gap: 8px; }
+.week .prow { display: flex; flex-wrap: wrap; gap: 8px; }
 .week .prow button { min-height: 44px; }
 .week .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
 /* Choosing the two paths to carry. */
@@ -584,6 +585,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .locked .fold:not(.chosen) { display: none; }
 .state .again { display: block; margin-top: 6px; min-height: 44px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 16px; font: 700 .95rem var(--display); cursor: pointer; }
 /* Two things can wait at once: a free point and a skill offer. */
+.along { display: grid; justify-content: stretch; } .along .go { justify-self: start; }
 .waits { flex-wrap: wrap; } .waits .wline { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 10px; }
 /* The quick start. */
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -636,6 +638,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <section class="offer clash" id="clash" hidden></section>
   <section class="offer week" id="week" hidden></section>
   <section class="offer week pathbox" id="pathbox" hidden></section>
+  <section class="waits along" id="along" hidden aria-label="With your next move"></section>
   <section id="actions" hidden>
     <h2>What do you do?</h2>
     <p class="stands" id="stands" hidden></p>
@@ -768,9 +771,16 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
   const turnOf = (s) => (s && s.created ? `${s.timeline}:${s.turn}` : "form");
   // The wait is over: what was picked for that message is used up, and a reload must not show it again.
-  function endSent() {
-    const chose = /^Pantheon choose: (.*)$/s.exec(sentMsg || "");
-    if (chose) { chose[1].split("; ").forEach((p) => { delete picks[p.split(" ")[0]]; }); pickNext = true; }
+  // A refusal leaves a new character's picks and what goes with the next move in hand: what did go through is
+  // no longer on offer, so it falls away by itself.
+  function endSent(refused) {
+    const chose = /^Pantheon (?:choose: |remake: .*?; choose )(.*)$/s.exec(sentMsg || "");
+    if (chose) {
+      const kinds = chose[1].split("; ").map((p) => p.split(" ")[0]);
+      if (!(refused && screen && screen.rolled)) Object.keys(picks).forEach((k) => { if (kinds.includes(k.split("#")[0])) delete picks[k]; });
+      pickNext = true;
+    }
+    if (!refused && /^Pantheon (move|with):/.test(sentMsg || "")) keepAlong({});
     pointOpen = null; sentAt = null;
     try { sessionStorage.removeItem(SENT_KEY); } catch {}
   }
@@ -779,7 +789,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   function heardBack(s) {
     if (sentAt === null || !newNote(s, sentNote)) return false;
     noteAnswers = / run: /.test(sentMsg || "") ? null : noteKey(s); // The run list is at the top of the page.
-    endSent();
+    endSent(true);
     return true;
   }
   function placeNote() {
@@ -836,18 +846,22 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // One picked and not confirmed stays in hand while turns pass (D-242): the line says so and opens it again.
   // A skill offer waits in the same way (MF14.S4). `pointOpen` is the kind of the one whose card is open.
   let pointOpen = null;
-  const inHand = (g) => [].concat(picks[g.kind] || []);
+  const slotOf = (g) => g.slot || g.kind; // A new character has several skill picks at once (MF17.S2).
+  const inHand = (g) => [].concat(picks[slotOf(g)] || []);
   function pointWaits(s) { // Placed between turns only; a card with a pick on it stays in view while the turn is written.
     return (s.retired || s.dead ? [] : s.choice_groups || []).filter((g) => g.waits && (!s.in_progress || (pointOpen === g.kind && inHand(g).length)));
   }
-  function openPoint(kind) { pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
+  function openPoint(kind) {
+    if (along[kind]) { picks[kind] = along[kind].length > 1 ? along[kind] : along[kind][0]; keepAlong({ ...along, [kind]: undefined }); }
+    pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
     const box = el("div", "wline"), skill = g.kind !== "point", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
-    const b = el("button", null, open ? "Not now" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
+    const going = open ? [] : (along[g.kind] || []).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -903,6 +917,56 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     box.replaceChildren(...lines.map((g) => pointLine(g, pointOpen === g.kind)));
   }
 
+  // MF17.S2: a free point, a waiting skill, the paths to carry and a rarer ability to ready take no turn, so
+  // they can go along with the next move instead of waiting for the narrator on their own. They are kept on
+  // this device for each run until they are sent. What is no longer open to the player falls away.
+  const ALONG_KEY = "pantheon-along";
+  let along = {};
+  const alongs = () => { try { return JSON.parse(localStorage.getItem(ALONG_KEY) || "{}") || {}; } catch { return {}; } };
+  function keepAlong(items) {
+    along = Object.fromEntries(Object.entries(items).filter(([, ids]) => ids && ids.length));
+    if (!screenPath) return;
+    const all = alongs();
+    if (Object.keys(along).length) all[screenPath] = along; else delete all[screenPath];
+    try { localStorage.setItem(ALONG_KEY, JSON.stringify(all)); } catch {}
+  }
+  function alongItems(s) { // Each as the page says it and as `session tap` reads it.
+    if (!s || !s.created || s.dead || s.retired) return [];
+    const offer = (kind) => (s.choice_groups || []).find((g) => g.kind === kind && g.waits), found = [];
+    const point = offer("point"), skill = offer("skill"), p = s.paths;
+    const named = (g, id) => (g ? g.options : []).find((o) => o.id === id);
+    if (point && (along.point || []).length <= point.count) (along.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
+    (along.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
+    if (along.paths && p && p.open && !s.fight) {
+      const two = along.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
+      if (two.length === 2 && !two.every((x) => x.carried)) found.push({ kind: "paths", id: null, text: `Carry ${two.map((x) => x.name).join(" and ")}`, item: `paths ${along.paths.join(" ")}` });
+    }
+    (along.ready || []).forEach((id) => { const x = (s.rare || []).find((y) => y.id === id && y.can_ready); if (x) found.push({ kind: "ready", id, text: `Make ${x.name} ready`, item: `ready ${id}` }); });
+    return found;
+  }
+  function takeOff(x) {
+    const left = [...(along[x.kind] || [])];
+    if (x.id === null) left.length = 0; else left.splice(left.indexOf(x.id), 1);
+    keepAlong({ ...along, [x.kind]: left }); render();
+  }
+  function goesAlong(kind, ids) {
+    keepAlong({ ...along, [kind]: ids }); render();
+    if (tab === "story") $("along").scrollIntoView({ block: "center" });
+  }
+  function renderAlong(s) {
+    const items = alongItems(s), box = $("along"); box.hidden = !items.length;
+    box.replaceChildren(); if (!items.length) return;
+    box.append(el("strong", null, "With your next move"));
+    items.forEach((x) => {
+      const line = el("div", "wline"), off = el("button", "off", "Take off"); off.type = "button"; off.disabled = busy();
+      off.setAttribute("aria-label", `Take off: ${x.text}`); off.addEventListener("click", () => takeOff(x));
+      line.append(el("span", null, x.text), off); box.append(line);
+    });
+    const now = el("button", "go", "Do it now"); now.type = "button";
+    now.addEventListener("click", () => send(`Pantheon with: ${items.map((x) => x.item).join(", ")}`, now, items.map((x) => x.text).join(", ")));
+    box.append(now);
+  }
+
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
   // sheet, journal or moves: while its screen is on the way, and while the new character is being made.
   function clearCharacter() {
@@ -911,7 +975,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "along", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -995,17 +1059,19 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
-    if (rollAt.of !== s.timeline) rollAt = { of: s.timeline, n: 0, t: 0 };
-    const all = s.retired ? [] : (s.choice_groups || []).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
+    if (rollAt.of !== s.timeline) openStart(s);
+    const all = s.retired ? [] : groupsAt(s, rollAt.n).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
     if (!waits.some((g) => g.kind === pointOpen)) pointOpen = null;
-    renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
+    const going = alongItems(s).map((x) => x.kind); renderWaits(waits.filter((g) => !going.includes(g.kind) || pointOpen === g.kind)); renderAlong(s); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
     const groups = all.filter((g) => !g.waits || g.kind === pointOpen);
     // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
-    Object.keys(picks).forEach((k) => { if (!all.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
+    // A roll taken here needs its skills unpacked first (`startsOf`), a moment after a reload.
+    const unread = rollAt.n > 0 && !startsOf(s);
+    if (!unread) Object.keys(picks).forEach((k) => { if (!all.some((g) => slotOf(g) === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
     if (rollTaken && (rollTaken.path !== screenPath || rollTaken.of !== s.timeline)) { if (rollTaken.path === screenPath) sawRolls(s.timeline); rollTaken = null; } // The roll just taken was read already.
-    const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
+    const rolled = groups.length ? rolledAt(s, rollAt.n) : null, reading = !!rolled && rollsSeen !== s.timeline || !!rolled && unread;
     due.classList.toggle("rolled", !!rolled);
     if (reading) due.append(...rollsFirst(s));
     else if (rolled) due.append(rollsFolded(rolled), ...(affRolls(s).length ? [rerollButton(s)] : []));
@@ -1013,17 +1079,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
       // wanted, and sends one pair per pick, so every point goes in one message (D-080).
       const many = (g.count || 1) > 1;
-      if (many) picks[g.kind] = inHand(g); // One point in hand may have become two, or the other way round.
-      else if (Array.isArray(picks[g.kind])) picks[g.kind] = picks[g.kind][0];
-      if (many && picks[g.kind].length > g.count) picks[g.kind] = [];
-      const chosen = many ? picks[g.kind] : null;
+      if (many) picks[slotOf(g)] = inHand(g); // One point in hand may have become two, or the other way round.
+      else if (Array.isArray(picks[slotOf(g)])) picks[slotOf(g)] = picks[slotOf(g)][0];
+      if (many && picks[slotOf(g)].length > g.count) picks[slotOf(g)] = [];
+      const chosen = many ? picks[slotOf(g)] : null;
       due.append(el("h2", null, g.title));
       if (g.more) due.append(handRow(g));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
       const long = !many && (g.options.length > 5 || g.kind === "point");
       g.options.forEach((o) => {
-        const n = many ? chosen.filter((id) => id === o.id).length : 0, on = many ? n > 0 : picks[g.kind] === o.id;
+        const n = many ? chosen.filter((id) => id === o.id).length : 0, on = many ? n > 0 : picks[slotOf(g)] === o.id;
         const key = `${g.kind}:${o.id}`, folded = o.about && (many ? !cardsOpen.has(key) : long && !on);
         // A card holds buttons of its own, so its box can't be one: it gets a Choose button instead.
         const boxed = !!o.about && (many || !folded);
@@ -1053,7 +1119,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         }
         pick.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (!many) picks[g.kind] = o.id;
+          if (!many) picks[slotOf(g)] = o.id;
           else if (chosen.length < g.count) chosen.push(o.id);
           redrawAt(pick);
         });
@@ -1064,24 +1130,31 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         due.append(el("div", "left", `${g.count - chosen.length} of ${g.count} left to place. Tap a stat again to put more there.`));
         if (chosen.length) {
           const reset = el("button", "reset", "Start over"); reset.type = "button";
-          reset.addEventListener("click", () => { picks[g.kind] = []; render(); });
+          reset.addEventListener("click", () => { picks[slotOf(g)] = []; render(); });
           due.append(reset);
         }
       }
     });
     if (groups.length && !reading) {
-      const taken = (g) => (picks[g.kind] ? [].concat(picks[g.kind]) : []);
+      const taken = (g) => (picks[slotOf(g)] ? [].concat(picks[slotOf(g)]) : []);
       const ready = groups.every((g) => g.waits || taken(g).length === (g.count || 1)) && groups.some((g) => taken(g).length); // Some points may be placed and the rest wait.
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
       confirm.type = "button"; confirm.dataset.off = ready && !(pointOpen && s.in_progress) ? "" : "1"; // status() draws it.
       confirm.addEventListener("click", () => {
         const msg = groups.flatMap((g) => taken(g).map((id) => `${g.kind} ${id}`)).join("; ");
         const names = groups.flatMap((g) => taken(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
-        send("Pantheon choose: " + msg, confirm, names.join(", "));
+        send((rollAt.n && s.rolled ? remakeMsg(s, rollAt.n) + "; choose " : "Pantheon choose: ") + msg, confirm, names.join(", "));
       });
+      if (groups.every((g) => g.waits)) { // It can go along with the next move, or on its own.
+        const wait = el("button", "primary confirm", "Do it with my next move"); wait.type = "button"; wait.dataset.off = confirm.dataset.off;
+        wait.addEventListener("click", () => { const g = groups[0], ids = taken(g); delete picks[slotOf(g)]; pointOpen = null; goesAlong(g.kind, ids); });
+        confirm.className = "again confirm now"; confirm.textContent = "Do it now";
+        due.append(wait);
+      } else if (s.rolled) due.append(el("div", "rsub", "Your story begins right after this."));
       due.append(confirm);
     }
     due.hidden = !groups.length;
+    if (rolled && !unread) keepStart(s);
 
     const stands = $("stands");
     stands.textContent = s.trial_now ? s.trial_now.line : ""; stands.hidden = !s.trial_now;
@@ -1143,22 +1216,61 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // D-245, D-246: a starting skill pick comes with the rest of its affinity's skills in threes (`more`), and the
   // Talents with hands of their own (`talent_hands`), all dealt by the engine. The page only turns from one to
   // the next; the pick is sent like any other.
-  let handAt = { key: null, n: 0 };
+  let handAt = {}; // Which hand each skill pick shows, by the offer it is for.
   function handOf(s, g) {
-    if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, 0), more: talentHands(s) };
+    if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, rollAt.n), more: talentHands(s) };
     if (!g.more) return g;
-    const key = `${s.timeline}:${g.options.map((o) => o.id).join()}`;
-    if (handAt.key !== key) handAt = { key, n: 0 };
-    return handAt.n ? { ...g, options: g.more[handAt.n - 1] } : g;
+    const cards = (startsOf(s) || {}).cards, more = g.more.map((hand) => hand.map((o) => (typeof o === "string" ? cards && cards[o] : o)));
+    if (!more.every((hand) => hand.every(Boolean))) return { ...g, more: null }; // Not unpacked, so no reroll here.
+    const key = `${s.timeline}:${g.options.map((o) => o.id).join()}`, n = Math.min(handAt[key] || 0, more.length);
+    return { ...g, options: n ? more[n - 1] : g.options, more, key, at: n };
   }
   function handRow(g) {
     return g.kind === "talent" ? talentRow(g.more.length)
-      : turnRow("skills", handAt.n, g.more.length + 1, (n) => { handAt.n = n; });
+      : turnRow("skills", g.at, g.more.length + 1, (n) => { handAt[g.key] = n; }, slotOf(g));
+  }
+
+  // MF17.S2: the skills of every reroll come packed (`starts`), so a roll is taken here, with no wait, and goes
+  // to the narrator together with the picks. A browser that can't unpack them takes a roll as before.
+  let startsHeld = { gzip: null, found: null };
+  const startsOf = (s) => (s.starts && s.starts.gzip === startsHeld.gzip ? startsHeld.found : null);
+  async function unpackStarts(s) {
+    if (!s.starts || startsOf(s) || typeof DecompressionStream === "undefined") return;
+    try {
+      const bytes = Uint8Array.from(atob(s.starts.gzip), (c) => c.charCodeAt(0));
+      const found = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+      if (screen !== s) return;
+      startsHeld = { gzip: s.starts.gzip, found };
+      render();
+    } catch {}
+  }
+  // The picks of reroll `n`: the same groups with that roll's skills. Its Talents are put in by `handOf`.
+  function groupsAt(s, n) {
+    const own = s.choice_groups || [], found = n ? startsOf(s) : null;
+    if (!found) return own;
+    const skills = found.rows[n - 1].map((g, i) => {
+      const hands = g.hands.map((hand) => hand.map((id) => found.cards[id]));
+      return { kind: "skill", slot: i ? `skill#${i + 1}` : undefined, title: g.title, count: 1, options: hands[0], more: hands.length > 1 ? hands.slice(1) : null };
+    });
+    return [...own.filter((g) => g.kind !== "skill"), ...skills];
+  }
+  const rolledAt = (s, n) => (n && s.rolled ? { ...s.rolled, ...affRolls(s)[n - 1] } : s.rolled);
+  const remakeMsg = (s, n) => `Pantheon remake: ${n} of ${s.timeline}${talentHands(s).length ? `; talents ${rollAt.t}` : ""}`;
+  // The roll, hands and picks in view are this device's own until they are sent, so a reload keeps them.
+  const START_KEY = "pantheon-start";
+  function keepStart(s) { try { localStorage.setItem(START_KEY, JSON.stringify({ ...rollAt, of: s.timeline, picks, handAt })); } catch {} }
+  function openStart(s) {
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(START_KEY) || "null"); } catch {}
+    const mine = kept && kept.of === s.timeline && s.rolled;
+    rollAt = { of: s.timeline, n: mine ? Math.min(kept.n, affRolls(s).length) : 0, t: mine && kept.t < Math.max(1, talentHands(s).length) ? kept.t : 0 };
+    handAt = mine ? kept.handAt : {};
+    if (mine) picks = { ...kept.picks, ...picks };
   }
   // "Reroll <what>", Back and where you are. It comes round to the first again.
-  function turnRow(what, n, of, to) {
+  function turnRow(what, n, of, to, id = what) {
     const row = el("div", "hands");
-    const turn = (text, by, label) => { const b = el("button", "again", text); b.type = "button"; b.dataset.pick = `hand:${what}:${by}`; b.setAttribute("aria-label", label); b.addEventListener("click", () => { to((n + by + of) % of); redrawAt(b); }); return b; };
+    const turn = (text, by, label) => { const b = el("button", "again", text); b.type = "button"; b.dataset.pick = `hand:${id}:${by}`; b.setAttribute("aria-label", label); b.addEventListener("click", () => { to((n + by + of) % of); redrawAt(b); }); return b; };
     row.append(turn(`Reroll ${what}`, 1, `Reroll ${what}: show others`));
     if (n) row.append(turn("Back", -1, `Back to the ${what} before`));
     row.append(el("span", "rsub", `${n + 1} of ${of}`));
@@ -1230,17 +1342,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const picking = n || (s.choice_groups || []).some((g) => g.kind === "talent"); // A chosen Talent is not on offer; a new roll opens the pick again.
     const take = (text, label, keep) => {
       const b = el("button", "primary confirm", text); b.type = "button";
-      b.addEventListener("click", () => { rollTaken = keep ? { of: s.timeline, path: screenPath } : null; send(`Pantheon remake: ${n} of ${s.timeline}${offers ? `; talents ${rollAt.t}` : ""}`, b, label); });
+      b.addEventListener("click", () => { rollTaken = keep ? { of: s.timeline, path: screenPath } : null; send(remakeMsg(s, n), b, label); });
       return b;
     };
-    if (n) row.append(take("Take this one", `New roll: ${shorts(r)}`, true));
-    else {
-      const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
+    if (n && !startsOf(s)) row.append(take("Take this one", `New roll: ${shorts(r)}`, true));
+    else { // Every pick of this roll is here already, so nothing is sent before they are made.
+      const on = el("button", "primary confirm", n ? "Take this one" : "On to your picks"); on.type = "button";
       on.addEventListener("click", () => { sawRolls(s.timeline); render(); window.scrollTo({ top: 0 }); });
       row.append(on);
     }
     if (n < all.length && offers > 1) row.append(rerollButton(s, true));
-    if (n) bar.append(el("div", "rsub", n < all.length ? "It replaces your roll and any picks you made." : "The last affinities ready. Getting more keeps this roll and drops the others."));
+    if (n) bar.append(el("div", "rsub", n < all.length ? startsOf(s) ? "It replaces your roll and the skills you picked." : "It replaces your roll and any picks you made." : "The last affinities ready. Getting more keeps this roll and drops the others."));
     bar.append(row);
     if (n && n === all.length) { const more = take(`Get ${all.length} more rolls`, "More rolls", false); more.className = "again confirm"; row.append(more); }
     const turns = { affinities: all.length ? turnRow("affinities", n, all.length + 1, (to) => { rollAt.n = to; }) : null, talents: offers > 1 ? talentRow(offers) : null };
@@ -1296,8 +1408,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return cardRow(key, row, a, false);
   }
   const wordBox = $("word"); let wordFrom = null, wordTrail = [];
+  const wordOf = (id) => ((screen && screen.words) || {})[id] || (((screen && startsOf(screen)) || {}).words || {})[id];
   function drawWord() {
-    const w = ((screen && screen.words) || {})[wordTrail.at(-1)];
+    const w = wordOf(wordTrail.at(-1));
     if (!w) { wordBox.close(); return; }
     const foot = el("div", "wfoot"), shut = el("button", "primary", "Close"), title = el("h3", null, w.title);
     shut.type = "button"; shut.addEventListener("click", () => wordBox.close());
@@ -1314,7 +1427,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     shut.focus();
   }
   function openWord(id, from) {
-    if (!((screen && screen.words) || {})[id]) return;
+    if (!wordOf(id)) return;
     if (wordBox.open) { if (wordTrail.at(-1) !== id) wordTrail.push(id); }
     else { wordFrom = from; wordTrail = [id]; wordBox.showModal(); }
     drawWord();
@@ -1428,7 +1541,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const pathFull = new Set();
   function closePaths() { pathsOpen = pathsSent = false; pathPicks = null; }
   // A pick that is owed or a roll shown first is answered before the paths; a fight or the end closes them.
-  const pathsHeld = (s) => Boolean((s.choice_groups || []).length || s.oath_clash || s.preview || s.fight || s.dead || s.retired);
+  const pathsHeld = (s) => Boolean((s.choice_groups || []).some((g) => !g.waits) || s.oath_clash || s.preview || s.fight || s.dead || s.retired);
   const bothOn = (p, ids) => p.ids.every((id) => ids.includes(id));
   function bothLines(both, ids) {
     const box = el("div", "both");
@@ -1446,7 +1559,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     box.hidden = blocked || !pathsOpen;
     if (box.hidden) { pathPicks = null; return; }
     const now = p.list.filter((x) => x.carried).map((x) => x.id);
-    pathPicks = pathPicks || now;
+    pathPicks = pathPicks || along.paths || now;
     box.append(el("h2", null, "Choose two paths"), el("div", "sub", "Tap one off, then tap another on. No turn passes."));
     const rows = el("div", "picks wide");
     p.list.forEach((x) => {
@@ -1466,11 +1579,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     box.append(rows);
     if (p.both.length) box.append(bothLines(p.both, pathPicks));
     const same = pathPicks.length === 2 && now.every((i) => pathPicks.includes(i)), names = pathPicks.map((i) => p.list.find((x) => x.id === i).name);
-    const row = el("div", "prow"), go = el("button", "primary go", pathPicks.length < 2 ? `Choose ${2 - pathPicks.length} more` : same ? "Already carried" : "Carry these two"), back = el("button", "back", "Not now");
-    go.type = back.type = "button"; go.id = "carryGo"; go.dataset.off = same || pathPicks.length !== 2 ? "1" : "";
-    go.addEventListener("click", () => { pathsSent = true; send(`Pantheon paths: ${pathPicks.join(" ")}`, go, `Carry ${names.join(" and ")}`); });
+    const row = el("div", "prow"), go = el("button", "primary go", pathPicks.length < 2 ? `Choose ${2 - pathPicks.length} more` : same ? "Already carried" : "Carry them with my next move"), alone = el("button", "again go", "Do it now"), back = el("button", "back", "Not now");
+    go.type = alone.type = back.type = "button"; go.id = "carryGo"; alone.dataset.off = go.dataset.off = same || pathPicks.length !== 2 ? "1" : "";
+    go.addEventListener("click", () => { const two = pathPicks; closePaths(); goesAlong("paths", two); });
+    alone.addEventListener("click", () => { pathsSent = true; send(`Pantheon paths: ${pathPicks.join(" ")}`, go, `Carry ${names.join(" and ")}`); });
+    alone.hidden = Boolean(go.dataset.off);
     back.addEventListener("click", () => { closePaths(); render(); });
-    row.append(go, back); box.append(row);
+    row.append(go, alone, back); box.append(row);
   }
   function pathsCard(s) {
     const p = s.paths;
@@ -1527,7 +1642,11 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       else li.append(head, el("div", "sub", x.text), el("div", "sub", `Limit: ${x.limit}. ${x.status}.`));
       if (x.note) li.append(el("div", "sub", x.note));
       if (x.can_ready && !pathsHeld(s)) {
-        const b = el("button", "gearbtn go", "Make ready"); b.type = "button"; b.disabled = busy();
+        const going = (along.ready || []).includes(x.id), wait = el("button", "gearbtn", going ? "Ready with your next move ✓" : "Ready with my next move");
+        wait.type = "button"; wait.disabled = busy(); wait.setAttribute("aria-pressed", String(going));
+        wait.addEventListener("click", () => goesAlong("ready", going ? along.ready.filter((id) => id !== x.id) : [...(along.ready || []), x.id]));
+        li.append(wait);
+        const b = el("button", "gearbtn go", "Make ready now"); b.type = "button"; b.disabled = busy();
         b.addEventListener("click", () => send(`Pantheon ready: ${x.id}`, b, `Make ${x.name} ready`));
         li.append(b);
       }
@@ -1853,6 +1972,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     $("due").querySelectorAll("button:not(.kw)").forEach((b) => { if (choosing) b.disabled = true; });
     const confirm = $("due").querySelector(".confirm");
     if (confirm && choosing) confirm.textContent = "Sent ✓";
+    if (choosing) $("due").querySelectorAll(".now").forEach((b) => { b.hidden = b !== confirm; });
+    $("along").classList.toggle("sentaway", on);
     // A pressed Go or Back off shows "Sent ✓" and the other button goes (D-082 (9)).
     const answer = on ? $("preview").querySelector(`button[data-msg="${CSS.escape(sentMsg)}"]`) : null;
     $("preview").classList.toggle("locked", !!answer);
@@ -1865,7 +1986,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", settingSent() || moving() || /^Pantheon (paths|learn|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", screen.rolled && /(; |Pantheon )choose/.test(sentMsg) ? "The narrator is writing your opening. This page updates by itself when it is ready." : settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {
@@ -1873,10 +1994,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow();
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
-    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + forRun;
+    const extra = message.startsWith("Pantheon move:") ? alongItems(screen) : [];
+    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
     sentNote = noteKey(screen);
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
+    if (extra.length && !exact) sentLabel += ` (with it: ${extra.map((x) => x.text).join(", ")})`;
     keepUnsent(null);
     status("Sending…");
     setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, SENT_MS); // Never stuck for good.
@@ -2818,7 +2941,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (typeof stopScreen === "function") stopScreen();
     screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false; askKey = null; askToOpen = false; pickNext = false;
     clearCharacter(); clearCreate();
-    $("ownText").value = drafts()[path] || "";
+    $("ownText").value = drafts()[path] || ""; along = alongs()[path] || {};
     $("note").hidden = true; renderTop(null, "Loading this run…");
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     listenScreen(path);
@@ -2836,7 +2959,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   function showScreen(snap) {
-    if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning(), unseen(screen) && Date.now() - wokeAt < WAKE_MS ? turnOf(screen) : undefined); render(); }
+    if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning(), unseen(screen) && Date.now() - wokeAt < WAKE_MS ? turnOf(screen) : undefined); render(); unpackStarts(screen); }
     else { renderTop(null, "Not on the page yet"); $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
   }
 
