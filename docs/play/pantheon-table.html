@@ -1242,11 +1242,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // to the narrator together with the picks. A browser that can't unpack them takes a roll as before.
   let startsHeld = { gzip: null, found: null };
   const startsOf = (s) => (s.starts && s.starts.gzip === startsHeld.gzip ? startsHeld.found : null);
+  const canUnpack = () => typeof DecompressionStream !== "undefined";
+  function unpack(gzip) {
+    const bytes = Uint8Array.from(atob(gzip), (c) => c.charCodeAt(0));
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  }
   async function unpackStarts(s) {
-    if (!s.starts || startsOf(s) || typeof DecompressionStream === "undefined") return;
+    if (!s.starts || startsOf(s) || !canUnpack()) return;
     try {
-      const bytes = Uint8Array.from(atob(s.starts.gzip), (c) => c.charCodeAt(0));
-      const found = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+      const found = await unpack(s.starts.gzip);
       if (screen !== s) return;
       startsHeld = { gzip: s.starts.gzip, found };
       render();
@@ -1416,7 +1420,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return cardRow(key, row, a, false);
   }
   const wordBox = $("word"); let wordFrom = null, wordTrail = [];
-  const wordOf = (id) => ((screen && screen.words) || {})[id] || (((screen && startsOf(screen)) || {}).words || {})[id];
+  const wordOf = (id) => ((screen && screen.words) || {})[id] || (((screen && startsOf(screen)) || {}).words || {})[id] || (((screen && lessonsOf(screen)) || {}).words || {})[id];
   function drawWord() {
     const w = wordOf(wordTrail.at(-1));
     if (!w) { wordBox.close(); return; }
@@ -1615,7 +1619,18 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   // D-214: what a town's teachers sell, one fold for each affinity. Every string is the engine's.
+  // MF17.S3: the skills come packed, and are unpacked when one of the folds is opened.
   const lessonsOpen = new Set();
+  let lessonsHeld = { gzip: null, found: null };
+  const lessonsOf = (s) => (s.lessons && s.lessons.gzip && s.lessons.gzip === lessonsHeld.gzip ? lessonsHeld.found : null);
+  async function unpackLessons(s) {
+    if (lessonsOf(s)) return;
+    let found;
+    try { found = await unpack(s.lessons.gzip); } catch { found = { groups: [], words: {} }; }
+    if (screen !== s) return;
+    lessonsHeld = { gzip: s.lessons.gzip, found };
+    render();
+  }
   function lessonsCard(s) {
     const l = s.lessons;
     if (!l) return null;
@@ -1623,9 +1638,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     c.classList.add("paths", "lessons");
     l.groups.forEach((g) => {
       const d = el("details"); d.open = lessonsOpen.has(g.affinity);
-      d.append(el("summary", null, `${g.affinity} · ${g.skills.length} to learn`));
-      d.addEventListener("toggle", () => { if (d.open) lessonsOpen.add(g.affinity); else lessonsOpen.delete(g.affinity); });
-      d.append(list(g.skills.map((x) => {
+      d.append(el("summary", null, `${g.affinity} · ${g.count} to learn`));
+      d.addEventListener("toggle", () => {
+        if (d.open) { lessonsOpen.add(g.affinity); unpackLessons(s); } else lessonsOpen.delete(g.affinity);
+      });
+      const found = lessonsOf(s), own = found && found.groups.find((x) => x.affinity === g.affinity);
+      if (!own) { d.append(el("div", "sub", found ? "This browser can't open the list. Type the skill you want to learn as your move." : "Opening the list…")); c.append(d); return; }
+      d.append(list(own.skills.map((x) => {
         const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name));
         const b = el("button", x.can_pay ? "gearbtn go" : "gearbtn", x.can_pay ? `Learn · ${x.price}` : `${x.price} · not enough coin`); b.type = "button";
         b.disabled = !x.can_pay || busy() || pathsHeld(s) || sendState !== "available";

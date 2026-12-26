@@ -63,11 +63,12 @@ from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
-from pantheon.engine.traits import skill_data, trait_of
+from pantheon.engine.traits import can_do, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
 from pantheon.narrator import habits
 from pantheon.narrator.notices import scene_words
+from pantheon.narrator.sitting import BEHIND, Kept
 from pantheon.narrator.voice import Voice, fill, gods_line
 from pantheon.sealed import trace
 from pantheon.world.loader import World
@@ -77,6 +78,7 @@ _CANON_CORE = ("overview", "power_tiers", "pantheon")
 _OPENING_LORE = ("protagonist_seed",)  # Until the first scene; other lore is retrieved (M3 S2).
 _PROMPT = Path(__file__).resolve().parents[3] / "prompts" / "narrator.md"
 _MAX_HOOKS_SHOWN = 12
+_SKILLS = "the character's skills"
 _MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
 SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length (D-052, amended by D-162).
 SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
@@ -516,7 +518,7 @@ def _lead(hook: Hook) -> str:
 def _skill_lines(state: GameState, data: GameData) -> list[str]:
     """What the sheet's skill ids are called and do, and the paths (D-201). It stands in the due material and
     not in `state_view`, because prose may quote any number the sheet holds and none of these."""
-    found = []
+    found: list[str] = []
     for i in state.usable_skills:
         skill = skill_data(state, data, i)
         if skill is None or not skill.fx:
@@ -527,21 +529,56 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
         ways += [f"cast: {', '.join(uses)}"] if uses else []
         move = f" ({'; '.join(ways)})"
         long = f". {casting.sheet_words(skill).rstrip('.')}" if skill.long is not None else ""
-        found.append(f"{i} is {skill.name}{move}: {skill.fx.rstrip('.')}{long}")
+        can = can_do(state, data, i)
+        more = f"What it can really do: {can}" if can else ""
+        found.append(Kept(f"- {i} is {skill.name}{move}: {skill.fx.rstrip('.')}{long}.", _SKILLS, i, more))
     if not found:
         return []
-    lines = [
-        "The character's skills, by the id tools take: name (its fight move; the purposes cast takes it for "
-        "outside a fight): what it does. A cast for any other purpose is refused: for that, request_check "
-        "with the skill named if the move could fail, or cast with purpose other if nothing could; it is "
-        "paid for either way. Call each by its name in prose, show it do "
-        f"this, and never state its numbers. {'. '.join(found)}."
+    lines: list[str] = [
+        Kept(
+            "The character's skills, by the id tools take: name (its fight move; the purposes cast takes it "
+            "for outside a fight): what it does. A cast for any other purpose is refused: for that, "
+            "request_check with the skill named if the move could fail, or cast with purpose other if "
+            "nothing could; it is paid for either way. Call each by its name in prose, show it do this, and "
+            "never state its numbers.",
+            _SKILLS,
+        ),
+        *found,
     ]
     if affinity.on(state) and (paths := own_paths.started(state, data)):
         up = {t.id for t in own_paths.carried(state, data)}
         said = [f"{t.name} ({'carried' if t.id in up else 'not carried'}): {t.text}" for t in paths]
-        lines.append(f"The character's paths, never with their numbers. {' '.join(said)}")
+        told = f"The character's paths, never with their numbers. {' '.join(said)}"
+        lines.append(Kept(told, "the character's paths", "paths"))
     return lines
+
+
+def can_lines(state: GameState, data: GameData) -> str:
+    """What each skill can really do (D-251), for the instructions: read once, never in a turn's brief."""
+    rows = [f"- {i}: {can}" for i in state.usable_skills if (can := can_do(state, data, i))]
+    if not rows:
+        return ""
+    return "\n".join(
+        [
+            "### What the character's skills can really do",
+            "",
+            "For tricks in a fight and for uses outside one. A use that a line names, or plainly covers, is "
+            "never a `stretch`; one it doesn't name may still be fair.",
+            "",
+            *rows,
+        ]
+    )
+
+
+def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
+    """The written story near or under way. What is true behind it stays as it is (D-236)."""
+    held = state.story.id if state.story is not None else state.story_near.id if state.story_near else ""
+    arc = data.arc_of(held) if held else None
+    behind = stories.sheet_lines(arc) if arc is not None else []
+    return [
+        Kept(line, BEHIND, f"{behind.index(line) + 1} of {len(behind)}") if line in behind else line
+        for line in stories.lines(state, data, turn)
+    ]
 
 
 def _hand_over_line(state: GameState, data: GameData) -> list[str]:
@@ -557,6 +594,12 @@ def _hand_over_line(state: GameState, data: GameData) -> list[str]:
 
 
 def due_material(state: GameState, world: World, turn: int | None = None) -> str:
+    return "\n".join(due_lines(state, world, turn))
+
+
+def due_lines(state: GameState, world: World, turn: int | None = None) -> list[str]:
+    """The due material line by line. A `Kept` line stays as it is until its words change, so a narrator who
+    has read it this sitting needs it no second time; every other line may matter this very turn."""
     assert world.data is not None
     lines = _skill_lines(state, world.data)
     if not state.offer_resolved:
@@ -634,15 +677,16 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             for i in world.data.items
             if not (i.oath_item or i.keepsake or i.tier > max(1, state.tier) or i.id == never_sold)
         )
-        lines.append(
+        told = (
             f"Item ids for adjust_inventory, with prices: {listed}. That is what they cost; a trader "
             "pays the character half of it for goods and materials."
         )
+        lines.append(Kept(told, "the price list", "prices"))
     lines += _hand_over_line(state, world.data)
     lines += _improve_line(state, world.data)
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))
-    lines += stories.lines(state, world.data, turn)
+    lines += _story_lines(state, world.data, turn)
     thread = way_back(state, world.data)
     if thread is not None:  # The engine checks that one action leads here (M4.S3, D-145).
         lines.append(
@@ -668,19 +712,28 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
     ]
     lines += [
-        f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: {h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}"
+        Kept(
+            f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: "
+            f"{h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}",
+            "open hooks",
+            str(h.id),
+        )
         for h in shown
         if h.due_day is None
     ]
     residents = [n for n in world.data.regions.notables if n.place is not None and n.place == state.place]
     if residents:
-        lines.append(
-            "People who live here (canon; introduce_npc one when they first appear; keep their roles):"
-        )
+        here = "people who live here"
+        head = "People who live here (canon; introduce_npc one when they first appear; keep their roles):"
+        lines.append(Kept(head, here))
         lines += [
-            f"- {n.name}, {n.role}, Tier {n.tier}, starts {n.disposition}"
-            + (f"; talks {n.voice}" if n.voice else "")
-            + (f"; wants {n.wants}" if n.wants else "")
+            Kept(
+                f"- {n.name}, {n.role}, Tier {n.tier}, starts {n.disposition}"
+                + (f"; talks {n.voice}" if n.voice else "")
+                + (f"; wants {n.wants}" if n.wants else ""),
+                here,
+                n.name,
+            )
             for n in residents
         ]
     lines += _rival_lines(state, world.data)
@@ -696,9 +749,13 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     if names := first_names.line(state, world.data):  # D-240.
         lines.append(names)
     if state.npcs:
-        lines.append("Known people, how they see the character and why (they act and speak from it):")
+        head = "Known people, how they see the character and why (they act and speak from it):"
+        lines.append(Kept(head, "known people"))
         lately = sorted(state.npcs, key=lambda n: max([n.turn, *(d.turn for d in n.deeds)]))
-        lines += [f"- {trust.person_line(n, state.day)}" for n in lately[-_MAX_HOOKS_SHOWN:]]
+        lines += [
+            Kept(f"- {trust.person_line(n, state.day)}", "known people", n.name)
+            for n in lately[-_MAX_HOOKS_SHOWN:]
+        ]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
     lines += written.lines(state, world.data)
@@ -715,16 +772,21 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
     if state.fight is None:
         lines += grudges.lines(state)
     if state.locations:
-        lines.append("Known places:")
+        lines.append(Kept("Known places:", "known places"))
         lines += [
-            f"- {p.name}, {p.region_name}: {p.description}" for p in state.locations[-_MAX_HOOKS_SHOWN:]
+            Kept(f"- {p.name}, {p.region_name}: {p.description}", "known places", p.name)
+            for p in state.locations[-_MAX_HOOKS_SHOWN:]
         ]
     taken = {h.bounty for h in state.hooks if h.bounty}
     board = [b for b in world.data.bounties if b.id not in taken and b.tier <= state.tier + 1]
     in_town = world.data.jobs is None or jobs.town_of(state, world.data) is not None
     if board and state.offer_resolved and in_town:
-        lines.append("Tallyhouse board (take_bounty with the id when the character takes one):")
-        lines += [f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}" for b in board]
+        posted = "bounties on the Tallyhouse board"
+        head = "Tallyhouse board (take_bounty with the id when the character takes one):"
+        lines.append(Kept(head, posted))
+        lines += [
+            Kept(f"- {b.id}: {b.name} (Tier {b.tier}, {b.days} days). {b.task}", posted, b.id) for b in board
+        ]
     lines += home.lines(state, world.data)
     lines += lessons.lines(state, world.data)
     lines += past.lines(state, world.data)
@@ -738,7 +800,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             lines.append(f"- {clock.name} has filled: {clock.filled}")
         elif value > clock.start:
             lines.append(f"- {clock.name} has moved: {value} of {clock.segments} segments.")
-    return "\n".join(lines) or "(nothing due)"
+    return lines or ["(nothing due)"]
 
 
 def prompt_lore_ids(state: GameState) -> tuple[str, ...]:
@@ -788,9 +850,11 @@ def assemble(
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
     rest = rest.replace("{{opening_lore}}", lore)
+    assert world.data is not None
+    can = can_lines(state, world.data)
     system: list[dict[str, Any]] = [
         {"type": "text", "text": prefix + canon, "cache_control": {"type": "ephemeral"}},
-        {"type": "text", "text": rest.strip()},
+        {"type": "text", "text": "\n\n".join(filter(None, [rest.strip(), can]))},
     ]
     messages: list[dict[str, Any]] = []
     for said, narration in recent:

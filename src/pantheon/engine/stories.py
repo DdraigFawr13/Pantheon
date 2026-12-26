@@ -307,11 +307,12 @@ def lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
             f"and no more; then call offer_story with story {arc.id}. Never answer for the player, and "
             "don't bring it up in a fight."
         ),
-        *_sheet_lines(arc),
+        *sheet_lines(arc),
     ]
 
 
-def _sheet_lines(arc: Arc) -> list[str]:
+def sheet_lines(arc: Arc) -> list[str]:
+    """What is true behind a story, and its people: the same for as long as it lasts."""
     lines = [
         "  What is true behind it, for you alone. The player learns it only from what the character sees, "
         "hears or works out: never put it in prose before that, nor in a summary, a hook or a person's role. "
@@ -334,7 +335,7 @@ _PROOF = {
 def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None) -> list[str]:
     assert state.story is not None
     rests = _RESTS if f"story:{arc.id}" in state.way_rests else ""
-    lines = [f"The story under way: {arc.name} ({arc.id}){rests}.", *_sheet_lines(arc)]
+    lines = [f"The story under way: {arc.name} ({arc.id}){rests}.", *sheet_lines(arc)]
     closed = [b for b in arc.beats if b.id in state.beats]
     if closed:
         lines.append("  So far: " + "; ".join(f"{b.id} {_how(state, b)}" for b in closed) + ".")
