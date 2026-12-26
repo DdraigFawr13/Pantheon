@@ -254,7 +254,8 @@ def test_mas1_event_fold_round_trip() -> None:
 ROLLED = {  # The rite of `SEED`.
     "flame": 4, "frost": 11, "tide": 28, "storm": 1, "wind": 0, "stone": 2, "iron": 3, "growth": 2,
     "beast": 3, "light": 6, "shadow": 7, "life": 0, "death": 0, "mind": 8, "song": 4, "force": 7,
-    "poison": 9, "sand": 7, "binding": 0, "space": 2, "blood": 2, "spirit": 2, "arcane": 4, "conjuring": 1,
+    "poison": 9, "sand": 7, "binding": 0, "space": 2, "blood": 2, "spirit": 2, "arcane": 4,
+    "illusion": 1, "conjuring": 2,
 }  # fmt: skip
 
 

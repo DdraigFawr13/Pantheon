@@ -1,8 +1,8 @@
 # Affinity play types, 2026-12-26
 
-Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.185: 1000 seeds a row, a level-2 character on the affinity ruleset, no armour, rank 1 skills.
+Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.186: 1000 seeds a row, a level-2 character on the affinity ruleset, no armour, rank 1 skills.
 
-Only 18 of 470 kits: conjuring.
+Only 18 of 488 kits: conjuring.
 
 | Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |
 |---|---|---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Only 18 of 470 kits: conjuring.
 | Standing Ballista | 0.74 | 6.3 | 0.09 | 0.13 | 100% | 99% | 96% | to compare |
 | Spare Heart | 0.69 | 8.5 | 0.09 | 0.14 | 100% | 96% | 97% | yes |
 | Burning Sword | 0.74 | 10.2 | 0.26 | 0.64 | 100% | 98% | 97% | yes |
-| Sudden Chains | 0.90 | 11.5 | 0.28 | 0.84 | 100% | 100% | 96% | beats the same kit without its joined skill in nothing |
+| Sudden Chains | 0.90 | 12.0 | 0.28 | 1.05 | 100% | 100% | 96% | yes |
 | Turn to Statues | 0.90 | 21.8 | 0.28 | 2.83 | 100% | 98% | 96% | yes |
 
 A kit holds if it wins at least 75% of each fight and beats its affinity's today row in at least one column, or against four minions if it needs several foes or a fallen one:
@@ -48,5 +48,5 @@ A path's kit (MP3, D-199) also wins at most 97% against the elite, or its today 
 - Standing Ballista: Standing Ballista first, fired when wound twice, then as Conjuring today.
 - Spare Heart: Spare Heart first, then as Conjuring today.
 - Burning Sword: One Burning Sword early, then as Things That Stand, Common.
-- Sudden Chains: Sudden Chains on a foe that isn't chained, then as Things That Stand, Common.
+- Sudden Chains: Sudden Chains on each foe that isn't chained, then as Things That Stand, Common.
 - Turn to Statues: Turn to Statues for a heavy blow, with two things up, then as Things That Stand, Common.

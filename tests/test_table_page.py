@@ -310,8 +310,8 @@ def test_d220_the_create_form_orders_the_stats_in_one_list(game: Game, tmp_path:
     assert list(words) == setup["stats"]
     assert "Each point gives you 2 full HP." in words["vigor"]["lines"]
     presence = " ".join(words["presence"]["lines"])
-    assert "no HP, stamina or mana" in presence and "skills of Song and Growth" in presence
-    assert "gain 2 Presence if your strongest affinity is Song or Growth, and 1 if" in presence
+    assert "no HP, stamina or mana" in presence and "skills of Song, Growth and Illusion" in presence
+    assert "gain 2 Presence if your strongest affinity is Song, Growth or Illusion, and 1 if" in presence
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert "`[[${stat}|${cap(stat)}]]`" in page
     assert "statOrder(order, setup.stat_array, setup.stat_words || {})" in page  # An older feed has no words.
@@ -793,7 +793,12 @@ def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_p
         )
         assert a["learns"].endswith(opens)
     assert {x["name"].lower(): x["value"] for x in rolled["stats"]} == state.stats
-    assert "Intellect +2" in rolled["grows"]
+    first, second = sorted(
+        state.affinities, key=lambda a: (-screen["affinity_values"][WORLD.data.affinities.label(a)], a)
+    )[:2]
+    main, other = (WORLD.data.affinity_rules.stat_of[a].capitalize() for a in (first, second))  # type: ignore[union-attr]
+    grows = f"{main} +3" if main == other else f"{main} +2 and {other} +1"  # Whatever the dice woke.
+    assert f"gives {grows}, from" in rolled["grows"]
     # What came with an affinity is read from the skills held, so a kit that shrinks leaves no false line.
     kits = {i for k in state.affinities for i in WORLD.data.affinity_kits.get(k, ()) if i in state.skills}  # type: ignore[union-attr]
     assert sum(len(a["came"]) for a in rolled["affinities"]) == len(kits)

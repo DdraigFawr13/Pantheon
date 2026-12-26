@@ -419,7 +419,12 @@ def _then(data: GameData, intent_id: str) -> str | None:
 
 
 def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
-    """A foe's next intent: the first foreseen one if Omens drew any, else the one its intent leads to, else a
+    """A foe's next intent, once every rule has had its say."""
+    return own.means(sim.state, sim.rules.data, foe, _has_in_mind(sim, foe, used))
+
+
+def _has_in_mind(sim: Simulation, foe: Foe, used: list[str]) -> str:
+    """The first foreseen one if Omens drew any, else the one its intent leads to, else a
     fresh draw (Intent sight)."""
     if foe.intent_queue:
         used.append(foe.id)

@@ -325,6 +325,7 @@ Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start.
 - **S4b Poison, built 2026-12-26** (D-247 "S4b Poison as built"): 24 skills, 5 joined skills and one Epic, open to roll, choose and wake.
 - **S3b Arcane, built 2026-12-26** (D-247 "S3b Arcane as built"): 22 skills, 5 joined skills and one Epic, open to roll, choose and wake.
 - **S5b Sand, built 2026-12-26** (D-247 "S5b as built"): 28 skills, 5 of them joined, and one Epic, open to roll, choose and wake.
+- **S6b Illusion, built 2026-12-26** (D-247 "S6b as built, Illusion"): 24 skills, 4 of them joined, and one Epic, open to roll, choose and wake.
 - **S7b Conjuring, built 2026-12-26** (D-247 "S7b Conjuring as built"): 22 skills, 4 joined skills and one Epic, open to roll, choose and wake. Summoning (S8b) may start.
 - S10 joined skills between two of the new affinities, once all eight are open. **Waits on:** S2b to S9b.
 

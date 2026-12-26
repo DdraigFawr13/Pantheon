@@ -64,6 +64,19 @@ def gives_in(sim: Simulation, foe: Foe) -> bool:
     return True
 
 
+def misses(sim: Simulation, foe: Foe, one_in: int, why: str) -> str | None:
+    """Whether this blow misses the character, rolled for: the words, or None if it does not."""
+    if sim.rng.roll("world", one_in) != 1:
+        return None
+    return astray(sim, foe, f"{foe.name} misses {why}")
+
+
+def astray(sim: Simulation, foe: Foe, said: str) -> str:
+    """This blow does not find the character: the Ledger's line, and the words."""
+    sim.emit("blow_strayed", {"foe": foe.id, "name": foe.name, "tag": said})
+    return f"{said}."
+
+
 # Orders that name foes: "hold f2", or "hold f1 f3" ----------------------------------------------------------
 
 

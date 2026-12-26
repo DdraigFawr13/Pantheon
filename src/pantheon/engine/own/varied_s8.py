@@ -479,7 +479,7 @@ class GraveStep(Joined):
 
 
 class HastenRot(Joined):
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         """With no wounds to rot, it is the armour."""
         return (ARMOUR, WOUNDS) if any(foe.conditions.get(c, 0) > 0 for c in HURTS) else ()
 
@@ -670,7 +670,7 @@ def more_hits(choice: str | None) -> int:
 class PainToPower(Joined):
     MOST = 3  # The row's `most`.
 
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         can = [
             n
             for n in range(1, self.MOST + 1)

@@ -445,7 +445,7 @@ class ShapeASpell(Mine):
 class BurstMagic(Mine):
     """Sets off a condition that one of the character's skills left on the foe."""
 
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         left = tuple(sorted(self._left(foe)))
         return left if len(left) > 1 else ()
 

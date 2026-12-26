@@ -257,7 +257,7 @@ def _each(state: GameState) -> tuple[str, ...]:
 
 
 class TakeControl(Joined):
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         """An elite is told whom to attack; alone, it can only attack itself."""
         every = _each(state) if foe.threat == "elite" else ()
         return every if len(every) > 1 else ()
@@ -425,7 +425,7 @@ class PullTheStrings(Joined):
         bleeds = foe.conditions.get(BLEEDING, 0) > 0
         return None if bleeds else f"{row.name} works only on a bleeding foe"
 
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         return *_each(state), FALL
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:

@@ -1,6 +1,6 @@
 # Illusion: its skills and two paths (MF15.S6)
 
-- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. The review "Make skills varied and clever" they had to go through first is done (D-251): see the next line. The build waits for MF16.S2.
+- **Status:** Approved (owner, 2026-12-26, D-248): both paths and every skill as recommended, nothing cut, and a foe guesses which one is you. The review "Make skills varied and clever" they had to go through first is done (D-251): see the next line. **Built 2026-12-26** (S6b, D-247 "S6b as built, Illusion"): what the build turned is marked "as built" below; the exact words and numbers are in `world/data/affinities/illusion.yaml`, the fights in `docs/playtests/kits-2026-12-26-illusion.md`.
 - **Better rules (MF16.S5, D-251, 2026-12-26):** False Blade, False Pit and Shimmer have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
@@ -12,15 +12,15 @@
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Make Doubles | Common block, 2 turns between uses | Block, and your two doubles stand beside you. No foe knows which one is you. |
+| Make Doubles | Common block, 3 turns between uses (as built; it was 2) | Block. As built: your two doubles stand beside you at the end of the turn, and you can't use it while one still stands. No foe knows which one is you. |
 | Strike Together | Uncommon attack | 1 hit, and 1 more for each double. The doubles are gone. |
 | False Attack | Common | The foe wastes its turn on an attack that isn't there. No roll, no damage. It works twice, then you have to hit it for real. |
 | Fool Them All | Uncommon, 3 turns between uses | A false attack on every foe at once. Only the foe you choose loses its turn. |
 
 **Which One Is You (`doubles`, order 1).** Stock `double`, 2 at most.
-- Make Doubles fills it to 2, whatever the roll, and takes `knows` off every foe. Waits 2.
+- Make Doubles fills it to 2, whatever the roll, and takes `knows` off every foe. Waits 3 (as built), and is refused while a double stands (as built).
 - A clean hit that does damage puts `knows` on its foe. A foe with it aims at you with its next blow, which takes `knows` off.
-- Any other blow above 0 % goes at one of the doubles and you, each as likely (`Path.strays`, `world` stream). If a double is picked, the blow and the double are gone and the foe is `open`: the next clean hit on it does +1 and ends that.
+- Any other blow above 0 % goes at one of the doubles and you, each as likely (`Path.strays`, `world` stream). If a double is picked, the blow and the double are gone. As built, the foe is not `open` for a hit more: with both paths it is fooled instead.
 - Strike Together: +1 hit for each double, all spent.
 
 **Real or False (`real_or_false`, order 2).** `fooled` on a foe, 2 at most.
@@ -48,7 +48,7 @@ A throwaway prototype in a scratch copy, standing in Mind's place with Intellect
 - **Turned:** three doubles with no wait won every elite fight (100 seeds), so there are 2 and a wait of 2. A false attack that had to roll won 57 to 60 % against an elite (40 seeds, a weaker plan too), so it needs no roll.
 - **At the line:** doubles and both paths stand at the 97 % line. Next knob: Make Doubles waits 3.
 - **What meeting adds** (400 seeds): offense 0.99 against 0.77 with the paths apart, and no wins (97 against 98 %).
-- **Not measured:** the other 16 skills, the joined skills, the Epic, and the rule that a blinded foe isn't fooled. The build measures them.
+- **Not measured:** the other 16 skills, the joined skills, the Epic, and the rule that a blinded foe isn't fooled. The build measured the fight and joined skills.
 
 Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the project files.
 
@@ -56,9 +56,9 @@ Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the pr
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| False Blade | Common attack | 1 hit, and the foe waits for a second blade that never comes: next turn it blocks and doesn't attack. A heavy attack follows, as after any block. Used again on that next turn, it is only a hit. |
-| False Pit | Common attack | 1 hit, and a hole that isn't there opens beside the foe. Choose where it jumps. Back, if there is another foe: next turn it can't attack you, and your attacks can't reach it. Toward you: it can still attack you, but your attack on it next turn does 1 more hit, and a block doesn't help it. |
-| Shimmer | Common block | Block. You are a blur for 3 turns, this one included: each attack on you misses 1 time in 3. A foe that you hit sees you clearly again. An attack that does no damage, such as False Attack, doesn't show you. |
+| False Blade | Common attack | 1 hit, and the foe waits for a second blade that never comes: next turn it blocks and doesn't attack. As built: it blocks the wrong blade, so the block doesn't help it against you. A heavy attack follows, as after any block. Used again on that next turn, it is only a hit. |
+| False Pit | Common attack | 1 hit, and a hole that isn't there opens beside the foe. Choose where it jumps. Back, if there is another foe: next turn it can't attack you, and your attacks can't reach it. Toward you: next turn its attack does half damage (as built; it was whole), your attack on it does 1 more hit, and a block doesn't help it. |
+| Shimmer | Common block | Block. You are a blur for 3 turns, this one included: each attack on you misses 1 time in 3. A foe that you hit sees you clearly again. An attack that does no damage, such as False Attack, doesn't show you. As built: the blur does nothing while you have doubles. |
 | Play Dead | Common move, once a fight | No attack lands on you this turn. Your next attack that hits does 1 more hit. Outside a fight, anyone who only looks at you thinks you are dead. |
 | False Arrows | Uncommon attack | 1 hit. Every other foe ducks from arrows that aren't there: its attack this turn does half damage. |
 | Wrong Face | Uncommon attack, needs two foes | One foe looks like you this turn. Every other foe attacks it instead of you, for 1 hit each. |
@@ -83,7 +83,7 @@ Prototype and form generator: `pantheon-plan/tools/affinity-illusion/` in the pr
 | Skill | Kind | What the player reads |
 |---|---|---|
 | See and Believe | Illusion + Mind | 1 hit. The foe sees a wound that isn't there, and believes in it: it loses 1 more hit at the end of each of the next 2 turns. |
-| Hide Among Doubles | Illusion + Shadow | No attack lands on you this turn. You are hidden, and your two doubles stand beside you. |
+| Hide Among Doubles | Illusion + Shadow | No attack lands on you this turn. You are hidden, and your two doubles stand beside you. As built: from the end of the turn, if none stands, and once a fight. |
 | Bend the Light | Illusion + Light | Block. The first attack on you this turn hits another foe instead, for 1 hit. If there is no other foe, it misses. |
 | False Fire | Illusion + Flame | 1 hit, and the foe burns for 2 turns. Every other foe backs away from fire that isn't there and can't attack this turn. |
 | False Place | Epic, once a week | A whole place, such as a camp, a house or a ship, looks like another one until dawn. Everyone who comes near sees it. |

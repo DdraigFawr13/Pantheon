@@ -16,7 +16,7 @@ from typing import Any
 from pantheon.engine import grudges, rare, travel, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.rare import Handler, RareUse
-from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Castle, Errand, Ice, Lie, in_ice
+from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Castle, Errand, Ice, Lie, Mask, in_ice
 from pantheon.engine.state import Body, GameState, Hook, Npc, disposition_of
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -565,6 +565,25 @@ def perfect_poison(sim: Simulation, args: RareUse) -> dict[str, Any]:
     }
 
 
+# False Place ----------------------------------------------------------------------------------------------
+
+
+def false_place(sim: Simulation, args: RareUse) -> dict[str, Any]:
+    """`target` is a place the character can see, `words` what it looks like until the next dawn."""
+    state = sim.state
+    _quiet(state)
+    place = _words(args.target, "which place it is")
+    looks = _words(args.words, "what the place looks like")
+    if state.wonders.mask is not None:
+        raise Rejected("another place still looks like what it is not; that ends at dawn")
+    mask = Mask(place=place, looks=looks, until=dawn(state))
+    tell(sim, "place_masked", f"False Place: {place} looks like {looks}", mask=mask.model_dump())
+    return {
+        "summary": f"Until the next dawn {place} looks like {looks}. Everyone who comes near sees that, and "
+        "nothing else about the place changes."
+    }
+
+
 # Bottle a Foe ---------------------------------------------------------------------------------------------
 
 
@@ -756,6 +775,8 @@ def time_passed(sim: Simulation) -> None:
         tell(sim, "laid_to_rest", f"Dawn: {person.name}'s one day is over", npc=person.id)
     if held.errand is not None and held.errand.back_turn is None and state.minutes >= held.errand.back_at:
         tell(sim, "shadow_back", "Your shadow is back", turn=sim.turn)
+    if held.mask is not None and state.minutes >= held.mask.until:
+        tell(sim, "place_shown", f"Dawn: {held.mask.place} looks like itself again")
     if held.brew is not None and held.brew.turn is None and state.minutes >= held.brew.at:
         tell(sim, "poison_works", f"Perfect Poison: the hour has come ({held.brew.does})", turn=sim.turn)
 
@@ -799,6 +820,8 @@ ASKS = {
     "one_more_day": "target: the dead person; introduce_npc them first if they are not known.",
     "everyone_believes": "words: the one false thing; target: the place; other: the known people there, "
     "with commas.",
+    "false_place": "target: a place the character can see, such as a camp, a house or a ship; words: what it "
+    "looks like instead.",
     "castle_until_dawn": "target: where it stands, in a few words, such as on the hill above the road.",
     "perfect_poison": "choice: sleep, sickness or death; target: whom or what it is meant for; other: in how "
     "many hours it works, as a number.",
@@ -880,6 +903,12 @@ def lines(state: GameState, data: GameData) -> list[str]:
             f"{POISONS[held.brew.does]}, and nobody can tell why. Tell it when the character sees or hears "
             "of it. If nobody took it, it is only wasted."
         )
+    if held.mask is not None:
+        found.append(
+            f"False Place: until the next dawn {held.mask.place} looks like {held.mask.looks}. Everyone who "
+            "comes near sees that. Only the look is changed: sounds, smells and what a hand touches are as "
+            "they were."
+        )
     if held.bottle is not None:
         found.append(f"{held.bottle.name} is sealed in an object the character carries, and cannot act.")
     return found
@@ -910,6 +939,8 @@ def rows(state: GameState, data: GameData) -> dict[str, str]:
         found["perfect_poison"] = f"One poison for {held.brew.meant}: {held.brew.does}, " + (
             f"in {when} hour{'' if when == 1 else 's'}." if when else "now."
         )
+    if held.mask is not None:
+        found["false_place"] = f"Until dawn, {held.mask.place} looks like {held.mask.looks}."
     if held.bottle is not None:
         found["bottle_a_foe"] = f"{held.bottle.name} is in the bottle. Break it in a fight."
     return found
@@ -927,6 +958,7 @@ HANDLERS = {
     "everyone_believes": Handler(everyone_believes),
     "castle_until_dawn": Handler(castle_until_dawn),
     "perfect_poison": Handler(perfect_poison),
+    "false_place": Handler(false_place),
     "bottle_a_foe": Handler(bottle_a_foe, goes_on=_breaks),
     "call_a_miracle": Handler(call_a_miracle),
 }
