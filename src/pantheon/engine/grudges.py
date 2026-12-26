@@ -67,8 +67,8 @@ def away_days(sim: Simulation) -> int:
 def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
     """After `fight_ended`. `result` is its result, or `got_away` for a story ending the foe is still sore
     over. `fight` is the fight as it ended."""
-    foe = next((f for f in fight.foes if f.grudge), None)
-    grudge = find(sim.state, foe.grudge) if foe is not None else None
+    foe = next((f for f in fight.foes if f.grudge or f.sore), None)
+    grudge = find(sim.state, foe.grudge or foe.sore) if foe is not None else None
     ran = [f for f in fight.foes if f.ours and f.settled]  # Take Control: they ran, and remember (MF7).
     cause = "got_away" if foe is not None and foe in ran else _CAUSES.get(result)
     if grudge is not None:

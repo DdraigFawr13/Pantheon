@@ -3016,8 +3016,9 @@ class Session:
             if event["type"] == "fight_started":
                 left = {f["id"]: [f["name"], f.get("hp", f.get("hits_left"))] for f in payload["foes"]}
                 for foe in payload["foes"]:
-                    if foe.get("creature") or foe.get("extra"):
-                        continue  # The engine keeps creatures (MF.S3); an extra never counts (D-170).
+                    if foe.get("creature") or foe.get("extra") or payload.get("back"):
+                        continue  # The engine keeps creatures (MF.S3); an extra never counts (D-170), nor
+                        # does one met when the fight began that they are back in (MF16.S10c).
                     entry = bestiary.setdefault(
                         foe["name"],
                         {

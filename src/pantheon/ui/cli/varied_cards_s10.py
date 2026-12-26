@@ -120,6 +120,17 @@ def _bound_away(use: Use) -> Card:
     ], "You stay, and the foes attack you")  # fmt: skip
 
 
+def _back_way(use: Use) -> Card:
+    bonus = size_of(use.state, use.data, use.skill.id)["move_bonus"]
+    return _flight(use, "Run from the fight, and come back into it later.", [
+        f"You run away. The roll gets {chances(bonus)} than if you ran without this skill.",
+        "If you get away, you can come back into the same fight once. The HP the foes lost stays lost, and "
+        "none of them attacks you on the first turn.",
+        "What you used up in the fight stays used, and skills that had to wait still wait.",
+        "You can't come back after a [[full_rest|full rest]], after a day, or once you leave the place.",
+    ], "You stay, and the foes attack you")  # fmt: skip
+
+
 def _grapple_line(use: Use) -> Card:
     prone = condition_word(use.data, PRONE)
     does = [
@@ -217,6 +228,7 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {
     "light_foot": _light_foot,
     "disengage": _disengage,
     "bound_away": _bound_away,
+    "x_cutpurse_back_way": _back_way,
     "grapple_line": _grapple_line,
     "x_cutpurse_lift": _steal,
     "x_fistsworn_pressure_point": _pressure_point,

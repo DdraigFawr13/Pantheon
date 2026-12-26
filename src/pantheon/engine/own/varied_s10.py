@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from itertools import takewhile
 from typing import Any
 
-from pantheon.engine import effects, limits, loot
+from pantheon.engine import comeback, effects, limits, loot
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import CLEAN, guarding
@@ -262,6 +262,16 @@ class Disengage(Runs):
 
     def slips(self, state: GameState, row: OwnThing) -> str | None:
         return row.name if marked(state, row.id) else None
+
+
+class BackWay(Runs):
+    """What comes after is `engine/comeback.py`."""
+
+    def got_away(self, sim: Simulation, row: OwnThing) -> None:
+        mark(sim, comeback.WAY)
+
+    def lasts(self, state: GameState, row: OwnThing) -> str:
+        return comeback.says(state)
 
 
 class GrappleLine(Mine):
@@ -618,6 +628,7 @@ RULES: dict[str, Joined] = {
     "light_foot": LightFoot(),
     "disengage": Disengage(),
     "bound_away": Runs(),
+    "x_cutpurse_back_way": BackWay(),
     "grapple_line": GrappleLine(),
     "x_cutpurse_lift": Steal(),
     "x_fistsworn_pressure_point": PressurePoint(),

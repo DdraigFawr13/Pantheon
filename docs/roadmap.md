@@ -362,13 +362,13 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 | S7 | 31 | Common: Stone, Iron, Growth, Beast. **Built 2026-12-26** (D-251 "S7b as built") |
 | S8 | 40 | Common: Life, Death, Blood, Light, Spirit. **Built 2026-12-26** (D-251 "S8b as built") |
 | S9 | 34 | Common: Mind, Song, Shadow, Binding, Space. **Built 2026-12-26** (D-251 "S9b as built") |
-| S10 | 19 | Common: weapon moves, and three with no affinity. **Built 2026-12-26** (D-251 "S10b as built"), all but Back Way (S10c) |
+| S10 | 19 | Common: weapon moves, and three with no affinity. **Built 2026-12-26** (D-251 "S10b as built"); Back Way in S10c |
 | S11 | 26 | Uncommon and Rare: Flame, Storm, Wind, Iron |
 | S12 | 30 | Uncommon and Rare: Stone, Growth, Beast, Life, Death, Light |
 | S13 | 20 | Uncommon and Rare: Blood, Mind, Song, Shadow, Binding, Space, Spirit, and two joined skills |
 | S14 | 23 | Uncommon and Rare: weapon moves |
 
-- S10c Back Way, which comes back into a fight you left: how a fight ends, its pay and loot, saves and the page. **Waits on:** S10b.
+- S10c Back Way, which comes back into a fight you left: how a fight ends, its pay and loot, saves and the page. **Built 2026-12-26** (D-251 "S10c as built").
 - S15 the balance report over every kit with tricks on, the time of the full test run, the list for the owner to veto, and the close-out round. **Waits on:** S4, S6b to S14b, S10c.
 - Later: a much-used skill lets the player choose how it grows. Its own design after the rest (owner, yes on the round).
 

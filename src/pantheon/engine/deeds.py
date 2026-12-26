@@ -106,6 +106,10 @@ def _tally(sim: Simulation, type_: str, payload: dict[str, Any]) -> None:
     match type_:
         case "fight_started" if payload.get("trial"):
             deeds.fight = None
+        case "fight_kept":  # Back Way (MF16.S10c): it goes on where it was if they come back into it.
+            deeds.left = fight.model_copy(deep=True) if fight is not None else None
+        case "fight_started" if payload.get("back"):
+            deeds.fight, deeds.left = deeds.left, None
         case "fight_started":
             foes = [f for f in payload["foes"] if not f.get("extra")]  # As it would be alone (D-170).
             elites = [f for f in foes if f["threat"] == "elite"]
