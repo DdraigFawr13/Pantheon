@@ -1,6 +1,6 @@
 # Testing a skill
 
-How a new or changed skill is tested, from the first draft to the merge. It replaces writing a test kit by hand for each skill (D-254). The measure of a good skill is D-251's; `scripts/skill_lab.py` helps you judge by it and does not replace it.
+How a new or changed skill is tested, from the first draft to the merge. It replaces writing a test kit by hand for each skill (D-255). The measure of a good skill is D-251's; `scripts/skill_lab.py` helps you judge by it and does not replace it.
 
 ## The steps
 

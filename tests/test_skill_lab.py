@@ -1,4 +1,4 @@
-"""The skill lab finds what it is there to find (docs/skill-testing.md, D-254): each fault here is planted."""
+"""The skill lab finds what it is there to find (docs/skill-testing.md, D-255): each fault here is planted."""
 
 from __future__ import annotations
 
