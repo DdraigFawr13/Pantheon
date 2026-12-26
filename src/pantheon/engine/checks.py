@@ -17,6 +17,8 @@ OVERCOME_GAP = -2
 DIVINE_FAVOR_STANDING = 60
 ALWAYS_SUCCEEDS = 5
 OUTSIDE_MOST = 30  # The most a high stat adds outside a fight (D-239).
+PLAN_ADDS = 10  # What a clever plan adds to a Routine check it did not already make easier (D-242).
+PLAN_MOST = 85  # The most it can lift a chance to, so that an ordinary task can still fail.
 
 
 class Difficulty(StrEnum):
@@ -85,6 +87,7 @@ class CheckRequest:
     outside: bool = False  # Outside fights and Trials a high stat counts for more (D-239).
     sure: bool = False  # A basic task for someone good at it: it succeeds with no roll (D-239).
     no_failure: bool = False  # A basic task for anyone else: something it costs, at worst (D-239).
+    planned: bool = False  # The player's plan helps with something already Routine (D-242).
 
     @property
     def edge(self) -> int:
@@ -125,6 +128,11 @@ def base_chance(
 ) -> int:
     edge = (outside_edge if outside else stat_edge)(stat, actor_tier)
     return DIFFICULTY_VALUES[difficulty] + edge + 5 * skill_rank + 20 * tier_gap
+
+
+def plan_adds(chance: int) -> int:
+    """What a plan adds to a chance: less close to the most, and nothing at it or above (D-242)."""
+    return max(0, min(PLAN_ADDS, PLAN_MOST - chance))
 
 
 def outcome_for(chance: int, roll: int) -> Outcome:
@@ -200,6 +208,7 @@ class CheckOdds:
     overcome_applied: bool
     chance: int | None
     more: int = 0  # Percent that a second roll adds to `shown` (MF7).
+    plan: int = 0  # What the player's plan added to `chance` (D-242).
 
     @property
     def shown(self) -> int | None:
@@ -252,7 +261,8 @@ def check_odds(request: CheckRequest) -> CheckOdds:
 
     chance = DIFFICULTY_VALUES[request.difficulty] + request.edge + 5 * request.skill_rank + 20 * tier_gap
     chance += request.bonus
-    return CheckOdds(None, tier_gap, overcome_applied, chance)
+    plan = plan_adds(chance) if request.planned else 0  # Last, since its most is for the whole chance.
+    return CheckOdds(None, tier_gap, overcome_applied, chance + plan, plan=plan)
 
 
 def resolve_check(rng: RngStreams, request: CheckRequest, kept: int | None = None) -> CheckResult:

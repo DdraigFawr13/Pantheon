@@ -225,6 +225,7 @@ def test_d208_shadow_skills_are_weaker_while_the_shadow_is_away() -> None:
     skill = next(s.id for s in DATA.skills if s.affinities == ("shadow",) or list(s.affinities) == ["shadow"])
     other = next(s.id for s in DATA.skills if list(s.affinities) == ["flame"])
     sim = make()
+    sim.state.skills |= {skill: 1, other: 1}  # Nobody uses a spell they don't know (D-242).
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 1}
 
     def labels(name: str) -> list[str]:

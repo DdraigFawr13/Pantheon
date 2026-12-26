@@ -522,7 +522,8 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
     lines = [
         "The character's skills, by the id tools take: name (its fight move; the purposes cast takes it for "
         "outside a fight): what it does. A cast for any other purpose is refused: for that, request_check "
-        "with the skill named if the move could fail, or tell it. Call each by its name in prose, show it do "
+        "with the skill named if the move could fail, or cast with purpose other if nothing could; it is "
+        "paid for either way. Call each by its name in prose, show it do "
         f"this, and never state its numbers. {'. '.join(found)}."
     ]
     if affinity.on(state) and (paths := own_paths.started(state, data)):

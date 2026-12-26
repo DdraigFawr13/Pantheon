@@ -166,7 +166,8 @@ def test_nar08_a_plan_that_makes_a_check_easier_is_named_first() -> None:
     [
         ({"plan": "a rope"}, "go together"),
         ({"without_plan": "hard"}, "go together"),
-        ({"plan": "a rope", "without_plan": "routine"}, "must be harder"),
+        ({"difficulty": "hard", "plan": "a rope", "without_plan": "hard"}, "must be harder"),
+        ({"difficulty": "hard", "plan": "a rope", "without_plan": "routine"}, "must be harder"),
         ({"plan": "10 feet of rope", "without_plan": "hard"}, "without digits"),
         ({"plan": "a " * 13, "without_plan": "hard"}, "words each"),
         ({**ROPE, "job": "j1"}, "difficulty is fixed"),

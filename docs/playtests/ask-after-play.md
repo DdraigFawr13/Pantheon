@@ -77,6 +77,9 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 - **MF13 tougher fights from Level 5** (D-240):
   - Are fights at Levels 5 to 10 dangerous now, without feeling unfair, and does a light one still show how strong you have become?
   - Did a small rift ask for a rest or a retreat, and was it worth it?
+- **MF14 spells and plans outside fights** (D-242):
+  - Did paying for spells outside fights make you choose when to use one, or only stop you using them?
+  - Did a clever plan feel worth it on something that was already likely?
 
 ## Check in the saves, not with the owner
 

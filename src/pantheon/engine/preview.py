@@ -15,7 +15,7 @@ from pantheon.engine import affinity, jobs, offers, trust
 from pantheon.engine.checks import ODDS_BANDS, reason_words
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import STATS, GameState
-from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
+from pantheon.engine.tools import CheckTerms, check_preview, check_terms, outside_price, weave_text
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData
 
@@ -106,10 +106,56 @@ def fix_terms(
     """The check on the terms it will roll at: a cast's from its purpose, any other's from `lock`, and a plan
     named only if it helped. `said` is the player's move. Validate the check first, as for `lock`."""
     idea = offers.idea_of(state, check, said)
-    fixed = settle(data, lock(seen, settle(data, check), idea))
-    if fixed.get("plan") and not _plan_helped(state, data, fixed, idea):
-        return offers.without_credit(fixed)
-    return fixed
+    # An idea done on another stat is done another way, so its terms say nothing here.
+    own = idea if idea is not None and idea.check["stat"] == check.get("stat") else None
+    check = _first_plan(seen, settle(data, check), own)
+    return _true_plan(state, data, settle(data, lock(seen, check, idea)), idea, own)
+
+
+def _first_plan(
+    seen: dict[str, dict[str, Any]], check: dict[str, Any], idea: offers.Idea | None
+) -> dict[str, Any]:
+    """The check with the plan it had when its terms were fixed this turn: a new one comes too late (D-050,
+    D-242), and an idea that was offered with a plan keeps it, also when the narrator leaves it out."""
+    stat = str(check.get("stat", ""))
+    first = seen.get(stat) if idea is None else seen.get(_own(idea), idea.check if stat in seen else None)
+    if check.get("plan"):
+        if first is None or first.get("plan"):
+            return check
+        return offers.too_late(check, shown=idea is not None and first is idea.check)
+    if idea is not None and offers.adds(idea.check) and _same_terms(check, idea.check):
+        return {**check, "plan": idea.check["plan"], "without_plan": idea.check["without_plan"]}
+    return check
+
+
+def _true_plan(
+    state: GameState,
+    data: GameData,
+    check: dict[str, Any],
+    idea: offers.Idea | None,
+    own: offers.Idea | None,
+) -> dict[str, Any]:
+    """The check with a plan that did something, or with none. One said to have made it Routine, when the
+    scene had shown it as Routine already, adds to the chance instead (D-242)."""
+    if not check.get("plan"):
+        return check
+    if not offers.adds(check):
+        added = own is not None and offers.adds(own.check)  # Offered with the bonus, so it keeps that.
+        if not added and _plan_helped(state, data, check, idea):
+            return check
+        if check.get("difficulty") != "routine":
+            return offers.without_credit(check)
+        check = offers.as_added(check)
+    return check if check_preview(state, data, check).plan else offers.without_credit(check)
+
+
+def _own(idea: offers.Idea) -> str:
+    """Where a turn's record keeps the first preview of one idea."""
+    return f"idea {idea.n}"
+
+
+def _same_terms(check: dict[str, Any], other: dict[str, Any]) -> bool:
+    return all(check.get(k) == other.get(k) for k in _LOCKED)
 
 
 def _plan_helped(state: GameState, data: GameData, check: dict[str, Any], idea: offers.Idea | None) -> bool:
@@ -137,10 +183,11 @@ def lock(
     """
     stat = str(check.get("stat", ""))
     if idea is not None and idea.check["stat"] == stat:
-        if all(check.get(k) == idea.check.get(k) for k in _LOCKED):
+        own = _own(idea)
+        if own not in seen and _same_terms(check, idea.check):
+            seen[own] = check
             seen.setdefault(stat, check)
             return check
-        own = f"idea {idea.n}"
         if own not in seen and stat in seen:
             return offers.as_shown(check, idea, _LOCKED)
         first = seen.setdefault(own, check)
@@ -168,6 +215,8 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str
         odds = f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
     if kept := offers.same_try(check):
         odds = f"{odds}. {kept}"
+    if price := outside_price(state, data, check):  # A changed spell's text has its own.
+        odds = f"{odds.rstrip('.')}. It costs {price}."
     warned = LAST_CHANCE if jobs.last_chance(state, data, check) else ""
     return " ".join(part for part in (offers.card_words(check), warned, odds) if part)
 
@@ -194,6 +243,12 @@ NOTHING_YET = "nothing yet"
 
 def parts(state: GameState, data: GameData, terms: CheckTerms) -> list[tuple[str, int]]:
     """Every part of a check's chance beyond its difficulty, by name. They sum to the chance (GAME-02)."""
+    args, plan = terms.args, terms.odds.plan
+    return [*_beside_plan(state, data, terms), *([(args.plan, plan)] if args is not None and plan else [])]
+
+
+def _beside_plan(state: GameState, data: GameData, terms: CheckTerms) -> list[tuple[str, int]]:
+    """The parts without what the player's plan adds, which has a credit of its own."""
     args, request = terms.args, terms.request
     if args is None or request is None:
         return []
@@ -227,7 +282,7 @@ def reasons(state: GameState, data: GameData, check: dict[str, Any]) -> Reasons:
 def _why(state: GameState, data: GameData, terms: CheckTerms) -> Reasons:
     if terms.sure:
         return Reasons(terms.sure, "")
-    found = parts(state, data, terms)
+    found = _beside_plan(state, data, terms)
     if terms.odds.outcome is not None:  # The tier gap settled it, so nothing else had a say.
         gap = [(label, amount) for label, amount in found if label in _TIER_WORDS]
         if terms.odds.outcome in CLEAN:
@@ -235,7 +290,8 @@ def _why(state: GameState, data: GameData, terms: CheckTerms) -> Reasons:
         return Reasons("", f"{reason_words(gap, helps=False)}, too much to force")
     helps = [reason_words(found, helps=True)]
     args = terms.args
-    if args is not None and args.plan and args.without_plan is not None:  # The plan's credit (MF8.S4).
+    # The plan's credit (MF8.S4), unless it had nothing left to add (D-242).
+    if args is not None and args.without_plan is not None and args.credited(terms.odds):
         helps.insert(0, offers.plan_words(args.plan, args.difficulty.value, args.without_plan.value))
     return Reasons(", ".join(h for h in helps if h) or NOTHING_YET, reason_words(found, helps=False))
 

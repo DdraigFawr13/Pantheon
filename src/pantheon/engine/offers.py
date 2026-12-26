@@ -124,8 +124,30 @@ def check_plan(args: Any) -> None:
         raise Rejected("plan and without_plan go together: what helped, and how hard this was without it")
     if any(getattr(args, name) not in (None, False) for name in _FIXED):
         raise Rejected("this check's difficulty is fixed, so no plan makes it easier; leave plan out")
+    if adds(args.model_dump(include={"plan", "without_plan", "difficulty"})):
+        return
     if _ORDER.index(args.without_plan) <= _ORDER.index(args.difficulty):
-        raise Rejected("without_plan must be harder than difficulty; leave out a plan that changes nothing")
+        raise Rejected(
+            "without_plan must be harder than difficulty, or routine when this was routine already; leave "
+            "out a plan that helps with nothing"
+        )
+
+
+def adds(check: dict[str, Any]) -> bool:
+    """Whether the check's plan helps with something that was Routine without it: then it adds to the chance
+    and moves no difficulty (D-242)."""
+    return bool(check.get("plan")) and check.get("difficulty") == check.get("without_plan") == "routine"
+
+
+def as_added(check: dict[str, Any]) -> dict[str, Any]:
+    """The check with its plan as one that adds to the chance."""
+    return {**check, "without_plan": Difficulty.ROUTINE.value}
+
+
+def too_late(check: dict[str, Any], *, shown: bool) -> dict[str, Any]:
+    """The check without a plan first named after its terms were fixed, which the card says. `shown`: the
+    scene fixed them, not the turn's first try."""
+    return {**without_credit(check), (_AS_SHOWN if shown else _SAME_TRY): True}
 
 
 def keep_terms(check: dict[str, Any], terms: dict[str, Any]) -> dict[str, Any]:
@@ -194,4 +216,7 @@ def same_try(check: dict[str, Any]) -> str:
 
 
 def plan_words(plan: str, difficulty: str, without: str) -> str:
+    """The credit a plan gets, on the card and on the dice line."""
+    if without == difficulty:
+        return f"{plan} (your plan helps)"
     return f"{plan} (this is {difficulty} instead of {without})"

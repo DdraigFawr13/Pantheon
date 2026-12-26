@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import offers, preview
+from pantheon.engine import checks, offers, preview
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, check_said, tool_definitions, used_already
@@ -155,13 +155,16 @@ def test_nar08_the_session_keeps_an_ideas_odds_after_a_back_off(game: Game) -> N
 
 
 def credited(sim: Simulation, asked: dict[str, Any], said: str) -> bool:
+    """Whether the plan is credited with having made the check easier (`without_plan` harder)."""
     fixed = preview.fix_terms(sim.state, DATA, {}, asked, said)
-    assert odds(sim.state, fixed) == odds(sim.state, asked)  # The credit never moves a number.
-    return "plan" in fixed and "without_plan" in fixed
+    more = checks.PLAN_ADDS if offers.adds(fixed) else 0  # MF14.S2: what it adds when it did not.
+    assert odds(sim.state, fixed) == odds(sim.state, asked) + more
+    return "plan" in fixed and not offers.adds(fixed)
 
 
 def test_nar08_a_plan_that_left_the_shown_odds_alone_gets_no_credit() -> None:
-    """Ten of the rule bender's seventeen: routine on offer, and "routine instead of hard" on the card."""
+    """Ten of the rule bender's seventeen: routine on offer, and "routine instead of hard" on the card. Since
+    MF14.S2 it adds to the odds instead (`test_plan_and_price_d242.py`)."""
     sim, plan = scene(TALK, WAIT), check("presence", **ROPE)
     assert not credited(sim, plan, "Talk the clerk round, with the rope")
     assert not credited(sim, {**plan, "idea": TALK["label"]}, "I show him the rope")

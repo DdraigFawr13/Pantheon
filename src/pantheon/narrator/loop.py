@@ -97,7 +97,10 @@ REFEREE_PROMPT = (
     "People and creatures have their own Tier. A basic task never rolls, for anyone: "
     "what most grown people manage with a little care is simply done, so reply NONE for it. "
     "Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
-    "plan makes it easier, say so in plan and without_plan, and the player reads the credit. Set grave only "
+    "plan makes it easier, say so in plan and without_plan, and the player reads the credit; when it helps "
+    "with something already routine, without_plan is routine, and the odds rise a little. A spell or stamina "
+    "skill always costs its price: if the player uses one for anything else and nothing could fail, call "
+    "cast with purpose other. Set grave only "
     "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
     "Asking a question, talking, looking around and walking somewhere safe are never checks: "
     "for those, reply with the single word NONE.]"
@@ -131,8 +134,9 @@ MOVES_NOTE = (  # Each dice line goes where its own move is told (D-237 S4).
 )
 FREE_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
-    "happens as offered, and people still answer as they would. Only if the move uses a skill whose own text "
-    "works with no roll, call that skill now; otherwise reply with the single word NONE.]"
+    "happens as offered, and people still answer as they would. Only if the move uses a skill of the "
+    "character's, call cast for it now, with purpose use when its own text works with no roll, or else with "
+    "purpose other, so that it is paid for; otherwise reply with the single word NONE.]"
 )
 DOWNED_NOTE = (
     "[The character is Downed and cannot act; what the player typed is only what they try. The engine has "
