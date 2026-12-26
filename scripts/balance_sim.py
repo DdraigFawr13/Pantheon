@@ -15,7 +15,8 @@ each as a score and a percentile among the loadouts, against the proposed roles 
 number; it only flags.
 
 `--kits` (MP.S1, D-180) plays the affinity play types of `scripts/balance_kits.py` instead, each with its own
-policy, and writes `docs/playtests/kits-<date>.md`.
+policy, and writes `docs/playtests/kits-<date>.md`. With `--only frost` it plays that
+affinity's alone, and the file's name says so.
 """
 
 from __future__ import annotations
@@ -793,6 +794,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--grade", action="store_true", help="grade classes and paths by role (D-110)")
     parser.add_argument("--kits", action="store_true", help="play the affinity play types (MP.S1, D-180)")
+    parser.add_argument(
+        "--only", nargs="+", default=[], help="--kits: only those of these affinities, skill ids or kit names"
+    )
     parser.add_argument("--jobs", type=int, default=1, help="--grade, --kits: rows measured in parallel")
     parser.add_argument("--note", default="", help="a line for the report header, such as why the run count")
     return parser.parse_args(argv)
@@ -810,10 +814,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.kits:
         import balance_kits  # Beside this script; it imports this module, so only when asked for.
 
-        text = balance_kits.report(rules, args.runs, args.date, args.jobs, args.note)
+        text = balance_kits.report(rules, args.runs, args.date, args.jobs, args.note, args.only)
         sys.stdout.write(text)
         args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / f"kits-{args.date}.md").write_text(text, encoding="utf-8")
+        part = "".join(f"-{o}" for o in args.only).lower().replace(" ", "-")
+        (args.out / f"kits-{args.date}{part}.md").write_text(text, encoding="utf-8")
         return
     if args.grade:
         result = grade(rules, args.runs, args.classes, args.policy or GRADED, args.jobs)

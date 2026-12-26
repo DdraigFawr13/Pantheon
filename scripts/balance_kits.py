@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import statistics
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
@@ -1218,23 +1218,44 @@ def adds_nothing(kit: Kit, row: dict[str, float], without: dict[str, float]) -> 
     return ["beats the same kit without its joined skill in nothing"]
 
 
-def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") -> str:
-    work = [(rules, k.name, runs) for k in KITS]
+def chosen(only: Sequence[str]) -> list[Kit]:
+    """The kits of these affinities, names or skills; every kit when none is named."""
+    asked = set(only)
+    known = {i for k in KITS for i in (k.affinity, k.name, *k.skills)}
+    if unknown := sorted(asked - known):
+        raise SystemExit(f"no kit has: {', '.join(unknown)}")
+    return [k for k in KITS if not asked or asked & {k.affinity, k.name, *k.skills}]
+
+
+def _with_those_held_against(kits: Sequence[Kit]) -> list[Kit]:
+    """The kits and every row a verdict on one of them reads, in the order of `KITS`."""
+    names = {n for k in kits for n in (k.name, k.against, k.without) if n}
+    homes = {k.affinity for k in kits}
+    return [k for k in KITS if k.name in names or k.apart in names or (k.today and k.affinity in homes)]
+
+
+def report(
+    rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "", only: Sequence[str] = ()
+) -> str:
+    kits = chosen(only)
+    played = _with_those_held_against(kits)
+    work = [(rules, k.name, runs) for k in played]
     if jobs > 1:
         with ProcessPoolExecutor(jobs) as pool:
             rows = list(pool.map(_measure, work))
     else:
         rows = [_measure(w) for w in work]
-    today = {k.affinity: row for k, row in zip(KITS, rows, strict=True) if k.today}
-    apart = {k.apart: row for k, row in zip(KITS, rows, strict=True) if k.apart}
-    named = {k.name: row for k, row in zip(KITS, rows, strict=True)}
-    plain = {k.name: named[k.against] for k in KITS if k.against}
+    today = {k.affinity: row for k, row in zip(played, rows, strict=True) if k.today}
+    apart = {k.apart: row for k, row in zip(played, rows, strict=True) if k.apart}
+    named = {k.name: row for k, row in zip(played, rows, strict=True)}
+    plain = {k.name: named[k.against] for k in kits if k.against}
     bars = bench.load_bars()
     lines = [
         f"# Affinity play types, {date}",
         "",
         f"Written by `scripts/balance_sim.py --kits` (MP, D-180), rules {bench._version()}: {runs} seeds "
         f"a row, a level-{LEVEL} character on the affinity ruleset, no armour, rank 1 skills.",
+        *(["", f"Only {len(kits)} of {len(KITS)} kits: {', '.join(only)}."] if only else []),
         *(["", note] if note else []),
         "",
         "| Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |",
@@ -1242,7 +1263,8 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
     ]
     high: list[str] = []
     crowds: list[str] = []
-    for kit, row in zip(KITS, rows, strict=True):
+    for kit in kits:
+        row = named[kit.name]
         wrong = problems(kit, row, plain.get(kit.name, today[kit.affinity]))
         wrong += met_worse(row, apart[kit.name]) if kit.name in apart else []
         wrong += adds_nothing(kit, row, named[kit.without]) if kit.without else []
@@ -1281,7 +1303,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int = 1, note: str = "") ->
         "fight.",
         "",
     ]
-    lines += [f"- {k.name}: {k.says}." for k in KITS]
+    lines += [f"- {k.name}: {k.says}." for k in kits]
     if high:
         lines += ["", "**Over twice a class bar** (listed, not failed):", "", *high]
     return "\n".join(lines) + "\n"

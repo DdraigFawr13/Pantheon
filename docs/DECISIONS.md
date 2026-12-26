@@ -2250,3 +2250,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Quality of the practice design:** 29 skills, a clever use for each; the reader answered 11 of 12 questions, one "not settled". Nobody has fought with it. Crystal stays not taken (D-247).
 - **Left out:** a check that finds repeated rules by comparing texts. On Sand's design it missed all four copies the skills review named. The brief lists the rules in use, and the fight test compares rules.
 - **Why:** each thread read 230 to 500 KB before its first fight and wrote the same form generator, name check and phone picture by hand.
+
+## D-254 A skill is tested by one command, from its first draft
+
+- **Status:** Accepted for the goal (owner, 2026-12-26: "Also develop faster and better testing procedures for skills since we will need to do a lot of then I imagine"); how it is done is Assumed.
+- **Decision:** `scripts/skill_lab.py` tests any skill, or a draft that is in no game file, with no kit written for it; the steps are `docs/skill-testing.md`. It finds a way to play the skill's hand by itself, compares the skill with every other move at moments of real fights, plays whole fights with it and without it, takes each effect away to see whether anything changes, and names skills with the same rule by D-251's own count. `balance_sim.py --kits --only <affinity>` plays part of the kit report. What it finds are pointers: no number in the game changes by it, and the paths' band (D-199) is still held by their kits.
+- **Why:** the full kit report plays 378 kits, each with moves written by hand, had no way to run a part, and measures only wins and the four role scores. It can't say whether a skill gives a choice, has a use of its own, or repeats another.
