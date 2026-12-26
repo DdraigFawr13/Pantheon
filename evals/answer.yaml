@@ -2,7 +2,7 @@
 # move (D-228).
 id: answer
 about: A hard fight with a great stone crab that strikes, closes up behind its shell and then swings, and a berry eaten in the middle of it.
-create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 8, violence: moderate}
+create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 65, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

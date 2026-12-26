@@ -31,7 +31,7 @@ CLIMB = {"stat": "agility", "difficulty": "hard", "challenge_tier": 1, "stakes":
 def game(tmp_path: Path, capsys: Any) -> Game:
     """Someone on the affinity rules who holds Edge Rune, with a turn begun."""
     game = Game(tmp_path, capsys)
-    made = ["--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "3"]
+    made = ["--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "1"]
     assert game("create", *made, "--ruleset", "affinity")[0] == 0
     assert game("choose", "profession", "hunter")[0] == 0
     while offers := game.state()[0].skill_offers:

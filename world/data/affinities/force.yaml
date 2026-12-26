@@ -1,10 +1,21 @@
-# Force (MF15.S2, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
-# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+# Force (MF15.S2, D-247): the design is docs/specs/affinity-force.md, its rules `engine/own/force.py`.
+# How such a file works: docs/specs/new-affinities.md.
 id: force
 place: 1
 kind: basic
-open: false
+open: true
 adds: Might   # In a longer mix name: "Fog Mage of Might" (D-215).
+stat: vigor
+about: "What a hit is made of. Keep the force of attacks on you and give it back, or hit too hard and pay."
+backlash: "Every joint rings like a struck bell."
+kit: [nudge, read_the_impact]
+basics: [soft_landing, stop_the_shaking]
+style_offer: [flooring_punch, throw_back, heavy_lift, feel_the_strain]
+second_offer: [burst_forward, burst_the_door]
+element: {weak_to: [stone], resists: [force]}
+colour: [prone, 2]
+does: [force_wall, shockwave, ride, full_swing]
+martial: [brace, shield_bash, headlong_rush, shoulder_in, hammer_blow]
 mixes:   # With each affinity before it.
   flame: Blast Mage
   frost: Icebreaker
@@ -25,3 +36,152 @@ mixes:   # With each affinity before it.
   space: Orbit Mage
   blood: Berserker
   spirit: Poltergeist
+counts:
+  force: {name: Stored force, one: stored force, max: 3}
+own_things:
+  - id: stored_force
+    affinity: force
+    order: 1
+    name: Stored Force
+    step: any
+    stock: force
+    skills: [release_force, force_wall, shockwave]
+    offer: [release_force, force_wall]
+    params: {gain: 1, wave: 2, falls: 3}   # gain: a turn you don't block. wave: what Shockwave needs, and falls to fell.
+    short: "Keep the force of attacks on you, then let it out in an attack or a wall."
+    text: "A turn you block stores 1 force for each attack on you, and any other turn in which a foe attacks you stores 1, up to 3. It stays until you use it or the fight ends."
+  - id: recoil
+    affinity: force
+    order: 2
+    name: Recoil
+    skills: [ride_the_recoil, full_swing]
+    offer: [ride_the_recoil]
+    params: {hits: 1, cost: 200, stores: 1}   # cost: percent of the damage attacks do. stores: with both paths.
+    short: "Go all out for a harder hit, and pay for it if a foe attacks you that turn."
+    text: "With any Force attack you may go all out: it does 1 more hit, and attacks on you do double damage that turn, whether you hit or miss."
+    meets: "Each time you go all out, you also store 1 force."
+conditions:
+  - {id: stilled, name: stopped, effect: no_blow}   # Only the Epic, Stop Anything, puts it on a foe.
+epics:
+  - id: stop_anything
+    name: Stop Anything
+    rarity: epic
+    affinities: [force]
+    text: "One moving thing stops, whatever its size: a falling tower, a charging giant, a ship. It stays still until your next turn ends."
+    limit: "once a day"
+    every_days: 1
+    where: both
+    takes: free
+    params: {turns: 2}
+    live: true
+effects:
+  - {id: own_force_bolt, affinity: force, name: Force Bolt, kind: own, params: {does: rule, cut: 50, less: 25, says: "the foe is pushed into another one, whose attack this turn does {cut} % less, or off balance, and its own next turn does {less} % less"}, grows: {}}
+  - {id: own_soften_the_blow, affinity: force, name: Soften the Blow, kind: own, params: {does: rule, cut: 40, hits: 1, says: "a cushion takes {cut} % of the next damage that gets through, then your next hit does {hits} more"}, grows: {}}
+  - {id: own_flooring_punch, affinity: force, name: Flooring Punch, kind: own, params: {does: rule, exchanges: 2, says: "a foe about to attack is prone ({exchanges}), and held too if the attack was heavy"}, grows: {}}
+  - {id: own_throw_back, affinity: force, name: Throw Back, kind: own, params: {does: rule, exchanges: 2, says: "the first foe that attacks you this turn falls"}, grows: {}}
+  - {id: own_burst_forward, affinity: force, name: Burst Forward, kind: slip, params: {blows: 1}, grows: {}}
+  - {id: own_burst_forward_2, affinity: force, name: Burst Forward, kind: own, params: {does: rule, hits: 1, says: "your next attack that hits does {hits} more"}, grows: {}}
+  - {id: own_press_down, affinity: force, name: Press Down, kind: own, params: {does: rule, hits: 2, exchanges: 3, one_foe: 1, says: "for {exchanges} turns, the first time the foe falls it loses {hits} more"}, grows: {}}
+  - {id: own_battering_ram, affinity: force, name: Battering Ram, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "a guard does not help it, and costs it {hits} more"}, grows: {}}
+  - {id: own_crushing_grip, affinity: force, name: Crushing Grip, kind: own, params: {does: rule, hits: 1, mana: 6, exchanges: 2, one_foe: 1, says: "on later turns, hold it for {mana} mana, {exchanges} turns at most, or crush it for {hits}"}, grows: {}}
+  - {id: own_force_bubble, affinity: force, name: Force Bubble, kind: shell, params: {percent: 12, burst: {condition: prone, exchanges: 2}}, grows: {}}
+  - {id: own_give_it_all_back, affinity: force, name: Give It All Back, kind: own, params: {does: rule, no_hit: 1, one_foe: 1, hits: 3, says: "the foe loses the HP that attacks cost you in the last 2 turns, {hits} hits at most"}, grows: {}}
+  - {id: own_hold_everything_still, affinity: force, name: Hold Everything Still, kind: own, params: {does: rule, turns: 2, says: "nobody attacks for {turns} turns, you neither"}, grows: {}}
+  - {id: own_release_force, affinity: force, name: Release Force, kind: release, params: {count: force}, grows: {}}
+  - {id: own_force_wall, affinity: force, name: Force Wall, kind: own, params: {does: force_wall, each: 20, turns: 2, says: "uses all your stored force: attacks do {each} % less for each, for the next {turns} turns"}, grows: {}}
+  - {id: own_shockwave, affinity: force, name: Shockwave, kind: own, params: {does: shockwave, others: 1, exchanges: 2, one_foe: 1, says: "uses all your stored force: every other foe loses {others}, and falls if you had 3"}, grows: {}}
+  - {id: own_ride_the_recoil, affinity: force, name: Ride the Recoil, kind: own, params: {does: ride, says: "attacks slide off this turn, and going all out next turn costs nothing"}, grows: {}}
+  - {id: own_full_swing, affinity: force, name: Full Swing, kind: own, params: {does: full_swing, hits: 1, says: "{hits} hit more; attacks on you do double damage this turn and next"}, grows: {}}
+  - {id: own_throw_a_boulder, affinity: force, name: Throw a Boulder, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "another foe loses {hits} too"}, grows: {}}
+  - {id: own_healing_force, affinity: force, name: Healing Force, kind: own, params: {does: rule, heal: 5, says: "heals {heal} % of your HP for each attack you block"}, grows: {}}
+  - {id: own_thunder_punch, affinity: force, name: Thunder Punch, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "{hits} more if a foe attacked you last turn"}, grows: {}}
+  - {id: own_blow_them_away, affinity: force, name: Blow Them Away, kind: own, params: {does: rule, cut: 50, says: "each foe's next attack does {cut} % less"}, grows: {}}
+skills:
+  # The start, and the skills for fights.
+  - {id: force_bolt, name: Force Bolt, affinity: force, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_force_bolt],
+     fx: "1 hit, and you choose where the foe is pushed. Into another foe: that foe's attack this turn does half damage. Off balance: if this foe attacks next turn, it does a quarter less damage",
+     can: "Pushes hard on one spot from afar: a stack of crates, a lever, a ladder with someone on it."}
+  - {id: soften_the_blow, name: Soften the Blow, affinity: force, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_soften_the_blow],
+     fx: "Block, and leave a cushion of force around you. It waits until a turn in which attacks get through to you, and takes half of that turn's damage. The force stays in it: after that, your next attack that hits does 1 more hit. You can have one cushion at a time",
+     can: "Puts a cushion of force under or around you: for a fall, a slammed door, a runaway cart."}
+  - {id: flooring_punch, name: Flooring Punch, affinity: force, form: strike, rarity: common, pool: stamina, cost: 5, affinity_only: true, effects: [own_flooring_punch],
+     fx: "1 hit. The foe's own swing throws it. If it was about to attack, it falls: its attacks do half damage this turn and the next. If that was a heavy attack, it also can't attack next turn. If it was blocking, it stays on its feet",
+     can: "Turns a rush against the one who makes it: a charging bull, a drunk with a bottle, a door-breaker."}
+  - {id: throw_back, name: Throw Back, affinity: force, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 2, affinity_only: true, effects: [own_throw_back],
+     fx: "Block. The first foe that attacks you this turn falls",
+     can: "Throws one thing back the way it came: a hand on your collar, a shoulder at a door, a thrown stone."}
+  - {id: burst_forward, name: Burst Forward, affinity: force, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_burst_forward, own_burst_forward_2],
+     fx: "Force throws you across the ground. No attack lands on you this turn, and your next attack that hits does 1 more hit",
+     can: "Throws you a short way at great speed: through a closing gate, over a table, out of a grip."}
+  - {id: press_down, name: Press Down, affinity: force, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_press_down],
+     fx: "1 hit, and the foe is heavy for 3 turns, this one included. The first time it falls in those turns, whatever made it fall, it loses 2 more hits",
+     can: "Makes one thing very heavy for a moment: a door, a raft, a thief's sack, a drawbridge chain."}
+  - {id: battering_ram, name: Battering Ram, affinity: force, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_battering_ram],
+     fx: "1 hit, and 1 more if the foe is blocking. Its block doesn't help it",
+     can: "Hits one thing like a swung tree trunk: a raised shield, a barricade, a barred gate, a wagon."}
+  - {id: crushing_grip, name: Crushing Grip, affinity: force, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_crushing_grip],
+     fx: "1 hit, and force closes around the foe. On each later turn, with any move, you choose. Hold on: you pay 6 mana and it can't attack this turn, for 2 turns at most. Crush it: it loses 1 hit at the end of the turn and is free",
+     can: "Closes force round one thing: to hold a wheel still, squash a helmet, crack a lock."}
+  - {id: force_bubble, name: Force Bubble, affinity: force, form: ward, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_force_bubble],
+     fx: "Block. A shell takes the next damage you would lose, up to 12 % of your HP. When it breaks, every foe that attacked you that turn falls",
+     can: "Closes a round shell about you alone: to keep off rain, smoke, falling rock, a pressing crowd."}
+  - {id: give_it_all_back, name: Give It All Back, affinity: force, form: bolt, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_give_it_all_back],
+     fx: "One foe loses as much HP as attacks have cost you over the last 2 turns, up to 3 hits",
+     can: "Sends what you just took back into one target: the one who beat you, a cell door, a stone idol."}
+  - {id: hold_everything_still, name: Hold Everything Still, affinity: force, form: ward, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_hold_everything_still],
+     fx: "This turn and next turn no foe can attack, and neither can you",
+     can: "Stops every swing around you for a few breaths, yours too: to end a brawl, to be heard, to walk between blades."}
+  # Stored Force, then Recoil.
+  - {id: release_force, name: Release Force, affinity: force, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_release_force],
+     fx: "1 hit, and 1 more for each stored force. It uses only as much as the foe needs",
+     can: "Lets the force you kept out at one thing: a stuck gate, a boat to launch, a wall of crates."}
+  - {id: force_wall, name: Force Wall, affinity: force, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_force_wall],
+     fx: "Block, and use all your stored force. For the next 2 turns attacks on you do 20 % less damage for each one you used",
+     can: "Puts a wall of force before you for some moments: against arrows, a wave, a cave-in, a blast of heat."}
+  - {id: shockwave, name: Shockwave, affinity: force, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_shockwave],
+     fx: "1 hit, and every other foe loses 1 hit. With 3 stored force, every other foe also falls. It uses all of it",
+     can: "Sends a shock out from you on all sides: to shatter windows, scatter a crowd, shake fruit from trees."}
+  - {id: ride_the_recoil, name: Ride the Recoil, affinity: force, form: move, rarity: common, pool: mana, cost: 5, cooldown: 4, affinity_only: true, effects: [own_ride_the_recoil],
+     fx: "No attack lands on you this turn. If you go all out next turn, attacks on you don't do double damage",
+     can: "Lets a push or a blast carry you off unhurt: over a ditch, down a hall, away from a falling wall."}
+  - {id: full_swing, name: Full Swing, affinity: force, form: strike, rarity: uncommon, pool: stamina, cost: 8, affinity_only: true, effects: [own_full_swing],
+     fx: "3 hits instead of 1. Attacks on you do double damage this turn and next turn",
+     can: "Puts all you have in one swing and leaves you open: to fell a tree, break a chain, stave in a boat."}
+  # Outside fights: two that come free, two that are cheap to learn, and four more.
+  - {id: nudge, name: Nudge, affinity: force, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Push a light thing, such as a cup, a key or a latch, from where you stand",
+     can: "Pushes a light thing you can see: a cup off a ledge, a key along the floor, a latch, a page."}
+  - {id: read_the_impact, name: Read the Impact, affinity: force, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Touch something broken and know what hit it, how hard, and from which side",
+     can: "Tells how a thing was broken once you touch it: a door, a bone, a wheel, a dent in armour."}
+  - {id: soft_landing, name: Soft Landing, affinity: force, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "You, or someone you can see, takes no damage from one fall",
+     can: "Softens one fall, yours or that of someone you see: off a roof, a horse, a broken bridge."}
+  - {id: stop_the_shaking, name: Stop the Shaking, affinity: force, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "A bridge, a cart or a shelf stops shaking for 10 minutes",
+     can: "Keeps one shaking thing steady for some minutes: a rope bridge, a cart of glass, a ladder."}
+  - {id: burst_the_door, name: Burst the Door, affinity: force, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Break open a locked or barred door with one push. Everyone near hears it",
+     can: "Breaks one shut thing open with a loud push: a barred door, a chest, a boarded window."}
+  - {id: heavy_lift, name: Heavy Lift, affinity: force, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Lift and move a thing as heavy as a loaded cart for 1 minute",
+     can: "Lifts one very heavy thing for a minute: a fallen beam, a cart on a leg, a stone lid."}
+  - {id: feel_the_strain, name: Feel the Strain, affinity: force, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Touch a wall, a floor or a rope and know whether it will hold, and where it breaks first",
+     can: "Tells what will hold and what breaks first when you touch it: a rope, a floor, a dam, a chain."}
+  - {id: invisible_wall, name: Invisible Wall, affinity: force, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+     fx: "Close a doorway or a narrow path for 10 minutes. You can see through it, and nobody can walk through it",
+     can: "Shuts one doorway or narrow path with a wall nobody sees: behind you, before a rider, round a thief."}
+  # With one of the older affinities.
+  - {id: throw_a_boulder, name: Throw a Boulder, affinity: force, joins: stone, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_throw_a_boulder],
+     fx: "1 hit, and the boulder rolls on: another foe loses 1 hit too",
+     can: "Throws a great rock that keeps going: at a gate and what is behind it, down a slope, across a road."}
+  - {id: healing_force, name: Healing Force, affinity: force, joins: life, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_healing_force],
+     fx: "Block. You heal 5 % of your HP for each attack you block this turn",
+     can: "Turns what you block into health for you: hail, thrown stones, a beating you see coming."}
+  - {id: thunder_punch, name: Thunder Punch, affinity: force, joins: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_thunder_punch],
+     fx: "1 hit, and 1 more if a foe attacked you last turn",
+     can: "Drives a clap of thunder through what your fist meets: a door, a bell, a sleeping camp."}
+  - {id: blow_them_away, name: Blow Them Away, affinity: force, joins: wind, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_blow_them_away],
+     fx: "Block. Every foe is pushed back, and its next attack does half damage",
+     can: "Pushes everyone near you some steps back: from a doorway, a wounded friend, the edge of a stage."}

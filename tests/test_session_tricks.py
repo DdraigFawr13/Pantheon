@@ -8,7 +8,7 @@ import pytest
 
 from pantheon.engine.preview import offer_trick
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import replay
+from pantheon.engine.state import EventRecord, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.llm.client import LLMReply, ToolCall
@@ -37,8 +37,8 @@ TALK = {"label": "Talk it down", "fight": {"move": "settle", "stat": "presence",
 class Table:
     """A saved fight, played through the session's commands."""
 
-    def __init__(self, tmp_path: Path, capsys: Any) -> None:
-        self.base, self.db = _affinity_fight(tmp_path)
+    def __init__(self, tmp_path: Path, capsys: Any, *before: EventRecord) -> None:
+        self.base, self.db = _affinity_fight(tmp_path, *before)
         self.path, self.capsys = tmp_path, capsys
 
     def __call__(self, *args: str, code: int = 0) -> str:

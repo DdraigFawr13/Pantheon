@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine import effects
+from pantheon.engine import answers, effects
 from pantheon.engine.commands import (
     CharacterChoices,
     choose_attunement,
@@ -319,14 +319,22 @@ def _play(sim: Simulation, moves: list[dict[str, Any]]) -> Any:
     raise AssertionError("no move was accepted")  # pragma: no cover  (a plain move is always allowed)
 
 
+def _answer(sim: Simulation, result: Any, again: Any) -> Any:
+    """What an attack asks once it has hit is answered in the exchange it came in (MF15.S2)."""
+    while again is not None and answers.asked(sim.state) is not None:
+        result = _play(sim, again())
+    return result
+
+
 def exchange(sim: Simulation, moves: list[dict[str, Any]], again: Any = None) -> dict[str, Any]:
     """Play the first move the engine accepts; after a Surge, `again()` gives the second move of the same
     exchange (D-111). Returns the exchange's hits removed, blows stopped or cut, and HP healed, all read from
     the engine's events."""
     before, mark = _blows(sim), len(sim.events)
     result = _play(sim, moves)
+    result = _answer(sim, result, again)
     if again is not None and sim.state.fight is not None and sim.state.fight.extra_move:
-        result = _play(sim, again())
+        result = _answer(sim, _play(sim, again()), again)
     fresh = sim.events[mark:]
     # D-112: hits with overkill; a Triumph's carried hit is already in its target's overkill.
     hits = sum(
