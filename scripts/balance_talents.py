@@ -32,6 +32,7 @@ from own_kits.adapted_rares import answer_asked
 
 from pantheon.engine import (
     adapted_talents,
+    affinity,
     beasts,
     legend_back,
     legend_fights,
@@ -259,7 +260,7 @@ def _with_rare(ability: str, policy: Policy) -> Policy:
 
 def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
     """The kit's moves with the lent skill tried first, where its form makes the same move."""
-    lent = [s for s in sim.rules.data.skills if s.id in sim.state.guest_skills]
+    lent = [s for s in sim.rules.data.skills_on(affinity.on(sim.state)) if s.id in sim.state.guest_skills]
     found = []
     for move in usual:
         for skill in lent:
@@ -505,7 +506,7 @@ def _answering(policy: Policy) -> Policy:
 
 def _a_night(sim: Simulation, pick: str) -> None:
     """What a full rest lends; with `attack`, night after night until it is an attack skill."""
-    forms = {s.id: s.form for s in sim.rules.data.skills}
+    forms = {s.id: s.form for s in sim.rules.data.skills_on(affinity.on(sim.state))}
     talent_days.after_rest(sim)
     while pick == "attack" and forms[sim.state.guest_skills[0]] not in ATTACKS:
         talent_days.after_rest(sim)
