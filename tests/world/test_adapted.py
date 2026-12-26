@@ -130,6 +130,7 @@ def test_canon_swaps_and_changes() -> None:
     }
     slices = [*(getattr(own, f"adapted_s{n}").RULES for n in (*range(1, 10), 11, 12)), promises.RULES]
     slices.append({**varied_s6.RULES, "spark_dodge": own.storm})  # Its rule is Charge's own.
+    slices += [p.SKILLS for p in own.NEW]  # The affinities of MF15 (D-247).
     coded = [i for rules in slices for i in rules]
     assert len(coded) == len(set(coded)) and set(coded) == ruled <= {*joined.RULES, "spark_dodge"}
     for skill in DATA.adapted.changed:

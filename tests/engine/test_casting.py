@@ -29,8 +29,8 @@ SKILLS = {s.id: s for s in DATA.skills}
 LONG = {s.id for s in DATA.skills if s.long is not None}
 
 
-def held(*skills: str) -> Simulation:
-    sim = made(3)
+def held(*skills: str, seed: int = 3) -> Simulation:
+    sim = made(seed)
     choose_profession(sim, "merchant")
     for skill in skills:
         sim.emit("skill_gained", {"skill": skill, "rank": 1, "rarity": SKILLS[skill].rarity})

@@ -26,9 +26,10 @@ from pantheon.world.schemas import GameData
 
 SWEEP, SPLIT, HARE, SWING = "sweep_away", "split_the_field", "turn_into_a_hare", "swing_a_foe"
 DANCE, LAW, BORROW, KNEEL = "lead_the_dance", "one_law", "borrow_a_body", "kneel"
+STOP = "stop_anything"
 FORBIDDEN = {"striking": "strikes", "guarding": "guards", "running": "runs"}  # What One Law may forbid.
 TEMPERS = ("awe", "resentment")  # How someone in a crowd made to kneel remembers it.
-HARE_FORM, KNEELING = "hare", "kneeling"  # Rows of `conditions.yaml`.
+HARE_FORM, KNEELING, STILLED = "hare", "kneeling", "stilled"  # Rows of the conditions.
 # Keys of `Fight.own`: the turns left. `_BANNED`, in `Fight.own_words`, is what the law forbids.
 _DANCING, _LAW, _BANNED = "rare_dance", "rare_law", "rare_law_on"
 _MINE = "rare_mine"  # Of `Foe.own`: the exchange in which the character may still move in its body.
@@ -62,6 +63,9 @@ def _check(state: GameState, data: GameData, fight: Fight, wanted: RareUse) -> N
         case "turn_into_a_hare":
             if _foe(fight, wanted.target).conditions.get(HARE_FORM, 0) > 0:
                 raise Rejected("that foe is a hare already")
+        case "stop_anything":
+            if _foe(fight, wanted.target).conditions.get(STILLED, 0) > 0:
+                raise Rejected("that foe is stopped already")
         case "swing_a_foe":
             if _foe(fight, wanted.target) is _foe(fight, wanted.other):
                 raise Rejected("swing one foe at another: name two")
@@ -109,6 +113,12 @@ def _hare(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> lis
         return [f"{foe.name} shakes the change off."]
     apply_condition(sim, foe, HARE_FORM, int(params["turns"]), tag="Turned into a hare")
     return [f"{foe.name} is a small, harmless animal. Any hit turns it back."]
+
+
+def _stop(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> list[str]:
+    foe = _foe(fight, wanted.target)
+    apply_condition(sim, foe, STILLED, int(params["turns"]), tag="Stopped where it stands")
+    return [f"{foe.name} stops where it stands, whatever its size, and can do nothing until it is let go."]
 
 
 def _swing(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> list[str]:
@@ -163,7 +173,7 @@ def _kneel(sim: Simulation, fight: Fight, params: Params, wanted: RareUse) -> li
 
 _IN_FIGHT: dict[str, Callable[[Simulation, Fight, Params, RareUse], list[str]]] = {
     SWEEP: _sweep, SPLIT: _split, HARE: _hare, SWING: _swing,
-    DANCE: _dance, LAW: _law, BORROW: _borrow, KNEEL: _kneel,
+    DANCE: _dance, LAW: _law, BORROW: _borrow, KNEEL: _kneel, STOP: _stop,
 }  # fmt: skip
 
 
@@ -296,7 +306,18 @@ def _crowd_kneels(sim: Simulation, wanted: RareUse) -> list[str]:
     return [*words, f"The thread is hook {hook}."]
 
 
-_OUTSIDE: dict[str, Callable[[Simulation, RareUse], list[str]]] = {BORROW: _walk_as, KNEEL: _crowd_kneels}
+def _stands_still(sim: Simulation, wanted: RareUse) -> list[str]:
+    return [
+        "One moving thing the character can see stops at once, whatever its size, and hangs or stands still "
+        "for a few breaths. Then it moves on as it would have."
+    ]
+
+
+_OUTSIDE: dict[str, Callable[[Simulation, RareUse], list[str]]] = {
+    BORROW: _walk_as,
+    KNEEL: _crowd_kneels,
+    STOP: _stands_still,
+}
 
 
 # What the player and the narrator see -----------------------------------------------------------------------
@@ -335,6 +356,7 @@ def foe_note(state: GameState, foe: Foe) -> str:
 _ASKS_IN_FIGHT = {
     SPLIT: "foes are the ids that stay on the character's side; the others are walled off.",
     HARE: "target is the foe.",
+    STOP: "target is the foe.",
     SWING: "target is the foe swung, other the foe it hits.",
     LAW: "choice is striking, guarding or running.",
     BORROW: "target is the foe stepped into, other the foe it strikes; on the second turn only other.",

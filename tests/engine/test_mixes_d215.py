@@ -27,7 +27,7 @@ assert WORLD.data is not None and WORLD.data.mixes is not None
 DATA, MIXES = WORLD.data, WORLD.data.mixes
 ORDER = DATA.affinities.all_named()
 CANON = Path(__file__).resolve().parents[2] / "world"
-KEPT = {"feats", "jobs", "companions", "arcs", "secret", "sealed"}  # Folders kept from the owner.
+KEPT = {"feats", "jobs", "companions", "hunts", "arcs", "secret", "sealed"}  # Folders kept from the owner.
 
 
 def _name(*strongest_first: str) -> str:

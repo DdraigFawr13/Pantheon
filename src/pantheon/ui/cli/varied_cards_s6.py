@@ -261,8 +261,8 @@ def _dust_devil(use: Use) -> Card:
     return block_card(use, "Block behind a whirl of dust, and throw it later.", [
         f"{long[0].upper()}{long[1:]}, attacks do {p['less']} % less damage to you.",
         "From next turn, you can throw the dust along with your move. The whirl is then gone, and every foe "
-        f"is {condition_word(use.data, rules.BLINDED)} {span(use.longer(p['exchanges']))}: its attacks do half "
-        "damage.",
+        f"is {condition_word(use.data, rules.BLINDED)} {span(use.longer(p['exchanges']))}: its "
+        "attacks do half damage.",
     ])  # fmt: skip
 
 

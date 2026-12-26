@@ -1,4 +1,4 @@
-"""The whole balance report of the 30 rarer abilities (docs/specs/rare-abilities.md, MF4.S5; D-208).
+"""The whole balance report of the rarer abilities (docs/specs/rare-abilities.md, MF4.S5; D-208).
 
 The other rare scripts each measure their own slice's; this one plays all that act in a fight with one set of
 kits, fights and seeds, and reads each result both ways: used in every fight, and at its real limit, which
@@ -39,6 +39,7 @@ CASES = (
     Case("sweep_away", "foes", "Sweep Away"),
     Case("split_the_field", "foes", "Split the Field"),
     Case("turn_into_a_hare", "foes", "Turn into a Hare"),
+    Case("stop_anything", "foes", "Stop Anything"),
     Case("swing_a_foe", "foes", "Swing a Foe"),
     Case("lead_the_dance", "foes", "Lead the Dance"),
     Case("one_law", "foes", "One Law (striking)", "striking"),
@@ -100,7 +101,7 @@ def report(rules: Rules, runs: int, date: str, jobs: int) -> str:
     with ProcessPoolExecutor(jobs) as pool:
         got = {w[1:4]: g for w, g in zip(work, pool.map(measure, work), strict=True)}
     lines = [
-        f"# All 30 rarer abilities, {date}",
+        f"# All {len(listed)} rarer abilities, {date}",
         "",
         f"Written by `scripts/balance_rare.py` (MF4.S5, D-208), rules {bench._version()}: {runs} seeds a "
         f"fight, a level-{talents.kits.LEVEL} character on the affinity ruleset, no armour, rank 1 "

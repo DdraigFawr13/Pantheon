@@ -2360,8 +2360,13 @@ class Adapted(_Strict):
     `world/adapted.py` reads them). `closed` says why a skill or a Talent is no longer offered."""
 
     changed: tuple[Skill, ...] = ()  # Whole rows, each in place of the one in `skills` with its id.
+    again: dict[str, int] = Field(default_factory=dict)  # Skills changed before, and how often (MF16).
     closed: dict[str, str] = Field(default_factory=dict)
     closed_talents: dict[str, str] = Field(default_factory=dict)
+
+    def change_key(self, skill: str) -> str:
+        """What a state keeps to know that the character knows of this change: a later one has its own."""
+        return f"{skill} {again}" if (again := self.again.get(skill, 0)) else skill
 
 
 @once

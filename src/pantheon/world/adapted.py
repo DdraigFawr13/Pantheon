@@ -44,10 +44,13 @@ class _Switched(_Strict):
 
 
 class Change(_Switched):
-    """A skill that keeps its id and gets other rules on the affinity rules. `to` is what is new in its row."""
+    """A skill that keeps its id and gets other rules on the affinity rules. `to` is what is new in its row.
+    `again` counts the changes that an earlier build made to it, so whoever was told of those is told once more
+    (MF16)."""
 
     id: str
     to: _Row = Field(min_length=1)
+    again: int = Field(default=0, ge=0)
 
 
 class Swap(_Switched):
@@ -113,6 +116,7 @@ def merge(raw: dict[str, Any], files: list[AdaptedFile]) -> dict[str, Any]:
     closed |= {s.new: "it is switched off" for s in swaps if s.new and s.new not in live}
     raw["adapted"] = {
         "changed": [{**skills[c.id], **c.to} for c in changes if c.on],
+        "again": {c.id: c.again for c in changes if c.on and c.again},
         "closed": {i: why for i, why in closed.items() if i in skills},
         "closed_talents": {i: why for i, why in closed.items() if i not in skills},
     }

@@ -80,6 +80,14 @@ def test_eng01_a_brand_that_fells_the_last_foe_wins_before_the_move(force: Any) 
     assert play(armed(sim), choice=rules.WAKE)["result"]["fight_over"]
 
 
+def test_eng01_a_brand_is_not_woken_in_the_turn_it_is_put_on(force: Any) -> None:
+    sim = facing("ember_brand", "tailwind", foes=TWO)
+    force(HIT)
+    play(armed(sim), "tailwind", "flee")  # Two moves next turn.
+    play(sim, "ember_brand")
+    assert "nothing to choose" in no(sim, "fight_move", move="attack", stat="vigor", choice=rules.WAKE)
+
+
 def test_eng01_the_mantle_saves_heat_for_the_next_flame_attack(force: Any) -> None:
     sim = facing("ember_mantle", "cinder_shot", foes=THREE)
     force(HIT)

@@ -119,7 +119,8 @@ RULES: dict[str, Path] = {
     **spirit.RULES,
     **space.RULES,
 }
-SLIPS = ("see_blow", "step")  # What an `own` effect does that slips blows, this exchange's or the next's.
+# What an `own` effect does that slips blows, this exchange's or the next's.
+SLIPS = ("see_blow", "step", "ride")
 CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
@@ -283,6 +284,7 @@ def check(
     ordered = orders(state, data)
     if barred is None and skill is not None:
         barred = forbidden(state, data, skill)
+    barred = barred or _no_order(state, data, choice, skill, move)
     if barred is not None:
         raise Rejected(barred)
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
@@ -327,6 +329,16 @@ def orders(state: GameState, data: GameData) -> tuple[str, ...]:
     return tuple(o for p, row in _paths(state, data) for o in p.orders(state, row))
 
 
+def _no_order(
+    state: GameState, data: GameData, choice: str | None, skill: Skill | None, move: str
+) -> str | None:
+    """Why the order that comes with this move can't, by the rule it is for (`Path.no_order`)."""
+    if choice is None:
+        return None
+    given = [(p, row) for p, row in _paths(state, data) if choice in p.orders(state, row)]
+    return next((why for p, row in given if (why := p.no_order(state, data, row, choice, skill, move))), None)
+
+
 def _not_ordered(ordered: tuple[str, ...]) -> str:
     return f"choice must be one of {list(ordered)}" if ordered else "this move has nothing to choose"
 
@@ -356,6 +368,8 @@ def check_choice(state: GameState, data: GameData, choice: str | None) -> None:
     """Refuse a choice, with a move that has none of its own, that no rule at work lets it carry."""
     if choice is not None and choice not in (ordered := orders(state, data)):
         raise Rejected(_not_ordered(ordered))
+    if (why := _no_order(state, data, choice, None, "")) is not None:
+        raise Rejected(why)
 
 
 def _asked_by(

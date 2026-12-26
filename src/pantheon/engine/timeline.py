@@ -164,7 +164,7 @@ class Simulation:
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         if type_ == "skill_gained" and self._learned_changed(payload["skill"]):
-            payload = {**payload, "changed": True}
+            payload = {**payload, "changed": self.rules.data.adapted.change_key(payload["skill"])}
         if self.by is not None and type_ in _LEFT:
             payload = {"by": self.by, **payload}
         if (called := self._called(type_, payload)) is not None:

@@ -121,7 +121,7 @@ def _checked(rules: Rules, hand: Hand, skill_id: str) -> checks.Checked:
 
 @contextmanager
 def _without_later_rules(before: GameData) -> Iterator[None]:
-    """The engine without the rules of skills that had none in this data (`--changed`): a rule finds no row."""
+    """The engine without the rules of skills that have none in this data: they would find no row."""
     ruled = {
         s.id
         for s in before.skills_on(True)

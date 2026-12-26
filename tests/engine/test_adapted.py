@@ -159,6 +159,18 @@ def test_a_holder_is_told_once() -> None:
     assert again.changes_known == [OLD]
 
 
+def test_a_holder_told_of_one_change_is_told_of_the_next(force: Any) -> None:
+    """Ember Mantle changed in MF7 and again in MF16; one who learns it now has nothing to be told."""
+    assert DATA.adapted.change_key("ember_mantle") == "ember_mantle 1"
+    sim = awake("ember_mantle")
+    assert not changes.due(sim.state, DATA)
+    sim.state.changes_known[:] = ["ember_mantle"]  # As a save has it from before.
+    offer_missed_picks(sim)
+    offer_missed_picks(sim)
+    assert [p["skill"] for t, p in sim.events if t == "skill_changed"] == ["ember_mantle"]
+    assert not changes.due(sim.state, DATA)
+
+
 def test_a_holder_is_told_in_a_fight_too_but_not_of_what_they_learned_so() -> None:
     sim = awake(OLD, data=changed())
     assert sim.state.changes_known == [OLD] and not changes.due(sim.state, sim.rules.data)

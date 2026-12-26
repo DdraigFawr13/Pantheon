@@ -1,7 +1,7 @@
 # A tall tale from the start form, a bluff told in play, and a rule that stays as it was said (MF14.S7, D-242).
 id: bluff
 about: A shy clerk with an unlikely story behind them lies to a gate warden, asks about the rule again, and then tells the true story.
-create: {name: Jory, people: humans, people_stat: intellect, stats: "intellect,resolve,agility,vigor,presence", affinity: mind, origin: ledger_clerk, debt: "Captain Hale Dunmore owes me a boat, because I pulled him out of the river by his hair", ruleset: affinity, seed: 41, violence: moderate}
+create: {name: Jory, people: humans, people_stat: intellect, stats: "intellect,resolve,agility,vigor,presence", affinity: mind, origin: ledger_clerk, debt: "Captain Hale Dunmore owes me a boat, because I pulled him out of the river by his hair", ruleset: affinity, seed: 33, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, scribe]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
