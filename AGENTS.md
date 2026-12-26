@@ -50,6 +50,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - The owner's other coordination rules (merge approved PRs on green CI, start the next slice unasked, resolve finished threads, draft PR first, chat update when a form is answered, coordinator owns the progress page) are in the shared rules: GIT-07, GIT-08, WS-02, CI-07, DEL-01, CTX-03 and the `ledger` skill.
 - Run at most three threads at once. More than three at once waits for the owner's go-ahead, given each time; an earlier go-ahead does not carry over (owner, 2026-12-26). Two threads that change the same files or rules run one after the other.
 - A finished track leaves the progress page's Building tab at once; it stands under Done only (owner, 2026-12-25).
+- On the progress page, every track heading starts with its milestone number and every row with its slice number (`MF16`, `MF16.S7b`), whatever the higher level is called (M, MF, MP, MA, MV or a later one). Take the numbers from `docs/roadmap.md`; work that has none says "no number" (owner, 2026-12-26).
 - The project instructions pasted on claude.ai live in `docs/CLAUDE-PROJECT.md` (D-104 in the master); edit there first, then paste again.
 - Every way a turn hands control back to the player (done, preview, pick, refusal, dropped turn) changes the screen's `version`, or the page stays locked on "Sent"; test each (LESSONS ui ×2).
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
