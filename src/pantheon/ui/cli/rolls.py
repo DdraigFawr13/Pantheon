@@ -13,6 +13,7 @@ from pantheon.engine.state import STATS, GameState
 from pantheon.engine.traits import known_skills
 from pantheon.ui.cli.sheet_cards import stat_card
 from pantheon.ui.cli.skill_cards import list_text
+from pantheon.ui.cli.talent_cards import talent_card
 from pantheon.world.schemas import GameData
 
 # What each named affinity is for, in a few plain words. Assumed wording, from what its skills do.
@@ -98,6 +99,11 @@ def card(state: GameState, data: GameData, begun: bool) -> dict[str, Any] | None
         ),
         "affinities": [_affinity_row(state, data, a, state.affinities[a]) for a in order],
         "grows": _grows(state, data),
+        "talents": [  # The Talents on offer, so a roll can be judged whole before any pick (D-244).
+            {"name": t.name, "rarity": t.rarity.capitalize(), "lead": talent_card(state, data, t)["lead"]}
+            for o in state.talent_offers
+            if (t := data.talent_of(o)) is not None
+        ],
         "stats_note": STATS_NOTE,
         "stats": [
             {"name": s.capitalize(), "value": state.stats[s], "about": stat_card(state, data, s)}
