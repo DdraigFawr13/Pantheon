@@ -1,6 +1,6 @@
 # Affinity play types, 2026-12-26
 
-Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.187: 1000 seeds a row, a level-1 character on the affinity ruleset, no armour, rank 1 skills.
+Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.187 (before MF16.S7b merged; eight kits played again with rules 2026.12.188 win the same): 1000 seeds a row, a level-1 character on the affinity ruleset, no armour, rank 1 skills.
 
 Only 22 of 510 kits: summoning.
 

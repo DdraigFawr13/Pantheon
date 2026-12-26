@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from itertools import combinations
 
 from pantheon.engine import adapted_talents, rifts, settle
-from pantheon.engine.own.parts import fight_of, note
+from pantheon.engine.own.parts import can_stop, fight_of, note
 from pantheon.engine.state import RUSHES, Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData
@@ -45,6 +45,16 @@ def set_next(sim: Simulation, foe: Foe, intent: str, name: str, first: bool = Fa
         ahead.insert(0, brings)
     note(sim, SET, fight_of(sim.state).exchange, foe)
     sim.emit("intents_set", {"foe": foe.id, "name": foe.name, "intents": [intent, *ahead], "by": name})
+    return True
+
+
+def stop_until(sim: Simulation, foe: Foe, key: str, last: int) -> bool:
+    """The rule under `key` stops this foe up to the exchange `last`, if nothing did a short while ago. It is
+    noted as stopped in that turn, so no rule can stop it again too soon."""
+    if not can_stop(sim, foe):
+        return False
+    note(sim, key, last, foe)
+    note(sim, "stopped", last, foe)
     return True
 
 

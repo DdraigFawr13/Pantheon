@@ -2,7 +2,7 @@
 docs/specs/varied-skills/s9.md). Their numbers are in `world/data/adapted/mf16_s9.yaml`.
 
 Spans are kept as in `adapted_s7.py`: a key holds the last exchange it covers. A foe that a rule here stops
-on a later turn is noted as stopped in that turn (`_stop_until`), so no rule can stop it again too soon."""
+on a later turn is noted as stopped in that turn (`stop_until`), so no rule can stop it again too soon."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ from pantheon.engine.own.parts import (
     turns_word,
 )
 from pantheon.engine.own.promises import Clean
-from pantheon.engine.own.shared import named, naming, set_next
+from pantheon.engine.own.shared import named, naming, set_next, stop_until
 from pantheon.engine.state import AWAY, Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
@@ -59,15 +59,6 @@ def _put(sim: Simulation, row: OwnThing, foe: Foe, condition: str, turns: int) -
 
 def _others(state: GameState, foe: Foe) -> list[Foe]:
     return [f for f in fight_of(state).reachable if f is not foe]
-
-
-def _stop_until(sim: Simulation, foe: Foe, key: str, last: int) -> bool:
-    """The rule under `key` stops this foe up to the exchange `last`, if nothing did a short while ago."""
-    if not can_stop(sim, foe):
-        return False
-    note(sim, key, last, foe)
-    note(sim, "stopped", last, foe)
-    return True
 
 
 def _is_on(state: GameState, row: OwnThing) -> bool:
@@ -263,7 +254,7 @@ class ConfusingAura(Joined):
         now, words = _now(sim.state), []
         for foe in pair:
             strikes = effects.facts(sim.rules.data, foe, fight_of(sim.state)).intent == HEAVY
-            if not _stop_until(sim, foe, FOOLED, now + row.params["turns"] - 1):
+            if not stop_until(sim, foe, FOOLED, now + row.params["turns"] - 1):
                 words.append(f"{foe.name} was stopped a short while ago, and isn't fooled.")
                 continue
             words.append(f"{foe.name} goes for the wrong one.")
@@ -438,7 +429,7 @@ class SmokeVeil(Joined):
         if not marked(sim.state, row.id):
             return
         for foe in [f for f in fight_of(sim.state).reachable if f not in turn.hitters]:
-            _stop_until(sim, foe, LOST, _now(sim.state) + row.params["turns"])
+            stop_until(sim, foe, LOST, _now(sim.state) + row.params["turns"])
 
     def _lost(self, state: GameState, foe: Foe) -> bool:
         return turns_left(state, foe.own.get(LOST)) > 0
@@ -629,7 +620,7 @@ class ChainboundParry(Joined):
             return
         for foe in turn.hitters:
             long = row.params["elite" if foe.threat == "elite" else "turns"]
-            if foe.hp and _stop_until(sim, foe, CHAINED, _now(sim.state) + long):
+            if foe.hp and stop_until(sim, foe, CHAINED, _now(sim.state) + long):
                 return
 
     def _chained(self, state: GameState) -> list[Foe]:

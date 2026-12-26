@@ -22,6 +22,7 @@ from kit_base import first as _first
 from kit_base import guard as _guard
 from kit_base import heavy as _heavy
 from kit_base import hit as _hit
+from kit_base import once as _once
 from kit_base import plain as _plain
 from own_kits import KITS as OWN_KITS
 
@@ -209,6 +210,16 @@ def _mixed(
         return found
 
     return moves
+
+
+def _statues(sim: Simulation, stat: str, mode: str) -> list[Move]:
+    """Stone Grip on a free foe, Statue Breaker on a held one; since MF16.S7b Stone Feet holds none."""
+    if mode == "defend":
+        return []
+    foe = _first(sim)
+    grip: Move = {"move": "cast", "stat": stat, "skill": "stone_grip", "target": foe.id}
+    plays = [_hit(sim, stat, "last_expression")] if foe.conditions.get("held") else [grip]
+    return [*plays, _hit(sim, stat, "rock_fist")]
 
 
 def _banking(attack: str, build: str, throw: str, count: str, most: int = 3) -> Callable[..., list[Move]]:
@@ -688,9 +699,8 @@ KITS = (
         "Rock Fist, and Stand Fast or else Dig In for a heavy blow", stat="vigor"),
     Kit("Bastion, Common", "stone", ("rock_fist", "dig_in"), _plain("rock_fist", "dig_in"),
         "Rock Fist, and Dig In for a heavy blow", stat="vigor"),
-    Kit("Statue-maker", "stone", ("rock_fist", "heavy_feet", "last_expression"),
-        _mixed(("held", "last_expression"), "heavy_feet", "rock_fist"),
-        "Stone Feet to hold, Statue Breaker while it lasts, Rock Fist between; plain guards", stat="vigor"),
+    Kit("Statue-maker", "stone", ("rock_fist", "stone_grip", "last_expression"), _statues,
+        "Stone Grip to hold, Statue Breaker while it lasts, Rock Fist between; plain guards", stat="vigor"),
     Kit("Iron today", "iron", ("tempered_edge", "iron_skin"), _plain("tempered_edge", "iron_skin"),
         "Tempered Edge, and Iron Skin for a heavy blow", stat="vigor", today=True),
     Kit("Arms-breaker", "iron", ("shear_the_rivets", "finders_keepers"),
@@ -706,8 +716,8 @@ KITS = (
         _banking("tempered_edge", "hanging_knife", "send_them_all", "blade"),
         "Floating Blade until the blades held would fell the foe, then Launch Blades", stat="vigor"),
     Kit("Lodestone", "iron", ("drag_by_the_mail", "clash_together"),
-        _mixed(("prone", "clash_together"), "drag_by_the_mail"),
-        "Magnet Pull, then Magnet Crash while the foe is down; plain guards", stat="vigor"),
+        _mixed("clash_together", "drag_by_the_mail"),
+        "Magnet Crash whenever it can be paid for, Magnet Pull after that; plain guards", stat="vigor"),
     Kit("Lodestone, Common", "iron", ("drag_by_the_mail",), _plain("drag_by_the_mail"),
         "Magnet Pull over and over; plain guards", stat="vigor"),
     Kit("Growth today", "growth", ("thorn_spray", "barkskin"), _plain("thorn_spray", "barkskin"),
@@ -1160,7 +1170,7 @@ def _columns(rules: Rules, kit: Kit, runs: int) -> dict[str, float]:
         attack = {"move": "attack", "stat": stat, "target": _first(sim).id}
         guard = {"move": "guard", "stat": stat}
         last = [guard, attack] if mode == "defend" else [attack, guard]  # The Thief bars guarding.
-        return [*kit.policy(sim, stat, mode), *last]
+        return [*_once(sim, kit.policy(sim, stat, mode)), *last]
 
     fights = [s for s in bench.scenarios_for(rules.data) if s.id in FIGHTS]
     if any(k.crowd for k in KITS if k is kit or (kit.today and k.affinity == kit.affinity)):

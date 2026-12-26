@@ -33,7 +33,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | Build | What only it needs |
 | --- | --- |
 | S6b | Built 2026-12-26. It added, for all: `Path.scene` with `fight_move`'s `seen` (a choice that the place must allow), `Path.not_with` (a choice that can't go with this foe), `Path.may_leave_out` (the first choice is the default), `Path.dodges`, `Simulation.choice` (what was chosen with the move), and `again` on a change (a skill changed twice is told twice) |
-| S7b | A turn more for boosts that already run (Anchored); a hit on the way out (Running Wolf) |
+| S7b | Built 2026-12-26. It added, for all: `Path.weak` (an attack of so many points or less, after halves and quarters, does nothing), `Path.longer` (told that everything that helps you lasts a turn longer; a rule of your own that counts turns answers it, as `adapted_s7.Lasting` does), `Path.bars_flight` (why you can't run away now), `Path.on_the_way_out` (asked as you leave a fight, and a fight with nobody left standing then is won), `Path.mend_percent` (a heal's own size), `stop_until` in `own/shared.py` (stop a foe up to a set turn, by the rule that no foe is held for ever), and `Path.goes_on` now gives a number of foes, not yes or no. `adapted_s8`'s own rules that count turns are not stretched by Anchored |
 | S8b | Built 2026-12-26. It added, for all: `foe_hp.mend` with the event `foe_healed` (HP given back to a foe), `burn(..., price=True)` with `effects.hp_spared` and `spare_hp` (a price in HP that a rule pays; every new skill that costs HP by its own rule passes `price=True`), `Path.through_walls` (its `reaches` is asked about a foe behind a wall or under water too) and `Blow.also` |
 | S9b | Built 2026-12-26. It added, for all: `Path.near` (a roll that fails by this little is a Success at a cost), `Path.before_roll` (told of a fight move's choice before the dice), `Path.grips` (whether a hold's skill holds this turn, by what was chosen), `Path.got_away` (told that you left the fight), `adapted_talents.see_roll` (how good the next roll will be), and `no_block: 1` on an `own` effect (a block skill that stops nothing itself) |
 | S10b | Taking what a foe leaves (Steal); the last item used (Quick Fix) |
@@ -61,7 +61,7 @@ Every other pair is safe. Three at a time (D-251), the Common ones first: **S6b,
 
 All ten drafts were read side by side on 2026-12-26. One pair had the same rule:
 
-- **Thick Hide (S7) and Unbowed (S12)** both took less damage the more you were hurt, for the rest of the fight. Unbowed keeps it, as the rarer one. **Thick Hide is changed:** weak attacks do nothing to you, until a heavy attack that costs you HP splits the hide. Not measured; its knob is `weak`.
+- **Thick Hide (S7) and Unbowed (S12)** both took less damage the more you were hurt, for the rest of the fight. Unbowed keeps it, as the rarer one. **Thick Hide is changed:** weak attacks do nothing to you, until a heavy attack that costs you HP splits the hide. Built and measured in S7b; its knob is `weak`.
 
 Near, and left as they are because a player would use them differently:
 
@@ -69,6 +69,6 @@ Near, and left as they are because a player would use them differently:
 | --- | --- |
 | Bind the Blade (S11), Maul (S14), Constrict (S12), Crushing Grip (S5) | Hold by blocking; hold by attacking while the others hurt you more; squeeze a foe that is already held; hold for a price while you do something else |
 | False Blade (S5), Turn the Blade (S10), Suggestion (S9) | An attack that makes a foe block; a full block that does; a hold after which you pick attack or block |
-| Turning Wind (S6), Hackles (S12), Granite Hide (S7) | Plain attacks miss; heavy ones do as much as plain; the next heavy one does nothing |
+| Turning Wind (S6), Hackles (S12), Granite Hide (S7) | Plain attacks miss; heavy ones do as much as plain; the next heavy one does half |
 | Last Warning (S14), Censure (S12) | A badly hurt foe gives in at once; any foe gives in the third time |
 | Blink (S9), Shifting Step (S5), Strike from Behind (S13) | Behind a foe or out of the fight; one foe becomes your wall; lasts while you stay on that foe |
