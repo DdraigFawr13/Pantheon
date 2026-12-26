@@ -112,7 +112,8 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
 
 def test_d208_every_deed_has_a_script_and_the_outline_holds() -> None:
     assert set(SCRIPTS) == {d.skill for d in DATA.rare_deeds}
-    assert (len(DATA.rare_deeds), len(DATA.rare_hunts)) == (19, 11)
+    epics = [s for s in (DATA.rare_skills.skills if DATA.rare_skills else ()) if s.rarity == "epic"]
+    assert (len(DATA.rare_deeds), len(DATA.rare_hunts)) == (len(epics), 11) and len(epics) >= 19
     assert hunt_problems(DATA.rare_deeds, DATA.rare_hunts, DATA) == []
 
 

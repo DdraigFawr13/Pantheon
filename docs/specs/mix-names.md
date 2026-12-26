@@ -4,6 +4,8 @@
 - **Asked** (owner, 2026-12-24): "I want there to be various names for different affinity mixes. Sort of like names for mana mixes in magic the gathering but like with real things like the verdant mage and shit".
 - **The names:** `world/data/mixes.yaml`, checked by the loader and `tests/engine/test_mixes_d215.py` (every pair covered, no name used twice, none already a name in the game or one of Magic's faction names, three words at most).
 
+- **The new affinities (MF15):** their names are in `world/data/affinities/<name>.yaml` and join the list when each one opens (`new-affinities.md`).
+
 **Terms.** *Mix*: a character's awake affinities. *Strongest*: highest value first, ties in `affinities.yaml` order.
 
 ## The rule
@@ -26,7 +28,7 @@
 
 ## Build (one slice, MF6.S1)
 
-0. Read that round first: a name the owner changed there replaces the one in the list.
+0. Read that round first: a name the owner changed there replaces the one in the list. (It closed 2026-12-26, approved with no name changed.)
 1. Move the names to `world/data/mixes.yaml` with a loader schema that refuses a missing pair, a repeat or an unknown affinity. The check above becomes tests.
 2. A pure function from ordered affinities to the name, in the engine.
 3. The state keeps the ordered mix the name was last set from, written when `affinity_woke` and `crossed` (or whatever event raises the tier) are applied, so replaying an older save gives its character a name with no new event and no remake. A snapshot from the older build must give way to the events (D-196).

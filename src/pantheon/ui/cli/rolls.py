@@ -15,7 +15,8 @@ from pantheon.ui.cli.sheet_cards import stat_card
 from pantheon.ui.cli.skill_cards import list_text
 from pantheon.world.schemas import GameData
 
-# What each named affinity is for, in a few plain words. Assumed wording, from what its skills do.
+# What each named affinity is for, in a few plain words. Assumed wording, from what its skills do. Those of
+# MF15 have theirs in their files (`Affinities.about`).
 AFFINITY_WORDS = {
     "flame": "Fire. Burn foes so they lose more HP, or build up heat and use it all in one attack.",
     "frost": "Ice. Slow foes or stop them from attacking, and make shields and bridges.",
@@ -37,6 +38,12 @@ AFFINITY_WORDS = {
     "blood": "Blood. Make foes bleed, heal yourself from it, and pay for skills with your own HP.",
     "spirit": "Spirits. Call them, ask them questions, drive them out, and use their strength.",
 }
+
+
+def affinity_words(data: GameData) -> dict[str, str]:
+    return AFFINITY_WORDS | data.affinities.about
+
+
 STATS_NOTE = "Not rolled: these come from the order you chose, your people and your origin."
 
 
@@ -54,7 +61,7 @@ def _affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dic
     kit = [skills[s] for s in data.affinity_kits.get(name, ()) if s in state.usable_skills and s in skills]
     row: dict[str, Any] = {
         "name": data.affinities.label(name),
-        "about": AFFINITY_WORDS.get(name, ""),
+        "about": affinity_words(data).get(name, ""),
         "came": [{"name": s.name, **list_text(state, data, s)} for s in kit] if affinity.on(state) else [],
     }
     value = affinity.awake(state).get(name) if affinity.on(state) else None

@@ -103,6 +103,7 @@ def test_s3_preview_matches_commit(force: Any) -> None:
 
 def test_s3_canon_effects_load_and_the_loader_rejects_bad_ones() -> None:
     canon = [e for e in DATA.effects if not e.id.startswith(OWN)]  # Those of MF7 have files of their own.
+    canon = [e for e in canon if e.affinity not in DATA.affinities.later]  # So have those of MF15.
     own = [e for e in canon if e.id.startswith("own_")]  # Step 4b (D-106): one skill's own each.
     tier_2 = [e for e in own if e.id.startswith("own_t2_")]  # Counted in test_tier2_skills (D-128).
     # 57 + 25 signatures; own effects: 58 in 4b, 26 Martial (D-112), 8 in kit1 (D-113), 7 in kit2 (D-114),

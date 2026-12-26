@@ -11,7 +11,7 @@ import pytest
 from pantheon.engine.state import VIOLENCE_LEVELS, Creature
 from pantheon.storage.db import Database, TurnRecord
 from pantheon.ui.cli import own_lines
-from pantheon.ui.cli.rolls import AFFINITY_WORDS
+from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.session import Session, creature_entry
 from pantheon.ui.cli.words import STAT_WORDS, skill_words
 from pantheon.world.loader import World
@@ -333,14 +333,16 @@ def test_second_affinity_field() -> None:
 
 
 def test_d247_the_create_form_offers_every_affinity(game: Game, tmp_path: Path) -> None:
-    """The second lists all 19 and the page leaves the first out; a rare first is listed apart, because only
-    the affinity rules take one."""
+    """The second lists every one and the page leaves the first out; a rare first is listed apart, because
+    only the affinity rules take one."""
     setup, data = _screen(game, tmp_path)["setup"], WORLD.data
     assert data is not None
     basic, rare = list(data.affinities.basic), list(data.affinity_rules.choosable_rare)
     assert [a for a, _ in setup["second_affinities"]] == ["", *basic, *rare]
     lists = {p["id"]: (p["affinities"], p["rare_affinities"]) for p in setup["peoples"]}
-    assert lists["humans"] == lists["riftborn"] == (basic, rare)
+    common = list(data.affinities.basic_on(affinity_rules=False))  # What the class rules offer.
+    apart = [a for a in (*basic, *rare) if a not in common]
+    assert lists["humans"] == lists["riftborn"] == (common, apart)
     assert all(not lists[p][1] for p in ("fenfolk", "saltborn", "stonekin"))
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert 'rules.value === "affinity" ? p.rare_affinities || [] : []' in page  # An older feed has none.
@@ -801,7 +803,7 @@ def test_d213_the_rolls_stay_until_the_opening_then_go(game: Game, tmp_path: Pat
 
 def test_d213_every_named_affinity_has_its_words() -> None:
     assert WORLD.data is not None
-    assert set(AFFINITY_WORDS) == {*WORLD.data.affinities.basic, *WORLD.data.affinities.rare}
+    assert set(affinity_words(WORLD.data)) == {*WORLD.data.affinities.basic, *WORLD.data.affinities.rare}
 
 
 def test_d213_the_page_shows_the_rolls_alone_first_and_folded_over_the_picks() -> None:
