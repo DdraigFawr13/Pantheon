@@ -24,6 +24,7 @@ from tests.world.test_adapted import world
 WAITING = Path(__file__).parent / "fixtures" / "skills_without_a_line.yaml"
 WAIT: dict[str, list[str]] = yaml.safe_load(WAITING.read_text(encoding="utf-8"))
 ROWS = {s.id: s for s in DATA.skills_on(True)}
+SILENT = "knotted_spite"  # Retired (S9b), so no slice writes it a line; the list of those that wait is empty.
 
 
 def offered(skill: Skill) -> bool:
@@ -64,12 +65,11 @@ def test_d251_the_card_shows_the_line_on_the_affinity_rules_alone() -> None:
     # An attack, a skill with a card written by hand, and one whose rule the affinity rules changed.
     for skill in ("vent", "take_control", "spark_bolt"):
         assert shown(somebody(), skill) == ROWS[skill].can != "", skill
-    waiting = next(iter(WAIT.values()))[0]
-    assert shown(somebody(), waiting) is None
+    assert shown(somebody(), SILENT) is None
     # What tricks read, with no card: empty for a skill that has no line, or that nobody knows.
     assert can_do(somebody(), DATA, "y_frost_lock") == frozen
     assert can_do(somebody(ruleset="classes"), DATA, "y_frost_lock") == ""
-    assert [can_do(somebody(), DATA, i) for i in (waiting, "no_such_skill", None)] == ["", "", ""]
+    assert [can_do(somebody(), DATA, i) for i in (SILENT, "no_such_skill", None)] == ["", "", ""]
 
 
 def test_d251_the_line_reaches_the_screen_and_never_the_narrators_brief(tmp_path: Path, capsys: Any) -> None:
@@ -87,9 +87,8 @@ def test_d251_the_line_reaches_the_screen_and_never_the_narrators_brief(tmp_path
 
 
 def test_d251_a_slice_gives_its_lines_with_its_rules(tmp_path: Path) -> None:
-    skill = next(iter(WAIT.values()))[0]
-    made = world(tmp_path, f"slice: t\ncan: {{{skill}: Does one new thing.}}\n")
-    assert next(s for s in made.skills_on(True) if s.id == skill).can == "Does one new thing."
+    made = world(tmp_path, f"slice: t\ncan: {{{SILENT}: Does one new thing.}}\n")
+    assert next(s for s in made.skills_on(True) if s.id == SILENT).can == "Does one new thing."
 
 
 @pytest.mark.parametrize(

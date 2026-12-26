@@ -39,7 +39,14 @@ from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
-from pantheon.ui.cli import new_cards, own_lines, varied_cards_s8, varied_cards_s13, varied_cards_s14
+from pantheon.ui.cli import (
+    new_cards,
+    own_lines,
+    varied_cards_s8,
+    varied_cards_s12,
+    varied_cards_s13,
+    varied_cards_s14,
+)
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
@@ -135,6 +142,15 @@ MARKS = {
     "has its back to you": ("has its back to you", "no longer has its back to you"),
     "you stay behind it": ("does less damage while you stay behind it", "turns round to face you"),
     "you know its plan": ("has no secrets from you any more", ""),
+    "on the left side of the bank": ("is on the left side of the bank", ""),
+    "on the right side of the bank": ("is on the right side of the bank", ""),
+    "squeezed in a row, times": ("loses more if you squeeze it again next turn", ""),
+    "in the jaws of a wolf": ("has a wolf's teeth in it", "is out of the wolf's jaws"),
+    "your teeth are in it": ("can't block next turn, and is torn at the end of it", "is torn loose"),
+    "deeds to judge": ("has {n} deeds to judge", ""),
+    "accused, easier to talk down": ("is readier to give in", ""),
+    "censured, times": ("has been told {n} times", ""),
+    "can't attack": ("can't attack", "can attack again"),
     "fallen, can't attack or block": ("falls, and can't attack or block next turn", "is up again"),
     "lame": ("is lame, and falls after its heavy attacks", ""),
     "cut by your Hew": ("has a deep cut from your Hew", ""),
@@ -279,7 +295,8 @@ def _answered(state: GameState, foe: Foe, choice: str) -> str:
     """What is chosen after a roll, in words."""
     said = (w.asked(state, foe, choice) for w in new_cards.ALL if w.asked is not None)
     found = next((s for s in said if s is not None), None)
-    found = found or varied_cards_s8.answered(state, choice) or varied_cards_s13.answered(state, choice)
+    for rows in (varied_cards_s8, varied_cards_s12, varied_cards_s13):
+        found = found or rows.answered(state, choice)
     found = found or varied_cards_s14.answered(choice)
     return found or answer_words(state, foe, choice)
 

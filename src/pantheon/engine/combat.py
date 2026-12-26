@@ -266,7 +266,8 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
 
 
 def _apart(fight: Fight) -> str:
-    return "cut off from you" if rare_foes.cut_by_trick(fight) else "behind a wall"
+    walled = next(f for f in fight.standing if f.walled)
+    return "cut off from you" if rare_foes.no_wall(fight, walled) else "behind a wall"
 
 
 def move_terms(
@@ -396,6 +397,12 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
         sim.emit("downed", {"reason": reason})
         effects.stance_falls(sim)
     return amount
+
+
+def brought_down(sim: Simulation, reason: str) -> None:
+    """A rule ends the character's last turn: they lose all the HP they have, unless something else saves
+    them (Last Breath, MF16)."""
+    _lose(sim, sim.state.hp, own.SOURCE, reason)
 
 
 def _regen(spent: int, maximum: int, percent: int) -> int:
@@ -686,7 +693,7 @@ def _land(
     ended = pair_ends(data, pair)
     if landed.hits and ended and foe.conditions.get(ended):
         sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
-    if landed.hits:
+    if landed.hits and not own_paths.quiet(data, skill):
         wake(sim, foe)
     said = ", ".join(w for w in why if w)
     return landed, f" ({said})" if said else ""
@@ -1169,6 +1176,7 @@ def _attack_move(
     acting: list[Foe],
 ) -> tuple[list[str], int, int, int, bool, list[Foe]]:
     """The whole of an attack, and which of the `acting` foes it leaves their own move."""
+    own.steps_to(sim, target)  # MF16.
     words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act, own_move=True)
     if outcome is Outcome.FAILURE:
         words += own_talents.missed(sim, target)
@@ -1383,7 +1391,9 @@ def resolve_exchange(
     if skill is not None and outcome is not None and move != "attack" and ended is None:  # MP3.
         mine = effects.active(state, sim.rules.data, skill)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
-        hitters = [f for f in hitters if not (f.far or f.walled)]  # One just put out of reach.
+        hitters = [
+            f for f in hitters if not (f.far or f.walled or has_effect(sim.rules.data, f, "no_blow"))
+        ]  # One just put out of reach, or held.
         if not state.fight.extra_move and own.quick(state, sim.rules.data, skill):  # D-218.
             sim.emit("extra_move_granted", {"tag": f"{skill.name}: you still make a move"} | first)
             second = True

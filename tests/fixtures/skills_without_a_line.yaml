@@ -1,10 +1,4 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s12:
-  [earthen_rampart, t2_elementalist_statue, last_expression, avalanche, grasping_roots, bramble_hedge,
-   t2_greenwarden_nettle, t2_greenwarden_heartwood, t2_greenwarden_constrict, bristle, pack_hold,
-   circling_pack, t2_wildkin_harry, t2_wildkin_hackles, t2_skinchanger_tusk, t2_skinchanger_worry,
-   t2_skinchanger_ninth_life, taste_of_it, sanctuary, t2_votary_last_breath, back_on_your_feet,
-   hands_of_the_dead, barrow_wall, t2_gravewalker_cerements, rattle, searing_truth, t2_inquisitor_accusation,
-   t2_inquisitor_conviction, t2_oathknight_censure, t2_oathknight_unbowed]
+{}  # Every slice has written its lines.

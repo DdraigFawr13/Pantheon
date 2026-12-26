@@ -130,6 +130,12 @@ def one_foe(data: GameData, skill: Skill | None) -> bool:
     return _says(data, skill, "one_foe")
 
 
+def quiet(data: GameData, skill: Skill | None) -> bool:
+    """Whether no foe notices an attack with it: it wakes nobody, and who is hidden stays hidden (MF16:
+    `quiet: 1`)."""
+    return _says(data, skill, "quiet")
+
+
 def own_hits(data: GameData, skill: Skill | None) -> int | None:
     """How many hits a Strike's Success does in place of what its rarity gives, as its rule says (MF16:
     `own_hits` on its `own` effect); None for one that says nothing."""

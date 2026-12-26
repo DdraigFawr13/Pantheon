@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from pantheon.engine import companion, effects, rare_story
+from pantheon.engine import companion, effects, own_paths, rare_story
 from pantheon.engine.effects import Active, Spend
+from pantheon.engine.magic import CLEAN
 from pantheon.engine.own import song
 from pantheon.engine.own.joined import Joined
 from pantheon.engine.own.parts import (
@@ -87,7 +88,8 @@ class UnseenByOne(Joined):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        return [Spend(row.name, "", 0, row.params["hits"])] if self._hidden(state, foe) else []
+        up = self._hidden(state, foe) and not own_paths.quiet(data, skill)
+        return [Spend(row.name, "", 0, row.params["hits"])] if up else []
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         """It starts before the foes strike, and an attack on the foe ends it, hit or miss."""
@@ -97,7 +99,8 @@ class UnseenByOne(Joined):
         if act.skill is not None and act.skill.id == row.id:
             note(sim, self.BLIND_TO, fight_of(sim.state).exchange + row.params["turns"] - 1, foe)
             return [f"{foe.name} can't see the character."]
-        if act.kind == "attack" and self._hidden(sim.state, foe):
+        quiet = own_paths.quiet(sim.rules.data, act.skill) and act.outcome in CLEAN
+        if act.kind == "attack" and self._hidden(sim.state, foe) and not quiet:
             note(sim, self.BLIND_TO, None, foe)
             return [f"{foe.name} sees the character again."]
         return []

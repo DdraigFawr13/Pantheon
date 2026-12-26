@@ -6,6 +6,7 @@ Your shadow follows: it does this turn what you did in the last one.
 
 from __future__ import annotations
 
+from pantheon.engine import own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.own.parts import Blow, Path, Turn, doing, fight_of, lose, mark, marked, note
@@ -41,7 +42,7 @@ class Hidden(Path):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        if not fight_of(state).own.get(HIDDEN):
+        if not fight_of(state).own.get(HIDDEN) or own_paths.quiet(data, skill):
             return []
         better = doing(acts, "from_hiding")
         hits = int(better.params["hits"]) if better is not None else row.params["hits"]
@@ -50,7 +51,7 @@ class Hidden(Path):
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if doing(blow.acts, "hide") is not None:  # A joined skill hides you again, whatever it gave away.
             mark(sim, HIDING)
-        if not fight_of(sim.state).own.get(HIDDEN):
+        if not fight_of(sim.state).own.get(HIDDEN) or own_paths.quiet(sim.rules.data, blow.skill):
             return []
         shown = doing(blow.acts, "nightmare") is not None  # Waking Nightmare shows you to every foe.
         if not shown and (not blow.hits or blow.felled):
