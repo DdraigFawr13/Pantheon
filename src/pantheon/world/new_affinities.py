@@ -70,6 +70,7 @@ class AffinityFile(_Strict):
     applies: tuple[str, ...] = ()  # Conditions of the tables that its plain hits leave.
     martial: tuple[str, ...] = ()  # Weapon skills it opens too (`martial_affinities.yaml`).
     purposes: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # Skills added to a purpose's list.
+    ally_skills: dict[str, _Row] = Field(default_factory=dict)  # What its skills do for a companion.
     skills: tuple[_Row, ...] = ()
     effects: tuple[_Row, ...] = ()
     own_things: tuple[_Row, ...] = ()
@@ -142,6 +143,9 @@ def merge(raw: dict[str, Any], files: list[AffinityFile]) -> dict[str, Any]:
         raw["talents"] = {**talents, "talents": [*talents["talents"], *(t for f in live for t in f.talents)]}
     if (epics := raw.get("rare_skills")) is not None:
         raw["rare_skills"] = {**epics, "skills": [*epics["skills"], *(e for f in live for e in f.epics)]}
+    if (beside := raw.get("ally_skills")) is not None:
+        mine = {s: row for f in live for s, row in f.ally_skills.items()}
+        raw["ally_skills"] = {**beside, "skills": {**beside["skills"], **mine}}
     raw["conditions"] = [
         _longer(row, "applied_by", (f.id for f in live if row["id"] in f.applies)) for row in raw["conditions"]
     ]

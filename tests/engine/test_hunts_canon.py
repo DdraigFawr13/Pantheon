@@ -48,6 +48,17 @@ def befriended(first: int) -> Script:
     return script
 
 
+def dry(percent: int, script: Script) -> Script:
+    """The same fight with this much of the mana left as it begins."""
+
+    def spent(sim: Simulation) -> None:
+        used = sim.state.max_mana - sim.state.max_mana * percent // 100
+        sim.emit("pool_paid", {"pool": "mana", "amount": used, "reason": "x"})
+        script(sim)
+
+    return spent
+
+
 def odds(category: str, at: int) -> tuple[Script, list[Script]]:
     return rolled(at, category=category), [
         rolled(at + 1, category=category),
@@ -124,6 +135,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("poison", 2, hp=40, turns=4, threat="elite"),
             fought("poison", 2, hp=50, turns=3, threat="elite"),
             fought("poison", 2, hp=50, turns=4, threat="elite", result="fled"),
+        ],
+    ),
+    "boundless_mana": (
+        dry(25, fought("arcane", 3, threat="elite")),
+        [
+            dry(35, fought("arcane", 3, threat="elite")),
+            dry(25, fought("arcane", 2, threat="elite")),
+            dry(25, fought("arcane", 3)),
+            dry(25, fought("arcane", 3, threat="elite", result="fled")),
+            dry(25, fought("arcane", 3, hp=0, threat="elite")),
         ],
     ),
     "uncover_the_past": (

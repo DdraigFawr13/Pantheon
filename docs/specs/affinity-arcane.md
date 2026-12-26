@@ -1,6 +1,6 @@
 # Arcane: its skills and two paths (MF15.S3)
 
-- **Status:** Accepted (owner, 2026-12-26, D-247 "Arcane's design"), all as recommended, and through the review of varied and clever skills (D-251): see the next line. Nothing is built; S3b waits for MF16.S2.
+- **Status:** Accepted (owner, 2026-12-26, D-247 "Arcane's design"), all as recommended, and through the review of varied and clever skills (D-251): see the next line. **Built 2026-12-26** (MF15.S3b, rules 2026.12.182): D-247 "S3b Arcane as built" says what is assumed and measured. Where the build turned a number, the tables say "as built".
 - **Better rules (MF16.S5, D-251, 2026-12-26):** Arcane Bolt and Arcane Ward have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Read with it:** `affinity-own.md` (terms, path rules, the strength band), `ability-text.md` (the writing standard), `docs/names.md`.
 
@@ -13,19 +13,19 @@
 | Skill | Kind | What the player reads |
 |---|---|---|
 | Gather Power | Common block | Block. Your power goes up by 2 instead of 1. |
-| Release Power | Uncommon attack, needs power | 1 hit, and 1 more for each power. It uses all your power. |
-| Mana Shield | Common block | Block. For the rest of the fight, half the HP an attack would cost you comes out of your mana instead, while you have any. |
+| Release Power | Uncommon attack, needs power | 1 hit, and 1 more for each power. It uses all your power. As built: a miss keeps the power. |
+| Mana Shield | Common block | Block. For the rest of the fight, a third (as built; it was half) of the HP an attack would cost you comes out of your mana instead, while you have any. |
 | Arcane Storm | Uncommon attack | 1 hit. If you pour any mana in, every other foe loses 1 hit too. |
 
 **Spells in a Row (`in_a_row`, order 1).** Stock `power`, 3 at most.
 - A turn in which you use a skill that costs mana, of any affinity, hit or miss: `power` +1. Gather Power adds 2 instead. Release Power adds none.
-- Each `power`: +4 on attack spells, and every skill that costs mana costs 2 more.
+- Each `power`: +2 (as built; it was +4) on attack spells, and every skill that costs mana costs 2 more.
 - At 3 `power`, a clean attack spell does +1 hit.
 - A turn without a spell: `power` goes to 0.
 - Release Power: +1 hit for each `power`, all spent.
 
 **Mana You Pour In (`pour`, order 2).** The player's choice on an Arcane attack: 0 to 3 measures of 6 mana, +1 hit each. A miss loses the mana.
-- Mana Shield: for the fight, half the HP a blow costs is paid from mana (1 mana for 1 HP) while there is any.
+- Mana Shield: for the fight, a third (as built) of the HP a blow costs is paid from mana (1 mana for 1 HP) while there is any.
 - Arcane Storm: with 1 measure or more, every other foe within reach loses 1.
 
 **With both:** a turn with mana poured in adds 1 more `power`.
@@ -34,7 +34,7 @@
 
 ## Measured
 
-A throwaway prototype on the real engine, rules added in memory; `balance_kits.measure`, `BALANCE_LEVEL=1`, scripted moves, 1,000 seeds. Wins in percent. The last column is the share that wins three elites in a row with HP given back and no rest for mana, and the mean mana left of about 60.
+The build's own report, `docs/playtests/kits-2026-12-26-arcane.md`, replaces this table. A throwaway prototype on the real engine, rules added in memory; `balance_kits.measure`, `BALANCE_LEVEL=1`, scripted moves, 1,000 seeds. Wins in percent. The last column is the share that wins three elites in a row with HP given back and no rest for mana, and the mean mana left of about 60.
 
 | Kit | One foe | Three minions | Elite | Offense | Defense | Three elites, mana left |
 |---|---|---|---|---|---|---|
@@ -69,7 +69,7 @@ Prototype and generators for this file and the form: `pantheon-plan/tools/arcane
 | Arcane Beam | Uncommon attack | 1 hit, and 1 more if you also hit this foe with it last turn. |
 | Drain Magic | Uncommon attack | 1 hit. The foe's attacks do less damage for 2 turns, and you get back 10% of your mana. |
 | Seeking Bolt | Uncommon attack, once a fight | 1 hit. It needs no roll, can't miss and goes through a block. |
-| Mana to Health | Uncommon heal, 2 turns between uses | Heal about 10% of your HP, or of a friend's. |
+| Mana to Health | Common heal (as built; it was Uncommon), 2 turns between uses | Heal 15% of your HP, and your companion heals a little too. |
 
 - Mana Blade and Draw In Mana cost stamina, so a turn of either ends the row.
 - Shape a Spell costs mana, so it keeps the row going while you block.
@@ -87,16 +87,16 @@ Prototype and generators for this file and the form: `pantheon-plan/tools/arcane
 | Break a Spell | Uncommon | End a ward, a magic lock or a curse on a thing. A roll decides. |
 | Spell in a Bottle | Uncommon, one bottle at a time | Put one of your Common spells in a bottle and pay its mana now. Later you, or anyone you give it to, can throw it once for no mana. |
 
-- Spell in a Bottle: throwing it is a turn's attack at no mana. It counts as a spell in a row, and no mana can be poured into it. A bottle holds until it is thrown.
+- Spell in a Bottle: throwing it is a turn's attack at no mana. It counts as a spell in a row, and no mana can be poured into it. A bottle holds until it is thrown. As built: it takes a Common attack spell with no choice to make and no limit, and Spell in a Bottle's own 8 mana pays for it.
 
 ## Joined skills and the Epic
 
 | Skill | Kind | What the player reads |
 |---|---|---|
 | Spellfire | Arcane + Flame | 1 hit, and the foe burns for 2 turns, or 3 if your power is 3. |
-| Charged Blade | Arcane + Iron | 1 weapon hit. It costs stamina, but it still counts as a spell in a row. |
+| Charged Blade | Arcane + Iron | As built: 2 weapon hits. It costs stamina, but it still counts as a spell in a row. Your power does not help it. |
 | Cool Head | Arcane + Mind | Block. For 3 turns your spells don't cost more as your power grows. |
-| Two Spells at Once | Arcane + Song | Once a fight. Next turn you cast two Common spells and pay for both. |
+| Two Spells at Once | Arcane + Song | Once a fight. Next turn you can cast two Common spells and pay for both. |
 | Blood for Mana | Arcane + Blood | Lose 8% of your HP and get back 20% of your mana. |
 | Boundless Mana | Epic, once every two days | Your mana fills up completely, in a fight or outside one. |
 

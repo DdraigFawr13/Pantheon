@@ -10,7 +10,7 @@ from pantheon.engine import foe_hp
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import guarding
-from pantheon.engine.own.joined import Joined
+from pantheon.engine.own.joined import Mine, NextHit
 from pantheon.engine.own.parts import (
     CHOSEN,
     LOCK,
@@ -235,34 +235,7 @@ class Recoil(Path):
 # Skills with a rule of their own ----------------------------------------------------------------------------
 
 
-class _Mine(Joined):
-    def is_mine(self, skill: Skill | None, row: OwnThing) -> bool:
-        return skill is not None and skill.id == row.id
-
-
-class _Next(_Mine):
-    """One more hit with the next attack that hits, once `key` is on the fight."""
-
-    key = ""
-
-    def extra_hits(
-        self,
-        state: GameState,
-        data: GameData,
-        row: OwnThing,
-        foe: Foe,
-        skill: Skill | None,
-        acts: list[Active],
-    ) -> list[Spend]:
-        return [Spend(row.name, "", 0, row.params["hits"])] if fight_of(state).own.get(self.key) else []
-
-    def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if blow.hits and any(s.by == row.name and s.hits for s in blow.spends):
-            note(sim, self.key, None)
-        return super().after_hit(sim, row, blow)
-
-
-class ForceBolt(_Mine):
+class ForceBolt(Mine):
     """Pushes the foe into another one, or off balance."""
 
     def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
@@ -292,7 +265,7 @@ class ForceBolt(_Mine):
         return {"off balance": left} if left else {}
 
 
-class SoftenTheBlow(_Next):
+class SoftenTheBlow(NextHit):
     """A cushion that waits for damage, takes a part of it and gives it back with a hit."""
 
     key = FULL
@@ -327,7 +300,7 @@ def _soaked(sim: Simulation) -> bool:
     return False
 
 
-class FlooringPunch(_Mine):
+class FlooringPunch(Mine):
     """A foe about to attack is thrown by its own swing."""
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
@@ -340,7 +313,7 @@ class FlooringPunch(_Mine):
         return words
 
 
-class PressDown(_Mine):
+class PressDown(Mine):
     """The foe is heavy; its first fall costs it hits, whatever made it fall."""
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
@@ -389,7 +362,7 @@ class PressDown(_Mine):
         return {"heavy, a fall hurts it": left} if left else {}
 
 
-class CrushingGrip(_Mine):
+class CrushingGrip(Mine):
     """From the turn after the hit, with any move: hold the foe for mana, or crush it."""
 
     def _in_grip(self, state: GameState) -> list[Foe]:
@@ -475,7 +448,7 @@ class CrushingGrip(_Mine):
         return [f"{row.name} on {up[0]}: choose with any move, {price} or {CRUSH}"]
 
 
-class BatteringRam(_Mine):
+class BatteringRam(Mine):
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
     ) -> bool:
@@ -494,7 +467,7 @@ class BatteringRam(_Mine):
         return [Spend(row.name, "", 0, row.params["hits"])] if shut else []
 
 
-class ThrowBack(_Mine):
+class ThrowBack(Mine):
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
         mark(sim, THROWS)
         return []
@@ -505,7 +478,7 @@ class ThrowBack(_Mine):
                 put(sim, foe, PRONE, row.params["exchanges"], f"{row.name}: {PRONE}")
 
 
-class BurstForward(_Next):
+class BurstForward(NextHit):
     key = BURST
 
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
@@ -516,7 +489,7 @@ class BurstForward(_Next):
         return [f"{row.name}: your next hit does more"] if fight_of(state).own.get(BURST) else []
 
 
-class GiveItAllBack(_Mine):
+class GiveItAllBack(Mine):
     """What attacks took in the last two turns, out of one foe."""
 
     def _owed(self, state: GameState) -> int:
@@ -539,7 +512,7 @@ class GiveItAllBack(_Mine):
         return [f"{row.name}: {owed} HP lost in the last 2 turns"] if owed else []
 
 
-class HoldEverythingStill(_Mine):
+class HoldEverythingStill(Mine):
     """Nobody attacks, neither side."""
 
     def _left(self, state: GameState) -> int:
@@ -572,8 +545,8 @@ class HoldEverythingStill(_Mine):
 # Joined skills ----------------------------------------------------------------------------------------------
 
 
-class ThrowABoulder(_Mine):
-    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+class ThrowABoulder(Mine):
+    def goes_on(self, state: GameState, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
         return self.is_mine(skill, row)
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
@@ -582,7 +555,7 @@ class ThrowABoulder(_Mine):
         return []
 
 
-class HealingForce(_Mine):
+class HealingForce(Mine):
     def after_cast(
         self,
         sim: Simulation,
@@ -603,7 +576,7 @@ class HealingForce(_Mine):
             mend(sim, each * len(turn.hitters), row.name, skill=True)
 
 
-class ThunderPunch(_Mine):
+class ThunderPunch(Mine):
     def extra_hits(
         self,
         state: GameState,
@@ -621,7 +594,7 @@ class ThunderPunch(_Mine):
             mark(sim, STRUCK)
 
 
-class BlowThemAway(_Mine):
+class BlowThemAway(Mine):
     """Each foe's next attack after this turn does less, whenever it comes."""
 
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
