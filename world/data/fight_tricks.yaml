@@ -30,8 +30,8 @@ results:
     {name: the ground, now: changes, used: changing the ground, says: ""}
   opening:
     {name: an opening, extra_hit: true,
-     now: there is an opening, used: making an opening, says: "your next attack that is a Triumph or a Success does more damage",
-     card: "your next attack that is a Triumph or a Success does more damage, also through a block"}
+     now: there is an opening, used: making an opening, says: "your next attack that is a Triumph or a Success does more damage (a plain Success does double)",
+     card: "your next attack that is a Triumph or a Success does more damage, also through a block. A plain Success does double"}
   cover:
     {name: cover, stops: 100, next_roll: 10,
      now: you are in cover, used: taking cover, says: "no attack reaches you this turn, and your next turn's roll has +10",

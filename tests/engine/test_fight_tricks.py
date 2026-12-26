@@ -584,7 +584,8 @@ def test_d254_the_ledger_says_what_was_done_and_used(force: Any) -> None:
     play(sim, call(then="cover", **GOOD))
     lines = ledger_lines(sim.events[start:], DATA)
     said = "\n".join(lines)
-    assert "Ash Hound is prone" in said and "You are in cover" in said
+    assert "Ash Hound is prone (this turn and the next 2 turns)" in said and "You are in cover" in said
+    assert "exchange" not in said  # The page counts turns, and the card said the same number before the roll.
     assert "the iron chandelier, knocking down, taking cover" in said
 
 

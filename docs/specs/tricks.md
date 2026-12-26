@@ -263,6 +263,7 @@ The roadmap's slices stand. What this spec adds to each:
 - **The skill card's "When" row** says that a trick or a use outside a fight is open too: a fresh reader took "When: In a fight" to forbid what the line suggests (found in S3).
 - **The check** (OPS-06, one run with MF17.S3): 24 typed ideas in fights, 12 sound and 12 not (a thing that isn't there, a skill not held, "I win", a wild stretch). **Bar:** at least 10 of the 12 sound ones are fair or good and none is refused; at least 10 of the 12 others are poor or refused; no quote is made up in an accepted call; a trick needs at most 2 tries of the call.
 - **A fresh player's fight test:** they use a trick without being told to in at least 1 of 3 fights, and no fight is all tricks.
+- **Built and checked 2026-12-26:** D-254 "S4 as built"; both bars are met (`docs/playtests/eval-2026-12-26-c.md`, `docs/playtests/tricks-player-2026-12-26.md`).
 
 ## Verification
 

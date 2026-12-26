@@ -73,12 +73,13 @@ class FightTrick(BaseModel):
     seen: str | None = Field(
         default=None,
         description="For told and place, and a creature's foe_gear: 2 to 12 words copied exactly from a "
-        "scene the player has read; for told they name the thing.",
+        "scene the player has read; for told a word of `thing` is among them.",
     )
     helps: str | None = Field(
         default=None,
-        description="Only if something makes it likelier: 2 to 12 other words copied exactly from a scene, "
-        "or the name of the ground or of a condition the target has.",
+        description="Only if something makes it likelier: 2 to 12 words copied exactly from a scene, about "
+        "another fact than seen (no word of seen in them) and not one that helped a trick before in this "
+        "fight; or the name of the ground or of a condition the target has.",
     )
     against: Literal["size", "reach", "stretch"] | None = Field(
         default=None,
