@@ -27,6 +27,7 @@ from pantheon.engine import (
     rifts,
     tools,
     trust,
+    wayback,
 )
 from pantheon.engine.calendar import (
     SEASON_DAYS,
@@ -59,6 +60,7 @@ _ASK = {
     "heal": "Which Injury",
 }
 HEALERS = ("shrine_priest", "physician")
+SCENE_TURNS = 3  # How long a thread that has just opened keeps the page from offering a week (D-242).
 HIDDEN = "Something in the story will not wait a week."  # For a deadline the page does not show.
 
 
@@ -540,7 +542,24 @@ def _cost_line(state: GameState, data: GameData, span_: Span) -> str:
     return f"Bed and board: {cost}. You have {format_cp(state.purse_cp)}{must}."
 
 
+def in_the_middle(state: GameState, data: GameData, turn: int) -> bool:
+    """Whether the scene is in the middle of something, so the page does not hold out a week (D-242): a
+    thread or a story step is due and has not been left to rest, or a thread opened in the last
+    `SCENE_TURNS` turns is still open. In real play the narrator almost never writes a `due` the engine can
+    read, so a new thread is the sign that something is going on."""
+    due = wayback.way_back(state, data)
+    if due is not None and not due.id.startswith("clock:"):  # A clock runs for weeks, not for a scene.
+        return True
+    return any(turn - 1 - h.turn <= SCENE_TURNS for h in _open_threads(state))
+
+
 def offer(state: GameState, data: GameData, turn: int) -> dict[str, Any] | None:
+    """The card the page holds out unasked, or None while no week is open or the scene is busy. A player who
+    asks for a week still gets one (`card`, `spend`)."""
+    return None if in_the_middle(state, data, turn) else card(state, data, turn)
+
+
+def card(state: GameState, data: GameData, turn: int) -> dict[str, Any] | None:
     """The card's data, or None while no week is open. It changes nothing."""
     if refusal(state, data, turn):
         return None

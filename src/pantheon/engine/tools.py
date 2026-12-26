@@ -444,6 +444,11 @@ class IntroduceNpc(_Args):
         "ask or refuse. With it, someone known who has no such line yet may be named again; nothing else "
         "about them changes.",
     )
+    heard_of: bool = Field(
+        default=False,
+        description="True when the character has only heard of them: somebody spoke of them, and they are "
+        "not in the scene. The Ledger then says so, where it would say that the two have met.",
+    )
 
 
 class RememberDeed(_Args):
@@ -2379,6 +2384,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     if found is not None:  # MF.S6d: someone written in advance, met by following word of them.
         _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
         return written.meet(sim, *found)
+    heard = {"heard_of": True} if args.heard_of else {}
     canon = next((n for n in data.regions.notables if same_name(words, name_words(n.name))), None)
     if canon is not None:  # Meeting a canon person (D-124): the engine records their card, not the guess.
         _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
@@ -2390,6 +2396,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
             "disposition": canon.disposition,
             "turn": sim.turn,
             "region": state.region,
+            **heard,
         }
         sim.emit("npc_introduced", card)
         return {**card, "canon": True, "note": f"{canon.name} is canon: use this card"}
@@ -2411,6 +2418,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         "region": state.region,
         **({"deeds": [_past_deed(sim, args.disposition, past)]} if past else {}),
         **({"talks": talks} if talks else {}),
+        **heard,
     }
     sim.emit("npc_introduced", payload)
     return payload

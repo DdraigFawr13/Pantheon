@@ -177,7 +177,7 @@ def test_f190_loot_names_where_it_was_found_on_old_turns_too() -> None:
     assert _said("loot_granted", source="The Shroud Room") == "[bold]Loot[/bold] from the Shroud Room:"
     old = "rift_floor:small_rift_1:1"
     assert _said("loot_granted", source=old).endswith("from floor 1 of the rift:")
-    assert _said("currency_changed", delta_cp=5, reason=old) == "+5 cp (floor 1 of the rift)"
+    assert _said("currency_changed", delta_cp=5, reason=old) == "+5 copper (floor 1 of the rift)"
     assert _said("item_changed", item="rat_pelt", quantity=1, reason="rift_core:x").endswith(
         "(the rift's core)"
     )
