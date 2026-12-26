@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import affinity, jobs, offers, trust
-from pantheon.engine.checks import reason_words
+from pantheon.engine.checks import ODDS_BANDS, reason_words
 from pantheon.engine.magic import CLEAN
-from pantheon.engine.state import GameState
+from pantheon.engine.state import STATS, GameState
 from pantheon.engine.tools import CheckTerms, check_preview, check_terms, weave_text
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData
@@ -22,6 +22,14 @@ from pantheon.world.schemas import GameData
 ODDS_MARKER = re.compile(r"<<ODDS (\d+)>>")  # Where the engine prints an approach's odds (D-050).
 _MARKER_AND_SPACE = re.compile(r"(\s*)<<ODDS (\d+)>>")
 _LOCKED = ("difficulty", "challenge_tier")
+LOW_ODDS = 50  # Below this many in 100 a roll outside a fight always asks first (D-242).
+# Odds are the engine's to print, so what a narrator writes of its own goes: "(no roll)", "(Agility 59%)" and
+# the brackets round a marker, which would print twice (D-242).
+_STAT = "(?:" + "|".join(STATS) + ")"
+_BAND = "(?:" + "|".join(word for _, word in ODDS_BANDS) + ")"
+_ODDS = rf"(?:no roll|{_STAT}(?: check)?,?:? (?:{_BAND}(?: \d+ ?%)?|no chance|\d+ ?%))"
+_OWN_ODDS = re.compile(rf"\s*(?:\({_ODDS}\)|\[{_ODDS}\])", re.IGNORECASE)
+_BRACKETED = re.compile(rf"[(\[]\s*(?:(?:{_ODDS}|{_STAT}),?:?\s*)?(<<ODDS \d+>>)\s*[)\]]", re.IGNORECASE)
 
 
 def needs_preview(check: dict[str, Any], state: GameState | None = None) -> bool:
@@ -35,27 +43,29 @@ def needs_preview(check: dict[str, Any], state: GameState | None = None) -> bool
 
 def ask_first(state: GameState, data: GameData, check: dict[str, Any], said: str) -> dict[str, Any] | None:
     """The check as its card shows it when it waits for the player's go, or None when it rolls at once: what
-    `needs_preview` names, one that could lose a job, and one at worse odds than the last scene showed
-    (D-240). `said` is the player's move."""
+    `needs_preview` names, one that could lose a job, one at worse odds than the last scene showed for it
+    (D-240), and one below `LOW_ODDS` (D-242). `said` is the player's move."""
     if (seen := worse_than(state, data, check, said)) is not None:
         return {**check, offers.SEEN: seen}
-    waits = needs_preview(check, state) or jobs.last_chance(state, data, check)
+    waits = needs_preview(check, state) or jobs.last_chance(state, data, check) or low(state, data, check)
     return check if waits else None
 
 
+def low(state: GameState, data: GameData, check: dict[str, Any]) -> bool:
+    """Whether a check outside a fight is more likely to fail than not, so that the player is asked even at
+    the odds they picked it at (D-242). A step of a Trial has its own rule."""
+    if state.fight is not None or check.get("trial"):
+        return False
+    return check_preview(state, data, check).percent < LOW_ODDS
+
+
 def worse_than(state: GameState, data: GameData, check: dict[str, Any], said: str) -> int | None:
-    """The chance the player last read for this move, when it now rolls at a lower one (D-240). Which approach
-    of the scene the move is: the one it names, or else those on the same stat, or else any of them. Of
-    several the lowest counts, so a card never complains of odds the player did read."""
-    if state.fight is not None:
+    """The chance the player last read for this move, when it now rolls at a lower one (D-240). Only the
+    approach the move is counts (`offers.idea_of`): any other one says nothing about it (D-242)."""
+    idea = offers.idea_of(state, check, said)
+    if idea is None or check_preview(state, data, check).percent >= idea.percent:
         return None
-    seen = {n: (state.suggested[n - 1], c) for n, c in state.odds_seen.items() if n <= len(state.suggested)}
-    named = [c for action, c in seen.values() if offers.says(action.label, said)]
-    on_stat = [c for action, c in seen.values() if action.check and action.check["stat"] == check["stat"]]
-    shown = named or on_stat or [c for _, c in seen.values()]
-    if not shown or check_preview(state, data, check).percent >= min(shown):
-        return None
-    return min(shown)
+    return idea.percent
 
 
 def shown_event(state: GameState, data: GameData, shown: list[int]) -> dict[str, Any]:
@@ -90,13 +100,52 @@ def settle(data: GameData, check: dict[str, Any]) -> dict[str, Any]:
     return offers.by_purpose(check, purpose.difficulty) if purpose is not None else check
 
 
-def lock(seen: dict[str, dict[str, Any]], check: dict[str, Any]) -> dict[str, Any]:
+def fix_terms(
+    state: GameState, data: GameData, seen: dict[str, dict[str, Any]], check: dict[str, Any], said: str
+) -> dict[str, Any]:
+    """The check on the terms it will roll at: a cast's from its purpose, any other's from `lock`, and a plan
+    named only if it helped. `said` is the player's move. Validate the check first, as for `lock`."""
+    idea = offers.idea_of(state, check, said)
+    fixed = settle(data, lock(seen, settle(data, check), idea))
+    if fixed.get("plan") and not _plan_helped(state, data, fixed, idea):
+        return offers.without_credit(fixed)
+    return fixed
+
+
+def _plan_helped(state: GameState, data: GameData, check: dict[str, Any], idea: offers.Idea | None) -> bool:
+    """Whether the player's plan moved the odds: past what they would be without it, and past what the scene
+    had already offered them for this approach, or for any on this stat when the move names none (D-242)."""
+    now = check_preview(state, data, check).percent
+    bare = {**offers.without_credit(check), "difficulty": check["without_plan"]}
+    if check_preview(state, data, bare).percent >= now:
+        return False
+    if idea is not None:  # An approach offered with this credit keeps it.
+        return now > idea.percent or bool(idea.check.get("plan"))
+    return all(i.percent != now for i in offers.weighed(state) if i.check["stat"] == check["stat"])
+
+
+def lock(
+    seen: dict[str, dict[str, Any]], check: dict[str, Any], idea: offers.Idea | None = None
+) -> dict[str, Any]:
     """A stat's first preview this turn fixes its difficulty and tier, so rewording cannot reshop them.
+
+    An `idea`, an approach whose odds the scene showed, is judged by itself: its own first preview fixes it,
+    and once another move was tried on its stat it keeps the terms the scene showed (D-242).
 
     `seen` is the turn's record and gains the stat when it is new. Validate the check first: a refused
     check must not fix anything.
     """
     stat = str(check.get("stat", ""))
+    if idea is not None and idea.check["stat"] == stat:
+        if all(check.get(k) == idea.check.get(k) for k in _LOCKED):
+            seen.setdefault(stat, check)
+            return check
+        own = f"idea {idea.n}"
+        if own not in seen and stat in seen:
+            return offers.as_shown(check, idea, _LOCKED)
+        first = seen.setdefault(own, check)
+        seen.setdefault(stat, check)
+        return offers.keep_terms(check, {k: first[k] for k in _LOCKED if k in first})
     if stat in seen:
         return offers.keep_terms(check, {k: seen[stat][k] for k in _LOCKED if k in seen[stat]})
     seen[stat] = check
@@ -197,7 +246,15 @@ def reason_lines(state: GameState, data: GameData, check: dict[str, Any], *, bar
 
 def strip_markers(narration: str) -> str:
     """Remove every marker and the space before it, for a turn with no actions to give odds for."""
-    return _MARKER_AND_SPACE.sub("", narration)
+    return _MARKER_AND_SPACE.sub("", engine_odds_only(narration))
+
+
+def engine_odds_only(narration: str) -> str:
+    """The prose without odds or brackets of the narrator's own, so that each marker prints once (D-242)."""
+    found = 1
+    while found:  # One pair at a time, so that brackets of the story's own round it stay.
+        narration, found = _BRACKETED.subn(r"\1", narration)
+    return _OWN_ODDS.sub("", narration)
 
 
 def stamp_odds(narration: str, state: GameState, data: GameData) -> tuple[str, list[int], list[int]]:
@@ -221,4 +278,4 @@ def stamp_odds(narration: str, state: GameState, data: GameData) -> tuple[str, l
             return f"{lead}(no roll)"
         return f"{lead}({str(check['stat']).capitalize()} {chance(state, data, check)})"
 
-    return _MARKER_AND_SPACE.sub(odds, narration), shown, sorted(set(missing))
+    return _MARKER_AND_SPACE.sub(odds, engine_odds_only(narration)), shown, sorted(set(missing))

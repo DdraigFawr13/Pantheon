@@ -25,6 +25,7 @@ from tests.test_session import Game
 TRACK = {"stat": "intellect", "difficulty": "routine", "challenge_tier": 1, "stakes": "he slips off"}
 CLIMB = {**TRACK, "stat": "agility", "stakes": "a fall"}
 CHASE = {**CLIMB, "challenge_tier": 2}
+FOLLOW = {**CHASE, "idea": "Track Pinnock into the reeds"}  # The narrator says which idea it is (D-242).
 WAYS: list[dict[str, Any]] = [
     {"label": "Track Pinnock into the reeds", "check": TRACK},
     {"label": "Ask the old woman what she saw"},
@@ -37,6 +38,7 @@ SAID = "I go straight at the cough"
 def weighed(*ways: dict[str, Any]) -> Simulation:
     """A scene that has just printed the odds of these approaches."""
     _, sim = fresh()
+    sim.state.stats |= {"agility": 55, "intellect": 50}  # So that nothing here is below 50 in 100 (D-242).
     sim.emit("actions_suggested", {"actions": [Action(**w).model_dump() for w in ways]})
     sim.emit("odds_shown", preview.shown_event(sim.state, DATA, [*range(1, len(ways) + 1)]))
     return sim
@@ -57,7 +59,7 @@ def test_nar08_a_move_at_worse_odds_than_the_scene_showed_asks_first() -> None:
     sim = weighed(*WAYS)
     seen = odds(sim.state, TRACK)
     assert sim.state.odds_seen == {1: seen} and odds(sim.state, CHASE) < seen
-    card = asked(sim, CHASE)
+    card = asked(sim, FOLLOW)
     assert card is not None
     assert f"Worse odds than the {seen}% the scene showed. " in preview.preview_text(sim.state, DATA, card)
     assert asked(sim, TRACK) is None  # The same odds roll at once, as before.
@@ -76,13 +78,14 @@ def test_nar08_nothing_seen_or_a_fight_leaves_a_routine_check_alone() -> None:
     assert asked(weighed(*WAYS[1:]), CHASE) is None
     old = weighed(*WAYS)
     old.emit("odds_shown", {"actions": [1, 2, 3]})  # As a save from before this rule recorded it.
-    assert old.state.odds_shown == [1, 2, 3] and asked(old, CHASE) is None
+    assert old.state.odds_shown == [1, 2, 3] and asked(old, FOLLOW) is None
 
 
 def test_nar08_a_check_that_cannot_work_is_worse_than_any_odds() -> None:
     sim = weighed(*WAYS)
     hopeless = {**CLIMB, "challenge_tier": 8, "approach": "force"}
-    assert odds(sim.state, hopeless) == 0 and asked(sim, hopeless) is not None
+    card = asked(sim, hopeless, "Track Pinnock into the reeds, by force")
+    assert odds(sim.state, hopeless) == 0 and card is not None and card[offers.SEEN] > 0
 
 
 def test_nar08_the_odds_seen_are_saved_and_go_with_the_next_scene() -> None:
@@ -113,7 +116,7 @@ def test_nar08_the_session_shows_the_card_and_rolls_on_go(game: Game, tmp_path: 
     _, out = game("begin", SAID)
     told = f"Track Pinnock into the reeds (intellect, routine, Tier 1, {seen}%). If the player's move is one"
     assert told in " ".join(out.split())
-    code, out = game("tool", "request_check", json.dumps(CHASE))
+    code, out = game("tool", "request_check", json.dumps(FOLLOW))
     assert code == 0 and "Engine check" not in out
     assert f"Worse odds than the {seen}% the scene showed. Agility check, routine:" in " ".join(out.split())
     assert game("screen", str(tmp_path / "screen.json"))[0] == 0
@@ -146,7 +149,7 @@ def test_nar08_a_picked_approach_waits_only_if_its_odds_fell_since(
 def test_nar08_the_api_loop_stops_for_it_and_rolls_on_a_yes() -> None:
     sim = weighed(*WAYS)
 
-    client = MockClient([tools(call("request_check", **CHASE))])
+    client = MockClient([tools(call("request_check", **FOLLOW))])
     done = take_turn(client, WORLD, RULES, sim.state, sim.rng.state(), [], SAID, 3, locks={})
     assert done.preview is not None and done.events == []
     assert done.preview[offers.SEEN] == odds(sim.state, TRACK)
