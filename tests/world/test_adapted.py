@@ -35,9 +35,10 @@ def file(name: str = "a", **rows: Any) -> AdaptedFile:
 def world(tmp_path: Path, text: str) -> GameData:
     """The canon tables with one more adapted file."""
     folder = tmp_path / "data"
-    (folder / "adapted").mkdir(parents=True)
     for source in (WORLD / "data").glob("**/*.yaml"):
-        (folder / source.relative_to(WORLD / "data")).write_bytes(source.read_bytes())
+        copy = folder / source.relative_to(WORLD / "data")
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(source.read_bytes())
     (folder / "adapted" / "t.yaml").write_text(text, encoding="utf-8")
     return load_data(folder)
 

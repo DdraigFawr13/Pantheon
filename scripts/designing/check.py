@@ -11,6 +11,7 @@ from typing import Any
 
 from designing.draft import KIND, ROOT, Skill, skills
 from pantheon.ui.cli.cards import BANNED
+from pantheon.world import new_affinities
 from pantheon.world.schemas import GameData
 
 MOST_WORDS = 3
@@ -53,18 +54,28 @@ SMALL = set(
 def _names_in_files() -> dict[str, str]:
     found: dict[str, str] = {}
     for file in sorted((ROOT / "world").rglob("*.yaml")):
-        kept = file.parent.name != "data" and file.parent.name != "adapted"
+        kept = file.parent.name not in ("data", "adapted", "affinities")
         for m in re.finditer(r"\bname: (?:\"([^\"]+)\"|([^,}\n#]+))", file.read_text(encoding="utf-8")):
             found.setdefault((m[1] or m[2]).strip().lower(), "kept from the owner" if kept else file.stem)
     return found
 
 
-def names_in_use(data: GameData) -> dict[str, str]:
+@cache
+def _new_affinities() -> list[new_affinities.AffinityFile]:
+    """The eight of MF15, built or not (docs/specs/new-affinities.md)."""
+    return new_affinities.read(ROOT / "world/data/affinities")
+
+
+def names_in_use(data: GameData, but: str = "") -> dict[str, str]:
     """Every name a player can meet, in lower case, and what it is. Kept files say only that they hold it."""
     found = dict(_names_in_files())
     for first, others in data.mixes.pairs.items():
         for second, name in others.items():
             found.setdefault(name.lower(), f"the mix of {first} and {second}")
+    for one in _new_affinities():
+        if one.id != but:  # A design may use the names its own affinity has.
+            for other, name in one.mixes.items():
+                found.setdefault(name.lower(), f"the mix of {other} and {one.id}")
     return found
 
 
@@ -106,7 +117,7 @@ def shape(design: dict[str, Any], new: list[Skill], data: GameData) -> list[str]
         *([] if design.get("rework") else ["apart", "paths"]),
     ]
     out = [f"ERROR {part}: missing" for part in need if not design.get(part)]
-    known = {*data.affinities.basic, *data.affinities.rare, *(design.get("also_new") or [])}
+    known = {*data.affinities.basic, *data.affinities.rare, *(one.id for one in _new_affinities())}
     ids = {s.id for s in data.skills}
     for s in new:
         out += [f"ERROR {s.name}: no form {s.form!r}"] if s.form and s.form not in KIND else []
@@ -151,7 +162,7 @@ def check(design: dict[str, Any], data: GameData) -> list[str]:
     names = [s.name for s in new] + [p["name"] for p in design.get("paths") or []]
     mixes = list((design.get("mixes") or {}).values())
     out += [f"ERROR {n}: used twice in this design" for n, k in Counter([*names, *mixes]).items() if k > 1]
-    taken = names_in_use(data)
+    taken = names_in_use(data, but=design["id"])
     old = {s.name.lower() for s in data.skills if s.id in {n.replaces for n in new}}
     if design.get("rework"):  # A path or a skill that keeps its name is no clash with itself.
         old |= {r.name.lower() for r in data.own_things if r.affinity == design["id"]}

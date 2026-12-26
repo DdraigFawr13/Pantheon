@@ -16,6 +16,7 @@ from pantheon.engine import own_paths
 from pantheon.engine.own import light
 from pantheon.engine.own.parts import LOCK
 from pantheon.engine.state import GameState
+from pantheon.ui.cli import new_cards
 from pantheon.ui.cli.cards import Card, Sized, blow_hp, card, chances, count, hp, listed
 from pantheon.world.schemas import GameData, OwnThing
 
@@ -406,6 +407,11 @@ BOTH: dict[str, Callable[[Of], str]] = {
         "While you have a portal open, you can attack a foe that is far away. It still can't attack you."
     ),
 }
+
+for _words in new_cards.ALL:  # MF15 (D-247).
+    PATHS.update(_words.paths)
+    LEADS.update(_words.leads)
+    BOTH.update(_words.both)
 
 
 def lines(state: GameState, data: GameData, row: OwnThing) -> list[str]:

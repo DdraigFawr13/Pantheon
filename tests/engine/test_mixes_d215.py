@@ -2,6 +2,7 @@
 
 import itertools
 import re
+from math import comb
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.rolls import card
+from pantheon.world import new_affinities
 from pantheon.world.loader import CanonError, _check_references
 from pantheon.world.schemas import Mixes
 from pantheon.world.yamlio import read_yaml
@@ -37,8 +39,17 @@ def _listed() -> list[str]:
     return [*pairs, *(n for _, n in MIXES.trios), *(f"{DATA.affinities.label(a)} Mage" for a in ORDER)]
 
 
+def _waiting() -> list[str]:
+    """The names of mixes with an affinity that is not built yet (MF15)."""
+    closed = [f for f in new_affinities.read(CANON / "data" / "affinities") if not f.open]
+    return [
+        n for f in closed for n in (*f.mixes.values(), *(t for _, t in f.trios), f"{f.id.capitalize()} Mage")
+    ]
+
+
 def test_d215_every_single_pair_and_trio_gives_the_listed_name() -> None:
-    assert len(MIXES.trios) == 24 and len(_listed()) == 171 + 24 + 19 == len(set(_listed()))
+    count = comb(len(ORDER), 2) + len(MIXES.trios) + len(ORDER)
+    assert len(MIXES.trios) >= 24 and len(_listed()) == count == len(set(_listed()))
     for a, b in itertools.combinations(ORDER, 2):
         assert _name(a, b) == _name(b, a) == MIXES.pairs[a][b]
     for three, said in MIXES.trios:
@@ -48,7 +59,7 @@ def test_d215_every_single_pair_and_trio_gives_the_listed_name() -> None:
 
 def test_d215_every_three_and_four_has_a_name() -> None:
     threes, fours = (list(itertools.combinations(ORDER, n)) for n in (3, 4))
-    assert (len(threes), len(fours)) == (969, 3876)
+    assert (len(threes), len(fours)) == (comb(len(ORDER), 3), comb(len(ORDER), 4)) and len(threes) >= 969
     trios = {frozenset(t) for t, _ in MIXES.trios}
     for mix in (*threes, *fours):
         words = len(mix) - (3 if frozenset(mix[:3]) in trios else 2)
@@ -82,14 +93,15 @@ def test_d215_no_name_is_taken_elsewhere_in_the_game() -> None:
         own = [node[k] for k in ("name", "title") if isinstance(node.get(k), str)]
         return own + [n for v in node.values() for n in named(v)]
 
-    listed = {plain(n): n for n in _listed()}
-    assert all(len(n.split()) <= 3 for n in _listed())
+    names = [*_listed(), *_waiting()]
+    listed = {plain(n): n for n in names}
+    assert all(len(n.split()) <= 3 for n in names)
     clashes = []
     for path in sorted(CANON.rglob("*.yaml")):
         where = "a hidden file" if KEPT & set(path.parts) else path.name
         loaded = read_yaml(path.read_text(encoding="utf-8"))
         clashes += [f"{listed[plain(n)]}: {where}" for n in named(loaded) if plain(n) in listed]
-    anyone = re.compile(rf"\b(?:{'|'.join(map(re.escape, _listed()))})s?\b")
+    anyone = re.compile(rf"\b(?:{'|'.join(map(re.escape, names))})s?\b")
     for path in sorted(CANON.rglob("*.md")):
         where = "a hidden file" if KEPT & set(path.parts) else path.name
         clashes += [f"{m}: {where}" for m in anyone.findall(path.read_text(encoding="utf-8"))]

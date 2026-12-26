@@ -400,9 +400,11 @@ LANDS: dict[str, tuple[list[int], bool, dict[str, int]]] = {
 
 
 def test_d210_every_affinity_has_one_long_version() -> None:
-    elements = [*DATA.affinities.basic, *DATA.affinities.rare]
-    assert sorted(SKILLS[s].affinity or "" for s in LONG) == sorted(elements)
-    assert set(LANDS) | {"gutter"} == LONG  # Ring of Fire has its own test below.
+    later = DATA.affinities.later  # Those of MF15 need none.
+    older = {s for s in LONG if SKILLS[s].affinity not in later}
+    elements = [a for a in DATA.affinities.all_named() if a not in later]
+    assert sorted(SKILLS[s].affinity or "" for s in older) == sorted(elements)
+    assert set(LANDS) | {"gutter"} == older  # Ring of Fire has its own test below.
     for skill in LONG:
         found: Skill = SKILLS[skill]
         assert found.long is not None and found.pool == "mana" and found.cost == 8

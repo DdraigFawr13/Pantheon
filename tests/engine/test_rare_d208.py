@@ -72,9 +72,11 @@ def pay(monkeypatch: pytest.MonkeyPatch, sim: Simulation, roll: int) -> None:
 
 
 def test_d208_the_list_holds_all_thirty_and_only_built_ones_are_live() -> None:
-    assert [len([s for s in RARE.skills if s.rarity == r]) for r in ("epic", "legendary")] == [19, 11]
+    later = set(DATA.affinities.later)  # Those of MF15 bring an Epic each, unless their file says why not.
+    older = [s for s in RARE.skills if not later & set(s.affinities)]
+    assert [len([s for s in older if s.rarity == r]) for r in ("epic", "legendary")] == [19, 11]
     assert not [s.id for s in RARE.skills if s.live and s.id not in rare_use.HANDLERS]
-    named = {a for s in RARE.skills if s.rarity == "epic" for a in s.affinities}
+    named = {a for s in older if s.rarity == "epic" for a in s.affinities}
     assert len(named) == 19  # One Epic for each affinity.
     assert not {s.id for s in RARE.skills} & {s.id for s in DATA.skills}  # So nothing teaches or draws one.
 

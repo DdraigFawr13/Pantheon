@@ -271,7 +271,7 @@ from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.rare_cards import screen as rare_screen
-from pantheon.ui.cli.rolls import AFFINITY_WORDS
+from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
@@ -3039,7 +3039,7 @@ class Session:
                     "name": p.name,
                     "stat": p.stat,
                     "affinities": (common := innate_affinity_options(blank, p.id)),
-                    "rare_affinities": [  # Only on the affinity rules (D-247).
+                    "rare_affinities": [  # Those only the affinity rules offer, a new common one too (D-247).
                         a for a in innate_affinity_options(blank, p.id, affinity.AFFINITY) if a not in common
                     ],
                 }
@@ -3057,7 +3057,9 @@ class Session:
             "stat_words": dict(STAT_WORDS),
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
-            "affinity_words": {a: [data.affinities.label(a), said] for a, said in AFFINITY_WORDS.items()},
+            "affinity_words": {
+                a: [data.affinities.label(a), said] for a, said in affinity_words(data).items()
+            },
             "second_affinities": [
                 ["", "Rolled"],
                 *([a, data.affinities.label(a)] for a in second_affinity_options(data)),

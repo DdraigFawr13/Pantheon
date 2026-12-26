@@ -97,7 +97,7 @@ def test_d247_the_other_peoples_keep_theirs() -> None:
 @pytest.mark.parametrize("people", FREE)
 def test_d247_the_class_rules_keep_the_common_list(people: dict[str, Any]) -> None:
     sim = Simulation(GameState(), RngStreams.from_seed(1), RULES, 0)
-    assert innate_affinity_options(sim, people["people"], "classes") == BASIC
+    assert innate_affinity_options(sim, people["people"], "classes") == DATA.affinities.basic_on(False)
     assert "innate affinity must be one of" in refused(**people, innate_affinity="spirit", ruleset="classes")
 
 

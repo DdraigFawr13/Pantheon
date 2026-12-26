@@ -319,14 +319,14 @@ Later, not planned: Standing paid twice in one turn, by the story and by the nar
 
 Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start. One PR a slice, each in a fresh thread. **Side by side** as far as is safe (owner, 2026-12-26: "Do as much as you can in parallel"): S0 gives each new affinity files of its own, so builds no longer change the same ones.
 
-- S0 groundwork, no change a player sees: a folder with one file an affinity (as `world/data/adapted/` has one a slice) for its skills, effects, paths, kits, offers and other rows; a module in `engine/own/`, a test file and a kits file for each; all eight listed but closed, so none is rolled, offered or chosen until its build opens it; the 180 mix names, sent for vetoes; saves from before; and the tests that count 19. **Waits on:** nothing. It may run beside S1 and merges after it.
+- S0 groundwork, **built 2026-12-26** (`docs/specs/new-affinities.md` says how to build one), no change a player sees: a folder with one file an affinity (as `world/data/adapted/` has one a slice) for its skills, effects, paths, kits, offers and other rows; a module in `engine/own/`, a test file and a kits file for each; all eight listed but closed, so none is rolled, offered or chosen until its build opens it; the 180 mix names, sent for vetoes; saves from before; and the tests that count 19. **Waits on:** nothing. It may run beside S1 and merges after it.
 - S1 any affinity at the start: the second pick lists every affinity but the first, and Humans and Riftborn may take Spirit, Blood, Space or Binding first. Files: `world/data/affinity_rules.yaml` (`choosable_second`), `engine/commands.py`, `ui/cli/session.py`, the class rules left as they are, and `world/peoples.md` in a `canon:` commit. Grade starts with a rare first against common ones in fights before it merges. **Built 2026-12-26** (D-247 "S1 as built"): `choosable_second` is now `choosable_rare`.
 - S2 Force, S3 Arcane, S4 Poison, S5 Sand, S6 Illusion, S7 Conjuring, S8 Summoning, S9 Time. Each has two halves, in two threads: **a** designs its skills and two paths and sends the content form; **b** builds what the owner approved. All the **a** halves may run at once, as they change no game file. **All eight a halves are approved and merged** (2026-12-26). **Each b waits on:** S0, MF16.S2 and S3 (tricks and the line on every card), and for Force, Arcane, Sand, Illusion and Time also MF16.S5 (D-251).
 - S10 joined skills between two of the new affinities, once all eight are open. **Waits on:** S2b to S9b.
 
 **The builds, three at a time at most:** Force, Poison and Sand; then Arcane, Illusion and Conjuring; then Summoning, after Conjuring, as both keep things standing beside you; then Time alone, since an extra turn has to be graded with everything else in the game. A build whose form is not answered gives its place to the next. They still share `engine/combat.py`, the hooks in `engine/own/`, `RULES_VERSION`, HANDOFF and DECISIONS, so they merge one at a time: the next one merges `main`, runs the checks again and grades its kits again if a rule they use changed.
 
-**What each build has to fill,** as the loader or a test asks for it, or a player would miss it: `affinities.yaml`, `affinity_rules.yaml` (`stat_of`, `style_offer`, `second_offer`), `affinity_kits.yaml`, `affinity_basics.yaml`, `skills.yaml`, `effects.yaml`, `own_things.yaml` with its module in `engine/own/`, `elements.yaml`, `backlash.yaml`, `martial_affinities.yaml`, `mixes.yaml` (a name for each pair: 19 for Force, 26 for Time, 180 in all), joined skills, an Epic (`rare_skills.yaml`, one an affinity), `AFFINITY_WORDS`, and `scripts/own_kits/`. List any row left out in the PR.
+**What each build has to fill** goes in its own files (`docs/specs/new-affinities.md`), not in the tables named here, which hold the older 19. As the loader or a test asks for it, or a player would miss it: `affinities.yaml`, `affinity_rules.yaml` (`stat_of`, `style_offer`, `second_offer`), `affinity_kits.yaml`, `affinity_basics.yaml`, `skills.yaml`, `effects.yaml`, `own_things.yaml` with its module in `engine/own/`, `elements.yaml`, `backlash.yaml`, `martial_affinities.yaml`, `mixes.yaml` (a name for each pair: 19 for Force, 26 for Time, 180 in all), joined skills, an Epic (`rare_skills.yaml`, one an affinity), `AFFINITY_WORDS`, and `scripts/own_kits/`. List any row left out in the PR.
 
 **S0 settles, once for all eight:** a save from before has no value for the new affinity, so it counts as hidden and low and can still grow and wake; tests that count 19 affinities read the data; and `RULES_VERSION` moves with each build, as an open affinity changes what a seed rolls.
 
@@ -371,6 +371,21 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 **Order of the builds:** S2 and S3; then S4 beside Force (MF15.S2b) and S6b; then the next affinity and the next copies as places free, S7b to S10b before S11b to S14b.
 
 **Acceptance:** each slice's checks pass; a save from before loads, replays and shows the new rules once; each swap can be put back alone; no kit passes 97 % against an elite (D-199), and if tricks break that line, tricks get weaker first; the full test run stays in its time budget; the fresh player's test finds tricks neither ignored nor always granted.
+
+## MF17: Faster turns
+
+Approved 2026-12-26 (D-252, round `questions-faster-turns-1`; plan and measurements: `docs/specs/faster-turns.md`). No refactor: the wait is the steps around the engine. Runs beside the skill round. One PR a slice, each in a fresh thread.
+
+- S0 a fresh Table thread, and again whenever one passes 200,000 tokens (Assumed limit); no page updates while the owner plays. No code. **Waits on:** nothing.
+- S1 one command for each tap, `session tap "<message>"`, with the page written first and alone. Files: `ui/cli/session.py`, a new `ui/cli/tap.py`, the play skill, the play guard. **Waits on:** nothing.
+- S2 a new character in two sends, and small choices sent along with the next move. Files: `docs/play/pantheon-table.html`, `ui/cli/session.py`. **Waits on:** S1.
+- S3 a shorter brief: the fixed rules once a sitting, one read a turn, lessons sent when opened. Files: `narrator/assemble.py`, `ui/cli/session.py`, `prompts/narrator.md`, the play skill. **Goes together with MF16.S4,** so one narrator check covers both.
+- S4 in fights only, the blows on the page first and the story after. **Waits on:** S1; never beside S2, S3 or MF16.S4, which change the same files (Assumed).
+- After S1 to S3 are timed: the owner decides whether to plan an app on their computer.
+
+**Side by side:** S1 or S2 may run beside MF16.S2 and S3, never beside MF16.S4. Each takes one of the three build places.
+
+**Acceptance:** in the spec, "Slices".
 
 ## Next playtests
 

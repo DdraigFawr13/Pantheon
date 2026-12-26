@@ -1,0 +1,29 @@
+# Poison (MF15.S4, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: poison
+place: 3
+kind: basic
+open: false
+adds: Venom   # In a longer mix name: "Fog Mage of Venom" (D-215).
+mixes:   # With each affinity before it.
+  flame: Sulphur Mage
+  frost: Snowdrop Mage
+  tide: Jellyfish
+  storm: Acid Rain Mage
+  wind: Toxic Cloud Mage
+  stone: Arsenic Mage
+  iron: Mercury Mage
+  growth: Hemlock Mage
+  beast: Viper
+  light: Golden Frog Mage
+  shadow: Black Widow
+  life: Antidote Mage
+  death: Plague Doctor
+  mind: Delirium Mage
+  song: Snake Charmer
+  binding: Web Spinner
+  space: Wormwood Mage
+  blood: Venomblood Mage
+  spirit: Swamp Ghost
+  force: Wasp
+  arcane: Cauldron Mage

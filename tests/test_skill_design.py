@@ -132,6 +132,15 @@ def test_a_name_kept_from_the_owner_is_taken_but_not_shown(
     assert line.endswith("(kept from the owner)")
 
 
+def test_an_affinity_not_built_yet_holds_its_mix_names(
+    tool: Any, design: dict[str, Any], data: GameData
+) -> None:
+    design["mixes"]["stone"] = "Sandstone Mage"
+    assert any("the mix of stone and sand" in e for e in errors(tool, design, data))
+    design["id"] = "sand"
+    assert errors(tool, design, data) == []
+
+
 def test_the_draft_rows_are_rows_the_game_takes(tool: Any, design: dict[str, Any]) -> None:
     rows = tool["draft"].rows(design)
     assert len([Skill.model_validate(r) for r in rows["skills"]]) == 20  # The Epic has rows of another shape.
