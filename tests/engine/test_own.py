@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, own, progression
+from pantheon.engine import affinity, own, progression, usable
 from pantheon.engine.checks import Outcome
 from pantheon.engine.progression import pick_skill, random_skill_shard
 from pantheon.engine.state import Fight
@@ -123,9 +123,13 @@ def saved(*things: OwnThing) -> Simulation:
 
 
 def rested(sim: Simulation) -> list[list[str]]:
+    """What a full rest offers of the paths. The one for life outside fights that stands beside them is left
+    out here: `test_skill_offers_d242.py` has it."""
     start = len(sim.events)
     rest(sim)
-    return offers(sim, start)
+    data = sim.rules.data
+    beside = {s.id for s in data.skills_on(True) if usable.outside(data, s)}
+    return [[s for s in offer if s not in beside] for offer in offers(sim, start)]
 
 
 def test_a_saved_character_gets_one_own_offer_each() -> None:
@@ -140,7 +144,8 @@ def test_a_saved_character_gets_one_own_offer_each() -> None:
 
 def test_an_affinity_may_have_several_own_things(force: Any) -> None:
     sim = saved(MOMENTUM, GALE)  # One offer holds what both paths offer, as neither is started.
-    assert [sorted(o) for o in rested(sim)] == [["leave_the_ground", "stoop", "winded"]]
+    (offer,) = rested(sim)  # Two of the three: the third place is for life outside fights (D-242).
+    assert len(offer) == 2 and set(offer) < {"leave_the_ground", "stoop", "winded"}
     assert "own:momentum" in sim.state.style_offered and "own:gale" not in sim.state.style_offered
     data = ALONE.model_copy(update={"own_things": (GALE, MOMENTUM)})
     assert _magic_problems(data, NAMES, CLASSES) == []
