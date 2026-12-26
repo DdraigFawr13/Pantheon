@@ -76,6 +76,12 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .foe .cond b { color: var(--blood); font-weight: 600; text-transform: capitalize; }
 .ledger { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font: .8rem/1.4 var(--mono); color: var(--muted); }
 .ledger li::before { content: "▸ "; color: var(--brass); }
+/* MF17.S4 (D-252): what a fight's move did, before its story is written. */
+.blows { border: 1px solid var(--brass); border-radius: 8px; background: var(--brass-soft); padding: 12px 14px; display: grid; gap: 8px; }
+.blows h2 { margin: 0; }
+.blows .ledger, .blows .you { font: 1rem/1.45 var(--prose); color: var(--ink); }
+.blows .you { font-weight: 600; font-variant-numeric: tabular-nums; }
+.blows .soon { font: .95rem/1.4 var(--prose); color: var(--muted); }
 h2 { font: 700 .95rem var(--display); letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
 .note { font: .9rem/1.5 var(--prose); border-left: 3px solid var(--mana); background: var(--page); padding: 10px 12px; border-radius: 0 6px 6px 0; }
 .stands { margin: 0 0 10px; font: 600 .95rem/1.45 var(--prose); }
@@ -404,7 +410,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .waits { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: .95rem/1.4 var(--prose); border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; }
 .waits[hidden] { display: none; }
 .waits button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 700 .92rem var(--display); cursor: pointer; }
-#leftoff, #newturn, #whoyou, #waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
+#leftoff, #newturn, #whoyou, #waits, #roll, #blows, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
 form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
@@ -631,6 +637,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
   <section class="moment" id="levelup" hidden aria-label="The Ledger records it"></section>
+  <section class="blows" id="blows" hidden aria-live="polite" aria-label="What happened"></section>
   <section class="fight" id="fight" hidden aria-live="polite"></section>
   <section class="due" id="due" hidden></section>
   <section class="preview" id="preview" hidden aria-live="polite"></section>
@@ -975,7 +982,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "along", "ledgerbox"].forEach((id) => {
+    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "blows", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "along", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -1042,7 +1049,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     );
     bars.classList.toggle("three", !s.level);
     if (s.xp_full) bars.append(el("div", "full", s.xp_full)); // D-232
-    renderFight(s.fight, `${screenPath}:${s.turn}`);
+    renderBlows(s.blows);
+    renderFight(s.fight, `${screenPath}:${s.blows ? s.blows.turn : s.turn}`); // Its bars drain with the blows, not again with the story.
 
     const story = $("story"); story.replaceChildren();
     if (s.downed) story.append(el("div", "notice", "Downed"));
@@ -1056,7 +1064,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     story.classList.toggle("waiting", revealing);
 
     const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
-    $("ledgerbox").hidden = !(s.ledger || []).length;
+    $("ledgerbox").hidden = !!s.blows || !(s.ledger || []).length; // The last turn's, under this turn's result.
 
     const due = $("due"); due.replaceChildren();
     if (rollAt.of !== s.timeline) openStart(s);
@@ -1189,7 +1197,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderClash(s.oath_clash, groups.some((g) => !g.waits) || !!s.retired);
     const mustName = s.talent_naming && !s.talent_naming.optional, toName = mustName ? s.talent_naming : s.beast_naming || s.talent_naming;
     const naming = renderNaming(toName, blocked) && mustName; // Only a Talent's first name holds up play.
-    $("actions").hidden = blocked || naming || !choices.children.length;
+    $("actions").hidden = blocked || naming || !!s.blows || !choices.children.length;
     // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
     $("ownText").placeholder = s.ruleset === "affinity" && s.fight ? "What do you do? Or reshape a spell." : "What do you do?";
     const preview = $("preview"); preview.replaceChildren();
@@ -1210,7 +1218,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderTop(s);
     held = blocked || naming;
     $("own").hidden = held; delete $("own").dataset.sentHid;
-    status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst);
+    status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst); openBlows();
   }
 
   // D-245, D-246: a starting skill pick comes with the rest of its affinity's skills in threes (`more`), and the
@@ -1922,7 +1930,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
-  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note); }
+  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen)); }
 
   function status(note) {
     showSent();
@@ -1986,7 +1994,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", screen.rolled && /(; |Pantheon )choose/.test(sentMsg) ? "The narrator is writing your opening. This page updates by itself when it is ready." : settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", screen.rolled && /(; |Pantheon )choose/.test(sentMsg) ? "The narrator is writing your opening. This page updates by itself when it is ready." : settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : screen.blows ? "The result is above. This page updates by itself when the story is ready." : "The narrator has it. This page updates by itself when the next turn is ready."));
   }
 
   async function send(message, button, label, exact) {
@@ -2131,7 +2139,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       else panel.hidden = name !== t;
     });
     placeNote();
-    openTurn(); openAsk();
+    openTurn(); openAsk(); openBlows();
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -2202,6 +2210,25 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     show(); row.append(next, orders); return row;
   }
+
+  // MF17.S4 (D-252): in a fight the engine's result comes first and its story after. The turn is still open, so
+  // the page stays locked as "Sent"; the moves it was picked from are spent. The result comes into view once.
+  let blowsShown = null, blowsAt = 0, blowsToOpen = false;
+  function renderBlows(b) {
+    const box = $("blows"), key = b ? `${screenPath}:${b.turn}` : null; box.hidden = !b;
+    box.replaceChildren(...(b ? [el("h2", null, "What happened"), el("ul", "ledger"), el("div", "you", b.you), el("div", "soon", "The story of it is being written.")] : []));
+    if (b) box.querySelector("ul").append(...b.lines.map((l) => el("li", null, l)));
+    if (b && key !== blowsShown) { blowsAt = Date.now(); blowsToOpen = true; setTimeout(() => status(), SENT_MS + 50); }
+    if (!b) blowsToOpen = false;
+    blowsShown = key;
+  }
+  function openBlows() {
+    if (!blowsToOpen || tab !== "story") return;
+    blowsToOpen = false; fitBar(); // As in `openTurn`.
+    $("blows").scrollIntoView({ block: "start" });
+  }
+  // A narrator that never came back must not lock the page for good, as with any other move.
+  const blowsLate = (s) => !!s.blows && Date.now() - blowsAt > SENT_MS;
 
   function renderFight(f, turn) {
     // The fight as the engine left it: every foe's intent is shown before the player moves (D-014).

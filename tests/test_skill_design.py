@@ -193,7 +193,12 @@ def test_the_brief_holds_what_a_designer_needs(tool: Any, data: GameData) -> Non
 @pytest.fixture
 def fighting(tool: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    # Loaded afresh together: another test may have swapped `balance_sim` under a `balance_kits`
+    # already loaded, and `_one` would then change one copy and fight with the other.
+    for name in ("balance_sim", "balance_kits", "designing.fight"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     fight = importlib.import_module("designing.fight")
+    assert fight.balance_kits.bench is fight.balance_sim
     monkeypatch.setattr(fight.balance_kits, "FIGHTS", fight.balance_kits.FIGHTS)  # `_one` changes both of
     monkeypatch.setattr(fight.balance_sim, "scenarios_for", fight.balance_sim.scenarios_for)  # these.
     return fight
