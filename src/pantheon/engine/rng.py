@@ -32,9 +32,10 @@ def _fresh(seed: int, name: str) -> random.Random:
     return random.Random(f"pantheon:{seed}:{name}")
 
 
-def reroll_seeds(seed: int, count: int) -> list[int]:
-    """The seeds a new character's rerolls use, settled by its own seed: the same ones each time (D-244)."""
-    source = random.Random(f"pantheon:{seed}:reroll")
+def reroll_seeds(seed: int, count: int, what: str = "reroll") -> list[int]:
+    """The seeds a new character's rerolls use, settled by its own seed: the same ones each time (D-244).
+    `what` names a set of its own, as the Talents have (D-246)."""
+    source = random.Random(f"pantheon:{seed}:{what}")
     return [source.randrange(2**62) + 1 for _ in range(count)]
 
 

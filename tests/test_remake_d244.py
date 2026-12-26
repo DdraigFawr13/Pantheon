@@ -25,11 +25,11 @@ def test_eng_03_the_reroll_taken_is_the_one_the_page_showed(game: Game, tmp_path
     assert len(first["rerolls"]) == BATCH
     assert len({str(r["affinities"]) for r in first["rerolls"]}) > BATCH // 2  # They differ.
     shown = first["rerolls"][6]
-    code, out = game("remake", "7", first["timeline"])
+    code, out = game("remake", "7", first["timeline"], "--talents", "0")
     assert code == 0, out
     after, now = _screen(game, tmp_path), game.state()[0]
     assert after["timeline"] != first["timeline"] and after["version"] != first["version"]
-    for key in ("mix", "affinities", "grows", "talents"):
+    for key in ("mix", "affinities", "grows"):
         assert after["rolled"][key] == shown[key]
     assert after["rolled"]["stats"] == first["rolled"]["stats"]
     for key in ("name", "people", "origin", "age", "flaw", "debt", "stats", "fated", "voice", "violence"):
@@ -72,10 +72,10 @@ def test_eng_03_reroll_seeds_are_settled_by_the_first_seed() -> None:
 def test_d244_the_page_looks_through_rerolls_itself_and_sends_the_one_taken() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     first = _page_function(page, "rollsFirst")
-    assert "`Pantheon remake: ${n} of ${s.timeline}`" in first
-    assert "send(" not in _page_function(page, "rerollButton") + _page_function(page, "toRoll")
+    assert '`Pantheon remake: ${n} of ${s.timeline}${offers ? `; talents ${rollAt.t}` : ""}`' in first
+    assert "send(" not in _page_function(page, "rerollButton") + _page_function(page, "turnRow")
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")
-    assert "`Pantheon remake: <n> of <id>` (→ `session remake <n> <id>`" in skill
+    assert "`Pantheon remake: <n> of <id>; talents <t>` (→ `session remake <n> <id> --talents <t>`" in skill
 
 
 def test_d244_someone_who_came_before_stays_through_a_reroll(tmp_path: Path, capsys: Any) -> None:

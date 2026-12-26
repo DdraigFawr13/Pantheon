@@ -1,18 +1,22 @@
-"""Rerolls of a new character whose story has not begun (D-244).
+"""Rerolls of a new character whose story has not begun (D-244, D-246).
 
-The page gets a batch of whole rolls at once, so the player looks through them with no wait. Each one is what
-`create_character` makes from the same choices and a seed of its own; only the one taken is saved.
+The page gets a batch of rolls at once, so the player looks through them with no wait. The affinities of each
+one are what `create_character` makes from the same choices and a seed of its own, and the Talents on offer
+have hands of their own; only what the player takes is saved.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine import rerolls
 from pantheon.engine.commands import CharacterChoices, create_character
 from pantheon.engine.rng import RngStreams, reroll_seeds
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.ui.cli import rolls
+from pantheon.ui.cli.talent_cards import talent_card
+from pantheon.world.schemas import GameData
 
 BATCH = 20  # Assumed: about 25 KB on the page's data.
 
@@ -30,13 +34,54 @@ def asked(events: list[dict[str, Any]]) -> CharacterChoices | None:
     return CharacterChoices(**found) if found is not None else None
 
 
-def rows(choices: CharacterChoices, rules: Rules, seed: int) -> list[dict[str, Any]]:
-    """Each reroll as the card shows it. The stats are left out: no dice touch them."""
+def talent_hands(events: list[dict[str, Any]], data: GameData, seed: int) -> list[list[str]]:
+    """The Talents on offer, then each reroll of them (D-246). They are drawn for the character as creation
+    left it, so what the page shows stays the same while other picks are made. Only the one offer once a
+    Talent is chosen, and none for a character from before the settings were saved at creation."""
+    made = next((i for i, e in enumerate(events, 1) if e["type"] == "settings_set"), None)
+    offers = [e["payload"]["options"] for e in events if e["type"] == "talent_offered"]
+    if made is None or not offers:
+        return []
+    chosen = any(e["type"] == "talent_chosen" for e in events)
+    sheet = replay([(e["type"], e["payload"]) for e in events[:made]])
+    return [offers[-1], *([] if chosen else rerolls.talent_hands(sheet, data, seed, BATCH))]
+
+
+def talents_shown(state: GameState, data: GameData, hands: list[list[str]]) -> dict[str, Any]:
+    """Those hands for the page: ids, and each Talent's card once."""
+    listed = {t: data.talent_of(t) for hand in hands for t in hand}
+    cards = {
+        i: {"id": i, "name": t.name, "detail": t.rarity.capitalize(), "about": talent_card(state, data, t)}
+        for i, t in listed.items()
+        if t is not None
+    }
+    return {"hands": hands, "cards": cards}
+
+
+def rows(
+    choices: CharacterChoices, rules: Rules, seed: int, talents: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Each reroll of the affinities as the card shows it. The stats are left out: no dice touch them.
+    `talents` is what `talents_shown` gave. A reroll keeps them, so it says only what differs: `hands` where a
+    Talent had to give way, by the hand's number, and `cards` that are new or read otherwise."""
     found = []
+    had = talents or {"hands": [], "cards": {}}
     for number, other in enumerate(reroll_seeds(seed, BATCH), 1):
         sim = Simulation(GameState(), RngStreams.from_seed(other), rules, 0)
         create_character(sim, choices)
         card = rolls.card(sim.state, rules.data, begun=False) or {}
-        shown = {k: card[k] for k in ("mix", "affinities", "grows", "talents")}
-        found.append({"n": number, **shown})
+        kept = rerolls.keep_talents(sim.state, rules.data, had["hands"])
+        new = talents_shown(sim.state, rules.data, kept)["cards"]
+        found.append(
+            {
+                "n": number,
+                **{k: card[k] for k in ("mix", "affinities", "grows")},
+                "hands": {
+                    str(i): now
+                    for i, (was, now) in enumerate(zip(had["hands"], kept, strict=True))
+                    if was != now
+                },
+                "cards": {i: c for i, c in new.items() if c != had["cards"].get(i)},
+            }
+        )
     return found

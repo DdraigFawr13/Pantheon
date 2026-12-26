@@ -58,6 +58,7 @@ from pantheon.engine import (
     rare_finds,
     rare_foes,
     rare_story,
+    rerolls,
     stories,
     talents,
     threads,
@@ -2141,6 +2142,8 @@ class Session:
             elif kind == "vow":  # The player's own vow: swear, leave (MF.S9), finish or carry (MF2.S3).
                 text = settle_offer(sim, f"vow:{choice}")
             elif kind in handlers:
+                if kind == "talent":
+                    self.offer_reroll(sim, choice)
                 handlers[kind](sim, choice)
                 text = ""
             else:
@@ -2157,6 +2160,13 @@ class Session:
         self.print_waiting(sim.state)
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
+
+    def offer_reroll(self, sim: Simulation, talent_id: str) -> None:
+        """A Talent from a reroll the page showed: put that hand on offer first, so it is logged (D-246)."""
+        if talent_id not in sim.state.talent_offers and sim.state.talent is None:
+            hands = self.talent_hands(self.timeline())
+            if hand := next((h for h in hands if talent_id in h), None):
+                rerolls.offer(sim, hand)
 
     def set(self, setting: str, value: str) -> None:
         """`session set <setting> <value>`: one of the player's own settings, between turns."""
@@ -2726,9 +2736,7 @@ class Session:
                 state, events_of=logged, begun=self.begun(), seed=self.db.seed(tid)
             ),
             "rolled": rolls.card(state, data, begun=bool(rows)),
-            "rerolls": remake.rows(again, self.rules, self.db.seed(tid))
-            if (again := self.rerolls(tid))
-            else [],
+            **self.reroll_view(tid, state),
             "who_you_are": quick_start.who_you_are(state, data, last),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,
@@ -3199,13 +3207,17 @@ class Session:
         came: PastRecord | None,
         *,
         settle: bool = False,
+        keep: list[str] | None = None,
     ) -> None:
-        """Roll the character into an empty timeline, save it and print its sheet."""
+        """Roll the character into an empty timeline, save it and print its sheet. `keep` is the Talent offer
+        it has in place of its own (D-246)."""
         rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
         sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
         try:
             picked = choices(sim)
             create_character(sim, picked)
+            if keep is not None:
+                rerolls.offer(sim, rerolls.keep_talents(sim.state, self.rules.data, [keep])[0])
             if settle:
                 quick.settle(sim)
         except (Rejected, ValueError, KeyError) as exc:
@@ -3224,8 +3236,22 @@ class Session:
             return None
         return remake.asked(self.db.events(tid))
 
-    def remake(self, number: int, of: str) -> None:
-        """Take reroll `number` of the character `of`: the same choices, the roll the page showed (D-244)."""
+    def talent_hands(self, tid: str) -> list[list[str]]:
+        """The Talents on offer and their rerolls, until the opening begins (D-246)."""
+        if self.begun() or self.pending_path.exists():
+            return []
+        return remake.talent_hands(self.db.events(tid), self.rules.data, self.db.seed(tid))
+
+    def reroll_view(self, tid: str, state: GameState) -> dict[str, Any]:
+        """What the page needs to look through rerolls by itself: of the affinities, and of the Talents."""
+        shown = remake.talents_shown(state, self.rules.data, self.talent_hands(tid))
+        again = self.rerolls(tid)
+        rows = remake.rows(again, self.rules, self.db.seed(tid), shown) if again else []
+        return {"rerolls": rows, "talent_hands": shown}
+
+    def remake(self, number: int, of: str, hand: int | None = None) -> None:
+        """Take reroll `number` of the character `of`: the same choices, the roll the page showed (D-244).
+        `hand` is the Talents to keep on offer, by their number there (D-246); without it they roll again."""
         tid = self.timeline()
         if len(of) < 8 or not tid.startswith(of):  # A message read twice must not reroll the new one.
             raise SessionError(f"The newest character here is {tid[:8]}, not {of}. Nothing was rerolled.")
@@ -3237,6 +3263,9 @@ class Session:
             )
         if not 1 <= number <= remake.BATCH:
             raise SessionError(f"There are rerolls 1 to {remake.BATCH}.")
+        hands = self.talent_hands(tid)
+        if hand is not None and not 0 <= hand < len(hands):
+            raise SessionError(f"There are Talent offers 0 to {len(hands) - 1}.")
         state = self.db.load_state(tid)
         kept = {"permadeath": state.permadeath, "violence": state.violence, "voice": state.voice}
         met = (e["payload"] for e in self.db.events(tid) if e["type"] == "past_character_set")
@@ -3244,7 +3273,7 @@ class Session:
         seed = reroll_seeds(self.db.seed(tid), number)[-1]
         fresh = create_timeline(self.db, self.world, self.config, seed, self.console)
         settings = {k: v for k, v in kept.items() if v is not None}
-        self.make(fresh, lambda sim: choices, settings, came)
+        self.make(fresh, lambda sim: choices, settings, came, keep=None if hand is None else hands[hand])
 
     # The canon prefix and tool fields, read once per session.
 
@@ -3392,6 +3421,7 @@ def add_parser(sub: Any) -> None:
     )
     again.add_argument("number", type=int)
     again.add_argument("of", help="the character it rerolls, as the page's message names it")
+    again.add_argument("--talents", type=int, help="keep this Talent offer, by its number (D-246)")
     settings = steps.add_parser("set", help="change violence or the narrator's voice between turns")
     settings.add_argument("setting", choices=tuple(PLAYER_SETTINGS))
     settings.add_argument("value", choices=[v for known in PLAYER_SETTINGS.values() for v in known])
@@ -3577,7 +3607,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "create":
             session.create(args)
         case "remake":
-            session.remake(args.number, args.of)
+            session.remake(args.number, args.of, args.talents)
         case "begin":
             session.begin(args.text, args.option, args.companion, args.ally_trait)
         case "tool":
