@@ -1,7 +1,7 @@
 # Faster turns (milestone MF17)
 
-- **Status:** Proposed 2026-12-26. The owner asked for the plan now and the work after the skill round. Nothing here is built. Questions: round `questions-faster-turns-1` on the form inbox. The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
-- **Read with it:** D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
+- **Status:** Approved 2026-12-26 (D-252, round `questions-faster-turns-1`). S1 and S2 start now, beside the skill round. Nothing here is built. The owner's reading page: https://claude.ai/artifact/BnD3mKi9ZvZB59K2aackSy.
+- **Read with it:** D-252, D-160 (first speed work), D-209 (switching runs), D-251 and `docs/roadmap.md` MF16 (tricks), `.claude/skills/play/SKILL.md` "Each turn".
 
 ## Answer
 
@@ -50,10 +50,10 @@
 | Slice | What | Saves | Waits on |
 |---|---|---|---|
 | S0 | A fresh Table thread now, and again whenever one passes 200,000 tokens (Assumed limit); no page updates while the owner is playing | Avoids a stall; not measured | Nothing, no code |
-| S1 | One command for each tap: `session tap "<message>"` takes the page's message as it is, runs every step in one process and writes the screen. The page is written first and alone; the comment's answer and the save follow. The scene's length is checked by `finish`, never by the narrator | About 10 s a tap (28 to 18, estimate); about 5 s a story turn (41 to 36, estimate) | The owner's answer |
+| S1 | One command for each tap: `session tap "<message>"` takes the page's message as it is, runs every step in one process and writes the screen. The page is written first and alone; the comment's answer and the save follow. The scene's length is checked by `finish`, never by the narrator | About 10 s a tap (28 to 18, estimate); about 5 s a story turn (41 to 36, estimate) | Nothing |
 | S2 | A new character in two sends: every pick on one page, and the opening in the same trip. A free point, the two carried paths and ready skills can go along with the next move | About 45 s for a new character (115 to 70, with S1, estimate); a whole trip for each small choice | S1 |
 | S3 | A shorter brief: canon, scribe rules and skill texts once a session, then only what changed; one read (under 30,000 characters), kept there by a test. Lessons leave the screen until they are opened | A few seconds a turn; timed when built | With MF16.S4 |
-| S4 | The dice or the blows on the page first, the story after, if the owner wants it | First news at about 17 s; the story about 4 s later than otherwise (estimates) | S1, the owner's answer |
+| S4 | In fights only: the blows on the page first, the story after | First news at about 17 s; the story about 4 s later than otherwise (estimates) | S1 |
 
 **Files:** S1 `ui/cli/session.py`, a new `ui/cli/tap.py`, the play skill, the play guard; S2 `docs/play/pantheon-table.html`, `ui/cli/session.py`; S3 `narrator/assemble.py`, `ui/cli/session.py`, `prompts/narrator.md`, the play skill. S1 and S2 share no file with MF16.S2's list. MF15.S1 (merged) and MF16.S4 touch `session.py` and the play skill, so they never run beside each other.
 
@@ -62,7 +62,7 @@
 ## Limits
 
 - Waking the narrator and reading the move (about 9 s) can't be shortened from here, and writing a scene takes most of the rest. A tap can't get much under 15 s or a story turn much under 30 s on this route (estimates).
-- **An app on the owner's computer** is the way past that: buttons would talk to the engine with no narrator between, and there would be no wake. The owner chose the cloud page over it on 2026-12-15 (D-151), with the app as the fallback. The computer would have to be on. Recommended: decide after S1 to S3 are timed.
+- **An app on the owner's computer** is the way past that: buttons would talk to the engine with no narrator between, and there would be no wake. The owner chose the cloud page over it on 2026-12-15 (D-151), with the app as the fallback. The computer would have to be on. The owner decides after the first builds are timed (D-252).
 
 ## Not proposed
 
