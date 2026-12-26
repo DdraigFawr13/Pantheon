@@ -1,7 +1,7 @@
 # How hard a thing is does not follow the character: ordinary things at Level 9 (MF12.S6, D-239).
 id: gate
 about: A strong traveller at Level 9, and two ordinary things in the way, a locked gate and a stuck cellar hatch.
-create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 2354, violence: moderate}
+create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 1926, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

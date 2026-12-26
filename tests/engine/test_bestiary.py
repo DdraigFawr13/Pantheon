@@ -217,7 +217,7 @@ def test_mfs3_the_codex_entry_fills_in_once_known() -> None:
         "After a guarded stance, always a heavy blow."
     )
     burning = creature_entry(DATA, Creature(name="ash hound", tier=1, affinity="flame", down=10))
-    assert burning["element"] == "Flame; weak to frost, water; resists flame"
+    assert burning["element"] == "Flame; weak to frost, water, sand; resists flame"
     assert burning["edge"] == "+10 on attacks, spells and settling aimed at one"  # Settling: D-189.
 
 

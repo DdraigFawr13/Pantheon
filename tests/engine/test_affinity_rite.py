@@ -44,7 +44,7 @@ def _choices(**changes: Any) -> CharacterChoices:
 
 # The tests that build on this file's character count on its waking Water and a plain Frost. Each affinity
 # that opens (MF15) moves the dice: then change this one number, and `ROLLED`, to a seed that passes here.
-SEED = 629
+SEED = 2901
 
 
 def made(seed: int = SEED, **changes: Any) -> Simulation:
@@ -252,9 +252,9 @@ def test_mas1_event_fold_round_trip() -> None:
 # Spirit at creation (MP.S2, play-types.md J4; D-180) --------------------------------------------------------
 
 ROLLED = {  # The rite of `SEED`.
-    "flame": 0, "frost": 12, "tide": 29, "storm": 5, "wind": 7, "stone": 1, "iron": 3, "growth": 1,
-    "beast": 7, "light": 4, "shadow": 0, "life": 0, "death": 7, "mind": 6, "song": 0, "force": 4,
-    "poison": 5, "binding": 2, "space": 0, "blood": 4, "spirit": 4,
+    "flame": 2, "frost": 13, "tide": 29, "storm": 0, "wind": 8, "stone": 0, "iron": 6, "growth": 6,
+    "beast": 9, "light": 4, "shadow": 6, "life": 1, "death": 4, "mind": 8, "song": 4, "force": 8,
+    "poison": 8, "sand": 6, "binding": 1, "space": 3, "blood": 0, "spirit": 4,
 }  # fmt: skip
 
 

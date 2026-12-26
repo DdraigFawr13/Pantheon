@@ -230,7 +230,8 @@ def test_water_ball_takes_turns_between_two_foes(force: Any, outcome: Outcome) -
         seen.append([b == 0 for b in blows(sim)])
         guard(sim)
     if outcome in CLEAN:
-        assert seen in ([[True, False], [False, True], [True, False], [False, False]],)
+        first = seen[0]  # Whom it takes first is a roll: the one about to do more.
+        assert sorted(first) == [False, True] and seen == [first, first[::-1], first, [False, False]]
     else:
         assert seen == [[False, False]] * 4 and whole
 

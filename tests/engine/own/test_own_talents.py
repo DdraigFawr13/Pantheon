@@ -113,9 +113,14 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "knot": (None, None),  # Nobody is tied.
     "verse": ({"verse": 1}, {"verse": 1}),
     "portal": ({"portal": 1}, {"portal": 1}),
+    "sinking": ({"sunk": 1}, {"sunk": 2}),  # A miss gives 1, as the foe attacks, and the Talent 1.
     "stored_force": ({"force": 1}, {"force": 2}),  # A miss gives 1, as the foe attacks, and the Talent 1.
 }
-UNTAUGHT = {"tide": {"tide": 3}, "stored_force": {"force": 1}}  # What a miss leaves without the Talent.
+UNTAUGHT = {
+    "tide": {"tide": 3},
+    "stored_force": {"force": 1},
+    "sinking": {"sunk": 1},
+}  # What a miss leaves without the Talent.
 
 
 def test_every_path_with_a_step_has_its_own_line_here() -> None:

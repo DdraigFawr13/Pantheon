@@ -111,6 +111,15 @@ def _stop_anything(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _uncover_the_past(state: GameState, data: GameData, p: Any) -> Does:
+    return "Open the ground, and find what it covered long ago.", [
+        "It can be an old road, a cellar door, a grave or a whole house. You don't know what it is before "
+        "you use this.",
+        "You learn what was here before, and you can walk in.",
+        "It stays open, so you can come back later.",
+    ]
+
+
 def _one_law(state: GameState, data: GameData, p: Any) -> Does:
     return "Forbid one thing in this fight. Whoever does it is hurt.", [
         f"You choose what is forbidden {_span(p['turns'])}: attacking, blocking or running away.",
@@ -411,6 +420,7 @@ SAYS: dict[str, Says] = {
     "tree_road": _tree_road,
     "turn_into_a_hare": _turn_into_a_hare,
     "stop_anything": _stop_anything,
+    "uncover_the_past": _uncover_the_past,
     "one_law": _one_law,
     "send_your_shadow": _send_your_shadow,
     "move_a_wound": _move_a_wound,

@@ -642,7 +642,7 @@ def test_d254_j3_after_a_clean_trick_nobody_even_tries(force: Any) -> None:
     strayed = {COST: 0, S: 0}
     for outcome in strayed:
         force(outcome)
-        for seed in range(3, 9):  # Whom the ice trips is a roll, so no one seed's is pinned.
+        for seed in range(3, 15):  # Whom the ice trips is a roll, so no one seed's is pinned.
             sim = ready(seed=seed)
             play(sim, call("ground"))
             strayed[outcome] += len(of(sim.events, "blow_strayed"))
