@@ -231,7 +231,7 @@ def _names_it(quote: str, thing: str) -> bool:
     return bool(words & set(plain(quote).split())) if words else f" {plain(thing)} " in f" {plain(quote)} "
 
 
-def _told(told: Sequence[str], quote: str, field: str, about: str) -> None:
+def check_told(told: Sequence[str], quote: str, field: str, about: str) -> None:
     """Refuse words that no told scene has, with what the scenes do say of the thing."""
     said = plain(quote)
     if not 2 <= len(said.split()) <= 12:
@@ -292,7 +292,7 @@ def grade(
         if not trick.seen:
             raise Rejected(f"uses {trick.uses} needs seen: words copied from a scene the player has read")
         seen = trick.seen
-        _told(told, seen, "seen", thing)
+        check_told(told, seen, "seen", thing)
         if trick.uses == "told" and not _names_it(seen, thing):
             raise Rejected(
                 f"seen must hold a word of the thing: {thing}; if no scene named it, uses is place"
@@ -301,7 +301,7 @@ def grade(
     if trick.helps:
         helps = _named(state, data, trick.helps, foe)
         if not helps:
-            _told(told, trick.helps, "helps", thing)
+            check_told(told, trick.helps, "helps", thing)
             if seen is not None and _long_words(trick.helps) & _long_words(seen):
                 raise Rejected("helps shares a word with seen; name another fact, or leave it out")
             helps = f'"{" ".join(trick.helps.split()).strip(chr(34))}"'

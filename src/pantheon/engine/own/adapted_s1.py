@@ -1,5 +1,5 @@
 """Groundwork and repairs (MF7.S1, D-216; docs/specs/pathfinder.md): three skills whose hold or fright did
-nothing. Seed Pod and Thunderclap Kick, the other two, need only their effect rows."""
+nothing. Seed Pod, the fourth, needs only its effect row."""
 
 from __future__ import annotations
 

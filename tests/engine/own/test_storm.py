@@ -119,14 +119,14 @@ def test_charge_skills(force: Any) -> None:
     why = no(sim, "fight_move", move="flee", stat="agility", skill="spark_dodge")
     assert why == "you hold no charge to spend"
     attack(sim, STORM)
-    done = move(armed(sim), move="flee", skill="spark_dodge")
+    done = move(armed(sim), move="flee", skill="spark_dodge", choice="1")
     assert charge(sim) == 0 and the(sim).extra_move and "spends 1 charge" in done["result"]["summary"]
     force(MISS)
     assert damage(attack(sim)["events"]) == 0  # No blow lands on the second move's miss.
     assert sim.state.cooldowns["spark_dodge"] > 0
     sim = charged("in_and_out", held=2)
     move(armed(sim), move="flee", skill="in_and_out")
-    why = no(sim, "fight_move", move="flee", stat="agility", skill="spark_dodge")
+    why = no(sim, "fight_move", move="flee", stat="agility", skill="spark_dodge", choice="1")
     assert why == "Spark Dodge can't be a second move"
 
 

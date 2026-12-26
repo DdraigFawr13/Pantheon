@@ -33,7 +33,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
 HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
 ROWS = {s.id: s for s in DATA.skills}
-OLD = "hard_gust"  # A Common Wind skill on no path, for the swaps here.
+OLD = "rime_dart"  # A Common Frost skill on no path, for the swaps here.
 
 
 def closing(*ids: str) -> GameData:

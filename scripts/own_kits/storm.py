@@ -16,6 +16,13 @@ def _held(sim: Simulation) -> int:
     return sim.state.fight.counts.get("static", 0)
 
 
+def _dodge(sim: Simulation, stat: str) -> Move:
+    """Spark Dodge with a charge for each foe that attacks, the elite of these fights being one (MF16.S6b)."""
+    assert sim.state.fight is not None
+    coming = sum(f.intent in ("strike", "heavy") for f in sim.state.fight.standing)
+    return {**step(sim, stat, "spark_dodge"), "choice": str(max(1, min(_held(sim), coming, 3)))}
+
+
 def _charge(sim: Simulation, stat: str, mode: str) -> list[Move]:
     """Static Dart; for a heavy blow Spark Dodge while a charge is held, else Static Skin."""
     fight = sim.state.fight
@@ -23,7 +30,7 @@ def _charge(sim: Simulation, stat: str, mode: str) -> list[Move]:
     skin = guard(stat, "static_skin")
     if mode == "defend":
         return [skin]
-    dodge = [step(sim, stat, "spark_dodge")] if _held(sim) else []
+    dodge = [_dodge(sim, stat)] if _held(sim) else []
     danger = mode == "fight" and heavy(sim) and not fight.extra_move  # After a dodge nothing lands: strike.
     return [*([*dodge, skin] if danger else []), hit(sim, stat, "spark_bolt")]
 
@@ -43,7 +50,7 @@ def _both(sim: Simulation, stat: str, mode: str) -> list[Move]:
     fight = sim.state.fight
     assert fight is not None
     if mode == "fight" and heavy(sim) and _held(sim) and not fight.extra_move:
-        return [step(sim, stat, "spark_dodge"), *_thunder(sim, stat, mode)]
+        return [_dodge(sim, stat), *_thunder(sim, stat, mode)]
     return _thunder(sim, stat, "offense" if fight.extra_move and mode == "fight" else mode)
 
 

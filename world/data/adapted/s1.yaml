@@ -6,7 +6,6 @@ effects:
   - {id: own_mf7_seed_pod, affinity: growth, name: Seed Pod, kind: ground, params: {to: overgrown}, grows: {}}
   - {id: own_mf7_snarl, affinity: beast, name: Snarl, kind: own, params: {does: rule, left: 1, says: "a foe left with 1 hit runs away and is out of the fight, alive, unless it is an elite"}, grows: {}}
   - {id: own_mf7_death_rattle, affinity: death, name: Death Rattle, kind: own, params: {does: rule, turns: 3, exchanges: 1, says: "for 3 turns, this one included, each time a foe falls no other foe can attack on the next turn"}, grows: {}}
-  - {id: own_mf7_thunderclap_kick, affinity: storm, name: Knocked Down, kind: condition, params: {condition: prone, exchanges: 2}, grows: {}}
   # The ten whose condition was over before the foe's next turn (D-211 S3 found them).
   - {id: own_mf7_kestrel_drop, affinity: martial, name: Kestrel Drop, kind: trigger, params: {"on": struck, window: 1, hits: 1, condition: prone, exchanges: 2}, grows: {}}
   - {id: own_mf7_foreseen, affinity: martial, name: Foreseen, kind: trigger, params: {"on": struck, window: 3, hits: 1, condition: prone, exchanges: 2}, grows: {}}
@@ -24,7 +23,6 @@ changes:
   - {id: y_seed_pod, to: {effects: [own_mf7_seed_pod], fx: "1 hit, and the ground is overgrown for the rest of the fight: every third turn it takes hold of every foe, and your guards heal you a little"}}
   - {id: y_snarl, to: {effects: [own_mf7_snarl], fx: "1 hit. If the foe then has 1 hit left and is not an elite, it runs away: it is out of the fight, alive, and counts as beaten"}}
   - {id: y_death_rattle, to: {effects: [own_mf7_death_rattle], fx: "1 hit. For 3 turns, this one included, each time a foe falls no other foe can attack on the next turn"}}
-  - {id: thunderclap_kick, to: {effects: [own_mf7_thunderclap_kick], fx: "1 hit, and the foe is on the ground: its attack next turn does half damage"}}
   - {id: t2_cutpurse_kestrel_drop, to: {effects: [own_t2_cutpurse_kestrel_drop, own_mf7_kestrel_drop], fx: "Your next attack has 20 more chances in 100 to succeed. The first foe that attacks you this turn loses 1 hit and is on the ground on the turn after: its attack then does half damage"}}
   - {id: t2_wayfinder_foreseen, to: {effects: [own_mf7_foreseen], fx: "Block. The first foe that attacks you in the next 3 turns, this one included, loses 1 hit and is on the ground on the turn after: its attack then does half damage"}}
   - {id: t2_wildblood_ride_the_bolt, to: {effects: [storm_surge, own_mf7_stormstride], fx: "You get another move this turn. The first foe that attacks you this turn or next turn loses 1 hit and can't attack on the turn after"}}

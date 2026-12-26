@@ -195,7 +195,9 @@ def test_every_new_skill_is_in_the_tests_and_belongs_to_no_class() -> None:
     drawn = {s for a in NEW for r in ("common", "uncommon") for s in DATA.shard_skills(a, r)}
     assert set(rows) <= drawn
     for affinity, ids in NEW.items():  # The offer holds every Common one.
-        assert set(ROWS[affinity]) == {i for i in ids if rows[i].rarity == "common"}
+        assert set(ROWS[affinity]) == {
+            i for i in ids if rows[i].rarity == "common" and i not in DATA.adapted.closed
+        }
 
 
 @pytest.mark.parametrize(

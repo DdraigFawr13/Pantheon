@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own
-from pantheon.engine.own import joined, promises
+from pantheon.engine.own import joined, promises, varied_s6
 from pantheon.world import adapted
 from pantheon.world.adapted import AdaptedError, AdaptedFile, merge
 from pantheon.world.loader import CanonError, load_data
@@ -102,7 +102,7 @@ def test_a_file_that_does_not_fit_is_refused(files: list[AdaptedFile], why: str)
         ("{slice: t, swaps: [{old: y_quicken, why: x}]}", "swap y_quicken: no longer offered, but in the kit of growth"),
         ("{slice: t, swaps: [{old: stoop, why: x}]}", "swap stoop: no longer offered, but in the path momentum"),
         ("{slice: t, swaps: [{old: spark_bolt, why: x}]}", "skill spark_bolt: changed and no longer offered"),
-        ("{slice: t, changes: [{id: hard_gust, to: {effects: [storm_arc]}}]}", "storm_arc is storm, not its affinity"),
+        ("{slice: t, changes: [{id: rime_dart, to: {effects: [storm_arc]}}]}", "storm_arc is storm, not its affinity"),
         (
             "{slice: t, effects: [{id: own_x, affinity: storm, name: X, kind: story, params: {}, grows: {}}]}",
             "own_x: an adapted effect's id begins with own_mf7_",
@@ -129,8 +129,9 @@ def test_canon_swaps_and_changes() -> None:
         if (row := DATA.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
     slices = [*(getattr(own, f"adapted_s{n}").RULES for n in (*range(1, 10), 11, 12)), promises.RULES]
+    slices.append({**varied_s6.RULES, "spark_dodge": own.storm})  # Its rule is Charge's own.
     coded = [i for rules in slices for i in rules]
-    assert len(coded) == len(set(coded)) and set(coded) == ruled <= set(joined.RULES)
+    assert len(coded) == len(set(coded)) and set(coded) == ruled <= {*joined.RULES, "spark_dodge"}
     for skill in DATA.adapted.changed:
         old = rows[skill.id]
         assert skill != old and (skill.affinity, skill.rarity) == (old.affinity, old.rarity)

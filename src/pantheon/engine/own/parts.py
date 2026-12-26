@@ -128,6 +128,7 @@ class Path:
     any_hit = False  # Any clean hit does, or any attack.
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
     on_top = False  # A skill's `use` also works in a fight, on top of the turn's move.
+    may_leave_out = False  # Its choice may be left out, which means its first option (MF16).
     before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 
     def started(self, sim: Simulation, row: OwnThing) -> None:
@@ -243,6 +244,15 @@ class Path:
         and what they have now if it does nothing at all. None does not save them (MF16)."""
         return None
 
+    def not_with(self, state: GameState, choice: str, target: str | None) -> str | None:
+        """Why this choice of its skill's can't go with this target (MF16)."""
+        return None
+
+    def scene(self, choice: str) -> str:
+        """What a scene the player has read must have shown for this choice of its skill's, in words; empty if
+        it asks for nothing (MF16, `FightMove.seen`)."""
+        return ""
+
     def aims(self, skill: Skill) -> bool:
         """Whether a ward, guard or move of its own needs a `target`."""
         return False
@@ -336,6 +346,11 @@ class Path:
         """The words for this foe's blow missing the character (MF7), before a guard, a shade, a body or a
         companion meets it. Asked for each blow above 0, in fight order."""
         return None
+
+    def dodges(self, sim: Simulation, row: OwnThing, coming: list[Foe]) -> list[Foe]:
+        """Of all the blows above 0 together, those that miss the character (MF16). It is asked before
+        `strays`, and is for a rule that picks among them."""
+        return []
 
     def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         """The words for this foe's blow being gone, once the slip, the shades, the body and companion have

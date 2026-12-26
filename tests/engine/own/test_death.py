@@ -118,7 +118,7 @@ def test_a_foe_felled_by_the_first_of_two_moves_gives_one_breath(force: Any) -> 
     sim.emit("count_changed", {"count": "static", "to": 2, "tag": "set by the test"})
     the(sim).foes[0].hits_left = 1
     the(sim).foes[0].conditions = {}
-    move(armed(sim), move="flee", skill="spark_dodge")
+    move(armed(sim), move="flee", skill="spark_dodge", choice="1")
     attack(sim)
     assert breaths(sim) == 1
     guard(sim)

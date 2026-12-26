@@ -1143,14 +1143,16 @@ def foretell(
     skill: Skill | None = None,
     stat: str | None = None,
     also: Sequence[str] = (),
+    choice: str | None = None,
 ) -> tuple[GameState, dict[str, int]]:
     """What an attack with this result would do, for its preview: the commit's own code on a copy (GAME-02).
+    `choice` is the one the skill asks for; an order has been heard already in the state (`hear_orders`).
     Returns the state right after the attack, and what each foe that would then still attack does, in points
     (`blow_percent`)."""
     sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
     fight = sim.state.fight
     assert fight is not None
-    sim.also = tuple(also)
+    sim.also, sim.choice = tuple(also), choice
     rare_foes.begin(sim, "attack")
     acting = [f for f in fight.standing if legend_fights.still_strikes(fight, f)]
     with sim.rolling(stat):
@@ -1217,6 +1219,7 @@ def resolve_exchange(
     opened = begun if opened is None else opened
     sim.by = skill.id if skill is not None and affinity_on(state) else None  # Until the blows (MF7).
     sim.rolled = stat  # The same.
+    sim.choice = choice
     rare_foes.begin(sim, move)  # Lead the Dance (D-208).
     acting = [f for f in state.fight.standing if legend_fights.still_strikes(state.fight, f)]
     words, felled_first = heard if heard is not None else hear_orders(sim, choice, skill)  # MF7.

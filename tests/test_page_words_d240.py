@@ -249,8 +249,8 @@ def test_d240_the_card_before_a_trial_says_first_what_can_no_longer_be_done() ->
 
 
 def test_d240_a_move_that_only_gives_a_second_move_says_what_it_is_for() -> None:
-    state = somebody(skills={"tailwind": 1}, affinities={"wind": 1}, created=True)
-    made = skill_cards.skill_card(state, DATA, "tailwind")
+    state = somebody(skills={"x_fistsworn_gale_step": 1}, affinities={"wind": 1}, created=True)
+    made = skill_cards.skill_card(state, DATA, "x_fistsworn_gale_step")
     assert made is not None
     check_text(made, state)
     text = said(made)
