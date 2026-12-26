@@ -268,7 +268,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
-    "stories",
+    "stories", "fight_tricks",
 )
 
 
@@ -589,6 +589,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         if s in rules.style_offer.get(affinity, ())
     ]
     problems += _ground_problems(data, affinities)
+    problems += _trick_problems(data)
     problems += _own_problems(data, affinities)
     for condition in data.conditions:
         problems += [
@@ -904,6 +905,13 @@ def _body_problems(data: GameData, effect: Effect) -> list[str]:
     if effect.kind == "spend_body" and not _at_least(n.get("hits"), 1):
         problems.append(f"effect {effect.id}: a spend_body does 1 hit or more")
     return problems
+
+
+def _trick_problems(data: GameData) -> list[str]:
+    """Each result of a trick that is a condition names one that exists (D-254)."""
+    known = {None, *(c.id for c in data.conditions)}
+    rows = data.fight_tricks.results if data.fight_tricks is not None else {}
+    return [f"fight trick {i}: unknown condition {r.condition}" for i, r in rows.items() if r.condition not in known]
 
 
 def _ground_problems(data: GameData, affinities: set[str]) -> list[str]:

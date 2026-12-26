@@ -16,6 +16,7 @@ from pantheon.engine import (
     answers,
     casting,
     effects,
+    fight_tricks,
     foe_hp,
     grudges,
     own,
@@ -40,7 +41,7 @@ from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli import own_lines
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
-from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once
+from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
 from pantheon.ui.cli.promise_cards import LEAVES
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.skill_cards import (
@@ -59,6 +60,7 @@ from pantheon.ui.cli.skill_cards import (
     span,
     written,
 )
+from pantheon.ui.cli.trick_cards import is_trick, trick_card
 from pantheon.ui.cli.words import weakness
 from pantheon.world.schemas import GameData, Skill
 
@@ -122,6 +124,8 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     state = foe_hp.current(state, rules.data)
     assert state.fight is not None
     data, move = rules.data, str(check["move"])
+    if is_trick(check):
+        return _trick(state, rules, check)
     if check.get("rare"):
         return _rarer(state, data, str(check["rare"]["skill"]))
     skill = skill_data(state, data, check.get("skill"))
@@ -162,6 +166,22 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
     return _with(made, first, chosen)
+
+
+def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
+    """What a trick does (D-254). A skill in it has no part in the fight but its price."""
+    first = [*_heeds(state, rules.data, fight_tricks.MOVE, None)]
+    first += _while_casting(state, fight_tricks.MOVE, None)
+    try:
+        return trick_card(state, rules, check, lambda s: _attackers(s, rules.data), first)
+    except (Rejected, ValueError):
+        return None  # Something since it was offered closed it: the thing is used, or the price too high.
+
+
+def trick_lines(state: GameState, rules: Rules, check: dict[str, Any] | None) -> list[str]:
+    """A trick's card as plain lines for a terminal; its odds stand above them."""
+    made = fight_card(state, rules, check) if is_trick(check) else None
+    return [plain(line) for line in made["does"]] if made is not None else []
 
 
 def _let_go(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None:
@@ -230,7 +250,7 @@ def whose_odds(state: GameState, data: GameData, check: dict[str, Any] | None) -
     """Which foe a choice's odds are for while there are several, and the odds against the others where they
     differ (D-240). Empty for a move at no foe, one that never rolls, and while nobody can see the foes."""
     fight = state.fight
-    if fight is None or not check or len(fight.reachable) < 2 or snowed(state):
+    if fight is None or not check or len(fight.reachable) < 2 or snowed(state) or is_trick(check):
         return ""
     foe = next((f for f in fight.reachable if f.id == check.get("target")), None)
     if foe is None or check_terms(state, data, check).sure:

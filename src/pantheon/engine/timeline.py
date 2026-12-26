@@ -125,6 +125,7 @@ class Simulation:
         self.grudge_checks: dict[str, int] = {}  # Check id to the grudge it tries to end (MF.S7).
         # A blow would bring the character down: the player may forget one of these skills to stay up (D-207).
         self.forget: Callable[[list[str]], str | None] | None = None
+        self.told: list[str] = []  # The scenes the player has read, which a trick may quote (D-254).
         self.said = ""  # What the player typed this turn: only their own words make a vow (MF.S9).
         self.vow_checks: dict[str, int] = {}  # Check id to the vow it works on (MF.S9).
         self.trial_opens = False  # The player faces a Trial and nobody has said who judges it (MF8.S10).

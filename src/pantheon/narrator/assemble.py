@@ -20,6 +20,7 @@ from pantheon.engine import (
     casting,
     companion,
     effects,
+    fight_tricks,
     first_names,
     gear,
     ground,
@@ -592,6 +593,8 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
         ]
         if state.fight.caught:
             lines.append(CAUGHT)
+        if used := fight_tricks.used_line(state):
+            lines.append(used)
         if (under := ground.row_of(world.data, state.fight)) is not None:  # What was laid turns ago (D-201).
             lines.append(
                 f"The fight stands on {under.name.lower()}, until something ends it: {under.says}. Keep it "

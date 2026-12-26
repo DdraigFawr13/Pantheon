@@ -1,0 +1,38 @@
+# Tricks in fights (MF16.S2, D-254; docs/specs/tricks.md, engine/fight_tricks.py): the sizes. An idea with the place, a
+# thing or a skill does one of these nine. on_foe: it acts on the target. lasts: exchanges by threat, the one it is done
+# in counted, so 2 is "next turn" and 3 "the next 2 turns". condition: put on the target; walls: no foe in reach of the
+# other, as Split the Field. stops: percent of every blow this turn, also at a cost. next_roll: added to the next turn's.
+# now, used, says and card are the words: "{foe} is knocked down", "knocking down works once a fight", and what it means.
+fits:  # The difficulty of a trick, and what is added to its roll.
+  good: {difficulty: routine, bonus: 10}
+  fair: {difficulty: routine}
+  poor: {difficulty: hard}
+results:
+  pinned:
+    {name: pinned, on_foe: true, condition: pinned, lasts: {minion: 2, standard: 2, elite: 2},
+     now: is pinned, used: pinning, says: "it can't attack or block"}
+  down:
+    {name: down, on_foe: true, condition: prone, lasts: {minion: 3, standard: 3, elite: 2},
+     now: is knocked down, used: knocking down, says: "its attacks do half damage and your rolls against it have +10"}
+  blinded:
+    {name: blinded, on_foe: true, condition: blinded, lasts: {minion: 3, standard: 3, elite: 2},
+     now: is blinded, used: blinding, says: "its attacks do half damage and your rolls against it have +10"}
+  unguarded:
+    {name: unguarded, on_foe: true, condition: off_guard, lasts: {minion: 3, standard: 3, elite: 2},
+     now: is wide open, used: getting past a block, says: "it can't block and your rolls against it have +10"}
+  disarmed:
+    {name: disarmed, on_foe: true, condition: disarmed, lasts: {minion: 3, standard: 3, elite: 2},
+     now: is disarmed, used: disarming, says: "its attacks do half damage"}
+  cut_off:
+    {name: cut off, on_foe: true, walls: true, lasts: {minion: 2, standard: 2, elite: 2},
+     now: is cut off from you, used: cutting off, says: "it can't attack you, and you can't attack it either"}
+  ground:
+    {name: the ground, now: changes, used: changing the ground, says: ""}
+  opening:
+    {name: an opening, extra_hit: true,
+     now: there is an opening, used: making an opening, says: "your next attack that is a Triumph or a Success does more damage",
+     card: "your next attack that is a Triumph or a Success does more damage, also through a block"}
+  cover:
+    {name: cover, stops: 100, next_roll: 10,
+     now: you are in cover, used: taking cover, says: "no attack reaches you this turn, and your next turn's roll has +10",
+     card: "next turn's roll gets 10 more chances in 100 to succeed"}

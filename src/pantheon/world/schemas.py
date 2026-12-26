@@ -393,6 +393,44 @@ class GroundSkills(_Strict):
     bonus: int
 
 
+class TrickFit(_Strict):
+    """How hard a trick is that fits its moment well, fairly or poorly (D-254)."""
+
+    difficulty: Literal["routine", "hard"]
+    bonus: int = Field(default=0, ge=0)
+
+
+class TrickResult(_Strict):
+    """What a trick in a fight may do (MF16.S2, D-254), and its words for the player."""
+
+    name: str
+    now: str  # After the foe's name, once it is done: "is knocked down".
+    used: str  # What works once a fight: "knocking down".
+    says: str  # What it means; empty for the ground, whose own row says it.
+    card: str = ""  # What the card says of one that acts on no foe.
+    on_foe: bool = False
+    condition: str | None = None
+    walls: bool = False  # Cut off, as the foes behind Split the Field's wall.
+    lasts: dict[Literal["minion", "standard", "elite"], int] = Field(default_factory=dict)
+    extra_hit: bool = False
+    stops: int = Field(default=0, ge=0, le=100)
+    next_roll: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _on_a_foe_it_lasts(self) -> TrickResult:
+        acts = bool(self.condition) != self.walls
+        if self.on_foe != acts or self.on_foe != (len(self.lasts) == 3):
+            raise ValueError(f"trick {self.name}: on a foe it is a condition or a wall, with its turns by threat")
+        return self
+
+
+class FightTricks(_Strict):
+    """`world/data/fight_tricks.yaml`."""
+
+    fits: dict[Literal["good", "fair", "poor"], TrickFit]
+    results: dict[str, TrickResult]
+
+
 class WeatherRow(_Strict):
     """A weather that Choose the Weather can set over a region (D-208)."""
 
@@ -2376,6 +2414,7 @@ class GameData(_Strict):
     own_things: tuple[OwnThing, ...] = ()  # MP3.S1.
     own_does: tuple[str, ...] = ()  # Further `OWN_DOES`, of the affinities of MF15.
     grounds: dict[str, GroundRow] = Field(default_factory=dict)  # MP2.S12.
+    fight_tricks: FightTricks | None = None  # D-254; None in canon without them: no fight takes a trick.
     weathers: dict[str, WeatherRow] = Field(default_factory=dict)  # D-208.
     elements: Elements | None = None
     backlash: Backlash | None = None

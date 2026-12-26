@@ -468,6 +468,22 @@ class Database:
         stand = [(int(r[0]), r[1], r[2]) for r in rows if r[0] not in undone][:count]
         return stand[::-1]
 
+    def told_scenes(self, timeline_id: str, before: int, *, fighting: bool) -> list[str]:
+        """The scenes a trick may quote (D-254), oldest first: the last `before` that stand, or with a fight
+        on each one since it began and the `before` ones before it."""
+        if not fighting:
+            return [told for _, _, told in self.recent_turn_rows(timeline_id, before)]
+        undone = self.taken_back(timeline_id)
+        began = self.conn.execute(
+            "SELECT turn FROM event WHERE timeline_id = ? AND type = 'fight_started' ORDER BY seq DESC",
+            (timeline_id,),
+        )
+        start = next((int(r[0]) for r in began if r[0] not in undone), 0)
+        since = self.last_turn(timeline_id) - start + 1
+        rows = self.recent_turn_rows(timeline_id, since + before)
+        old = [told for turn, _, told in rows if turn < start]
+        return [*old[max(0, len(old) - before) :], *(told for turn, _, told in rows if turn >= start)]
+
     def last_scene(self, timeline_id: str) -> str:
         """The prose of the last turn that stands, or empty before the opening."""
         rows = self.recent_turn_rows(timeline_id, 1)

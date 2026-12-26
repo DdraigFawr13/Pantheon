@@ -158,7 +158,12 @@ def take_hold(sim: Simulation) -> None:
     fight = sim.state.fight
     row = row_of(sim.rules.data, fight)
     if fight is not None and row is not None and row.holds is not None:
+        assert fight.ground is not None
         for foe in fight.reachable:
+            if fight.ground.trick and foe.threat == "elite":  # A trick's ground holds it once (D-254).
+                if foe.id in fight.held_once:
+                    continue
+                sim.emit("ground_held", {"foe": foe.id})
             _put(sim, foe, row, row.holds)
 
 

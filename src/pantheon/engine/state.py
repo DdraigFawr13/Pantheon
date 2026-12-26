@@ -654,6 +654,7 @@ class Ground(BaseModel):
 
     id: str  # A row of `grounds.yaml`.
     since: int = 1  # The exchange it was laid in.
+    trick: bool = False  # A trick laid it, so it takes hold of an elite only once (MF16.S2, D-254).
 
 
 class RiftRun(BaseModel):
@@ -732,6 +733,16 @@ class Casting(BaseModel):
     aside: int = 0  # Blows it still turns aside on that turn.
 
 
+class TrickDone(BaseModel):
+    """A trick that worked in this fight: what it used up (MF16.S2, D-254)."""
+
+    result: str
+    thing: str = ""  # What it was done with; empty for a skill alone.
+    whose: str = ""  # A foe's id for its gear, "you" for the character's own thing.
+    skill: str | None = None
+    then: str | None = None  # The second result, if it came.
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
@@ -795,6 +806,12 @@ class Fight(BaseModel):
     left_by: dict[str, str] = Field(default_factory=dict)
     # The affinities of the skills used, by the exchange, for Three in a Row (MF7.S11).
     used_affinities: dict[int, list[str]] = Field(default_factory=dict)
+    # Tricks (MF16.S2, D-254, `engine/fight_tricks.py`).
+    tricks: list[TrickDone] = Field(default_factory=list)  # Those that worked.
+    trick_helps: list[str] = Field(default_factory=list)  # What helped each of them.
+    opening: bool = False  # The next clean attack does 1 hit more.
+    cover: int = 0  # The exchange whose rolls have the bonus of a cover.
+    held_once: list[str] = Field(default_factory=list)  # Elites that a trick's ground has held.
 
     @property
     def standing(self) -> list[Foe]:
@@ -1158,6 +1175,7 @@ class GameState(BaseModel):
     locations: list[Location] = Field(default_factory=list)
     short_rests: int = 0  # Short rests since the last full rest (G-15).
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
+    tricks_told: bool = False  # The player has been told, once, that a fight takes tricks (D-254).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -2030,6 +2048,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.left_by.pop(GROUND, None)
             if state.fight.ground is not None and "by" in payload:
                 state.fight.left_by[GROUND] = payload["by"]
+        case "trick_done":
+            assert state.fight is not None
+            state.fight.tricks.append(TrickDone(**payload["trick"]))
+            state.fight.trick_helps += payload["helps"]
+            state.fight.cover = payload.get("cover", state.fight.cover)
+            state.fight.opening = state.fight.opening or bool(payload.get("opening"))
+        case "opening_used":
+            assert state.fight is not None
+            state.fight.opening = False
+        case "ground_held":
+            assert state.fight is not None
+            state.fight.held_once.append(payload["foe"])
+        case "tricks_told":
+            state.tricks_told = True
         case "harm_changed":
             assert state.fight is not None
             state.fight.harm = list(payload["parts"])

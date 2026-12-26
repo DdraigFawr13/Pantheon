@@ -38,3 +38,6 @@
 # turns it into that condition for the turns it had left. `strays_into`: a blow that strays costs another foe these hits.
 - {id: fast_asleep, name: fast asleep, effect: no_blow, ends_on_hit: true, wakes_to: lulled}
 - {id: dreaming, name: dreaming, effect: strays, strays_into: 1}
+# MF16.S2 (D-254): only a trick puts these on a foe (`fight_tricks.yaml`).
+- {id: pinned, name: pinned, effect: no_blow}
+- {id: off_guard, name: wide open, effect: no_guard, check_bonus: 10}

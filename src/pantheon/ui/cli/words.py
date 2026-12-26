@@ -55,7 +55,7 @@ def _guarding(data: GameData, foe: Any) -> bool:
 
 def move_rule(state: GameState, data: GameData, check: dict[str, Any] | None) -> str:
     """One short line on what a fight move does, for its target and skill (D-080 (5))."""
-    if not check or "move" not in check:
+    if not check or check.get("move") in (None, "trick"):  # A trick has its own card (D-254).
         return ""
     move, skill = str(check["move"]), skill_data(state, data, check.get("skill"))
     said = _move_rule(state, data, check, move, skill)

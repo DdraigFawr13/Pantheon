@@ -292,6 +292,8 @@ def check(
         return
     if not asks and skill.id not in path.older:
         raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
+    if move == "trick":  # What the skill needs for its own effect doesn't stop one (D-254).
+        return
     choices = rule.options(state, data, path, skill)
     if choice is not None and choice not in choices and ordered and not choices:
         if choice not in ordered:
