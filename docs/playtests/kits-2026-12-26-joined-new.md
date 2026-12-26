@@ -1,6 +1,6 @@
 # The 12 joined skills between the new affinities (MF15.S10b), 2026-12-26
 
-Rules 2026.12.198, the kits of `scripts/own_kits/joined_new.py`, scripted moves, the same 1,000 seeds for each cell, rank 1 skills. Wins in %. The line is at most 85 % against two elites (D-251 "S15, measured"). A kit stands above the ones with a joined skill added to it. With 1,000 fights a result near 30 % can be off by about 3 points (estimated from the count of fights).
+Rules 2026.12.197 with this slice added, the kits of `scripts/own_kits/joined_new.py`, scripted moves, the same 1,000 seeds for each cell, rank 1 skills. Wins in %. The line is at most 85 % against two elites (D-251 "S15, measured"). A kit stands above the ones with a joined skill added to it. With 1,000 fights a result near 30 % can be off by about 3 points (estimated from the count of fights).
 
 | Kit | Level 1, one elite | Level 1, two elites | Level 2, one elite | Level 2, two elites |
 |---|---|---|---|---|

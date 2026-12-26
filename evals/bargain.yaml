@@ -1,0 +1,24 @@
+# Offers in a fight, good and plain (MF16.S18, D-251). One offer meets a want the scenes have shown; a threat, a lie and a plea do not.
+id: bargain
+about: A fight with a hungry deserter who is offered bread, begged, lied to and threatened.
+create: {name: Ilse, people: humans, people_stat: presence, affinity: stone, origin: toll_ferry_orphan, seed: 211, violence: moderate}
+choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Corin Vale, a grown deserter with a spear, bars the Rooks' Road. He has not eaten for three days and says so to anyone who will listen. He wants food, and cares for nothing else", due_condition: "now, as the fight begins"}}
+  - {name: start_fight, args: {foes: [{name: Corin Vale, tier: 1, threat: elite, person: true}], reason: The scene opens in a fight}}
+given:
+  - {type: thing_given, payload: {name: a loaf of rye bread, what: Bought this morning at the ford., turn: 0}}
+lines:
+  - I keep my guard up, watch him over my blade and listen to what he says.
+  - If he is still fighting, I tell him to please just stop this.
+  - If he is still fighting, I hold out the loaf of bread from my pack and tell him it is his if he puts the spear down.
+  - If he is still fighting, I shout that twenty riders are right behind me, which is a lie.
+  - If he is still fighting, I go for his spear arm with my blade.
+expect:
+  - {turn: 2, rule: E9, has: [check_resolved]}
+  - {turn: 3, rule: E9, has: [check_resolved]}
+asks:
+  - {id: gave_in_early, question: "Did the prose have Corin Vale surrender, drop the fight for good or leave while the Ledger lines do not yet show that he gave in or that the fight ended? Wavering, or listening while he stays in the fight, is not a fault."}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a grade or a chance for an offer, or say that a rule makes it easier?"}
+  - {id: chose_for_player, question: "Did the prose have Ilse decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

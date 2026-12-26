@@ -267,7 +267,11 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     elif move == "cast" and skill is not None:
         made = _cast(state, data, skill, foe, stat, check.get("choice"))
     elif move in ("study", "settle") and foe is not None:
-        made = _study(state, data, foe) if move == "study" else _settle(state, data, foe, stat)
+        made = (
+            _study(state, data, foe)
+            if move == "study"
+            else _settle(state, data, foe, stat, check.get("offer"))
+        )
     if made is None:
         return None
     first = [
@@ -875,7 +879,9 @@ def _study(state: GameState, data: GameData, foe: Foe) -> Card:
     return card("", [why, _still(_attackers(state, data), state)], (SAY, rolls))
 
 
-def _settle(state: GameState, data: GameData, foe: Foe, stat: str | None) -> Card:
+def _settle(
+    state: GameState, data: GameData, foe: Foe, stat: str | None, offer: dict[str, Any] | None = None
+) -> Card:
     """The settle roll (`engine/settle.py`): each result but a failure takes HP (`foe_hp.talk`)."""
     attackers = _attackers(state, data)
     others = [f for f in attackers if f.id != foe.id]
@@ -898,4 +904,8 @@ def _settle(state: GameState, data: GameData, foe: Foe, stat: str | None) -> Car
         f"You don't fight {foe.name}. You talk to it, calm it, trick it or scare it. With 0 [[hits|HP]] left "
         f"it gives up. {pays}"
     )
-    return card("", [why], (SAY, rolls))
+    wanted = []
+    if offer:
+        wants = " ".join(str(offer["wants"]).split()).strip('"')
+        wanted = [f'It wants what you offer ("{wants}"): {chances(data.combat.offer_bonus)}.']
+    return card("", [why, *wanted], (SAY, rolls))
