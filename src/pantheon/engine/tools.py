@@ -3332,7 +3332,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("a spell that is cut short takes no weave")
     effects.check_waiting(state, data, used)
     effects.check_body(state, data, used)
-    own.check(state, data, used, args.target, args.choice, args.move)
+    own.check(state, data, used, args.target, args.choice, args.move, args.long is not None)
     talent_moves.check(state, data, args, used)
     used = talent_moves.turned(state, data, args, used)
     magic.check_form(data, used, (args.skill or "").lower(), args.move)
@@ -4898,7 +4898,7 @@ def _casting_choices(sim: Simulation) -> list[str]:
     tried = {
         "finish": {**move, **aimed, "skill": skill.id, "long": "finish"},
         "hold": {**move, "move": "guard"},
-        "cut": {**move, **aimed, "skill": skill.id},
+        "cut": {**move, **aimed, "skill": skill.id, "choice": own.any_choice(state, data, skill)},
     }
     found = []
     for name, args in tried.items():

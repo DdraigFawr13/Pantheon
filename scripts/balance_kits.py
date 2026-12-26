@@ -261,7 +261,7 @@ def _bramblehide(sim: Simulation, stat: str, mode: str) -> list[Move]:
     wards = [_guard(stat, "bristle"), _guard(stat, "deep_bark")]
     if mode == "defend":
         return wards
-    answering = any(e.kind == "retaliate" for e in sim.state.fight.self_effects)
+    answering = bool(sim.state.fight.own.get("bristle"))  # It has thorns left (MF16.S12b).
     found = wards if mode == "fight" and _heavy(sim) else [] if answering or mode == "offense" else wards[:1]
     return [*found, _hit(sim, stat, "thorn_spray")]
 
@@ -399,7 +399,10 @@ def _tying(
 
 
 def _pending(sim: Simulation, skill: str) -> bool:
-    return any(e.effect.endswith(skill) for e in effects.waiting(sim.state.fight))
+    assert sim.state.fight is not None  # An Avalanche waits on the fight itself (MF16.S12b).
+    return skill in sim.state.fight.own or any(
+        e.effect.endswith(skill) for e in effects.waiting(sim.state.fight)
+    )
 
 
 def _fuse(sim: Simulation, stat: str, mode: str) -> list[Move]:

@@ -67,6 +67,7 @@ from pantheon.engine.own import (
     varied_s8,
     varied_s9,
     varied_s10,
+    varied_s12,
     varied_s13,
     varied_s14,
     wind,
@@ -155,6 +156,7 @@ joined.RULES.update(varied_s7.RULES)
 joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
 joined.RULES.update(varied_s10.RULES)
+joined.RULES.update(varied_s12.RULES)
 joined.RULES.update(varied_s13.RULES)
 joined.RULES.update(varied_s14.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
@@ -289,11 +291,12 @@ def check(
     target: str | None,
     choice: str | None,
     move: str = "",
+    long: bool = False,
 ) -> None:
     """Refuse, before anything is spent, a skill of a path that is not carried, one its path has no use for
     now, and one whose target or choice is missing. A skill older than the paths needs none, and a skill with
     a rule of its own needs no path carried. A rule may also bar the move itself (`Path.bars`),
-    or a kind of skill (`Path.bars_skill`)."""
+    or a kind of skill (`Path.bars_skill`). `long`: its long version, which has no choice of its own."""
     barred = next((why for p, row in _paths(state, data) if (why := p.bars(state, row, move))), None)
     ordered = orders(state, data)
     if barred is None and skill is not None:
@@ -316,7 +319,7 @@ def check(
         raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
     if move == "trick":  # What the skill needs for its own effect doesn't stop one (D-254).
         return
-    choices = rule.options(state, data, path, skill)
+    choices = () if long else rule.options(state, data, path, skill)
     if choice is not None and choice not in choices and ordered and not choices:
         if choice not in ordered:
             raise Rejected(_not_ordered(ordered))
@@ -338,6 +341,15 @@ def check(
         why = rule.skill_not_on(state, data, path, skill, foe)
     if why is not None:
         raise Rejected(why)
+
+
+def any_choice(state: GameState, data: GameData, skill: Skill) -> str | None:
+    """One of the choices the skill needs, for a move that is only tried; None if it needs none."""
+    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return None
+    rule = joined.rule_of(skill)
+    choices = () if rule.may_leave_out else rule.options(state, data, joined.row_of(data, skill), skill)
+    return choices[0] if choices else None
 
 
 def orders(state: GameState, data: GameData) -> tuple[str, ...]:
@@ -608,6 +620,15 @@ def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     up = [f for f in state.fight.standing if not f.away] if state.fight is not None else []
     out = [f for f in up if f.far or f.walled or f.under]
     return [f.id for f in out if any(gets_to(p, row, f) for p, row in _paths(state, data))]
+
+
+def steps_to(sim: Simulation, target: str | None) -> None:
+    """The character goes where an attack on this foe can be made (MF16)."""
+    foe = next((f for f in fight_of(sim.state).standing if f.id == target), None)
+    if foe is None:
+        return
+    for p, row in _acting(sim):
+        p.steps_to(sim, row, foe)
 
 
 def heard(state: GameState, data: GameData) -> list[str]:

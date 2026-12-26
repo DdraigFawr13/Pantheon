@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import casting, combat, rare, talents
+from pantheon.engine import casting, combat, rare, talents, tools
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_profession
 from pantheon.engine.state import Ally, GameState, replay
@@ -229,12 +229,17 @@ def test_d210_ways_a_casting_ends(force: Any, how: str) -> None:
         assert sim.state.fight.casting is None and "rolling_thunder" in sim.state.fight.long_used
 
 
+def test_d210_a_spell_that_asks_for_a_choice_can_still_be_finished_held_or_cut_short() -> None:
+    sim = _casting(fight(held("grasping_roots"), "guard", "guard"), "grasping_roots")
+    assert tools._casting_choices(sim) == ["finish", "hold", "cut"]  # Its long version has no choice.
+
+
 def test_d210_cutting_short_follows_the_short_versions_wait(force: Any) -> None:
     sim = _casting(fight(held("grasping_roots"), "guard", "guard"), "grasping_roots")
     assert not sim.state.cooldowns  # It waits from when it lands or is cut short.
     force(S)
-    move(sim, move="cast", skill="grasping_roots", target="f1")
-    assert sim.state.cooldowns["grasping_roots"] == 2
+    move(sim, move="cast", skill="grasping_roots", target="f1", choice="deep roots")
+    assert sim.state.cooldowns["grasping_roots"] == 3
 
 
 # J5 ---------------------------------------------------------------------------------------------------------

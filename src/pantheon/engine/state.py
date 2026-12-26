@@ -414,6 +414,9 @@ AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
 WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
+BANK = "bank_side"  # The side of Earthen Rampart's bank that a foe is on, 1 or 2 (MF16).
+APART = "kept_apart"  # A foe that is `WALLED` because the character has dragged another one off (MF16).
+HOLY = "sanctuary"  # On the fight: the last turn in which nobody can be brought down (MF16).
 BLOWN = "blown"  # The turns a foe a long spell threw off is still far away (MF5, D-210).
 UNDER = "under"  # A foe pulled under water: it neither strikes nor can be reached or hurt (MF7, D-216).
 OURS = "ours"  # A foe that fights on the character's side (Take Control, MF7).
@@ -843,6 +846,11 @@ class Fight(BaseModel):
         return sorted(found, key=lambda f: first.get(f.id, len(first)))
 
     @property
+    def holy(self) -> bool:
+        """Whether nobody in it can be brought down now: each is left with 1 HP (Sanctuary, MF16)."""
+        return self.own.get(HOLY, 0) >= self.exchange
+
+    @property
     def caught(self) -> bool:
         """The first exchange after an ambush, or after coming back by another way (MF16.S10c): no foe has
         seen the character, so none strikes (D-240)."""
@@ -861,6 +869,8 @@ _PLACED = {
     FAR,
     FOILED,
     WALLED,
+    BANK,
+    APART,
     BLOWN,
     UNDER,
     OURS,

@@ -20,7 +20,7 @@ from pantheon.engine.magic import apply_condition, guarding, wake
 from pantheon.engine.own.parts import lose, note
 from pantheon.engine.rare import Handler, RareUse
 from pantheon.engine.settle import give_in, last_guardian
-from pantheon.engine.state import WALLED, WON, WORN, Fight, Foe, GameState
+from pantheon.engine.state import APART, BANK, WALLED, WON, WORN, Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
@@ -230,7 +230,7 @@ def end(sim: Simulation, act: str, hitters: Sequence[Foe]) -> tuple[int, int]:
         _run_down(sim, _DANCING, "The dance is over")
     for foe in [f for f in fight.standing if f.walled]:
         left = foe.own[WALLED] - 1
-        back = "is within reach again" if cut_by_trick(fight) else ""
+        back = "is within reach again" if no_wall(fight, foe) else ""
         gone = f"{foe.name} {back}" if back else f"The wall falls: {foe.name} is here"
         note(sim, WALLED, left or None, foe, tag="" if left else gone)
     felled = up - len(fight.standing)
@@ -361,11 +361,17 @@ def cut_by_trick(fight: Fight) -> bool:
     return any("cut_off" in (t.result, t.then) for t in fight.tricks)
 
 
+def no_wall(fight: Fight, foe: Foe) -> bool:
+    """Whether what keeps this foe apart is no wall: a trick, a bank of earth, or that the character has
+    dragged another foe off (MF16)."""
+    return cut_by_trick(fight) or bool(foe.own.get(BANK) or foe.own.get(APART))
+
+
 def foe_note(state: GameState, foe: Foe) -> str:
     """What stops a foe's shown move, beside it."""
     fight = state.fight
     if foe.walled:
-        where = "cut off from you" if fight is not None and cut_by_trick(fight) else "behind the wall"
+        where = "cut off from you" if fight is not None and no_wall(fight, foe) else "behind the wall"
         return f"{where}: {_turns(foe.own[WALLED])}"
     if fight is not None and foe is _borrowed(fight):
         return "you are in its body"
@@ -408,8 +414,9 @@ def lines(state: GameState, data: GameData) -> list[str]:
             f"Using Borrow a Body again now moves {foe.name} once more, at no use spent; any other move "
             "brings the character back to their own body."
         )
-    where = "cut off from the character" if cut_by_trick(fight) else "behind a wall"
-    found += [f"{f.name} is {where} for {_turns(f.own[WALLED])}." for f in fight.standing if f.walled]
+    for foe in [f for f in fight.standing if f.walled]:
+        where = "cut off from the character" if no_wall(fight, foe) else "behind a wall"
+        found.append(f"{foe.name} is {where} for {_turns(foe.own[WALLED])}.")
     return found
 
 

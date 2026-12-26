@@ -1841,6 +1841,8 @@ def execute(sim: Simulation, foe: Foe, acts: list[Active]) -> tuple[int, list[st
     for a in acts:
         if a.kind == "execute" and 0 < foe.hits_left <= int(a.params["at_most"]):
             foe_hp.fell(sim, foe, source="execute", tag=a.tag)
+            if foe.hp:  # On holy ground (MF16).
+                return 0, []
             return 1, [f"{a.effect.name} finishes {foe.name}."]
     return 0, []
 

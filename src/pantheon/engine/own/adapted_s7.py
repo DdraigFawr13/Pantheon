@@ -5,6 +5,7 @@ attacked makes no attack that turn, so what waits for one of its attacks counts 
 
 from __future__ import annotations
 
+from pantheon.engine import own_paths
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import HELD, guarding
 from pantheon.engine.own.frost import is_cold
@@ -360,10 +361,11 @@ class NightHunter(Joined):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        return [Spend(row.name, "", 0, row.params["hits"])] if self._alone(state, data) else []
+        up = self._alone(state, data) and not own_paths.quiet(data, skill)
+        return [Spend(row.name, "", 0, row.params["hits"])] if up else []
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if blow.hits:
+        if blow.hits and not own_paths.quiet(sim.rules.data, blow.skill):
             note(sim, STALKS, None)
         return super().after_hit(sim, row, blow)
 

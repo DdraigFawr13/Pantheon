@@ -374,6 +374,10 @@ class Path:
         """Whether this attack reaches a foe that is far."""
         return False
 
+    def steps_to(self, sim: Simulation, row: OwnThing, foe: Foe) -> None:
+        """An attack is about to be made on this foe, on a card too: the character goes where it can be
+        reached (MF16)."""
+
     def heard(self, state: GameState, row: OwnThing) -> bool:
         """Whether the character can still talk to foes behind a wall (MF7)."""
         return False
