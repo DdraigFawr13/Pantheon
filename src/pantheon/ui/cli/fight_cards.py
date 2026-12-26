@@ -26,6 +26,7 @@ from pantheon.engine import (
     settle,
     talent_moves,
     talents,
+    way_out,
 )
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell, foretell_long, would_answer
@@ -131,6 +132,9 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     skill = skill_data(state, data, check.get("skill"))
     if skill is None and check.get("skill"):
         return None
+    if own.another(state, data, move, skill, check.get("target"), check.get("choice")) is not None:
+        fight = state.fight.model_copy(update={"free_move": True})  # A card reads it as Second Wind's (MF16).
+        state = state.model_copy(update={"fight": fight})
     if skill is not None and check.get("long"):
         long = _long(state, rules, skill, check)
         weak = weakness(state, data, check, skill)
@@ -142,9 +146,13 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     chosen: list[str] = []
     if check.get("choice"):
         sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
-        said = ancestor_words(sim, skill, str(check["choice"])) or after_choice(sim, str(check["choice"]))
+        said = own.choice_words(state, data, skill, str(check["choice"])) or None  # A rule's own come first.
+        said = said or ancestor_words(sim, skill, str(check["choice"]))
+        said = said or after_choice(sim, str(check["choice"]))
         if said is None:
             return None
+        if (due := own.choice_price(state, data, skill, str(check["choice"]))) is not None:
+            said = [*said, f"This choice costs you {due.amount} {due.pool}."]
         chosen, state = said, sim.state
     assert state.fight is not None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
@@ -155,7 +163,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     elif move == "guard":
         made = _block(state, data, skill, stat)
     elif move == "flee":
-        made = _run(state, data, skill, stat)
+        made = _run(state, data, skill, stat, check.get("choice"))
     elif move == "cast" and skill is not None:
         made = _cast(state, data, skill, foe, stat)
     elif move in ("study", "settle") and foe is not None:
@@ -659,18 +667,21 @@ def _bare(made: Card, more: Sequence[str] = ()) -> Card:
     }
 
 
-def _run(state: GameState, data: GameData, skill: Skill | None, stat: str | None) -> Card | None:
+def _run(
+    state: GameState, data: GameData, skill: Skill | None, stat: str | None, choice: str | None = None
+) -> Card | None:
     attackers = _attackers(state, data)
     if skill is not None and skill.form != "move":
         return None
-    if skill is not None and effects.is_step(data, skill):
+    how = way_out.way(state, data, skill, choice)
+    if skill is not None and how in (way_out.STAYS, way_out.TRIES):
         use, made = in_use(state, data, skill, stat), rule_card(state, data, skill, stat)
         if written(state, skill) is not None:  # Its own words say which foes still attack.
             when = [t.removeprefix("In a fight.").strip() for name, t in made["facts"] if name == "When"]
             return _bare(made, [t for t in when if t])
         safe = use.has("slip") or use.has("extra_move")
         return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers, state)])])
-    if effects.sure_flee(state, data, skill) or grudges.in_fight(state) is not None:
+    if how == way_out.OUT or grudges.in_fight(state) is not None:
         does = lines(in_use(state, data, skill, stat)) if skill is not None else []
         return card("", ["You get out of the fight. It always works. You don't roll for it.", *does])
     stay = "You stay in the fight. " + _still(attackers, state)

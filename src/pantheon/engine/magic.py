@@ -296,8 +296,8 @@ def hits_after_modifiers(
     """A hit's element and pair steps (Build rules, hit order), after guard and before the clamp.
 
     Weak +1, or resists -1 but never below 1; then a listed pair +1, read from the foe's conditions
-    before this hit's own condition. Only hits of at least 1 change, and only a skill with an element takes
-    those two steps.
+    before this hit's own condition. Only hits of at least 1 change, and only an attack with an element takes
+    those two steps: a skill's, or one that a rule gives an attack with none (MF16).
     `affinities` are the elements the skill counts as (D-079: a Two-Natured or a lent element); with
     several, weak beats neutral beats resists, and at most one pair fires. `plus` is the hits a skill's
     `extra_hit` signatures add after both steps (S3), on a skill with no element too (D-159), and the hit a
@@ -307,7 +307,7 @@ def hits_after_modifiers(
     mine = affinities if affinities is not None else list(skill.affinities if skill else ())
     if hits < 1:
         return hits, None, None
-    if skill is None or not mine or data.elements is None:
+    if not mine or data.elements is None:
         return hits + plus, None, None
     element = None
     row = data.elements.affinities.get(foe.affinity or "")
@@ -386,9 +386,30 @@ def apply_condition(
     return f"{foe.name} is {known.name if known else condition}."
 
 
+def attack_affinities(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """The elements an attack counts as, also one with no skill, which has only what a rule gives it."""
+    return skill_affinities(state, data, skill) if skill is not None else _given(state, data, None)
+
+
+def _given(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """What a skill's rule makes an attack count as while it is at work (`Path.counts_as`, MF16)."""
+    if state.fight is None:
+        return []
+    from pantheon.engine import own  # It reads this module.
+
+    return own.counts_as(state, data, skill)
+
+
 def skill_affinities(state: GameState, data: GameData, skill: Skill) -> list[str]:
-    """The elements a skill counts as: its own, plus a `second_element` Talent's second; in a fight, a
-    lent element (`turncoat`) replaces them for a costed skill (D-079)."""
+    """The elements a skill counts as: those of its own, of a Talent or lent, then what a rule at work in
+    the fight adds."""
+    found = _own_affinities(state, data, skill)
+    return found + [a for a in _given(state, data, skill) if a not in found]
+
+
+def _own_affinities(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """A skill's own elements, plus a `second_element` Talent's second; in a fight, a lent element
+    (`turncoat`) replaces them for a costed skill (D-079)."""
     fight = state.fight
     if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
         return [fight.stolen_element]

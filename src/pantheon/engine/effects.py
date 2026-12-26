@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import zip_longest
 from typing import Any, NamedTuple
 
 from pantheon.engine import foe_hp
@@ -1143,8 +1144,31 @@ def exiling(acts: list[Active]) -> Active | None:
 # Holding harm (MP2.S10) -------------------------------------------------------------------------------------
 
 
-def _set_harm(sim: Simulation, parts: list[int], said: str = "") -> None:
-    sim.emit("harm_changed", {"parts": parts if any(parts) else [], **({"tag": said} if said else {})})
+def _set_harm(
+    sim: Simulation, parts: list[int], said: str = "", by: dict[str, list[int]] | None = None
+) -> None:
+    """`by` is how much of each part came from which `hold`, so that a rule can cancel its own (MF16)."""
+    kept = {k: v for k, v in (by or {}).items() if any(v)} if any(parts) else {}
+    more = {**({"tag": said} if said else {}), **({"by": kept} if kept else {})}
+    sim.emit("harm_changed", {"parts": parts if any(parts) else [], **more})
+
+
+def _added(a: list[int], b: list[int]) -> list[int]:
+    return [x + y for x, y in zip_longest(a, b, fillvalue=0)]
+
+
+def cancel_harm(sim: Simulation, effect: str, name: str) -> int:
+    """The part of the harm that this `hold` put off to the end of this turn never comes (MF16): a rule
+    calls it before `harm_due`, from `after_hit`, `healed` or `acted`. Returns the HP."""
+    fight = sim.state.fight
+    if fight is None or not fight.harm:
+        return 0
+    mine = fight.harm_by.get(effect, [])
+    gone = min(mine[0], fight.harm[0]) if mine else 0
+    if gone:
+        by = {**fight.harm_by, effect: [0, *mine[1:]]}
+        _set_harm(sim, [fight.harm[0] - gone, *fight.harm[1:]], f"{name}: {gone} HP of held harm is gone", by)
+    return gone
 
 
 def _harm_lost(amount: int) -> dict[str, Any]:
@@ -1176,10 +1200,9 @@ def withhold(sim: Simulation, amount: int) -> tuple[int, str]:
     for _ in range(turns):
         parts.append(min(each, left))
         left -= parts[-1]
-    long = max(len(parts), len(fight.harm))
-    both = zip(parts + [0] * (long - len(parts)), fight.harm + [0] * (long - len(fight.harm)), strict=True)
     said = f"{up.name}: {amount} HP of harm is held, to come off over the next {turns} turns"
-    _set_harm(sim, [a + b for a, b in both], said)
+    by = {**fight.harm_by, up.effect: _added(parts, fight.harm_by.get(up.effect, []))}
+    _set_harm(sim, _added(parts, fight.harm), said, by)
     return 0, f"{said}."
 
 
@@ -1189,13 +1212,13 @@ def harm_due(sim: Simulation) -> int:
     if fight is None or not fight.harm:
         return 0
     due = fight.harm[0]
-    _set_harm(sim, fight.harm[1:])
+    _set_harm(sim, fight.harm[1:], by={k: v[1:] for k, v in fight.harm_by.items()})
     return due
 
 
-def _eased(fight: Fight, percent: int) -> list[int]:
+def _eased(harm: list[int], percent: int) -> list[int]:
     """What is still held after an `ease`, each part rounded up."""
-    return [-(-p * (100 - percent) // 100) for p in fight.harm]
+    return [-(-p * (100 - percent) // 100) for p in harm]
 
 
 def _given_back(state: GameState) -> int:
@@ -1210,7 +1233,7 @@ def _relief_words(state: GameState, a: Active) -> str:
     assert fight is not None
     if a.kind == "ease":
         held = sum(fight.harm)
-        gone = held - sum(_eased(fight, int(a.params["percent"])))
+        gone = held - sum(_eased(fight.harm, int(a.params["percent"])))
         return f"{name}: {gone} of the {held} HP held is gone" if gone else f"{name}: no harm to ease"
     if fight.undone:
         return f"{name}: the one time it works in a fight is spent"
@@ -1224,9 +1247,10 @@ def _relieve(sim: Simulation, a: Active) -> str:
     assert fight is not None
     said = _relief_words(sim.state, a)
     if a.kind == "ease":
-        parts = _eased(fight, int(a.params["percent"]))
+        percent = int(a.params["percent"])
+        parts = _eased(fight.harm, percent)
         if parts != fight.harm:
-            _set_harm(sim, parts, said)
+            _set_harm(sim, parts, said, {k: _eased(v, percent) for k, v in fight.harm_by.items()})
     elif back := _given_back(sim.state):
         said = f"{a.effect.name}: the last turn's {back} HP comes back"
         sim.emit("turn_undone", {"effect": a.effect.id, "name": a.effect.name, "tag": said})

@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import affinity, foe_hp, talent_draw, talent_limits, talents
 from pantheon.engine.checks import Outcome
-from pantheon.engine.effects import is_step
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import Fight, Foe, GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -276,21 +275,36 @@ def forgot_words(events: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
 # Swear It Off -----------------------------------------------------------------------------------------------
 
 
-def uses_off(data: GameData, off: str, move: str | None, skill: Skill | None, purpose: str = "") -> bool:
+def uses_off(
+    state: GameState,
+    data: GameData,
+    off: str,
+    move: str | None,
+    skill: Skill | None,
+    purpose: str = "",
+    choice: str | None = None,
+) -> bool:
     """Whether this move, cast or roll is what was given up. A step stays in the fight, so it is no flight."""
     if off == "mend":
         return purpose == "mend" or (skill is not None and skill.form == "mend")
     if off in OFF_MOVES:
-        return move == off and not (off == "flee" and is_step(data, skill))
+        from pantheon.engine import way_out  # It reads the skills' rules, which read this module.
+
+        return move == off and not (off == "flee" and way_out.stays(state, data, skill, choice))
     return skill is not None and off in skill.affinities
 
 
 def check_off(
-    state: GameState, data: GameData, move: str | None, skill: Skill | None, purpose: str = ""
+    state: GameState,
+    data: GameData,
+    move: str | None,
+    skill: Skill | None,
+    purpose: str = "",
+    choice: str | None = None,
 ) -> None:
     """Refuse what the character swore off, so that breaking it is always the player's own choice."""
     off = state.sworn_off
-    if off and uses_off(data, off, move, skill, purpose):
+    if off and uses_off(state, data, off, move, skill, purpose, choice):
         raise Rejected(
             f"the character swore off {off_words(data, off)}. Ask the player: only they may break it, with "
             "`session swear-off break`"

@@ -81,6 +81,8 @@ class Act:
     first: str = ""  # What the first of two moves was, if this is the second.
     last: bool = True  # The foes strike next; not so for the first of two.
     choice: str | None = None  # What the player chose with it.
+    outcome: Outcome | None = None  # None: it has not been rolled, or never is.
+    again: str = ""  # The row whose `again` gives the move after it, if one did.
 
     @property
     def guarded(self) -> bool:
@@ -100,6 +102,11 @@ class Check:
 
 
 TWICE, AGAIN = "twice", "again"  # `Path.luck`: two rolls and the better one, or a second one after a failure.
+
+
+# `Path.goes`: what a Move skill does with the fight.
+STAYS, TRIES = "stays", "tries"  # The character stays in it: with no roll, or on one.
+OUT, RUNS = "out", "runs"  # They leave it: with no roll, or if the roll works.
 
 
 @dataclass(frozen=True)
@@ -197,6 +204,44 @@ class Path:
         """Which of its `orders` came with this turn's first move, which has not been played yet; `None` when
         it came with none (MF7)."""
         return []
+
+    def order_price(
+        self, state: GameState, data: GameData, row: OwnThing, choice: str
+    ) -> tuple[str, int] | None:
+        """What one of its orders, or of its skill's choices, costs besides the skill: `mana` or `stamina`,
+        and how much. The engine refuses it if it can't be paid, and takes it before the move (MF16)."""
+        return None
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        """What one of its orders or choices does now, for the card under a fight choice (MF16)."""
+        return []
+
+    def price(self, state: GameState, data: GameData, row: OwnThing, skill: Skill, cost: int) -> int:
+        """What any skill costs now, after every discount (MF16)."""
+        return cost
+
+    def ready(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> bool:
+        """Whether this skill may be used now though it still waits (MF16)."""
+        return False
+
+    def goes(self, state: GameState, data: GameData, row: OwnThing, choice: str | None) -> str:
+        """For a Move skill's own rule: `STAYS`, `TRIES`, `OUT` or `RUNS`, by what the player chose; empty
+        for what its effects say (MF16, `engine/way_out.py`)."""
+        return ""
+
+    def counts_as(self, state: GameState, row: OwnThing, skill: Skill | None) -> tuple[str, ...]:
+        """The affinities this skill counts as besides its own; `None` is an attack with no skill (MF16)."""
+        return ()
+
+    def again(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str | None:
+        """The words for another move this turn, after this one and before any foe attacks (MF16). There is
+        one such move a turn, whatever gives it. A card asks too, before the roll: `act.outcome` is None."""
+        return None
+
+    def saves(self, sim: Simulation, row: OwnThing) -> int | None:
+        """The HP the character is left with when an attack, or held harm, would take them to 0: 1 or more,
+        and what they have now if it does nothing at all. None does not save them (MF16)."""
+        return None
 
     def aims(self, skill: Skill) -> bool:
         """Whether a ward, guard or move of its own needs a `target`."""
@@ -518,6 +563,15 @@ def burn(sim: Simulation, percent: int, name: str) -> int:
     return max(0, amount)
 
 
+def pay(sim: Simulation, pool: str, amount: int, name: str) -> bool:
+    """A rule takes mana or stamina, if there is enough; else it takes none. Returns whether it did (MF16)."""
+    if amount > (sim.state.mana if pool == "mana" else sim.state.stamina):
+        return False
+    if amount > 0:
+        sim.emit("pool_paid", {"pool": pool, "amount": amount, "reason": name})
+    return True
+
+
 def on_foes(state: GameState, *keys: str) -> bool:
     """Whether a path has left one of these on any foe, standing or not."""
     return any(foe.own.get(k) for foe in fight_of(state).foes for k in keys)
@@ -542,6 +596,15 @@ def can_stop(sim: Simulation, foe: Foe) -> bool:
         return False
     last = foe.own.get("stopped")
     return last is None or fight_of(sim.state).exchange > last + LOCK
+
+
+def stop(sim: Simulation, foe: Foe) -> bool:
+    """A rule is about to stop a foe's attack with no condition, for instance in `blow` or `takes_blow`.
+    Returns whether it may, under the rule against locking one, and notes that it did (MF16)."""
+    if not can_stop(sim, foe):
+        return False
+    note(sim, "stopped", fight_of(sim.state).exchange, foe)
+    return True
 
 
 def put(sim: Simulation, foe: Foe, condition: str, exchanges: int, tag: str) -> str:

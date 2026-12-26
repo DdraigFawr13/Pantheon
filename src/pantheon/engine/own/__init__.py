@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
+from typing import Any, NamedTuple
 
 from pantheon.engine import effects, own_paths
 from pantheon.engine.affinity import on as affinity_on
@@ -77,6 +78,7 @@ from pantheon.engine.own.parts import (
     fight_of,
     met,
     move_stock,
+    pay,
     put,
     running,
     stops,
@@ -352,9 +354,75 @@ def check_choice(state: GameState, data: GameData, choice: str | None) -> None:
         raise Rejected(_not_ordered(ordered))
 
 
-def ordered(sim: Simulation, choice: str | None) -> list[str]:
+def _asked_by(
+    state: GameState, data: GameData, skill: Skill | None, choice: str | None
+) -> tuple[Path, OwnThing] | None:
+    """The skill's own rule, when the choice is one of its own and so no order."""
+    if skill is None or choice is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return None
+    rule, row = joined.rule_of(skill), joined.row_of(data, skill)
+    return (rule, row) if choice in rule.options(state, data, row, skill) else None
+
+
+def _choosing(
+    state: GameState, data: GameData, skill: Skill | None, choice: str | None
+) -> list[tuple[Path, OwnThing]]:
+    """Whose choice it is: the skill's own, or that of each rule at work which takes it as an order."""
+    if choice is None or state.fight is None:
+        return []
+    if (mine := _asked_by(state, data, skill, choice)) is not None:
+        return [mine]
+    return [(p, row) for p, row in _paths(state, data) if choice in p.orders(state, row)]
+
+
+class Price(NamedTuple):
+    """What a choice costs besides the move's skill (MF16)."""
+
+    pool: str
+    amount: int
+    name: str
+
+
+def choice_price(state: GameState, data: GameData, skill: Skill | None, choice: str | None) -> Price | None:
+    for p, row in _choosing(state, data, skill, choice):
+        if (found := p.order_price(state, data, row, str(choice))) is not None:
+            return Price(*found, row.name)
+    return None
+
+
+def check_price(
+    state: GameState,
+    data: GameData,
+    skill: Skill | None,
+    choice: str | None,
+    pool: str | None = None,
+    cost: int = 0,
+) -> Price | None:
+    """The same, or Rejected if it can't be paid on top of the skill's `cost` from its `pool`."""
+    due = choice_price(state, data, skill, choice)
+    if due is not None:
+        left = (state.mana if due.pool == "mana" else state.stamina) - (cost if pool == due.pool else 0)
+        if left < due.amount:
+            raise Rejected(f"{choice} costs {due.amount} {due.pool}, and too little is left for it")
+    return due
+
+
+def take_price(sim: Simulation, due: Price | None) -> None:
+    if due is not None:
+        pay(sim, *due)
+
+
+def choice_words(state: GameState, data: GameData, skill: Skill | None, choice: str) -> list[str]:
+    """What a choice does now, for the card under a fight choice, from the rule it belongs to (MF16)."""
+    whose = _choosing(state, data, skill, choice)
+    return [w for p, row in whose for w in p.choice_words(state, data, row, choice)]
+
+
+def ordered(sim: Simulation, choice: str | None, skill: Skill | None = None) -> list[str]:
     """Each rule at work that takes orders hears this turn's, or that none was given, before the move is
-    played."""
+    played. A choice that is the skill's own is no order."""
+    if _asked_by(sim.state, sim.rules.data, skill, choice) is not None:
+        choice = None
     found = [
         (p, row, some) for p, row in _paths(sim.state, sim.rules.data) if (some := p.orders(sim.state, row))
     ]
@@ -492,6 +560,30 @@ def _whole(acts: list[Active]) -> list[Active]:
     return [a for a in acts if a.kind == "own" and a.params["does"] == "spend_all"]
 
 
+def price(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
+    """What a skill costs in this fight once every rule has had its say (MF16)."""
+    for p, row in _paths(state, data):
+        cost = max(0, p.price(state, data, row, skill, cost))
+    return cost
+
+
+def ready(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Whether a skill that waits may be used all the same (MF16)."""
+    return state.fight is not None and any(p.ready(state, data, row, skill) for p, row in _paths(state, data))
+
+
+def counts_as(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """The affinities a skill, or an attack with none, counts as in this fight besides its own (MF16)."""
+    return [a for p, row in _paths(state, data) for a in p.counts_as(state, row, skill)]
+
+
+def goes(state: GameState, data: GameData, skill: Skill | None, choice: str | None) -> str:
+    """What a Move skill's own rule says it does with the fight, if it says so (`Path.goes`)."""
+    if skill is None or skill.form != "move" or not affinity_on(state) or not own_paths.has_rule(data, skill):
+        return ""
+    return joined.rule_of(skill).goes(state, data, joined.row_of(data, skill), choice)
+
+
 def _spends_all(fight: Fight, acts: list[Active]) -> list[Spend]:
     """What each `own` that does `spend_all` takes off its count, all at once: nothing under its `least`."""
     found = []
@@ -552,13 +644,35 @@ def acted(
     target: str | None,
     last: bool = True,
     choice: str | None = None,
+    outcome: Outcome | None = None,
+    again: str = "",
 ) -> list[str]:
-    """A move of any kind is done, before the foes strike. `last`: no second move comes first."""
+    """A move of any kind is done, before the foes strike. `last`: no second move comes first. `again`: the
+    row whose rule gives that second move."""
     fight = sim.state.fight
     if fight is None or not fight.standing:
         return []
-    act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice)
+    act = Act(act_of(move, skill), skill, target, fight.first_act, last, choice, outcome, again)
     return [w for p, row in _acting(sim) for w in p.acted(sim, row, act)]
+
+
+def another(
+    state: GameState,
+    data: GameData,
+    move: str,
+    skill: Skill | None,
+    target: str | None,
+    choice: str | None = None,
+    outcome: Outcome | None = None,
+) -> tuple[str, str] | None:
+    """The row whose rule gives another move after this one, before the foes strike, and its words; never
+    after a second move already (MF16). `outcome` is None before the roll, for a card."""
+    fight = state.fight
+    if fight is None or fight.extra_move or not fight.standing:
+        return None
+    act = Act(act_of(move, skill), skill, target, choice=choice, outcome=outcome)
+    said = ((row.id, p.again(state, data, row, act)) for p, row in _paths(state, data))
+    return next(((i, words) for i, words in said if words is not None), None)
 
 
 # The blows --------------------------------------------------------------------------------------------------
@@ -620,6 +734,23 @@ def soften(state: GameState, data: GameData, percent: int) -> tuple[int, list[st
         percent, said = p.soften(state, data, row, percent)
         words.append(said)
     return percent, [w for w in words if w]
+
+
+SAVED = "A blow that would bring the character down does not"
+
+
+def saved(sim: Simulation) -> int | None:
+    """The HP a rule leaves the character with, who would be at 0 (`Path.saves`), or None."""
+    for p, row in _acting(sim):
+        if (left := p.saves(sim, row)) is not None:
+            done = {"effect": row.id, "name": row.name, "skill": row.id, "saved": True}
+            sim.emit("effect_fired", {**done, "tag": f"{row.name}: you are not brought down"})
+            return min(max(1, left), sim.state.hp)
+    return None
+
+
+def saved_words(events: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
+    return [f"{SAVED}: {p['name']}." for t, p in events if t == "effect_fired" and p.get("saved")]
 
 
 def cap(state: GameState, data: GameData, amount: int) -> int:

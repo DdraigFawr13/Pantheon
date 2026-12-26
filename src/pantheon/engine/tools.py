@@ -72,6 +72,7 @@ from pantheon.engine import (
     trials,
     trust,
     vows,
+    way_out,
     written,
 )
 from pantheon.engine.calendar import (
@@ -105,6 +106,7 @@ from pantheon.engine.checks import (
 from pantheon.engine.combat import (
     foe_of,
     further_targets,
+    hear_orders,
     injure,
     land_long,
     landed_words,
@@ -1633,9 +1635,12 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             return _never_rolls(Outcome.SUCCESS, args, "beginning a spell never needs a roll")
         if move.move == "flee":
             skill = skill_data(state, data, move.skill)
-            if effects.is_step(data, skill):  # A step never rolls (D-112).
+            how = way_out.way(state, data, skill, move.choice)
+            if how == way_out.STAYS:  # A step never rolls (D-112).
                 return _never_rolls(Outcome.SUCCESS, args, "this move never needs a roll")
-            if effects.sure_flee(state, data, skill):  # Nor does a sure flight (D-103 (8)).
+            if how == way_out.TRIES:  # What lets a flight skip its roll is not for one that stays (MF16).
+                return _rolled_terms(state, data, args, move.move, move.target, in_fight=True)
+            if how == way_out.OUT:  # Nor does a sure flight (D-103 (8)).
                 return _never_rolls(Outcome.TRIUMPH, args, "this escape cannot fail")
             if grudges.in_fight(state) is not None:  # Nor running from a grudge (MF.S7).
                 return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
@@ -3299,7 +3304,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         _check_also(state, data, args)
     if fight.trial and args.move == "study":
         raise Rejected("the fight of a Trial teaches nothing about its foe")
-    if fight.trial and args.move == "flee" and not effects.is_step(data, used):
+    if fight.trial and args.move == "flee" and not way_out.stays(state, data, used, args.choice):
         raise Rejected("nobody runs from a Trial; the player may yield it instead")
     if args.move == "study":
         bestiary.check_study_foe(state, foe_of(fight, args.target))
@@ -3318,7 +3323,9 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         forming = args.trait and trait is not None and trait.once_per_fight == "form"
         if trait is not None and trait.form_blocks_skills and (fight.form or forming):
             raise Rejected(f"no skills while {trait.name} lasts")
-        _skill_cost(state, data, args)
+        own.check_price(state, data, used, args.choice, *_skill_cost(state, data, args)[:2])
+    else:
+        own.check_price(state, data, None, args.choice)
     return RequestCheck(
         stat=defence_stat(state, data, args.stat, args.move),  # type: ignore[arg-type]
         difficulty=Difficulty(difficulty),
@@ -3521,7 +3528,8 @@ def _pool_cost(
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if skill is not None:
         limits.check(state, skill, args.target)
-    if state.cooldowns.get(name) and not (args.talent and talents.act_of(state, data) in WAIT_SKIPPED):
+    skipped = args.talent and talents.act_of(state, data) in WAIT_SKIPPED
+    if state.cooldowns.get(name) and not (skipped or (skill is not None and own.ready(state, data, skill))):
         raise Rejected(f"{args.skill} is cooling down")
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
@@ -3904,7 +3912,11 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
             ally_parts.check_trait(sim, args.ally_trait, args.order)
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None) if whole else ""
-    lost = " ".join([lost, *own.ordered(sim, args.choice)]).strip() if whole else lost
+    fell = 0
+    if whole:
+        own.take_price(sim, own.check_price(sim.state, sim.rules.data, None, args.choice))
+        said, fell = hear_orders(sim, args.choice)
+        lost = " ".join([lost, *said]).strip()
     done = rare_use.use(sim, used)
     after = done.pop("after", None)
     if sim.state.fight is None:  # It ended the fight by itself (False Death), so no move is left to make.
@@ -3915,7 +3927,7 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
         if whole and args.ally_trait is not None:
             ally_parts.use_trait(sim, args.ally_trait)
         done["summary"] = f"{lost} {done['summary']}".strip()
-        result = resolve_exchange(sim, "rare", None, None, opened=opened, done=done)
+        result = resolve_exchange(sim, "rare", None, None, opened=opened, done=done, heard=([], fell))
     else:
         try:
             result = _fight_move(sim, plain)
@@ -3990,6 +4002,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
+    due = own.choice_price(state, sim.rules.data, plain, args.choice)  # `_fight_terms` saw that it is there.
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
         kind = trait.once_per_fight
@@ -4001,14 +4014,20 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         args.skill is not None and act not in talent_moves.ON_TOP
     )  # A held spell was paid for when it was cast.
     backlash = _spend_skill(sim, args, price, paid) if spends else None
+    own.take_price(sim, due)
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
-    blink = effects.sure_flee(state, sim.rules.data, used) if args.move == "flee" else None
+    how = way_out.way(state, sim.rules.data, plain, args.choice) if args.move == "flee" else ""
+    blink = effects.sure_flee(state, sim.rules.data, used) if how in (way_out.OUT, way_out.RUNS) else None
     checked: dict[str, Any]
-    if args.move == "flee" and effects.is_step(sim.rules.data, plain):  # A step never rolls (D-112).
+    if how == way_out.STAYS:  # A step never rolls (D-112).
         checked = {"check_id": None, "outcome": Outcome.SUCCESS.value}
+    elif how == way_out.TRIES:
+        checked = roll_check(sim, request, args.move, args.target, in_fight=True)
     elif blink is not None:  # Blink, or the Thief: the flight skips its roll and is a Triumph (D-103).
         sim.emit("effect_fired", blink._asdict())
+        checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+    elif how == way_out.OUT:  # A skill's own rule (MF16).
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     elif args.move == "flee" and grudges.in_fight(state) is not None:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
@@ -4031,10 +4050,11 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
     asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
     asks = asks and bool(own.asks(state, sim.rules.data, used, args.target))
-    if asks and used is not None and args.target is not None:
-        begun = own.ordered(sim, args.choice)
+    heard = hear_orders(sim, args.choice, used) if asks else None
+    if heard is not None and _stands(state, args.target):
+        assert used is not None and args.target is not None
         resolved = answers.ask(sim, used, args.target, outcome, act, opened, request.stat)  # MF7.
-        resolved["summary"] = " ".join([*begun, resolved["summary"]])
+        resolved["summary"] = " ".join([*heard[0], resolved["summary"]])
     else:
         resolved = resolve_exchange(
             sim,
@@ -4047,6 +4067,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             args.choice,
             opened,
             stat=request.stat,
+            heard=heard,
         )
     resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
     magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
@@ -4058,6 +4079,10 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         **({"weave_backlash": woven} if woven and woven != "none" else {}),
         **resolved,
     }
+
+
+def _stands(state: GameState, target: str | None) -> bool:
+    return state.fight is not None and any(f.id == target for f in state.fight.standing)
 
 
 def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
@@ -4073,6 +4098,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     price = _skill_cost(state, data, args)
     if args.ally_trait is not None:
         ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+    due = own.choice_price(state, data, skill, args.choice)
     lands = long == "finish" or casting.unseen(state)
     lost = casting.on_move(sim, "cast", None) if long == "begin" else ""  # Another spell was building.
     if args.order is not None:
@@ -4081,8 +4107,14 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         ally_parts.use_trait(sim, args.ally_trait)
     backlash = _spend_skill(sim, args, price) if long == "begin" else None
     legend_fights.note_used(sim, args)
-    lost = " ".join([lost, *own.ordered(sim, args.choice)]).strip()  # Before the spell lands.
-    if lands:
+    own.take_price(sim, due)
+    said, fell = hear_orders(sim, args.choice, skill)  # Before the spell lands.
+    lost = " ".join([lost, *said]).strip()
+    outcome: Outcome | None = None
+    checked: dict[str, Any] = {"check_id": None}
+    if state.fight is None or not state.fight.standing:  # An order felled the last of them (MF16).
+        done = {"summary": ""}
+    elif lands:
         if mix_talents.third(state, data, skill):  # MF7.S11: it counts in the turn it is finished.
             mix_talents.lands(sim)
             checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
@@ -4095,13 +4127,14 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         waits = {"waits": [skill.id, *shared], "cooldown": wait} if wait else {}
         deeds.note_cast(sim, skill, outcome in magic.CLEAN)  # Before it lands, as that may end the fight.
         with sim.done_by(skill.id if affinity.on(state) else None), sim.rolling(request.stat):
-            done = land_long(sim, skill, args.target, outcome, waits)
+            # If an order felled the one it was aimed at, it lands on the next (MF16).
+            at = args.target if _stands(state, args.target) or not fell else state.fight.standing[0].id
+            done = land_long(sim, skill, at, outcome, waits)
     else:
-        checked, outcome = {"check_id": None}, None
         with sim.done_by(skill.id if affinity.on(state) else None):
             done = casting.begin(sim, skill, price[0], price[1])
     done["summary"] = f"{lost} {done['summary']}".strip()
-    resolved = resolve_exchange(sim, "long", args.target, None, opened=opened, done=done)
+    resolved = resolve_exchange(sim, "long", args.target, None, opened=opened, done=done, heard=([], fell))
     if outcome is not None:
         magic.count_use(sim, skill, args.move, outcome)
     return {
@@ -4411,12 +4444,14 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
         raise Rejected("the Downed cannot act")
     talent_moves.check(state, sim.rules.data, args, None)
     own.check_choice(state, sim.rules.data, args.choice)
+    due = own.check_price(state, sim.rules.data, None, args.choice)
     item = _held_consumable(state, sim.rules.data, args.item)
     if args.order is not None:
         companion.check_order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.check_trait(sim, args.ally_trait, args.order)
     lost = casting.on_move(sim, "item", None)  # D-210.
+    own.take_price(sim, due)
     use_consumable(sim, item)
     vows.drank(sim, item)
     if args.order is not None:
@@ -4440,12 +4475,14 @@ def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
     rare_field.check_move(state, sim.rules.data, args.move, None)
     talent_moves.check(state, sim.rules.data, args, None)
     own.check_choice(state, sim.rules.data, args.choice)
+    due = own.check_price(state, sim.rules.data, None, args.choice)
     if args.order is not None:
         companion.check_order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.check_trait(sim, args.ally_trait, args.order)
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None)  # D-210.
+    own.take_price(sim, due)
     if args.order is not None:
         companion.order(sim, args.order)
     if args.ally_trait is not None:

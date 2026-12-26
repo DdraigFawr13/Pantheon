@@ -147,7 +147,15 @@ def answer(sim: Simulation, args: FightMove) -> dict[str, Any]:
     sim.also = held.also
     choose(sim, skill, str(args.choice))
     done = resolve_exchange(
-        sim, "attack", held.target, held.outcome, skill, held.act, opened=opened, stat=held.stat
+        sim,
+        "attack",
+        held.target,
+        held.outcome,
+        skill,
+        held.act,
+        opened=opened,
+        stat=held.stat,
+        heard=([], 0),  # They were, before the player was asked.
     )
     if sim.state.fight is not None:
         note(sim, f"{CHOSEN}{skill.id}", None)

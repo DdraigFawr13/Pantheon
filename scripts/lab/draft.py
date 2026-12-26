@@ -105,7 +105,8 @@ def _adapted(data: GameData, skills: Sequence[str], changes: Rows, swaps: Rows) 
 
 def load(path: File, rules: Rules) -> Draft:
     raw = dict(read_yaml(path.read_text(encoding="utf-8")))
-    raw.pop("slice", None)
+    for note in ("slice", "also"):  # What S7a's draft calls the line for the card changes no fight.
+        raw.pop(note, None)
     hands = {k: tuple(v) for k, v in (raw.pop("with", None) or {}).items()}
     code = _code(path.parent / raw.pop("rules")) if raw.get("rules") else {}
     changes, swaps = (raw.pop(key, None) or () for key in ("changes", "swaps"))
