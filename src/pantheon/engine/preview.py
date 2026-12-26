@@ -11,11 +11,19 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import affinity, jobs, offers, trust
+from pantheon.engine import affinity, fight_tricks, jobs, offers, trust
 from pantheon.engine.checks import ODDS_BANDS, reason_words
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import STATS, GameState
-from pantheon.engine.tools import CheckTerms, check_preview, check_terms, outside_price, weave_text
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.tools import (
+    CheckTerms,
+    apply_tool,
+    check_preview,
+    check_terms,
+    outside_price,
+    weave_text,
+)
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import GameData
 
@@ -205,10 +213,40 @@ def chance(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     return check_preview(state, data, check).words
 
 
+def offer_trick(
+    sim: Simulation, seen: dict[str, dict[str, Any]], args: dict[str, Any], *, first: bool
+) -> dict[str, Any]:
+    """The check of a trick that the player typed, as it waits for their go (D-254). Rejected when the call
+    can't be, says that the player has confirmed it, or comes after the turn's `first` move. `seen` is the
+    turn's record: one result on one target never gets a better fit than it had at first."""
+    if args.get("confirmed"):
+        raise Rejected("the player confirms a trick: send it without confirmed, and its odds are shown first")
+    if not first:
+        raise Rejected(
+            "a trick waits for the player's go, so it must be the turn's first move: write the prose, and "
+            "let it be the player's next move"
+        )
+    result = apply_tool(sim, "fight_move", args)  # Unconfirmed: checked and graded, nothing emitted.
+    if not result.accepted:
+        raise Rejected(result.reason)
+    check = result.data["check"]
+    trick = fight_tricks.FightTrick.model_validate(check["trick"])
+    assert trick.graded is not None
+    key = f"trick:{trick.result}:{check['target'] or ''}"
+    before = fight_tricks.Graded.model_validate(seen.setdefault(key, trick.graded.model_dump()))
+    graded = fight_tricks.no_better(trick.graded, before)
+    fit = fight_tricks.rules(sim.rules.data).fits[graded.fit]
+    kept = {**check["trick"], "graded": graded.model_dump()}
+    return {**check, "trick": kept, "difficulty": fit.difficulty, "confirmed": True}
+
+
 LAST_CHANCE = "If this fails, you lose this job."  # Said before the failed check that would (D-240).
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    if check.get("trick"):  # Its fit and its price stand in its card's own lines (D-254).
+        name, stat = _trick_name(state, data, check), str(check["stat"]).capitalize()
+        return f"Trick: {name}. {stat}, {chance(state, data, check)}."
     if check.get("weave"):  # Price, odds and the backlash risk, as words (MA.S4).
         odds = weave_text(state, data, check)
     else:
@@ -219,6 +257,13 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str
         odds = f"{odds.rstrip('.')}. It costs {price}."
     warned = LAST_CHANCE if jobs.last_chance(state, data, check) else ""
     return " ".join(part for part in (offers.card_words(check), warned, odds) if part)
+
+
+def _trick_name(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    """What a trick is done with, as its card is headed: the thing, or the skill when that is all."""
+    thing = fight_tricks.called(fight_tricks.FightTrick.model_validate(check["trick"]))
+    skill = skill_data(state, data, check.get("skill"))
+    return f"the {thing}" if thing else skill.name if skill is not None else str(check.get("skill"))
 
 
 _TIER_WORDS = ("below your tier", "above your tier", "easier than it looks", "harder than it looks")

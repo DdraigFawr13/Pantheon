@@ -169,6 +169,8 @@ The wait before a typed trick is one more tap, because the owner approved seeing
 
 ## Measurements
 
+The built move, measured again over every result: `docs/playtests/tricks-2026-12-26.md`. The tables here are the prototype's.
+
 Prototype on main 39d8e50, 14 kits at Level 1, one trick at the start of the fight and then the kit's usual play, 200 fights a kit unless it says 100. Mean wins, elite / two standard foes. Patch and script: `pantheon-plan/tools/tricks/` in the project files.
 
 | | Fair fit | Good fit |

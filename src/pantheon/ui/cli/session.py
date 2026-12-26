@@ -38,6 +38,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    fight_tricks,
     first_names,
     foe_hp,
     gear,
@@ -117,6 +118,7 @@ from pantheon.engine.preview import (
     low,
     never_rolls,
     new_weave,
+    offer_trick,
     preview_text,
     reason_lines,
     reasons,
@@ -268,7 +270,7 @@ from pantheon.ui.cli.app import (
 from pantheon.ui.cli.cards import plain as unmarked
 from pantheon.ui.cli.cards import shown_in
 from pantheon.ui.cli.class_cards import attunement_line, class_card, own_class_card, path_card
-from pantheon.ui.cli.fight_cards import option_card, resting, whose_odds
+from pantheon.ui.cli.fight_cards import fight_card, option_card, resting, trick_lines, whose_odds
 from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_card, title_card
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
@@ -277,6 +279,7 @@ from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
+from pantheon.ui.cli.trick_cards import is_trick
 from pantheon.ui.cli.weave_cards import change_cards, weave_card, woven_card, woven_choice, woven_lines
 from pantheon.ui.cli.words import STAT_WORDS, move_rule
 from pantheon.world.loader import World, load_world
@@ -594,7 +597,9 @@ class Session:
         state = self.db.load_state(tid)
         if living:
             self.alive(state)
-        return Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
+        sim = Simulation(state, rng, self.rules, self.db.last_turn(tid) + 1)
+        sim.told = self.told(state)
+        return sim
 
     def commit_commands(self, sim: Simulation) -> None:
         beasts.settle(sim, story=False)
@@ -675,8 +680,12 @@ class Session:
             state, RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid)), self.rules, pending.turn
         )
         sim.said = pending.player_input
+        sim.told = self.told(state)
+        if pending.narration:  # What it offers after its prose may quote that too.
+            sim.told.append(pending.narration)
         legend_back.begin(sim)
         wayback.begin(sim)
+        fight_tricks.note_told(sim)
         could_forget: list[str] = []
 
         def forget(skills: list[str]) -> str | None:
@@ -738,6 +747,11 @@ class Session:
                     summaries += [result.data["summary"]] if "summary" in result.data else []
                     allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed, could_forget, moves)
+
+    def told(self, state: GameState) -> list[str]:
+        """The scenes the player has read: what a trick may quote (D-254)."""
+        recent = self.config.recent_turns
+        return self.db.told_scenes(self.timeline(), recent, fighting=state.fight is not None)
 
     @staticmethod
     def _replay_reroll(
@@ -913,6 +927,8 @@ class Session:
                 )
             ):
                 preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
+            if chosen is not None and chosen.get("trick"):  # Its odds and card were on the choice (D-254).
+                chosen = {**chosen, "confirmed": True}
             if chosen is not None and chosen.get("weave"):  # Its price is asked for only once (D-232).
                 chosen, price_first = {**chosen, "confirmed": True}, new_weave(chosen, state)
             breaks = action.breaks
@@ -1145,6 +1161,9 @@ class Session:
         ):
             self.weave_tool(pending, run, name, args)  # A new one's price waits for the player's go (MA.S4).
             return
+        if name == "fight_move" and isinstance(args, dict) and args.get("move") == fight_tricks.MOVE:
+            self.trick_tool(pending, run, name, args)
+            return
         assert self.world.data is not None
         if (
             name in ("request_check", "cast")
@@ -1236,6 +1255,20 @@ class Session:
         self.save_pending(pending)
         self.next_step(pending, run)
 
+    def trick_tool(self, pending: Pending, run: Replay, name: str, args: dict[str, Any]) -> None:
+        """A typed trick never rolls on the narrator's word: its card waits for the player's go (D-254)."""
+        seen = self._side(self.previews_path, pending.timeline, pending.turn)
+        first = not (run.outcomes or run.moves or pending.chosen_check is not None)
+        try:
+            check = offer_trick(run.sim, seen, args, first=first)
+        except Rejected as exc:
+            self.console.print(f"[yellow]{escape(self.reject(pending, name, str(exc), args))}[/yellow]")
+            return
+        self._write_side(self.previews_path, pending.timeline, pending.turn, seen)
+        pending.preview = check
+        self.save_pending(pending)
+        self.next_step(pending, run)
+
     def narrate(self, path: Path) -> None:
         pending = self.need_pending()
         if pending.waiting:
@@ -1279,7 +1312,10 @@ class Session:
                     "a fallback turn in the engine's words, or `narrate` once more."
                 )
             return False
+        if pending.narration:  # This prose takes its place.
+            run.sim.told.pop()
         pending.narration = place_notices(text, run.sim.events)
+        run.sim.told.append(pending.narration)
         return True
 
     def finish(self, prose: Path, calls_file: Path) -> None:
@@ -1570,7 +1606,8 @@ class Session:
         assert self.world.data is not None
         for line in reason_lines(state, self.world.data, pending.preview):
             self.console.print(f"  {escape(line)}")
-        for line in woven_lines(state, self.world.data, pending.preview):
+        more = woven_lines(state, self.world.data, pending.preview)
+        for line in more or trick_lines(state, self.rules, pending.preview):
             self.console.print(f"  {escape(line)}")
         if stakes:
             self.console.print(f"  At stake: {escape(stakes)}. Nothing has been rolled yet.")
@@ -1643,12 +1680,14 @@ class Session:
             return {"text": price, "stakes": "", "for": "", "against": ""}
         text = self.preview_text(state, pending.preview)
         why = reasons(state, self.world.data, pending.preview)
+        card = woven_card(state, self.world.data, pending.preview)
+        card = fight_card(state, self.rules, pending.preview) if is_trick(pending.preview) else card
         return {
             "text": f"{price}. {text}" if price else text,
             "stakes": offers.stakes(pending.preview),
             "for": why.for_you,
             "against": why.against,
-            **({"about": card} if (card := woven_card(state, self.world.data, pending.preview)) else {}),
+            **({"about": card} if card else {}),
         }
 
     def reroll(self) -> None:

@@ -122,6 +122,7 @@ from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards, tier_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
+from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
@@ -1581,6 +1582,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 pass  # It is over: the fight's own lines say what came of it (MP3.S13).
             case "own_kept" | "own_early":
                 lines.append(escape(p["tag"]))
+            case "tricks_told":
+                lines.append(
+                    "[bold]New:[/bold] in a fight you can use the place, an object or a skill in your own "
+                    "way. Say what you do, and you see the odds first."
+                )
+            case "trick_done":
+                lines += _trick_done(p, data)
             case "own_changed" if not p.get("tag"):
                 pass  # A path's own note, with nothing for the player.
             case "rare_offered":
@@ -1889,6 +1897,18 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     _talent_choice(sim, ask, console)  # An old timeline's offer comes once it has a class.
 
 
+def _trick_done(p: dict[str, Any], data: GameData | None) -> list[str]:
+    """What a trick did that no other line says, and what it used up for the fight (D-254)."""
+    trick, rows = p["trick"], data.fight_tricks.results if data is not None and data.fight_tricks else {}
+    done = [rows[r] for r in (trick["result"], trick["then"]) if r in rows]
+    said = [f"[bold]{r.now[0].upper()}{r.now[1:]}:[/bold] {r.says}" for r in done if not r.on_foe and r.says]
+    names = {s.id: s.name for s in data.skills} if data is not None else {}
+    skill = names.get(trick["skill"], trick["skill"] or "")
+    parts = [f"the {trick['thing']}" if trick["thing"] else "", skill, *(r.used for r in done)]
+    used = [escape(part) for part in parts if part]
+    return [*said, f"[bold]Used up for this fight's tricks:[/bold] {', '.join(used)}"]
+
+
 def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) -> None:
     console.print(Panel(Markdown(outcome.narration), border_style="red" if outcome.is_fallback else "blue"))
     for line in ledger_lines(outcome.events, data):
@@ -1968,6 +1988,8 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
         if action.check is not None and world.data is not None:
             for line in reason_lines(state, world.data, action.check, bare=False):
                 console.print(f"     {escape(line)}")
+            for line in trick_lines(state, rules_for(world), action.check):
+                console.print(f"     {escape(line)}")
 
 
 def breaking_option(state: GameState) -> int | None:
@@ -2019,6 +2041,7 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
         if full := foe_lines.promise(state, rules_for(world), check).full:
             lines.append(escape(full))
         lines += [escape(line) for line in reason_lines(state, world.data, check)]
+        lines += [escape(line) for line in trick_lines(state, rules_for(world), check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")
     shown_above = {*STATS, (action.check or {}).get("skill")}
@@ -2336,6 +2359,9 @@ class Game:
                 max_input=self.config.max_input_tokens_per_turn,
                 trial=trial,
                 voice=self.voice,
+                told=self.db.told_scenes(
+                    self.tid, self.config.recent_turns, fighting=self.state.fight is not None
+                ),
             )
 
     def show_preview(self, check: dict[str, Any], state: GameState | None = None) -> None:
@@ -2345,7 +2371,7 @@ class Game:
         self.console.print(f"Preview: {escape(preview_text(state, self.world.data, check))}")
         for line in reason_lines(state, self.world.data, check):
             self.console.print(f"  {escape(line)}")
-        for line in woven_lines(state, self.world.data, check):
+        for line in woven_lines(state, self.world.data, check) or trick_lines(state, self.rules, check):
             self.console.print(f"  {escape(line)}")
         if stakes := offers.stakes(check):
             self.console.print(f"  At stake: {escape(stakes)}.")
@@ -2387,6 +2413,8 @@ class Game:
             if asks and not self._go_ahead(chosen_check):
                 return
             chosen_check = {**chosen_check, "confirmed": True}  # Its price is asked for only once (D-232).
+        if chosen_check is not None and chosen_check.get("trick"):  # Its odds were on the choice (D-254).
+            chosen_check = {**chosen_check, "confirmed": True}
         outcome = self._take(
             player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks, trial=trial
         )

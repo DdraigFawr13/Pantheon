@@ -17,6 +17,7 @@ from pantheon.engine import (
     casting,
     companion,
     effects,
+    fight_tricks,
     foe_hp,
     gear,
     ground,
@@ -41,6 +42,7 @@ from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
 from pantheon.engine.checks import Outcome
+from pantheon.engine.fight_tricks import FightTrick
 from pantheon.engine.loot import pay_kills, victory_loot
 from pantheon.engine.magic import (
     CLEAN,
@@ -242,13 +244,17 @@ def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
     foe = next((f for f in within if f.id == target), None)
     if foe is None and not within:
         where = "too far off" if any(f.far or f.blown for f in fight.standing) else "out of the world"
-        where = "behind a wall" if any(f.walled for f in fight.standing) else where
+        where = _apart(fight) if any(f.walled for f in fight.standing) else where
         where = "under water" if any(f.under for f in fight.standing) else where
         where = "on your side" if all(f.ours for f in fight.standing) else where
         raise Rejected(f"every foe is {where} this turn; guard, cast on yourself or flee")
     if foe is None:
         raise Rejected(f"target must be one of {[f.id for f in within]}")
     return foe
+
+
+def _apart(fight: Fight) -> str:
+    return "cut off from you" if rare_foes.cut_by_trick(fight) else "behind a wall"
 
 
 def move_terms(
@@ -717,6 +723,13 @@ def _struck_hits(
     return legend_fights.struck(state, data, outcome, hits, act), struck
 
 
+def _opening(state: GameState, data: GameData, outcome: Outcome, skill: Skill | None) -> int:
+    """The hit that a trick's opening adds to a clean attack, past the foe's guard (D-254). Not to a skill
+    that does no hits: the opening waits for one that does."""
+    ready = state.fight is not None and state.fight.opening and outcome in CLEAN
+    return int(ready and not own_paths.no_hit(data, skill))
+
+
 def _spends(
     state: GameState,
     data: GameData,
@@ -772,6 +785,7 @@ def would_spend(
     (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
+    hits += _opening(state, data, Outcome.SUCCESS, skill)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
     return _spends(state, data, foe, skill, acts, hits, plus, foe_hp.hit(state, data, stat), healing)[1:]
 
@@ -784,6 +798,7 @@ def would_pull(
     assert state.fight is not None
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
+    hits += _opening(state, data, Outcome.SUCCESS, skill)
     made = effects.knot(state.fight, foe, acts, named)
     tie = made or state.fight.tie
     pulls = effects.pulled(state.fight, tie, [foe.id] if hits else [])
@@ -817,10 +832,16 @@ def would_answer(state: GameState, data: GameData, skill: Skill) -> tuple[bool, 
 
 
 def _attack(
-    sim: Simulation, target: str | None, outcome: Outcome, skill: Skill | None, act: str | None = None
+    sim: Simulation,
+    target: str | None,
+    outcome: Outcome,
+    skill: Skill | None,
+    act: str | None = None,
+    own_move: bool = False,
 ) -> tuple[list[str], int, int, int, bool]:
     """The attack move: hits on the target, then a clean Bolt's or Strike's form. `act` is the Talent called
     on with it; `heal` turns the hits the character's own thing adds into healing, as in `_spends`.
+    `own_move`: it is the turn's own attack, which alone uses a trick's opening (D-254).
     Returns (words, hits, left, dropped, struck)."""
     state, table, data = sim.state, sim.rules.data.combat, sim.rules.data
     assert state.fight is not None
@@ -834,6 +855,9 @@ def _attack(
     spends: list[effects.Spend] = []
     plus = effects.extra_hits(acts, seen)
     hits, struck = _struck_hits(state, data, foe, outcome, skill, acts, act)
+    if own_move and (more := _opening(state, data, outcome, skill)):
+        hits += more
+        sim.emit("opening_used", {})
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     given: effects.Active | None = None
@@ -1092,7 +1116,7 @@ def _attack_move(
     acting: list[Foe],
 ) -> tuple[list[str], int, int, int, bool, list[Foe]]:
     """The whole of an attack, and which of the `acting` foes it leaves their own move."""
-    words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act)
+    words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act, own_move=True)
     if outcome is Outcome.FAILURE:
         words += own_talents.missed(sim, target)
         said, felled = adapted_talents.second_target(sim, target, skill)  # D-216.
@@ -1172,13 +1196,16 @@ def resolve_exchange(
     opened: int | None = None,
     done: dict[str, Any] | None = None,
     stat: str | None = None,
+    trick: FightTrick | None = None,
+    trick_skill: str | None = None,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
     is what the player chose for a skill that asks, and `opened` where the move's events begin (MP3).
     `done` is what a rarer ability that was the whole move did (`rare.Handler`, D-208), or a turn of a long
     spell (`casting.begin`, `land_long`; D-210), which may fell foes and use up an ambush.
-    `stat` is the one the move rolled: the size of its hits, until the foes' blows."""
+    `stat` is the one the move rolled: the size of its hits, until the foes' blows. `trick` is what a trick
+    tried to do, and `trick_skill` the one it was done with, which has no part in the exchange (D-254)."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
@@ -1208,6 +1235,11 @@ def resolve_exchange(
         )
         if outcome not in _LANDED:
             acting = [f for f in acting if f.id != target]
+    elif trick is not None and outcome is not None:
+        said, block = fight_tricks.land(sim, trick, target, trick_skill, outcome)
+        words += said
+        if outcome in CLEAN:  # No blow lands, from any foe.
+            acting = []
     elif done is not None:
         block, ended = int(done.get("block", 0)), done.get("ended")
         dropped, walled = int(done.get("dropped", 0)), bool(done.get("walled"))
@@ -1324,6 +1356,8 @@ def resolve_exchange(
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
         name = talents.label(state, sim.rules.data)
         spent = {"talent": True, "tag": name, "attacked": opens, "struck": struck}
+        if trick is not None:  # What it stops waits for the blows, after the next move (D-254).
+            spent["block"] = max(block, state.fight.held_block)
         sim.emit("extra_move_granted", spent | first)
         words += own.acted(sim, move, skill, target, last=False, choice=choice)
         return _first_of_two(sim, words, hits, left, opened)

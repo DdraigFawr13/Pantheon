@@ -1654,13 +1654,14 @@ def _while(now: SelfEffect) -> str:
 
 def check_bars(state: GameState, data: GameData, move: str, skill: Skill | None) -> None:
     """Refuse a move the character's stance bars, before anything is spent. A skill with a `stance` is always
-    allowed, so there is always a way out."""
-    now = stance_of(state.fight)
-    if now is None and skill is not None and skill.form == "mend":
+    allowed, so there is always a way out. In a trick nothing of a skill happens but its price (D-254), so
+    it heals nobody and is no way out."""
+    now, trick = stance_of(state.fight), move == "trick"
+    if now is None and skill is not None and skill.form == "mend" and not trick:
         check_healing(state)
-    if now is None or any(a.kind == "stance" for a in active(state, data, skill)):
+    if now is None or (not trick and any(a.kind == "stance" for a in active(state, data, skill))):
         return
-    if skill is not None and skill.form == "mend":
+    if not trick and skill is not None and skill.form == "mend":
         check_healing(state)
     bars = now.params.get("bars", [])
     if "mana" in bars and skill is not None and skill.pool == "mana":

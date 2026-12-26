@@ -49,6 +49,7 @@ _BARRED = {
     "attack": "an attack",
     "settle": "talking a foe down",
     "rare": "another rarer ability",
+    "trick": "a trick",
 }  # What Stop Time bars.
 
 

@@ -34,6 +34,7 @@ from pantheon.engine import (
     companion,
     deeds,
     effects,
+    fight_tricks,
     first_names,
     gear,
     grudges,
@@ -113,6 +114,7 @@ from pantheon.engine.combat import (
     start_fight,
 )
 from pantheon.engine.due import parse_due
+from pantheon.engine.fight_tricks import FightTrick
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.leftoff import HERE_MOST, present
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
@@ -1129,10 +1131,11 @@ class FightMove(_Args):
     A skill rides its form's move: Bolt and Strike attack; Ward, Guard and Wall guard; Move flees; Sense, Mend
     and Bind cast (a cast spends the exchange while the foes strike). Study watches one creature to learn its
     ways, and the foes strike meanwhile. Settle talks one foe down, calms, tricks or scares it off, with the
-    stat that fits how and no skill. Talent, with talent true, is for a Talent that is the whole move. The
-    engine sizes every effect."""
+    stat that fits how and no skill. Talent, with talent true, is for a Talent that is the whole move. Trick
+    is an idea with the place, a thing or a skill, for something other than that skill's own move: it does
+    what trick names, on the target, and no HP. The engine sizes every effect."""
 
-    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare", "talent"]
+    move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare", "talent", "trick"]
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     target: str | None = Field(
         default=None,
@@ -1206,6 +1209,12 @@ class FightMove(_Args):
         default=None,
         description="Only for a skill the due material says has a long version, cast over two turns. begin: "
         "start it, with no roll; finish: land the one being cast. Without long, the skill's short version.",
+    )
+    trick: FightTrick | None = Field(
+        default=None,
+        description="Only with move trick: what it does and what with. State the facts; the engine works out "
+        "the odds and shows them to the player before anything rolls. target is the foe it acts on, stat the "
+        "one that fits how it is done, skill one that is used in it.",
     )
 
 
@@ -1632,6 +1641,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
                 return _never_rolls(Outcome.TRIUMPH, args, "you can always run from an old enemy")
             if rare_field.still(state):
                 return _never_rolls(Outcome.TRIUMPH, args, "nobody moves to stop you")
+        if move.trick is not None:  # What makes a skill's own move sure is no part of it (D-254).
+            extra, at = fight_tricks.extra(move.trick, data), args_target(data, move)
+            return _rolled_terms(state, data, args, move.move, at, extra=extra, in_fight=True)
         if by := own.sure(state, data, move.move, move.skill, move.target):  # MF7.
             return _never_rolls(SURE.get(move.move, Outcome.SUCCESS), args, f"{by} always works")
         act = talents.act_of(state, data) if move.talent else None
@@ -3252,6 +3264,8 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("the Downed cannot act")
     if args.move in _NO_ROLL_MOVES:
         raise Rejected("an item, a rarer ability or a Talent that is the whole move does not roll")
+    if args.trick is not None or args.move == fight_tricks.MOVE:
+        return _trick_terms(state, data, args)
     if args.weave:
         _weave_skill(state, data, args.skill, args.weave)
     if args.move == "settle":
@@ -3313,6 +3327,118 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         skill=args.skill,
         stakes=f"{args.move} in the fight",
     )
+
+
+_NOT_WITH_TRICKS = (
+    "trait",
+    "talent",
+    "talent_target",
+    "talent_affinity",
+    "weave",
+    "long",
+    "rare",
+    "also",
+    "item",
+    "choice",
+)
+
+
+def args_target(data: GameData, args: FightMove) -> str | None:
+    """The foe a trick acts on; None for one that acts on no foe, whichever the call names (D-254)."""
+    assert args.trick is not None
+    return args.target if fight_tricks.needs_target(data, args.trick) else None
+
+
+def _trick_terms(state: GameState, data: GameData, args: FightMove) -> RequestCheck:
+    """The check of a trick (D-254): the fit stored with it sets the difficulty, and its foe the tier, or the
+    highest of those standing. A skill in it is known, rested and paid for, and nothing else of it counts."""
+    fight, trick = state.fight, args.trick
+    assert fight is not None
+    if args.move != fight_tricks.MOVE or trick is None:
+        raise Rejected("move trick and the field trick go together, and with no other move")
+    if extras := [name for name in _NOT_WITH_TRICKS if getattr(args, name)]:
+        raise Rejected(f"a trick takes no {' or '.join(extras)}")
+    row = fight_tricks.fit_of(trick, data)
+    used = skill_data(state, data, args.skill)
+    own.check(state, data, used, None, None, args.move)
+    talent_moves.check(state, data, args, used)
+    effects.check_bars(state, data, args.move, used)
+    rare_field.check_move(state, data, args.move, used)
+    foe = foe_of(fight, args.target) if fight_tricks.needs_target(data, trick) else None
+    fight_tricks.check(state, data, trick, args.target, foe, (args.skill or "").lower() or None)
+    if args.skill is not None:
+        class_trait = trait_of(state, data)
+        if class_trait is not None and class_trait.form_blocks_skills and fight.form:
+            raise Rejected(f"no skills while {class_trait.name} lasts")
+        _skill_cost(state, data, args)
+    elif args.pay_with_hp or args.pay_with_stamina or args.pay_with_coin or args.overspend:
+        raise Rejected("a trick with no skill costs nothing to pay")
+    return RequestCheck(
+        stat=defence_stat(state, data, args.stat, args.move),  # type: ignore[arg-type]
+        difficulty=Difficulty(row.difficulty),
+        challenge_tier=foe.tier if foe is not None else max(f.tier for f in fight.standing),
+        approach=Approach.OTHER,
+        skill=args.skill,
+        stakes="a trick in the fight",
+    )
+
+
+def graded_trick(sim: Simulation, args: FightMove) -> FightMove:
+    """The call with its fit worked out from the scenes the player has read, whatever the narrator said."""
+    state, data, trick = sim.state, sim.rules.data, args.trick
+    if state.fight is None:
+        raise Rejected("there is no fight")
+    if trick is None:
+        raise Rejected("move trick needs trick: what it does and what it is done with")
+    plain = trick.model_copy(update={"graded": fight_tricks.Graded(fit="fair")})
+    _fight_terms(state, data, args.model_copy(update={"trick": plain}))  # What can't be is refused first.
+    foe = foe_of(state.fight, args.target) if fight_tricks.needs_target(data, trick) else None
+    fit = fight_tricks.grade(sim.told, state, data, trick, foe, skill_data(state, data, args.skill))
+    kept = trick.model_copy(update={"graded": fit})
+    return args.model_copy(update={"trick": kept, "target": foe.id if foe is not None else None})
+
+
+def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
+    """A trick (MF16.S2, D-254). Until the player has seen its odds nothing rolls and nothing is spent."""
+    state, data = sim.state, sim.rules.data
+    if not args.confirmed or args.trick is None or args.trick.graded is None:
+        args = graded_trick(sim, args)
+    if not args.confirmed:
+        return {"preview": "the player sees what it does and the odds first", "check": _stored(sim, args)}
+    trick, target = args.trick, args_target(data, args)
+    assert trick is not None
+    request = _fight_terms(state, data, args)
+    if args.order is not None:
+        companion.check_order(sim, args.order)
+    price = _skill_cost(state, data, args) if args.skill is not None else (None, 0, 0)
+    if args.ally_trait is not None:
+        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+    opened = len(sim.events)
+    lost = casting.on_move(sim, args.move, None)  # A spell that was building is lost, also this same one.
+    if args.order is not None:
+        companion.order(sim, args.order)
+    if args.ally_trait is not None:
+        ally_parts.use_trait(sim, args.ally_trait)
+    backlash = _spend_skill(sim, args, price) if args.skill is not None else None
+    fight_tricks.use_up(sim, trick)
+    extra = fight_tricks.extra(trick, data)
+    checked = roll_check(sim, request, args.move, target, extra=extra, in_fight=True)
+    outcome = Outcome(checked["outcome"])
+    legend_fights.note_used(sim, args)
+    skill = (args.skill or "").lower() or None
+    resolved = resolve_exchange(
+        sim, args.move, target, outcome, opened=opened, stat=request.stat, trick=trick, trick_skill=skill
+    )
+    resolved["summary"] = " ".join(w for w in (lost, resolved["summary"]) if w)
+    if args.skill is not None:
+        magic.count_use(sim, skill_data(state, data, args.skill), args.move, outcome)
+        rare_field.wish_over(sim, args.skill)
+    return {
+        "check_id": checked["check_id"],
+        "outcome": outcome.value,
+        **({"backlash": backlash} if backlash else {}),
+        **resolved,
+    }
 
 
 def can_attack(state: GameState, data: GameData, foe: Foe, skill: str) -> bool:
@@ -3388,7 +3514,8 @@ def _pool_cost(
     name = (args.skill or "").lower()
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
-    if skill is not None and (args.long == "finish" or casting.cuts(state, name, args.long)):
+    short = args.trick is None and casting.cuts(state, name, args.long)  # A trick loses the spell (D-254).
+    if skill is not None and (args.long == "finish" or short):
         return skill.pool, 0, 0  # Paid for when it was begun (D-210).
     if skill is not None and rare_field.wished(state, name):
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
@@ -3610,6 +3737,17 @@ def woven_cost(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     return _woven_cost(state, data, _weave_skill(state, data, args.skill, args.weave), args)
 
 
+def trick_price(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    """What a stored trick's skill costs now, in words; empty when it is free or there is none (D-254)."""
+    args = FightMove.model_validate(check)
+    skill = skill_data(state, data, args.skill)
+    if skill is None:
+        return ""
+    pool, cost, over = _skill_cost(state, data, args)
+    said = _with_overdrive(state, data, skill, pool, cost)
+    return f"{said}, more than you have left" if over else said
+
+
 def _with_overdrive(state: GameState, data: GameData, skill: Skill, pool: str | None, cost: int) -> str:
     """The price in words, with the HP an `overdrive` skill takes on top; empty when it is free."""
     more = effects.overdrive_cost(state, data, skill)
@@ -3812,6 +3950,10 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     state = sim.state
     if answers.asked(state) is not None:
         return answers.answer(sim, args)
+    if args.move == fight_tricks.MOVE:
+        return _fight_trick(sim, args)
+    if args.trick is not None:
+        raise Rejected("trick goes with move trick alone")
     if args.also and args.move in _NO_ROLL_MOVES:
         raise Rejected("also goes with an attack or a cast")
     sim.also = tuple(args.also)
@@ -4470,6 +4612,12 @@ def _fight_check_dict(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if (held := answers.asked(sim.state)) is not None:  # MF7: rolled already, so there is no check to make.
         answers.check(sim.state, sim.rules.data, args, held)
         return args.model_dump(mode="json")
+    if args.move == fight_tricks.MOVE:  # Graded as it is offered, so the pick rolls at the odds shown.
+        args = graded_trick(sim, args.model_copy(update={"confirmed": False}))
+    return _stored(sim, args)
+
+
+def _stored(sim: Simulation, args: FightMove) -> dict[str, Any]:
     request = _fight_terms(sim.state, sim.rules.data, args)
     if args.rare is not None:
         rare_use.check_move(sim.state, sim.rules.data, args.move, args.rare)  # As the move will be (D-225).

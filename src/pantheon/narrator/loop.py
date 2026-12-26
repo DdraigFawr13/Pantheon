@@ -20,6 +20,7 @@ from pantheon.engine import (
     answers,
     beasts,
     companion,
+    fight_tricks,
     first_names,
     home,
     legend_back,
@@ -48,6 +49,7 @@ from pantheon.engine.preview import (
     ask_first,
     fix_terms,
     never_rolls,
+    offer_trick,
     shown_event,
     stamp_odds,
     strip_markers,
@@ -112,7 +114,8 @@ FIGHT_REFEREE_PROMPT = (
     "[Referee step, no story yet. A fight is on, so unless the player is only talking, call fight_move now. "
     "move is attack (with target, a foe's id from the Due list), guard, flee, study (with target: watch a "
     "creature to learn its ways) or settle (with target: talk it down, calm, trick, bribe or scare it off, "
-    "with no skill); stat is the stat the action "
+    "with no skill) or trick (with trick: an idea with the place, a thing or a skill that wants something "
+    "other than a hit; the player sees its odds before it rolls); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
 )
@@ -503,6 +506,7 @@ class _Turn:
         self.told: list[str] = []  # The same, with what the player typed now: the names in use (D-240).
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
+        self.picked = False  # While what the player picked or said yes to is rolled.
         self.first: list[tuple[str, dict[str, Any]]] = []  # What ran with no roll, outside a fight (D-240).
         self.undo: tuple[dict[str, Any], str, dict[str, Any]] | None = None  # Before the last call (D-207).
         # The template renders tools before the history, so a changing list empties the model's cache (D-031).
@@ -565,7 +569,9 @@ class _Turn:
 
     def roll_chosen(self, messages: list[dict[str, Any]], check: dict[str, Any]) -> bool:
         """Roll the check the player saw on the option they picked (D-036). False if it no longer applies."""
+        self.picked = True
         result = self.apply(check_tool(check), check)
+        self.picked = False
         if not result.accepted:
             self.log.append(f"rejected chosen check: {result.reason}")
             return False
@@ -612,6 +618,11 @@ class _Turn:
 
     def apply(self, name: str, args: dict[str, Any]) -> ToolResult:
         """Apply a call. With Saved Luck, remember the turn as it stood before it (D-207)."""
+        if name == "fight_move" and args.get("move") == fight_tricks.MOVE and not self.picked:
+            try:  # Only a pick, or the player's go, rolls one; here it can only be refused.
+                offer_trick(self.sim, {}, args, first=not self.moves)
+            except Rejected as exc:
+                return ToolResult(name, False, reason=str(exc))
         keeps = talents.kind(self.sim.state, self.sim.rules.data) == "saved_luck"
         mark = self.sim.mark() if keeps else None
         result = apply_tool(self.sim, name, args)
@@ -705,6 +716,8 @@ class _Turn:
         """Run a referee reply, and return it as it ran with its results. Outside a fight, what never rolls
         runs first, and a check beside it is judged by what that left (D-240). None if a check must wait."""
         offered = set(turn_tools(self.sim.state, self.sim.said))
+        if self.sim.state.fight is not None and self.trick_waits(reply):
+            return None
         if self.locks is None or self.sim.state.fight is not None:
             return reply, self.run_tools(reply, offered)
         free = [c for c in reply.tool_calls if self.no_roll(c)]
@@ -719,6 +732,19 @@ class _Turn:
             return None
         ran = replace(reply, tool_calls=(*free, *gated.tool_calls))
         return ran, results + self.run_tools(gated, offered)
+
+    def trick_waits(self, reply: LLMReply) -> bool:
+        """Whether the reply has a trick the player typed: its card waits for their go (D-254). A refused one
+        is left to `apply`, which refuses it in the same words and counts it."""
+        call = next((c for c in reply.tool_calls if is_trick(c)), None)
+        if call is None:
+            return False
+        locks = self.locks if self.locks is not None else {}
+        try:
+            self.preview = offer_trick(self.sim, locks, call.args, first=not self.moves)
+        except Rejected:
+            return False
+        return True
 
     def no_roll(self, call: ToolCall) -> bool:
         cast = call.name == "cast" and never_rolls(self.sim.rules.data, call.args)
@@ -879,6 +905,10 @@ class _Turn:
             self.run_tools(reply, {"suggest_actions"})
 
 
+def is_trick(call: ToolCall) -> bool:
+    return call.name == "fight_move" and call.args.get("move") == fight_tricks.MOVE
+
+
 def moves_note(rolled: list[bool]) -> str:
     """Which of the turn's moves rolled dice; empty for a turn of one move that rolled, or of none."""
     if rolled in ([], [True]):
@@ -1010,6 +1040,7 @@ def take_turn(
     max_input: int = budget.MAX_INPUT,
     trial: Literal["", "open", "fight"] = "",
     voice: Voice | None = None,
+    told: Sequence[str] = (),
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -1028,13 +1059,15 @@ def take_turn(
     With `trial` the turn opens the Trial or Crossing that is due, or one the player left (MF8.S10): the
     narrator says who judges it before any prose, and nothing rolls. With "fight" the player takes the fight
     way of the one that is on, and nothing rolls either (MF8.S10b).
-    `voice` is the narration skill's, when the config has it on (D-235).
+    `voice` is the narration skill's, when the config has it on (D-235). `told` is every scene that a trick
+    in a fight may quote (D-254).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
-    sim.said = player_input
+    sim.said, sim.told = player_input, [*told]
     legend_back.begin(sim)
     wayback.begin(sim)
+    fight_tricks.note_told(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
     scenes = [told for said, told in recent if not said.startswith(legend_back.MARK)]
@@ -1111,6 +1144,7 @@ def take_turn(
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)
+            sim.told.append(narration)
             now = sim.state if trial or state.in_trial else state  # A Trial opens and ends within a turn.
             names = turn_tools(now, player_input, narrated=True, checked=bool(sim.checks), owed=owed)
             if any(type_ == "reckoning" for type_, _ in sim.events):  # The dead earn nothing for dying.
@@ -1135,8 +1169,8 @@ def take_turn(
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
         trial_fight.ensure(sim)
         if trials.ensure(sim):  # And a Trial its approaches, with their odds (MF8.S10).
-            told = strip_markers(narration) if narration is not None else fallback.render(sim)
-            narration = f"{told}\n\n{trials.offer_lines(sim.state)}"
+            prose = strip_markers(narration) if narration is not None else fallback.render(sim)
+            narration = f"{prose}\n\n{trials.offer_lines(sim.state)}"
     if narration is not None:
         assert world.data is not None
         narration, shown, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.

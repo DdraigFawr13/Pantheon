@@ -219,7 +219,9 @@ def end(sim: Simulation, act: str, hitters: Sequence[Foe]) -> tuple[int, int]:
         _run_down(sim, _DANCING, "The dance is over")
     for foe in [f for f in fight.standing if f.walled]:
         left = foe.own[WALLED] - 1
-        note(sim, WALLED, left or None, foe, tag="" if left else f"The wall falls: {foe.name} is here")
+        back = "is within reach again" if cut_by_trick(fight) else ""
+        gone = f"{foe.name} {back}" if back else f"The wall falls: {foe.name} is here"
+        note(sim, WALLED, left or None, foe, tag="" if left else gone)
     felled = up - len(fight.standing)
     hares = [f for f in fight.standing if f.conditions.get(HARE_FORM, 0) > 0]
     if hares and len(hares) == len(fight.standing) and not last_guardian(state, sim.rules.data):
@@ -314,11 +316,17 @@ def chips(state: GameState) -> list[str]:
     return found
 
 
+def cut_by_trick(fight: Fight) -> bool:
+    """Whether a trick cut a foe off in this fight, so that no wall is spoken of (D-254)."""
+    return any("cut_off" in (t.result, t.then) for t in fight.tricks)
+
+
 def foe_note(state: GameState, foe: Foe) -> str:
     """What stops a foe's shown move, beside it."""
-    if foe.walled:
-        return f"behind the wall: {_turns(foe.own[WALLED])}"
     fight = state.fight
+    if foe.walled:
+        where = "cut off from you" if fight is not None and cut_by_trick(fight) else "behind the wall"
+        return f"{where}: {_turns(foe.own[WALLED])}"
     if fight is not None and foe is _borrowed(fight):
         return "you are in its body"
     return ""
@@ -357,7 +365,8 @@ def lines(state: GameState, data: GameData) -> list[str]:
             f"Using Borrow a Body again now moves {foe.name} once more, at no use spent; any other move "
             "brings the character back to their own body."
         )
-    found += [f"{f.name} is behind a wall for {_turns(f.own[WALLED])}." for f in fight.standing if f.walled]
+    where = "cut off from the character" if cut_by_trick(fight) else "behind a wall"
+    found += [f"{f.name} is {where} for {_turns(f.own[WALLED])}." for f in fight.standing if f.walled]
     return found
 
 
