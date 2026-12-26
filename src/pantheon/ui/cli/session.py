@@ -63,6 +63,7 @@ from pantheon.engine import (
     titles,
     trial_fight,
     trials,
+    trust,
     vows,
     wayback,
     weeks,
@@ -261,6 +262,7 @@ from pantheon.ui.cli.item_cards import coins, condition_line, injury_line, item_
 from pantheon.ui.cli.oath_cards import none_yet, oath_card, offer_line, refusal_line
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.rare_cards import screen as rare_screen
+from pantheon.ui.cli.rolls import AFFINITY_WORDS
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
 from pantheon.ui.cli.talent_cards import talent_card, talent_view
@@ -2532,7 +2534,11 @@ class Session:
                         **({"fate": _FATES[n.fate]} if n.fate in _FATES else {}),
                         **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
                         **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
-                        **({"rows": extra} if (extra := written.person_rows(n)) else {}),
+                        **(
+                            {"rows": extra}
+                            if (extra := trust.warmed_row(state, n) + written.person_rows(n))
+                            else {}
+                        ),
                         "why": [
                             {
                                 "up": d.up,
@@ -2984,6 +2990,7 @@ class Session:
             "stat_words": dict(STAT_WORDS),
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
+            "affinity_words": {a: [data.affinities.label(a), said] for a, said in AFFINITY_WORDS.items()},
             "second_affinities": [
                 ["", "Rolled"],
                 *([a, data.affinities.label(a)] for a in data.affinity_rules.choosable_second),

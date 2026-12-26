@@ -1,6 +1,8 @@
 """D-242, MF14.S5: words a player could not read right. No roll changes."""
 
+import json
 import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -21,19 +23,21 @@ from tests.engine.test_rest_skills_regions import DATA, call
 from tests.engine.test_talent_moves_d197 import held
 from tests.engine.test_trust import deed, meet, next_day, who
 from tests.engine.test_weeks import ready, thread
+from tests.test_home_commands import record
 from tests.test_rules_cards import DATA as CANON
+from tests.test_session import Game, _screen, game
 from tests.test_skill_cards import facing, foe
 from tests.test_stories_d236 import DATA as TALES
 from tests.test_stories_d236 import later, near, of, sim_of
 
-__all__ = ["force"]  # A fixture, imported so pytest finds it here.
+__all__ = ["force", "game"]  # Fixtures, imported so pytest finds them here.
 
 
 def plain(lines: list[str]) -> list[str]:
     return [re.sub(r"\[/?bold\]", "", line) for line in lines]
 
 
-# words -------------------------------------------------------------------------------------------------------
+# words --------------------------------------------------------------------------------------------
 
 
 def test_d242_a_talk_in_a_fight_says_who_loses_the_hp() -> None:
@@ -79,7 +83,38 @@ def test_d242_the_ledger_writes_coin_in_words() -> None:
     assert lines == ["+2 large silver and 5 silver (a heavy purse)"]
 
 
-# warmed ------------------------------------------------------------------------------------------------------
+def test_d242_somebody_only_spoken_of_is_heard_of_not_met() -> None:
+    sim = meet()
+    sim.events.clear()
+    who_is = {"role": "copyist", "tier": 1, "disposition": "neutral"}
+    call(sim, "introduce_npc", name="Ansa Reed", heard_of=True, **who_is)
+    canon = next(n for n in DATA.regions.notables)
+    call(sim, "introduce_npc", name=canon.name, heard_of=True, **who_is)
+    lines = ledger_lines(sim.events)
+    assert lines[0] == "Heard of: Ansa Reed, copyist (Tier 1, neutral)"
+    assert lines[1].startswith(f"Heard of: {canon.name}, ")
+    assert ledger_lines([("npc_introduced", {"name": "Tam", **who_is})])[0].startswith("Met: Tam")
+
+
+# The start form -----------------------------------------------------------------------------------
+
+
+def test_d242_the_start_form_says_what_each_affinity_does(game: Game, tmp_path: Path) -> None:
+    path = tmp_path / "setup.json"
+    assert game("screen", str(path))[0] == 0
+    setup = json.loads(path.read_text(encoding="utf-8"))["setup"]
+    words = setup["affinity_words"]
+    offered = {a for p in setup["peoples"] for a in p["affinities"]}
+    offered |= {a for a, _ in setup["second_affinities"] if a}
+    assert offered <= set(words) and all(label and does for label, does in words.values())
+    assert words["tide"][0] == "Water"
+    page = (Path(__file__).parents[1] / "docs/play/pantheon-table.html").read_text(encoding="utf-8")
+    assert "setup.affinity_words || {}" in page  # An older feed has none.
+    for coin in ("(cp)", "(lcp)", "(sp)", "(lsp)", "(gp)", "(lgp)"):
+        assert coin in page
+
+
+# warmed -------------------------------------------------------------------------------------------
 
 
 def test_d242_a_person_says_that_they_have_warmed_today() -> None:
@@ -95,6 +130,17 @@ def test_d242_a_person_says_that_they_have_warmed_today() -> None:
     after = next_day(sim)
     assert trust.warmed_row(after.state, who(after)) == []
     assert "warmed to the character today" not in due_material(after.state, WORLD)
+
+
+def test_d242_the_people_list_shows_who_has_warmed_today(game: Game, tmp_path: Path) -> None:
+    game.started()
+    person = {"id": "tam", "name": "Tam", "role": "rifter", "tier": 1, "disposition": "neutral", "turn": 1}
+    warm = {"id": "tam", "npc": "Tam", "kind": "help", "size": 10, "text": "You found him.", "day": 0,
+            "turn": 1, "delta": 10, "trust": 10, "from": "neutral", "to": "neutral",
+            "betrayed": False}  # fmt: skip
+    record(game.db, ("npc_introduced", person), ("deed_remembered", warm))
+    shown = next(n for n in _screen(game, tmp_path)["cast"] if n["name"] == "Tam")
+    assert shown["rows"] == [["Today", "warmed to you, as much as one day allows"]]
 
 
 def test_d242_a_good_deed_that_moves_nothing_says_why() -> None:
@@ -117,7 +163,7 @@ def test_d242_nobody_betrayed_is_said_to_have_warmed() -> None:
     assert trust.warmed_row(sim.state, who(sim)) == []
 
 
-# story-later -------------------------------------------------------------------------------------------------
+# story-later --------------------------------------------------------------------------------------
 
 
 def test_d242_a_story_talked_past_says_not_now() -> None:
@@ -139,7 +185,7 @@ def test_d242_a_story_the_player_was_never_asked_about_says_nothing() -> None:
     assert not [x for x in ledger_lines(sim.events, sim.rules.data) if "Not now" in x]
 
 
-# Spend a week ------------------------------------------------------------------------------------------------
+# Spend a week -------------------------------------------------------------------------------------
 
 
 def test_d242_no_week_is_held_out_while_a_thread_has_just_opened() -> None:
@@ -174,7 +220,7 @@ def test_d242_a_week_can_still_be_asked_for_in_a_busy_scene() -> None:
     assert "week_spent" in [t for t, _ in sim.events]
 
 
-# The people to introduce --------------------------------------------------------------------------------------
+# The people to introduce --------------------------------------------------------------------------
 
 
 def waits(sim: Simulation, name: str) -> None:
