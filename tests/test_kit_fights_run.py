@@ -54,11 +54,28 @@ def test_the_two_runs_together_hold_every_test() -> None:
     options = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.findall(r"-m '([^']*)'", options) == [f"not {MARK}"]
     ci = _workflow("ci.yml")["jobs"]
-    assert all(" -m " not in c and "-k" not in c for c in _commands(ci["check"]))  # All but the marked ones.
+    (command,) = _commands(ci["tests"])  # All but the marked ones, in two halves (MF16.S20).
+    assert command == "uv run pytest -n auto --cov --cov-report= ${{ matrix.paths }}"
+    first, second = (half["paths"].split() for half in ci["tests"]["strategy"]["matrix"]["include"])
+    assert first == [f"--ignore={path}" for path in second]  # What one half leaves out, the other runs.
+    assert all(path.startswith("tests/") and (ROOT / path).exists() for path in second)
     assert [c.split("#")[0].strip() for c in _commands(ci["windows"])] == ['uv run pytest -m ""']
     fights = _workflow("kit-fights.yml")["jobs"]["kit-fights"]
     assert _commands(fights) == [f"uv run pytest -n auto -m {MARK}"]
     assert "continue-on-error" not in json.dumps(fights)  # A failure turns the run red.
+
+
+def test_the_gate_of_ci_needs_every_other_job() -> None:
+    ci = _workflow("ci.yml")["jobs"]
+    gate = ci["check"]
+    assert set(gate["needs"]) == set(ci) - {"check", "windows"}
+    assert gate["if"].startswith("always()")  # A skipped gate could be read as a pass.
+    assert gate["steps"][0]["run"] == 'test "$LINT $TESTS" = "success success"'
+    assert gate["steps"][0]["env"] == {
+        name.upper(): f"${{{{ needs.{name}.result }}}}" for name in gate["needs"]
+    }
+    assert "uv run coverage report --fail-under=90" in [step.get("run") for step in gate["steps"]]
+    assert "continue-on-error" not in json.dumps(ci)
 
 
 def test_the_kit_fights_start_when_a_file_they_load_changes() -> None:
