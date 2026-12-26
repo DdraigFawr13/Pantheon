@@ -345,7 +345,8 @@ def _hurt(sim: Simulation, percent: int, reason: str) -> tuple[int, str]:
     state, data = sim.state, sim.rules.data
     whole = own.cap(state, data, data.combat.blow_cost(state.tier, percent))
     amount, held = effects.withhold(sim, whole)
-    return _lose(sim, effects.soak(sim, amount), "exchange", reason), held
+    left, paid = own.pays_hp(sim, effects.soak(sim, amount))  # Mana Shield (MF15.S3).
+    return _lose(sim, left, "exchange", reason), " ".join([*([held] if held else []), *paid])
 
 
 def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:

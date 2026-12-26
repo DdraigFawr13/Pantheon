@@ -68,6 +68,7 @@ from pantheon.engine.own import (
 )
 from pantheon.engine.own.parts import (
     AGAIN,
+    CAP,
     SOURCE,
     TWICE,
     Act,
@@ -90,7 +91,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.lookup import once_for
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
 
-__all__ = ["AGAIN", "RULES", "SOURCE", "TWICE", "Blow", "Check", "met", "move_stock", "running"]
+__all__ = ["AGAIN", "CAP", "RULES", "SOURCE", "TWICE", "Blow", "Check", "met", "move_stock", "running"]
 
 RULES: dict[str, Path] = {
     **wind.RULES,
@@ -122,7 +123,6 @@ RULES: dict[str, Path] = {
 }
 # What an `own` effect does that slips blows, this exchange's or the next's.
 SLIPS = ("see_blow", "step", "ride")
-CAP = 3  # Hits all the paths together add to one attack.
 # The order of the exchange's end (the spec, "Order at End"). A path that is not here goes first.
 AT_END = (
     "fire", "tide", "charge", "thunder", "metal", "seed", "vine", "wishes", "out_of_body", "hidden",
@@ -560,7 +560,7 @@ def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | Non
 
 def goes_on(state: GameState, data: GameData, skill: Skill, acts: list[Active]) -> bool:
     """Whether a path's own rule takes this attack to one more foe (D-240)."""
-    return any(p.goes_on(row, skill, acts) for p, row in _paths(state, data))
+    return any(p.goes_on(state, row, skill, acts) for p, row in _paths(state, data))
 
 
 def reached(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -611,6 +611,14 @@ def price(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
     for p, row in _paths(state, data):
         cost = max(0, p.price(state, data, row, skill, cost))
     return cost
+
+
+def covers(state: GameState, data: GameData, skill: Skill, choice: str | None) -> bool:
+    """Whether what the player chose with this move has paid for its skill already, so that it costs nothing
+    and does not wait (MF15.S3)."""
+    if choice is None or state.fight is None:
+        return False
+    return any(p.covers(state, row, skill, choice) for p, row in _paths(state, data))
 
 
 def ready(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -827,6 +835,17 @@ def cap(state: GameState, data: GameData, amount: int) -> int:
     return amount
 
 
+def pays_hp(sim: Simulation, amount: int) -> tuple[int, list[str]]:
+    """The HP that blows, or held harm, still cost once the rules that pay for some of it have, and the words
+    (MF15.S3)."""
+    words = []
+    for p, row in _acting(sim) if amount > 0 else ():
+        paid, said = p.pays_hp(sim, row, amount)
+        amount -= paid
+        words += [said] if said else []
+    return amount, words
+
+
 # The turn, and the exchange's end ---------------------------------------------------------------------------
 
 
@@ -958,6 +977,11 @@ def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str |
     if state.fight is not None and not joined.rule_of(skill).on_top:
         return "in a fight, a skill rides fight_move"
     return joined.rule_of(skill).no_use(state, data, joined.row_of(data, skill), target)
+
+
+def free_use(state: GameState, data: GameData, skill: Skill, target: str) -> bool:
+    """Whether this use outside a fight has been paid for already (MF15.S3)."""
+    return joined.rule_of(skill).free_use(state, joined.row_of(data, skill), target)
 
 
 def use(sim: Simulation, skill: Skill, target: str) -> str:

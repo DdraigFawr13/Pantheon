@@ -1,9 +1,9 @@
-# Arcane (MF15.S3, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
-# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+# Arcane (MF15.S3, D-247): the design is docs/specs/affinity-arcane.md, its rules `engine/own/arcane.py`.
+# How such a file works: docs/specs/new-affinities.md.
 id: arcane
 place: 2
 kind: rare
-open: false
+open: true
 adds: Wonders   # In a longer mix name: "Fog Mage of Wonders" (D-215).
 mixes:   # With each affinity before it.
   flame: Fireworks Mage
@@ -26,3 +26,163 @@ mixes:   # With each affinity before it.
   blood: Blood Sorcerer
   spirit: Tarot Mage
   force: Battle Mage
+stat: intellect
+about: "Pure mana, with nothing made of it. Cast spell after spell, or pour more mana into one."
+backlash: "Every hair stands up and a thin blue light leaks from under the nails."
+kit: [find_magic, magic_mark]
+basics: [magic_trail, feed_magic]
+style_offer: [mana_blade, draw_in_mana, study_an_item]
+second_offer: [mana_step]
+colour: [drained, 2]
+ally_skills: {mana_to_health: {part: mend, hits: 1}}
+does: [gather_power, release_power, mana_shield, arcane_storm]
+without:
+  element: "a rare affinity: no foe is weak to it or resists it, as with Binding, Space, Blood and Spirit"
+  martial: "it opens no weapon skill of the class rules: Mana Blade is its own"
+counts:
+  power: {name: Power, one: power, max: 3}
+own_things:
+  - id: in_a_row
+    affinity: arcane
+    order: 1
+    name: Spells in a Row
+    step: any
+    stock: power
+    skills: [gather_power, release_power]
+    offer: [gather_power]
+    # gain: a turn with a spell. attack: more chances in 100 for each power. cost: more mana for each. full: hits at 3.
+    params: {gain: 1, attack: 2, cost: 2, full: 1}
+    short: "Use a spell every turn. Your spells hit better and cost more, until you stop or let the power out."
+    text: "Each turn in a row in which you use a skill that costs mana gives you 1 power, up to 3. Each power makes your attack spells 2 in 100 surer and all your spells cost 2 more mana. At 3 power a good hit with a spell does 1 more hit. A turn without a spell takes all your power away."
+  - id: pour
+    affinity: arcane
+    order: 2
+    name: Mana You Pour In
+    skills: [mana_shield, arcane_storm]
+    offer: [mana_shield]
+    params: {mana: 6, hits: 1, most: 3, gain: 1}   # mana: one measure. gain: more power, with both paths.
+    short: "Pour more mana into an Arcane attack for more damage. A miss wastes it."
+    text: "With any Arcane attack you may pour in 6, 12 or 18 more mana. Each 6 does 1 more hit. If the attack misses, that mana is lost."
+    meets: "A turn in which you pour mana in gives you 1 more power."
+conditions:
+  - {id: drained, name: drained, effect: weakened, blow_cut: 10}   # Drain Magic, and Light's Arcane colour.
+epics:
+  - id: boundless_mana
+    name: Boundless Mana
+    rarity: epic
+    affinities: [arcane]
+    text: "Your mana fills up completely, in a fight or outside one."
+    limit: "once every two days"
+    every_days: 2
+    where: both
+    takes: free
+    live: true
+effects:
+  - {id: own_arcane_bolt, affinity: arcane, name: Arcane Bolt, kind: own, params: {does: rule, hits: 1, says: "a bolt that misses circles, and your next hit does {hits} more"}, grows: {}}
+  - {id: own_arcane_ward, affinity: arcane, name: Arcane Ward, kind: own, params: {does: rule, says: "a block that no foe tests waits for the first turn a foe attacks"}, grows: {}}
+  - {id: own_mana_blade, affinity: arcane, name: Mana Blade, kind: own, params: {does: rule, mana: 4, says: "you get {mana} mana back"}, grows: {}}
+  - {id: own_draw_in_mana, affinity: arcane, name: Draw In Mana, kind: own, params: {does: rule, percent: 15, says: "you get {percent} % of your mana back; outside a fight, one magic thing stops working until tomorrow"}, grows: {}}
+  - {id: own_mana_step, affinity: arcane, name: Mana Step, kind: slip, params: {blows: 1}, grows: {}}
+  - {id: own_mana_step_2, affinity: arcane, name: Mana Step, kind: own, params: {does: rule, steps: 5, says: "outside a fight, up to {steps} steps on thin air"}, grows: {}}
+  - {id: own_shape_a_spell, affinity: arcane, name: Shape a Spell, kind: own, params: {does: rule, hits: 1, says: "your next attack spell also hits a second foe, goes through a block or costs no mana, as you choose"}, grows: {}}
+  - {id: own_burst_magic, affinity: arcane, name: Burst Magic, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "ends one thing your skills left on the foe, for {hits} more hit"}, grows: {}}
+  - {id: own_arcane_beam, affinity: arcane, name: Arcane Beam, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "{hits} more hit if it also hit this foe last turn"}, grows: {}}
+  - {id: own_drain_magic, affinity: arcane, name: Drain Magic, kind: condition, params: {condition: drained, exchanges: 2}, grows: {}}
+  - {id: own_drain_magic_2, affinity: arcane, name: Drain Magic, kind: own, params: {does: rule, percent: 10, one_foe: 1, says: "you get {percent} % of your mana back"}, grows: {}}
+  - {id: own_seeking_bolt, affinity: arcane, name: Seeking Bolt, kind: own, params: {does: rule, one_foe: 1, says: "it never misses and goes through a block"}, grows: {}}
+  - {id: own_spell_in_a_bottle, affinity: arcane, name: Spell in a Bottle, kind: own, params: {does: rule, says: "holds one of your Common attack spells, to throw once at no mana"}, grows: {}}
+  - {id: own_gather_power, affinity: arcane, name: Gather Power, kind: own, params: {does: gather_power, gain: 2, says: "{gain} power this turn instead of 1"}, grows: {}}
+  - {id: own_release_power, affinity: arcane, name: Release Power, kind: own, params: {does: release_power, one_foe: 1, says: "1 more hit for each power, and it is all used up"}, grows: {}}
+  - {id: own_mana_shield, affinity: arcane, name: Mana Shield, kind: own, params: {does: mana_shield, percent: 33, says: "for the rest of the fight, {percent} % of the HP that attacks would cost you comes out of your mana"}, grows: {}}
+  - {id: own_arcane_storm, affinity: arcane, name: Arcane Storm, kind: own, params: {does: arcane_storm, others: 1, one_foe: 1, says: "if you pour any mana in, every other foe loses {others}"}, grows: {}}
+  - {id: own_spellfire, affinity: arcane, name: Spellfire, kind: own, params: {does: rule, exchanges: 2, full: 3, one_foe: 1, says: "the foe burns {exchanges} turns, or {full} if you have 3 power"}, grows: {}}
+  - {id: own_charged_blade, affinity: arcane, name: Charged Blade, kind: own, params: {does: rule, says: "it costs stamina, but counts as a spell in a row"}, grows: {}}
+  - {id: own_cool_head, affinity: arcane, name: Cool Head, kind: own, params: {does: rule, turns: 3, says: "for the next {turns} turns, power doesn't make your spells cost more"}, grows: {}}
+  - {id: own_two_spells_at_once, affinity: arcane, name: Two Spells at Once, kind: own, params: {does: rule, says: "next turn you may cast two Common spells, and pay for both"}, grows: {}}
+  - {id: own_blood_for_mana, affinity: arcane, name: Blood for Mana, kind: own, params: {does: rule, pay: 8, percent: 20, says: "you lose {pay} % of your HP and get {percent} % of your mana back"}, grows: {}}
+skills:
+  # The start, and the skills for fights.
+  - {id: arcane_bolt, name: Arcane Bolt, affinity: arcane, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_arcane_bolt],
+     fx: "1 hit. If it misses, the bolt isn't lost. It circles until your next attack that hits, and does 1 more hit then. Only one bolt can circle at a time, so a second miss adds nothing",
+     can: "Sends a bolt of raw magic that can circle and wait: to break a rope, light a cave, set off a trap."}
+  - {id: arcane_ward, name: Arcane Ward, affinity: arcane, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_arcane_ward],
+     fx: "Block. If no foe attacks you this turn, the block isn't used up. It waits as a shield, and on the first turn in which a foe attacks you, it blocks all of that turn's attacks with the roll you made for it, while you make any move you like. Only one shield can wait at a time",
+     can: "Leaves a shield of magic that waits: over your own bed, a doorway you hold, a hand in a fire."}
+  - {id: mana_blade, name: Mana Blade, affinity: arcane, form: strike, rarity: common, pool: stamina, cost: 5, affinity_only: true, effects: [own_mana_blade],
+     fx: "1 hit, and you get 4 mana back. It costs stamina and no mana, so it isn't a spell",
+     can: "Gives a weapon an edge of pure mana: to cut a ghost, a seal, a rope of light."}
+  - {id: draw_in_mana, name: Draw In Mana, affinity: arcane, form: guard, rarity: common, pool: stamina, cost: 5, cooldown: 3, affinity_only: true, effects: [own_draw_in_mana],
+     fx: "Block, and get back 15 % of your mana. Outside a fight, draw the mana out of a magic thing you touch: a lock, a trap or a lamp stops working until tomorrow",
+     can: "Drinks the mana out of a magic thing you touch until tomorrow: a lock, a trap, a lamp, a talking door."}
+  - {id: mana_step, name: Mana Step, affinity: arcane, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_mana_step, own_mana_step_2],
+     fx: "No attack lands on you this turn. Outside a fight, take up to 5 steps on thin air",
+     can: "Holds your foot up on nothing for a few steps: over a gap, up to a window, past a trapped floor."}
+  - {id: shape_a_spell, name: Shape a Spell, affinity: arcane, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_shape_a_spell],
+     fx: "Block, and choose what your next attack spell does, from any affinity: it also hits a second foe, or it goes through a block, or it costs no mana",
+     can: "Bends the next spell you cast into another shape: round a corner, through a keyhole, two for one."}
+  - {id: burst_magic, name: Burst Magic, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_burst_magic],
+     fx: "1 hit. If one of your skills has left something on the foe, such as burning or frost, that ends and this does 1 more hit",
+     can: "Sets off magic that is already there: a lit rune, a charmed ring, an old curse, your own spell."}
+  - {id: arcane_beam, name: Arcane Beam, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_arcane_beam],
+     fx: "1 hit, and 1 more if you also hit this foe with it last turn",
+     can: "Holds a hot, straight beam on one spot: to cut a bar, bore through a door, signal over miles."}
+  - {id: drain_magic, name: Drain Magic, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_drain_magic, own_drain_magic_2],
+     fx: "1 hit. The foe's attacks do less damage for 2 turns, and you get back 10 % of your mana",
+     can: "Pulls the mana out of someone who is using it: a mage in the middle of a spell, a glowing beast."}
+  - {id: seeking_bolt, name: Seeking Bolt, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, limit: fight, affinity_only: true, effects: [own_seeking_bolt],
+     fx: "1 hit. It needs no roll, can't miss and goes through a block",
+     can: "Finds one target you have seen, whatever is in the way: round a corner, in a crowd, in the dark."}
+  - {id: mana_to_health, name: Mana to Health, affinity: arcane, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 2, affinity_only: true,
+     fx: "Heal 15 % of your HP, and your companion heals a little too",
+     can: "Turns your mana into strength for a hurt body: yours, a friend's, a horse that has to run on."}
+  # Spells in a Row, then Mana You Pour In.
+  - {id: gather_power, name: Gather Power, affinity: arcane, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_gather_power],
+     fx: "Block. Your power goes up by 2 instead of 1",
+     can: "Draws magic together around you until everyone feels it: to make a hall fall silent, to light a ring of runes."}
+  - {id: release_power, name: Release Power, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_release_power],
+     fx: "1 hit, and 1 more for each power. It uses all your power",
+     can: "Lets all the power you built up out at one thing: a sealed gate, a magic wall, a war machine."}
+  - {id: mana_shield, name: Mana Shield, affinity: arcane, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_mana_shield],
+     fx: "Block. For the rest of the fight, a third of the HP an attack would cost you comes out of your mana instead, while you have any",
+     can: "Lets your mana take part of a hurt in your place: from a fire you walk through, a fall, a beating."}
+  - {id: arcane_storm, name: Arcane Storm, affinity: arcane, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_arcane_storm],
+     fx: "1 hit. If you pour any mana in, every other foe loses 1 hit too",
+     can: "Fills a place with loose, crackling magic: to put out every lamp, set off every magic trap, clear a room."}
+  # Outside fights: two that come free, two that are cheap to learn, and three more.
+  - {id: find_magic, name: Find Magic, affinity: arcane, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Tell which things around you are magic",
+     can: "Shows which things around you are magic: on a market stall, in a dead man's pockets, behind a wall."}
+  - {id: magic_mark, name: Magic Mark, affinity: arcane, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Leave a mark that only people you choose can see. You feel it when somebody touches it",
+     can: "Leaves a mark only the people you choose can see: on a door, a coin, a map, a sleeping man's boot."}
+  - {id: magic_trail, name: Magic Trail, affinity: arcane, form: sense, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "See the trail a spell left behind, and follow it to whoever cast it",
+     can: "Shows the trail a spell left: from a burnt house to a mage, from a curse to the one who paid for it."}
+  - {id: feed_magic, name: Feed Magic, affinity: arcane, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Put mana into a magic thing that has run dry, and it works once more",
+     can: "Wakes a magic thing that has run dry, once: an old lamp, a dead portal, a guardian of stone."}
+  - {id: study_an_item, name: Study an Item, affinity: arcane, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Learn what a magic item does before you use it",
+     can: "Tells what a magic item does before anyone tries it: a ring, a sealed jar, a gift from a rival."}
+  - {id: break_a_spell, name: Break a Spell, affinity: arcane, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+     fx: "End a magic seal, a magic lock or a curse on a thing. A roll decides",
+     can: "Takes a spell apart: a seal on a door, a magic lock, a curse on a blade, a charm on a love letter."}
+  - {id: spell_in_a_bottle, name: Spell in a Bottle, affinity: arcane, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_spell_in_a_bottle],
+     fx: "Put one of your Common attack spells in a bottle. This skill's mana pays for it. Later you, or anyone you give it to, can throw it once for no mana. You can have one bottle at a time",
+     can: "Keeps a spell in a bottle for later or for someone else: for a watchman, a child, a barrel of oil."}
+  # With one of the older affinities.
+  - {id: spellfire, name: Spellfire, affinity: arcane, joins: flame, leans: in_a_row, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_spellfire],
+     fx: "1 hit, and the foe burns for 2 turns, or 3 if your power is 3",
+     can: "Lights a fire that burns magic too: a seal, an enchanted rope, a page that won't burn."}
+  - {id: charged_blade, name: Charged Blade, affinity: arcane, joins: iron, leans: in_a_row, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, affinity_only: true, effects: [own_charged_blade],
+     fx: "2 hits. It costs stamina, but it still counts as a spell in a row. Your power doesn't make it better itself",
+     can: "Fills a blade or a tool with magic for one stroke: to cut a chain, to carry a spell into armour."}
+  - {id: cool_head, name: Cool Head, affinity: arcane, joins: mind, leans: in_a_row, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_cool_head],
+     fx: "Block. For the next 3 turns your spells don't cost more as your power grows",
+     can: "Keeps your head clear while magic roars around you: in a storm of spells, in a panic, before a judge."}
+  - {id: two_spells_at_once, name: Two Spells at Once, affinity: arcane, joins: song, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, limit: fight, affinity_only: true, effects: [own_two_spells_at_once],
+     fx: "Block. Next turn you can cast two Common spells, and you pay for both",
+     can: "Speaks two spells in one breath: a light and a lock, a push and a catch, a bolt and a shield."}
+  - {id: blood_for_mana, name: Blood for Mana, affinity: arcane, joins: blood, form: ward, rarity: uncommon, cooldown: 3, affinity_only: true, effects: [own_blood_for_mana],
+     fx: "Block. You lose 8 % of your HP and get back 20 % of your mana",
+     can: "Turns blood into magic: to wake a thing that has run dry, to pay a door that asks for blood."}

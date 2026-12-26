@@ -20,6 +20,7 @@ SOURCE = "own"  # The `source` of a hit that a path costs a foe: no attack, so n
 OVERFLOW = "overflow"  # Life's second path, which counts what any skill heals past full.
 SPILLED = "spilled"  # Marked by a skill that did.
 CHOSEN = "chosen_"  # Before a skill's id, on the fight: the answer to what it asked after its roll (MF7).
+CAP = 3  # Hits all the paths together add to one attack.
 LOCK = 3  # Exchanges in which a foe that was stopped can't be stopped again by a path.
 
 
@@ -242,6 +243,10 @@ class Path:
         """What any skill costs now, after every discount (MF16)."""
         return cost
 
+    def covers(self, state: GameState, row: OwnThing, skill: Skill, choice: str) -> bool:
+        """Whether this one of its orders has paid for the move's skill already: no price, no wait (MF15)."""
+        return False
+
     def ready(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> bool:
         """Whether this skill may be used now though it still waits (MF16)."""
         return False
@@ -308,7 +313,7 @@ class Path:
     ) -> bool:
         return False
 
-    def goes_on(self, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
+    def goes_on(self, state: GameState, row: OwnThing, skill: Skill, acts: list[Active]) -> bool:
         """Whether this skill's rule also hits one more foe, which the player may name (D-240)."""
         return False
 
@@ -393,6 +398,11 @@ class Path:
         """The most HP this exchange's blows may cost, before a shell takes its part."""
         return amount
 
+    def pays_hp(self, sim: Simulation, row: OwnThing, amount: int) -> tuple[int, str]:
+        """The HP that it pays for now, out of what blows are about to cost after a shell's part, and the
+        words (MF15)."""
+        return 0, ""
+
     def counts_down(self, state: GameState, row: OwnThing, foe: Foe, condition: str) -> bool:
         """Whether a condition loses a turn now. Nobody is asked about one that stops a foe: it does."""
         return True
@@ -423,6 +433,10 @@ class Path:
     def no_use(self, state: GameState, data: GameData, row: OwnThing, target: str) -> str | None:
         """Why the skill can't be used outside a fight now (`cast` with the purpose `use`)."""
         return f"{row.name} has no use of this kind outside a fight"
+
+    def free_use(self, state: GameState, row: OwnThing, target: str) -> bool:
+        """Whether this use has been paid for already (MF15)."""
+        return False
 
     def use(self, sim: Simulation, row: OwnThing, target: str) -> str:
         """It is used outside a fight, with no roll. `target` is what the player said. Returns the words."""
@@ -613,6 +627,20 @@ def pay(sim: Simulation, pool: str, amount: int, name: str) -> bool:
     if amount > 0:
         sim.emit("pool_paid", {"pool": pool, "amount": amount, "reason": name})
     return True
+
+
+def gain_mana(sim: Simulation, amount: int, name: str) -> str:
+    """A rule gives mana back, never past full. Returns the words (MF15)."""
+    back = min(max(0, sim.state.mana_spent), amount)
+    if back <= 0:
+        return ""
+    sim.emit("pools_restored", {"mana": back, "stamina": 0, "reason": name})
+    return f"{name} gives back {back} mana."
+
+
+def share_of(whole: int, percent: int) -> int:
+    """A percent of a pool, rounded up."""
+    return -(-whole * percent // 100)
 
 
 def on_foes(state: GameState, *keys: str) -> bool:
