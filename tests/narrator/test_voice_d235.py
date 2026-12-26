@@ -336,7 +336,8 @@ def test_d235_the_opening_starts_on_what_the_character_feels(tmp_path: Path, cap
     brief = " ".join(brief.split())
     assert code == 0, brief
     felt = [
-        brief.find(words) for words in ("what they want this morning", "every sentence makes sense by itself")
+        brief.find(words)
+        for words in ("what the character feels about this morning", "every sentence makes sense by itself")
     ]
     assert -1 not in felt and max(felt) < brief.find("Tell the collapse")
     assert "do not stop to explain" in brief

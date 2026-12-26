@@ -30,4 +30,4 @@ The full files of the skills (only their public pages), Chinese web-novel skills
 
 ## Cost
 
-Two test openings: 317,799 agent tokens, measured. The main session's own tokens were not measured.
+Four test openings and two later turns: 644,308 agent tokens, measured. The main session's own tokens were not measured.
