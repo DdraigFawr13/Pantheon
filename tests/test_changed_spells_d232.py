@@ -267,6 +267,7 @@ def test_a_woven_flight_stays_in_the_fight_as_its_card_says() -> None:
 
 def test_a_hold_that_is_no_longer_says_it_adds_nothing() -> None:
     sim = _woven_sim()
-    bind = next(s for s in DATA.skills if s.form == "bind" and s.rarity == "common" and not s.effects)
+    binds = [s for s in DATA.skills_on(True) if s.form == "bind" and s.rarity == "common"]
+    bind = next(s for s in binds if not any("own_" in e for e in s.effects))  # One that only holds.
     assert "adds nothing here" in _words(sim, bind.id, "storm_shock")
     assert "Held this turn and next turn" in _words(sim, bind.id, "death_dead_hands")

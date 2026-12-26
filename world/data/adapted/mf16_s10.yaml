@@ -1,0 +1,74 @@
+# MF16.S10b (D-251): a rule of its own for 18 Common skills that were copies: 15 weapon moves, and Quick Fix, Rally Cry
+# and Taunt. The rules are in `engine/own/varied_s10.py`, the cards in `ui/cli/varied_cards_s10.py`; why, the clever uses
+# and the test fights: docs/specs/varied-skills/s10.md.
+#
+# Back Way, the nineteenth of S10, is its own slice (S10c): it needs a fight that can be entered again.
+slice: mf16_s10
+
+effects:
+  # Blocks
+  - {id: own_mf7_iron_guard, affinity: martial, name: "Iron Guard", kind: own, params: {does: rule, least: 50, says: "a Failure still blocks as much as a Success at a cost"}, grows: {}}
+  - {id: own_mf7_duck_and_weave, affinity: martial, name: "Duck and Weave", kind: own, params: {does: rule, hits: 1, attackers: 2, says: "if you take no damage while 2 foes or more attack you, one hits another: the foe you chose loses 1 hit"}, grows: {}}
+  - {id: own_mf7_brace, affinity: martial, name: Brace, kind: own, params: {does: rule, hits: 1, exchanges: 1, says: "each heavy attack you block fully costs that foe 1 hit, and it is on the ground next turn"}, grows: {}}
+  - {id: own_mf7_take_cover, affinity: martial, name: "Take Cover", kind: own, params: {does: rule, says: "next turn, no attack reaches you if you use an item or a healing skill, look a foe over or talk"}, grows: {}}
+  - {id: own_mf7_turn_the_blade, affinity: martial, name: "Turn the Blade", kind: own, params: {does: rule, says: "if you block fully, the foe you chose can only block next turn"}, grows: {}}
+  - {id: own_mf7_x_spellblade_spell_parry, affinity: martial, name: "Spell Parry", kind: own, params: {does: rule, mana: 4, most: 8, says: "each attack you block fully from a foe with an affinity gives you 4 mana back, 8 at most"}, grows: {}}
+  # Moves
+  - {id: own_mf7_light_foot, affinity: martial, name: "Light Foot", kind: own, params: {does: rule, quick: 1, miss_one_in: 2, exchanges: 1, says: "the foe you choose chases you: its attack misses 1 time in 2, and on changed ground it then falls; you still make a move this turn"}, grows: {}}
+  - {id: own_mf7_disengage, affinity: martial, name: Disengage, kind: own, params: {does: rule, run: 0, says: "if you fail to get away, no attack does damage to you this turn"}, grows: {}}
+  - {id: own_mf7_bound_away, affinity: martial, name: "Bound Away", kind: own, params: {does: rule, run: 25, says: "25 more chances in 100 to get away"}, grows: {}}
+  - {id: own_mf7_grapple_line, affinity: martial, name: "Grapple Line", kind: own, params: {does: rule, exchanges: 2, says: "choose, each once a fight: up, out of reach of every attack this turn; trip one foe for 2 turns; or away, out of the fight with no roll if a foe is on the ground"}, grows: {}}
+  # Attacks
+  - {id: own_mf7_x_cutpurse_lift, affinity: martial, name: Steal, kind: own, params: {does: rule, no_hit: 1, says: "a good roll takes now what the foe would have left when it fell"}, grows: {}}
+  - {id: own_mf7_x_fistsworn_pressure_point, affinity: martial, name: "Pressure Point", kind: own, params: {does: rule, says: "once later in the fight, with any move of yours, you may stop that foe's attack"}, grows: {}}
+  - {id: own_mf7_x_sellsword_weapon_master, affinity: martial, name: "Weapon Master", kind: own, params: {does: rule, hits: 1, most: 2, says: "1 more hit for each other attack skill that has hit since you last used this, 2 at most"}, grows: {}}
+  - {id: own_mf7_x_spellblade_edgecast, affinity: martial, name: Edgecast, kind: own, params: {does: rule, says: "the foe also gets the conditions of one Bolt you could cast now; you pay that Bolt's cost too"}, grows: {}}
+  - {id: own_mf7_x_wayfinder_first_shot, affinity: martial, name: "First Shot", kind: own, params: {does: rule, says: "if this puts the foe out of the fight, you make another move this turn"}, grows: {}}
+  # Without an affinity
+  - {id: own_mf7_x_hearthwright_quick_fix, affinity: martial, name: "Quick Fix", kind: own, params: {does: rule, less: 40, says: "choose: the last item you used up in this fight is whole again, once between full rests; or the next attacks that would hurt you do 40 % less damage"}, grows: {}}
+  - {id: own_mf7_x_marshal_rally_cry, affinity: martial, name: "Rally Cry", kind: own, params: {does: rule, heal: 4, says: "heals 4 % more for each foe in the fight after the first"}, grows: {}}
+  - {id: own_mf7_x_warden_taunt, affinity: martial, name: Taunt, kind: own, params: {does: rule, quick: 1, says: "next turn that foe makes a heavy attack; you still make a move this turn"}, grows: {}}
+
+changes:
+  # Blocks
+  - {id: iron_guard, to: {cooldown: 1, effects: [own_mf7_iron_guard], fx: "Block. A Failure still blocks as much as a Success at a cost"}}
+  - {id: duck_and_weave, to: {cooldown: 2, effects: [own_mf7_duck_and_weave], fx: "Block, and choose a foe. If you block fully while 2 foes or more attack you, another foe's attack lands on the one you chose: it loses 1 hit"}}
+  - {id: brace, to: {cooldown: 4, effects: [own_mf7_brace], fx: "Block. Each foe whose heavy attack you block fully loses 1 hit and is on the ground next turn"}}
+  - {id: take_cover, to: {cooldown: 3, effects: [own_mf7_take_cover], fx: "Block, and you are behind something solid. Next turn, if you use an item or a healing skill, look a foe over or talk, you stay behind it: no attack does damage to you that turn. Any other move brings you out"}}
+  - {id: turn_the_blade, to: {cooldown: 3, effects: [own_mf7_turn_the_blade], fx: "Block, and choose a foe. If it attacks you and you block fully, it is off balance: next turn it can only block. As after any block, a heavy attack follows"}}
+  - {id: x_spellblade_spell_parry, to: {effects: [own_mf7_x_spellblade_spell_parry], fx: "Block. Each attack you block fully from a foe with an affinity gives you 4 mana back, 8 at most"}}
+  # Moves
+  - {id: light_foot, to: {cooldown: 3, effects: [own_mf7_light_foot], fx: "Choose a foe and make it chase you. Its attack this turn misses 1 time in 2. If it misses and the ground is icy, wet, dark, overgrown or broken, the foe is on the ground next turn. You still make a move this turn"}}
+  - {id: disengage, to: {effects: [own_mf7_disengage], fx: "Run away, with no bonus to the roll. If it fails, no attack does damage to you this turn"}}
+  - {id: bound_away, to: {effects: [own_mf7_bound_away], fx: "Run away, with 25 more chances in 100 to succeed"}}
+  - {id: grapple_line, to: {effects: [own_mf7_grapple_line], fx: "Choose, each once a fight. Up: no attack does damage to you this turn. Trip, on a Triumph or a Success: one foe is on the ground this turn and next turn. Away: if a foe is on the ground, you get out of the fight. Up and Away need no roll"}}
+  # Attacks
+  - {id: x_cutpurse_lift, to: {limit: foe, effects: [own_mf7_x_cutpurse_lift], fx: "The foe loses no HP. You take now what it would have left when it fell, and you keep it even if you run or let the foe go. It leaves nothing more"}}
+  - {id: x_fistsworn_pressure_point, to: {limit: foe, effects: [own_mf7_x_fistsworn_pressure_point], fx: "1 hit. Once on a later turn of this fight, with any move you make, you may stop that foe's attack"}}
+  - {id: x_sellsword_weapon_master, to: {effects: [own_mf7_x_sellsword_weapon_master], fx: "1 hit, and 1 more for each other attack skill of yours that has hit since you last used this, 2 more at most"}}
+  - {id: x_spellblade_edgecast, to: {effects: [own_mf7_x_spellblade_edgecast], fx: "1 hit. Choose a Bolt that you could cast now and that leaves a condition, and pay its cost too: the foe also gets the Bolt's conditions, even if it is blocking"}}
+  - {id: x_wayfinder_first_shot, to: {cooldown: 2, effects: [own_mf7_x_wayfinder_first_shot], fx: "1 hit. If that puts the foe out of the fight, you make another move this turn"}}
+  # Without an affinity
+  - {id: x_hearthwright_quick_fix, to: {form: ward, effects: [own_mf7_x_hearthwright_quick_fix], fx: "Block, and choose. Item: the last item you used up in this fight is whole again, once between full rests. Armour: the next time attacks in this fight would cost you HP, they do 40 % less damage. Outside a fight, patch a broken thing until it can be mended"}}
+  - {id: x_marshal_rally_cry, to: {effects: [own_mf7_x_marshal_rally_cry], fx: "Heal 10 % of your full HP, and 4 % more for each foe in the fight after the first"}}
+  - {id: x_warden_taunt, to: {form: sense, cooldown: 0, limit: foe, effects: [own_mf7_x_warden_taunt], fx: "Next turn that foe makes a heavy attack on you, whatever it meant to do. Your rolls against it have 5 more chances in 100 for the rest of the fight. You still make a move this turn"}}
+
+can:
+  iron_guard: "Holds what must not open: a door against a crowd, a gate in a flood, the lid of a coffin that knocks."
+  duck_and_weave: "Slips through where there is no room: a market crowd, a rockfall, a ring of bullies who grab each other."
+  brace: "Stops something heavy in its tracks: a runaway cart, a charging bull, a log rolling down the hill."
+  take_cover: "Finds what will hide you or stop an arrow: a tree, a well, a table on its side, a very large friend."
+  turn_the_blade: "Knocks a thing out of a hand or off its line: a dagger, a cup of poison, a pen about to sign."
+  x_spellblade_spell_parry: "Bats magic aside with steel: a thrown curse, a magic trap's bolt, a spark falling on dry straw."
+  light_foot: "Crosses what would not hold anyone else: thin ice, a rotten roof, deep mud, a floor that creaks."
+  disengage: "Gets you out of a hold unhurt: a drunk's grip, a tavern brawl, a rope, an unwanted dance."
+  bound_away: "Clears a gap in one leap: a chasm, an alley between roofs, a moat, the space to a leaving boat."
+  grapple_line: "Throws a hook and line: to climb a wall, swing over a river, pull a key or a lantern to you."
+  x_cutpurse_lift: "Takes a thing off someone who is looking at you: a key from a belt, a letter, a ring, a sentry's own whistle."
+  x_fistsworn_pressure_point: "Numbs a hand or loosens a grip with one finger: a thief's wrist, a cramped leg, a jaw clamped shut."
+  x_sellsword_weapon_master: "Reads a weapon like a page: who forged it, who carried it, what it was last used for."
+  x_spellblade_edgecast: "Puts a spell into an edge and keeps it there: a blade that lights a cave, chills a drink or burns a rope."
+  x_wayfinder_first_shot: "Hits a small far mark before anyone moves: a rope, a lantern, an apple, the bell that would raise the alarm."
+  x_hearthwright_quick_fix: "Patches a broken thing until it can be mended: a wheel, a boot, a leaking boat, a cracked flask."
+  x_marshal_rally_cry: "Gets tired or frightened people moving: a routed militia, a bucket line, a crew that wants to go home."
+  x_warden_taunt: "Makes one person lose their temper with you: a sentry at a post, a boaster, a rival in front of a judge."

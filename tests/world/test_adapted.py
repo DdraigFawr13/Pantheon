@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own
-from pantheon.engine.own import joined, promises, varied_s6, varied_s7, varied_s8, varied_s9
+from pantheon.engine.own import joined, promises, varied_s6, varied_s7, varied_s8, varied_s9, varied_s10
 from pantheon.world import adapted
 from pantheon.world.adapted import AdaptedError, AdaptedFile, merge
 from pantheon.world.loader import CanonError, load_data
@@ -133,6 +133,7 @@ def test_canon_swaps_and_changes() -> None:
     slices.append({**varied_s7.RULES, "push_away": own.iron})  # Its rule is the magnet's own.
     slices.append(varied_s8.RULES)
     slices.append(varied_s9.RULES)
+    slices.append(varied_s10.RULES)
     slices += [p.SKILLS for p in own.NEW]  # The affinities of MF15 (D-247).
     coded = [i for rules in slices for i in rules]
     assert len(coded) == len(set(coded)) and set(coded) == ruled <= {*joined.RULES, "spark_dodge", "push_away"}

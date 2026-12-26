@@ -6,6 +6,7 @@ The narrator names the kind of a reward; every amount here comes from `world/dat
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from pantheon.engine import talents
@@ -184,16 +185,40 @@ def _running(entries: tuple[Any, ...]) -> list[tuple[int, Any]]:
     return out
 
 
+ROBBED = "robbed"  # On a foe: what it carried was taken while it stood, so its fall leaves nothing (MF16).
+
+
+def has_loot(data: GameData, foe: Foe) -> bool:
+    """Whether this foe would leave anything when it falls: not one more foe (D-170), nor one robbed."""
+    return not foe.extra and not foe.own.get(ROBBED) and f"foe:{foe.worth}" in data.rewards.loot
+
+
+def rob(sim: Simulation, foe: Foe) -> list[dict[str, Any]]:
+    """Take now what a foe that stands would leave when it falls; then it leaves nothing (MF16.S10b). What a
+    Talent adds for a won fight (Windfall) waits for the win."""
+    if not has_loot(sim.rules.data, foe):
+        return []
+    sim.emit("own_changed", {"key": ROBBED, "to": 1, "foe": foe.id})
+    return _search(sim, [foe], won=False)
+
+
 def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     """After a won fight, each fallen foe's body is searched: one roll on its threat's table. A settled foe
     leaves no body (D-189)."""
     fight = sim.state.fight
     if fight is None:
         return []
+    down = [f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled]
+    return _search(
+        sim, [f for f in down if not f.own.get(ROBBED)], robbed=[f for f in down if f.own.get(ROBBED)]
+    )
+
+
+def _search(
+    sim: Simulation, fallen: list[Foe], won: bool = True, robbed: Sequence[Foe] = ()
+) -> list[dict[str, Any]]:
+    """Everything these foes leave. `robbed` have been searched already, and only count for a won fight."""
     data = sim.rules.data
-    fallen = [  # One more foe pays nothing (D-170).
-        f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled
-    ]
     paid = [roll_loot(sim, f"foe:{f.worth}", f.name) for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
     for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
@@ -204,8 +229,12 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
             sim.emit("item_changed", {"item": item, "quantity": 1, "reason": foe.name})
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
     paying = [f for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
-    for _ in range(talents.extra_loot_rolls(sim.state, data) if paying else 0):  # Windfall (D-156).
-        paid.append(roll_loot(sim, f"foe:{paying[0].worth}", talents.label(sim.state, data)))
+    first = next(iter([*paying, *robbed]), None) if won else None
+    for _ in range(
+        talents.extra_loot_rolls(sim.state, data) if first is not None else 0
+    ):  # Windfall (D-156).
+        assert first is not None
+        paid.append(roll_loot(sim, f"foe:{first.worth}", talents.label(sim.state, data)))
     for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
             paid.append(roll_loot(sim, f"foe:{foe.worth}", foe.name))

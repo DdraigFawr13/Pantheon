@@ -1,11 +1,7 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s10:
-  [iron_guard, duck_and_weave, brace, light_foot, take_cover, turn_the_blade, disengage, bound_away,
-   grapple_line, x_cutpurse_lift, x_cutpurse_back_way, x_fistsworn_pressure_point, x_sellsword_weapon_master,
-   x_spellblade_edgecast, x_spellblade_spell_parry, x_wayfinder_first_shot, x_hearthwright_quick_fix,
-   x_marshal_rally_cry, x_warden_taunt]
+s10: [x_cutpurse_back_way]
 s11:
   [flame_curtain, firepot, t2_spellblade_heat_shimmer, t2_hearthwright_leather_apron, slagged_plate, gutter,
    chain_lightning, cordon, seizing_arc, tripwire_arc, t2_elementalist_skyfall, t2_wildblood_stormcrown,
