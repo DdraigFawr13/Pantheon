@@ -15,6 +15,7 @@ from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
 from pantheon.engine.oaths import boon_growth
 from pantheon.engine.paths import offer_paths
+from pantheon.engine.rng import deal
 from pantheon.engine.state import (
     HP_PER_STEP,
     HP_PER_VIGOR,
@@ -232,6 +233,17 @@ def _teachable(rows: tuple[Skill, ...]) -> dict[str, list[Skill]]:
     return found
 
 
+def _taught_pool(state: GameState, data: GameData, affinity: str) -> list[str]:
+    """What `offer_taught_skill` draws from."""
+    held = state.skills if on_affinity_rules(state) else {}
+    everyday = data.everyday_magic() if on_affinity_rules(state) else data.basic_ids()
+    return sorted(
+        s.id
+        for s in _teachable(data.skills).get(affinity, ())
+        if s.id not in held and s.id not in everyday and closed_to(state, data, s) is None
+    )
+
+
 def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> None:
     """The Unwritten's start: three Common skills of the people's affinity that cost something, taught by
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
@@ -239,16 +251,9 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     the everyday magic, which towns teach for less (D-142, D-214). One of the three is always an attack, where
     the affinity has one (D-232), and one is for life outside fights (D-242). `rest`: it wakes late, so a full
     rest makes the offer."""
-    held = sim.state.skills if on_affinity_rules(sim.state) else {}
-    everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
-    pool = [
-        s
-        for s in _teachable(sim.rules.data.skills).get(affinity, ())
-        if s.id not in held and s.id not in everyday and closed_to(sim.state, sim.rules.data, s) is None
-    ]
-    if not pool:
+    ids, data = _taught_pool(sim.state, sim.rules.data, affinity), sim.rules.data
+    if not ids:
         return
-    ids, data = sorted(s.id for s in pool), sim.rules.data
     table = data.skills_on(on_affinity_rules(sim.state))  # The affinity rules change what some skills do.
     rows = [row_of(table, i) for i in ids]
     strikes = [s.id for s in rows if s is not None and usable.attacks(data, s)]
@@ -437,6 +442,22 @@ def open_offer(state: GameState) -> list[str]:
     return [s for s in state.skill_offers[0] if s not in state.skills] if state.skill_offers else []
 
 
+def start_pool(state: GameState, data: GameData) -> list[str]:
+    """What the starting pick now open may be rerolled to: all its affinity could offer. Rerolls have no
+    limit, so each of these may be picked (D-245). Empty for every later offer: by then time has passed."""
+    name = first_pick(state, data)
+    if name is None or state.minutes > 0 or state.skill_offers[0] in state.rest_offers:
+        return []
+    return _taught_pool(state, data, name)
+
+
+def start_deals(state: GameState, data: GameData, seed: int) -> list[list[str]]:
+    """The rest of that pool, dealt in threes from the character's own seed (ENG-03, D-245)."""
+    offer = open_offer(state)
+    rest = [s for s in start_pool(state, data) if s not in offer]
+    return deal(seed, f"skills:{first_pick(state, data)}", rest, _OFFER_SIZE)
+
+
 def can_decline(state: GameState) -> bool:
     """Whether the offer now open came with a full rest, so that the player may take none of it (D-232). The
     picks at a start and those of a level can't be (D-214, D-223), unless nothing in one is new."""
@@ -449,7 +470,7 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
         first = first_pick(sim.state, sim.rules.data)
         sim.emit("skill_offer_declined", {"skills": list(sim.state.skill_offers[0]), "first": first})
         return
-    if skill_id not in open_offer(sim.state):
+    if skill_id not in open_offer(sim.state) and skill_id not in start_pool(sim.state, sim.rules.data):
         raise Rejected(f"{skill_id} is not on offer")
     skill = _skill(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_offer": True})
