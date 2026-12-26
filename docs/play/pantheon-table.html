@@ -205,10 +205,10 @@ div.pick { cursor: pointer; gap: 6px; }
 .preview button:not(.kw) { min-height: 44px; min-width: 104px; }
 .preview .back { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--page); color: var(--ink); border: 1px solid var(--brass); border-radius: 8px; padding: 0 16px; cursor: pointer; }
 form.own { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-form.own input { font: 1rem var(--prose); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; }
+form.own textarea { display: block; width: 100%; max-height: 146px; resize: none; overflow-y: auto; font: 1rem/1.5 var(--prose); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); color: var(--ink); min-width: 0; }
 form.own button, .primary { font: 700 .95rem var(--display); letter-spacing: .05em; background: var(--brass); color: var(--page); border: 0; border-radius: 8px; padding: 0 16px; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .state { font: .8rem/1.45 var(--mono); color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
 .state.busy::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brass); margin-right: 8px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .2; } }
@@ -395,12 +395,13 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .waits { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: .95rem/1.4 var(--prose); border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; }
 .waits[hidden] { display: none; }
 .waits button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 700 .92rem var(--display); cursor: pointer; }
-#waits, #roll, #story, #due { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
+#waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
 form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
 form.own .left.over { color: var(--blood); font-weight: 600; }
-.dock form.own input, .dock form.own button { min-height: 44px; }
+.dock form.own textarea, .dock form.own button { min-height: 46px; }
+.dock form.own button { align-self: end; }
 .tag { font: 600 .74rem var(--prose); letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 0 8px; }
 .choice .rule, .choice .terms, .choice .odds { font-family: var(--prose); font-size: .86rem; }
 .card .sub, .offer .sub, .sent .swait, .state, .list, .kv, .create .hint, .runs .hint, .moment .msub, .lvl { font-family: var(--prose); }
@@ -568,7 +569,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   <section class="offer" id="naming" hidden></section>
   <div class="dock" id="dock">
     <form class="own" id="own" autocomplete="off">
-      <input id="ownText" placeholder="What do you do?" aria-label="Your own action" aria-describedby="ownLeft">
+      <textarea id="ownText" rows="1" enterkeyhint="send" placeholder="What do you do?" aria-label="Your own action" aria-describedby="ownLeft"></textarea>
       <button type="submit" id="ownBtn">Do it</button>
       <p class="left" id="ownLeft" aria-live="polite" hidden></p>
     </form>
@@ -692,7 +693,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   const turnOf = (s) => (s && s.created ? `${s.timeline}:${s.turn}` : "form");
   // The wait is over: what was picked for that message is used up, and a reload must not show it again.
   function endSent() {
-    if ((sentMsg || "").startsWith("Pantheon choose:")) picks = {};
+    const chose = /^Pantheon choose: (.*)$/s.exec(sentMsg || "");
+    if (chose) { chose[1].split("; ").forEach((p) => { delete picks[p.split(" ")[0]]; }); pickNext = true; }
     pointOpen = false; sentAt = null;
     try { sessionStorage.removeItem(SENT_KEY); } catch {}
   }
@@ -719,6 +721,29 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const first = screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
+  // The same turn can still ask something new (D-242). After a pick, the next pick that is due opens at its first
+  // line. An odds card comes into view with its buttons clear of the move box, once: when it arrives, or when the
+  // page is opened again on it. After a break the scene comes first, and so does a new turn.
+  let pickNext = false, askKey = null, askToOpen = false;
+  function openPick(sameTurn) {
+    const next = pickNext && sameTurn && tab === "story" && ["due", "clash", "naming"].map($).find((n) => !n.hidden);
+    pickNext = false;
+    if (next) next.scrollIntoView({ block: "start" });
+  }
+  function openAsk() {
+    if (!askToOpen || tab !== "story") return;
+    askToOpen = false;
+    const box = $("preview").getBoundingClientRect(), top = box.top - document.querySelector("header.bar").getBoundingClientRect().bottom - 12;
+    const low = box.bottom - (window.innerHeight - $("dock").offsetHeight - 12);
+    if (low > 0) window.scrollBy(0, low); else if (top < 0) window.scrollBy(0, Math.max(top, low)); // One too long to fit shows its buttons.
+  }
+  function noteAsk(s, answered, opened) {
+    const key = s.preview ? turnOf(s) + JSON.stringify(s.preview) : null;
+    if (!key) askToOpen = false;
+    else if ((answered || key !== askKey) && sentAt === null) askToOpen = !opened;
+    askKey = key;
+    openAsk();
+  }
   function noteTurn(s) {
     if (shownTurn !== null && shownTurn !== turnOf(s)) turnToOpen = true;
     shownTurn = turnOf(s);
@@ -728,7 +753,22 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
 
   // A free point waits while the player moves (D-223): one line above the scene opens its card.
+  // One picked and not confirmed stays in hand while turns pass (D-242): the line says so and opens it again.
   let pointOpen = false;
+  const inHand = (g) => [].concat(picks[g.kind] || []);
+  function pointWaits(s) { // Placed between turns only; a card with a pick on it stays in view while the turn is written.
+    const g = s.retired || s.dead ? null : (s.choice_groups || []).find((x) => x.waits);
+    return g && (!s.in_progress || (pointOpen && inHand(g).length)) ? g : null;
+  }
+  function openPoint() { pointOpen = true; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
+  // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
+  function pointLine(g, open) {
+    const many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const b = el("button", null, open ? "Not now" : many ? "Place them" : "Place it"); b.type = "button";
+    b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
+    b.addEventListener("click", () => { if (open) { pointOpen = false; delete picks[g.kind]; render(); } else openPoint(); });
+    return [el("span", null, held.length ? `Picked but not placed yet: ${held.join(", ")}.` : many ? `${g.count} free points can wait.` : "A free point can wait."), b];
+  }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
   // before the result (D-223).
   // The Level and the bars at the top wait too, until its card has been on the screen.
@@ -780,10 +820,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   function renderWaits(g) {
     const box = $("waits"); box.replaceChildren(); box.hidden = !g;
     if (!g) return;
-    const b = el("button", null, pointOpen ? "Not now" : g.count > 1 ? "Place them" : "Place it"); b.type = "button";
-    b.setAttribute("aria-expanded", String(pointOpen)); b.setAttribute("aria-controls", "due");
-    b.addEventListener("click", () => { pointOpen = !pointOpen; delete picks[g.kind]; render(); if (pointOpen) $("due").scrollIntoView({ block: "start" }); });
-    box.append(el("span", null, g.count > 1 ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(...pointLine(g, pointOpen));
   }
 
   // Take everything about a character off the page (D-191), so a new run never shows the last one's name, bars,
@@ -812,7 +849,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
-    const sameTurn = shownTurn === turnOf(s), heard = heardBack(s);
+    const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() : !sameTurn, heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
     else if (s.retired) { note.append(el("strong", null, "Retired"), document.createTextNode(`${s.name}'s story has ended. To pick it up again, open Settings on the Character tab.`)); }
@@ -820,7 +857,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     // Drawn last, once everything else has its height. A new turn opens at its own first line instead.
     const showNote = () => { placeNote(); if (heard && sameTurn) note.scrollIntoView({ block: "center" }); };
     if (!s.created) {
-      clearCharacter();
+      clearCharacter(); setOwn(""); // A new life starts with no words of the last one.
       showTab("story"); // The opening is read there, whichever tab the last character was on.
       $("tab-story").style.display = "none";
       $("meta").textContent = "A new life";
@@ -830,7 +867,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       return;
     }
     // A new screen ends the wait once the turn is done, or when a preview now waits for the player (D-082 (9)).
+    const waited = sentAt !== null;
     if (sentAt !== null && s.version !== sentAt && (!s.in_progress || s.preview)) endSent();
+    const answered = waited && sentAt === null;
     clearCreate(); $("tabs").hidden = false;
     renderCharacter(s); renderJournal(s); renderGear(s); renderCodex(s); showTab(tab);
     $("name").textContent = s.name || "Pantheon";
@@ -864,12 +903,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 
     const due = $("due"); due.replaceChildren();
     const all = s.retired ? [] : s.choice_groups || []; // MF.S11: nothing is played until it is picked up again.
-    const waits = s.in_progress || s.dead ? null : all.find((g) => g.waits) || null; // Placed between turns only.
+    const waits = pointWaits(s);
     if (!waits) pointOpen = false;
     renderWaits(waits); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
     const groups = all.filter((g) => !g.waits || (waits && pointOpen));
-    // A pick stands only while its own option is on offer: the next offer may be of the same kind (D-223).
-    Object.keys(picks).forEach((k) => { if (!groups.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
+    // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
+    Object.keys(picks).forEach((k) => { if (!all.some((g) => g.kind === k && [].concat(picks[k]).every((id) => g.options.some((o) => o.id === id)))) delete picks[k]; });
     // D-213: a new character's rolls come first; the picks follow, with the rolls folded above them.
     const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
     due.classList.toggle("rolled", !!rolled);
@@ -879,8 +918,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
       // wanted, and sends one pair per pick, so every point goes in one message (D-080).
       const many = (g.count || 1) > 1;
-      if (many && !Array.isArray(picks[g.kind])) picks[g.kind] = [];
-      if (!many && Array.isArray(picks[g.kind])) delete picks[g.kind];
+      if (many) picks[g.kind] = inHand(g); // One point in hand may have become two, or the other way round.
+      else if (Array.isArray(picks[g.kind])) picks[g.kind] = picks[g.kind][0];
       if (many && picks[g.kind].length > g.count) picks[g.kind] = [];
       const chosen = many ? picks[g.kind] : null;
       due.append(el("h2", null, g.title));
@@ -938,7 +977,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       const taken = (g) => (picks[g.kind] ? [].concat(picks[g.kind]) : []);
       const ready = groups.every((g) => g.waits || taken(g).length === (g.count || 1)) && groups.some((g) => taken(g).length); // Some points may be placed and the rest wait.
       const confirm = el("button", "primary confirm", groups.length > 1 ? "Confirm these choices" : "Confirm");
-      confirm.type = "button"; confirm.dataset.off = ready ? "" : "1"; // status() draws it.
+      confirm.type = "button"; confirm.dataset.off = ready && !(waits && s.in_progress) ? "" : "1"; // status() draws it.
       confirm.addEventListener("click", () => {
         const msg = groups.flatMap((g) => taken(g).map((id) => `${g.kind} ${id}`)).join("; ");
         const names = groups.flatMap((g) => taken(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name));
@@ -983,7 +1022,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const naming = renderNaming(toName, blocked) && mustName; // Only a Talent's first name holds up play.
     $("actions").hidden = blocked || naming || !choices.children.length;
     // MA.S4: on the affinity rules, the box under the moves says a spell can be changed in words.
-    $("own").querySelector("input").placeholder = s.ruleset === "affinity" && s.fight ? "What do you do? Or reshape a spell." : "What do you do?";
+    $("ownText").placeholder = s.ruleset === "affinity" && s.fight ? "What do you do? Or reshape a spell." : "What do you do?";
     const preview = $("preview"); preview.replaceChildren();
     if (s.preview) {
       preview.append(el("div", "label", "Before you act"), el("div", "pwhat", s.preview.text));
@@ -1001,7 +1040,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     preview.hidden = !s.preview;
     held = blocked || naming;
     $("own").hidden = held; delete $("own").dataset.sentHid;
-    status(); noteTurn(s); showNote();
+    status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst);
   }
 
   // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
@@ -1433,7 +1472,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   }
   function renderLeftOff(s) {
     const box = $("leftoff"), l = s.left_off;
-    box.hidden = !(l && l.waiting.length && !$("roll").classList.contains("rolling") && !s.fight && !s.downed && !s.preview && !(s.choice_groups || []).length && !(s.offers || []).length && !s.oath_clash && returning());
+    box.hidden = !(l && l.waiting.length && !$("roll").classList.contains("rolling") && !s.fight && !s.downed && !s.preview && !(s.choice_groups || []).some((g) => !g.waits) && !(s.offers || []).length && !s.oath_clash && returning());
     if (box.hidden) return;
     box.replaceChildren(el("h3", null, "Where you left off"));
     fillLeftOff(box, l);
@@ -1568,6 +1607,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     const st = $("state"), quiet = sentMsg !== null && st.classList.contains("writing");
     st.style.display = quiet ? "none" : "";
     $("dock").hidden = $("own").hidden && (st.hidden || quiet);
+    fitOwn(); // A box out of sight has no height to measure.
   }
 
   // What was last sent, so every redraw can keep showing it until the next turn (sentMsg is cleared with sentAt).
@@ -1612,7 +1652,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     try {
       await post(text);
       if (sentAt === mine) keepSent();
-      if (exact && message === `Pantheon move: ${$("ownText").value.trim()}`) { $("ownText").value = ""; ownLeft(); }
+      if (exact && message === `Pantheon move: ${ownWords()}`) setOwn("");
       if (!switching) settled(); // A move puts the card away; leaving for another run does not.
       status();
     } catch (e) {
@@ -1681,7 +1721,27 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // A move travels as a comment, which holds 4 KiB: 1,000 characters fit at 3 bytes each, with the page's own
   // words around them. The box never cuts text; near the end it counts down, and past it the move waits.
   const OWN_MAX = 1000, OWN_WARN = 200;
-  const tooLong = () => $("ownText").value.trim().length - OWN_MAX;
+  const ownWords = () => $("ownText").value.trim().replace(/\s*\n\s*/g, " "); // A move is one line.
+  const tooLong = () => ownWords().length - OWN_MAX;
+  // The box is as high as its words, up to five lines (D-242).
+  function fitOwn() {
+    const box = $("ownText");
+    if (!box.offsetParent) return;
+    const y = window.scrollY;
+    box.style.height = "auto";
+    if (box.value) box.style.height = `${box.scrollHeight + 2}px`; // 2 for its border.
+    if (window.scrollY !== y) window.scrollTo(0, y); // Measuring makes the page shorter for a moment.
+  }
+  // A half-typed move is kept on this device, one for each run, until it is sent (D-242).
+  const DRAFT_KEY = "pantheon-draft";
+  function drafts() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch { return {}; } }
+  function keepDraft(text) {
+    if (!screenPath) return;
+    const all = drafts();
+    if (text.trim()) all[screenPath] = text; else delete all[screenPath];
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(all)); } catch {}
+  }
+  function setOwn(text) { $("ownText").value = text; keepDraft(text); ownLeft(); fitOwn(); }
   function ownLeft() {
     const over = tooLong(), line = $("ownLeft"), n = Math.abs(over), letters = `${n} character${n === 1 ? "" : "s"}`;
     line.hidden = over < -OWN_WARN;
@@ -1689,13 +1749,19 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     line.textContent = line.hidden ? "" : over > 0 ? `${letters} too long to send. Nothing is cut: shorten it, or send it in two moves.` : `${letters} left`;
     $("ownBtn").disabled = busy() || sendState !== "available" || over > 0;
   }
-  $("ownText").addEventListener("input", ownLeft);
+  $("ownText").addEventListener("input", () => { keepDraft($("ownText").value); ownLeft(); fitOwn(); });
+  $("ownText").addEventListener("keydown", (e) => { // Enter sends, as it did in a box of one line.
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    if (!$("ownBtn").disabled) $("own").requestSubmit();
+  });
+  window.addEventListener("resize", fitOwn);
 
   $("own").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const text = $("ownText").value.trim();
+    const text = ownWords();
     if (!text || tooLong() > 0) return;
-    send(`Pantheon move: ${text}`, null).then(() => { if (sentAt !== null) { $("ownText").value = ""; ownLeft(); } });
+    send(`Pantheon move: ${text}`, null).then(() => { if (sentAt !== null) setOwn(""); });
   });
 
   let tab = "story";
@@ -1711,7 +1777,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       else panel.hidden = name !== t;
     });
     placeNote();
-    openTurn();
+    openTurn(); openAsk();
   }
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -1846,7 +1912,8 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
     if (s.tier_row) [...who.querySelectorAll("dt")].find((d) => d.textContent === "Tier").nextSibling.replaceWith(rich("dd", null, s.tier_row));
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
-    const stats = card("Stats");
+    const stats = card("Stats"), point = pointWaits(s);
+    if (point) { const line = el("div", "waits"); line.append(...pointLine(point, false)); line.inert = away !== null; stats.append(line); }
     const top = Math.max(40, ...Object.values(s.stats || {}));
     words(s.stats).forEach(([k, v]) => {
       const r = el("div", "stat"); const t = el("div", "track"), f = el("div", "fill");
@@ -2339,11 +2406,13 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
       // Random: the engine rolls one of these at creation (questions-coins-1).
       if (p.affinities.length > 1) { const r = el("option", null, "Random"); r.value = "random"; affinity.append(r); }
       affinity.disabled = false; showSecond();
+    }
+    function tellOrigin() { // An origin changes no affinity, so the one picked stays (D-242).
       originText.textContent = setup.origins.find((o) => o.id === origin.value).text;
     }
-    people.addEventListener("change", sync); origin.addEventListener("change", sync);
+    people.addEventListener("change", sync); origin.addEventListener("change", tellOrigin);
     flaw.addEventListener("change", () => { ownFlaw.hidden = flaw.value !== ""; });
-    sync();
+    sync(); tellOrigin();
     go.addEventListener("click", () => {
       if (!name.value.trim()) { err.textContent = "Give your character a name."; return; }
       err.textContent = "";
@@ -2456,8 +2525,9 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
   // One subscription at a time: a switch drops the old run's screen before it shows the new one.
   function watchScreen(path) {
     if (typeof stopScreen === "function") stopScreen();
-    screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false;
+    screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false; askKey = null; askToOpen = false; pickNext = false;
     clearCharacter(); clearCreate();
+    $("ownText").value = drafts()[path] || "";
     $("note").hidden = true; $("meta").textContent = "Loading this run…";
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     listenScreen(path);
