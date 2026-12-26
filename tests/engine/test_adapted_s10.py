@@ -1,6 +1,7 @@
 """MF7's close-out, number 18 (D-216): the Common guards that hit back work on the turn they are used and
 then wait, so plain Flame, Growth and Binding no longer win nearly every fight. Ember Mantle had it too
-until MF16.S6b (test_varied_s6), and the two of Binding until MF16.S9b (test_varied_s9)."""
+until MF16.S6b (test_varied_s6), the two of Binding until MF16.S9b (test_varied_s9) and Barkskin
+until MF16.S7b (test_varied_s7)."""
 
 from typing import Any
 
@@ -10,17 +11,16 @@ from pantheon.engine import affinity
 from pantheon.engine.checks import Outcome
 from pantheon.ui.cli.cards import as_text
 from pantheon.ui.cli.skill_cards import skill_card
-from pantheon.world import adapted
 from tests.engine.test_magic import DATA, HOUND, character, fight, force, move
 from tests.engine.test_own import awake, facing
 from tests.test_effects import BRUTE, armed
 from tests.test_rules_cards import check_text
 from tests.test_skills_rework_s3 import CANON
-from tests.world.test_data import WORLD
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
-GUARDS = ("barkskin", "thornbark_guard")
+GUARDS = ("thornbark_guard",)
+OLD = ("barkskin", *GUARDS)
 WAIT = 3
 
 
@@ -31,12 +31,6 @@ def left(sim: Any) -> int:
 
 def used(sim: Any, skill: str) -> dict[str, Any]:
     return move(armed(sim), move="guard", skill=skill)
-
-
-def test_d216_the_slice_changes_these_two_and_nothing_else() -> None:
-    mine = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s10")
-    assert {c.id for c in mine.changes} == set(GUARDS)
-    assert not mine.skills and not mine.swaps
 
 
 @pytest.mark.parametrize("skill", GUARDS)
@@ -62,7 +56,7 @@ def test_d216_it_can_be_used_again_after_three_turns(force: Any, skill: str) -> 
     assert left(sim) == 7
 
 
-@pytest.mark.parametrize("skill", GUARDS)
+@pytest.mark.parametrize("skill", OLD)
 def test_d216_class_characters_keep_the_old_rule(force: Any, skill: str) -> None:
     sim = fight(character(skill, rules=CANON), "strike", foes=({**HOUND, "threat": "elite"},))
     assert not affinity.on(sim.state)

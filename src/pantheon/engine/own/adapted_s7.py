@@ -48,11 +48,22 @@ DANCED = "dance_done"
 class Lasting(Joined):
     """A skill whose span on the fight is kept under its own id."""
 
+    stretches = True  # Whether Anchored gives it 1 more turn; not where its rule counts its turns.
+
     def lasts_to(self, sim: Simulation, row: OwnThing, turns: int) -> None:
         note(sim, row.id, fight_of(sim.state).exchange + turns - 1)
 
     def left(self, state: GameState, row: OwnThing) -> int:
         return turns_left(state, fight_of(state).own.get(row.id))
+
+    def longer(self, sim: Simulation, row: OwnThing) -> bool:
+        last, stretched = fight_of(sim.state).own.get(row.id, 0), f"{row.id}_longer"
+        once = fight_of(sim.state).own.get(stretched) == last  # A fresh use ends later, so it may be again.
+        if not self.stretches or once or not self.left(sim.state, row):
+            return False
+        note(sim, row.id, last + 1)
+        note(sim, stretched, last + 1)
+        return True
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         left = self.left(state, row)
@@ -391,6 +402,8 @@ class SunLion(Lasting):
 
 
 class PackFromEverywhere(Lasting):
+    stretches = False
+
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
         turns = row.params["turns"]
         self.lasts_to(sim, row, turns)

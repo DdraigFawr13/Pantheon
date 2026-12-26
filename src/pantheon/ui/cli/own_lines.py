@@ -53,6 +53,9 @@ BY_SKILL: dict[str, list[str]] = {
     "slip_away": ["You are [[path_hidden|Hidden]] from next turn."],
     "push_away": [
         "Foes that are [[path_magnet|magnetised]] are thrown back.",
+        "You choose one of two things. Keep the magnet: they stay magnetised. Let it go: they can't attack "
+        "you next turn either, and they are no longer magnetised.",
+        "A foe that was stopped in the last 3 turns can still attack you next turn.",
         "You can use this skill only while at least one foe is magnetised.",
     ],
     "leave_the_ground": [

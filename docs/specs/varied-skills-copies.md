@@ -10,7 +10,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Storm (8): Flash Step, Static Skin, Wild Surge, Bang, Thunderclap Kick, Grounding Strike, Piercing Bolt, Spark Dodge
 - Wind (7): Shove, Tailwind, Turning Wind, Empty Fist, Feather Fall, Dust Devil, Wind Dash
 
-## S7: 31 skills, Common
+## S7: 31 skills, Common (built 2026-12-26, `varied-skills/s7.md`)
 
 - Stone (8): Granite Hide, Anchored, Bulwark, Pebble Shot, Sure Footing, Dig In, Stone Feet, Start a Rockslide
 - Iron (9): Tempered Edge, Iron Skin, Iron Hail, Rust, Ironhand Wrench, Break Guard, Magnet Pull, Armour Up, Push Away
