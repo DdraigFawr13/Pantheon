@@ -24,6 +24,7 @@ from pantheon.engine.own.parts import (
     turns_left,
     turns_word,
 )
+from pantheon.engine.own.shared import misses
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
@@ -40,14 +41,6 @@ BLACK = "black_fire"  # On a foe, while the fire that Black Fire lit burns.
 DEAD = ("death", "spirit")  # The affinity of a foe that is one of the dead, or a spirit.
 
 
-def _misses(sim: Simulation, foe: Foe, one_in: int, why: str) -> str | None:
-    """Whether this blow misses the character, rolled for: the words, or None if it does not."""
-    if sim.rng.roll("world", one_in) != 1:
-        return None
-    sim.emit("blow_strayed", {"foe": foe.id, "name": foe.name, "tag": f"{foe.name} misses {why}"})
-    return f"{foe.name} misses {why}."
-
-
 class Blizzard(Joined):
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
         note(sim, BLIZZARD, fight_of(sim.state).exchange + row.params["turns"] - 1)
@@ -61,7 +54,7 @@ class Blizzard(Joined):
         fight = fight_of(sim.state)
         if not turns_left(sim.state, fight.own.get(BLIZZARD)):
             return None
-        said = _misses(sim, foe, row.params["one_in"], "in the blizzard")
+        said = misses(sim, foe, row.params["one_in"], "in the blizzard")
         if said is not None:
             note(sim, MISSED, fight.exchange, foe)
         return said
@@ -253,7 +246,7 @@ class BlackFire(Joined):
     def strays(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         if not (foe.own.get(BLACK) and foe.conditions.get(BURNING, 0) > 0):
             return None
-        return _misses(sim, foe, row.params["one_in"], "in the dark of the black fire")
+        return misses(sim, foe, row.params["one_in"], "in the dark of the black fire")
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
         for foe, condition in found.ended:

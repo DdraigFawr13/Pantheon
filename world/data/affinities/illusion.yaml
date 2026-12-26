@@ -1,10 +1,22 @@
-# Illusion (MF15.S6, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
-# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+# Illusion (MF15.S6, D-247): the design is docs/specs/affinity-illusion.md, its rules `engine/own/illusion.py`, the
+# cards' words `ui/cli/new_cards/illusion.py`. How such a file works: docs/specs/new-affinities.md.
 id: illusion
 place: 5
 kind: rare
-open: false
+open: true
 adds: Masks   # In a longer mix name: "Fog Mage of Masks" (D-215).
+stat: presence
+about: "What the eye takes for real. Let foes strike at doubles of you, or at attacks that were never there."
+backlash: "For a moment every face in sight is your own."
+kit: [small_picture, new_colour]
+basics: [spot_a_fake, show_what_i_saw]
+style_offer: [false_pit, play_dead, hide_a_door, false_trail]
+second_offer: [shimmer, dress_the_part]
+colour: [confused, 2]
+does: [doubles, together, fools]
+martial: [opening_blow, disengage, duck_and_weave, lunge, x_cutpurse_lift]
+without:
+  element: "No foe resists Illusion or is weak to it, as with the other rare affinities."
 mixes:   # With each affinity before it.
   flame: Heat Haze Mage
   frost: Snowblind Mage
@@ -29,3 +41,135 @@ mixes:   # With each affinity before it.
   arcane: Grand Illusionist
   poison: Toadstool Mage
   sand: Mirage Mage
+counts:
+  double: {name: Doubles, one: double, max: 2}
+own_things:
+  - id: doubles
+    affinity: illusion
+    order: 1
+    name: Which One Is You
+    step: any
+    stock: double
+    skills: [make_doubles, strike_together]
+    offer: [make_doubles]
+    short: "Doubles stand beside you, and foes guess which one is you until you hit them."
+    text: "While you have doubles, each foe that attacks guesses which one is you. If it picks a double, that double is gone and you take no damage. A foe that you hit knows which one is you for its next attack. You can make new doubles once both are gone."
+  - id: real_or_false
+    affinity: illusion
+    order: 2
+    name: Real or False
+    skills: [false_attack, fool_them_all]
+    offer: [false_attack]
+    params: {first: 1, second: 3, most: 2}   # What a real hit does more to a foe fooled once, and twice.
+    short: "Fool a foe with attacks that aren't there, then hit it for real."
+    text: "A false attack does no damage, but the foe can't attack that turn. Your next real hit on a foe you fooled once does 1 more hit, or 3 more if you fooled it twice. Then it is no longer fooled. It can't be fooled a third time before that."
+    meets: "A foe that attacks a double is also fooled once."
+epics:
+  - id: false_place
+    name: False Place
+    rarity: epic
+    affinities: [illusion]
+    text: "A whole place, such as a camp, a house or a ship, looks like another one until dawn. Everyone who comes near sees it."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    params: {}
+    live: true
+effects:
+  - {id: own_false_blade, affinity: illusion, name: False Blade, kind: own, params: {does: rule, says: "next turn the foe blocks and does not attack, and that block does not help it"}, grows: {}}
+  - {id: own_false_pit, affinity: illusion, name: False Pit, kind: own, params: {does: rule, hits: 1, turns: 1, cut: 50, says: "you choose where it jumps: back, out of reach and no danger next turn, or toward you, where next turn its attack does {cut} % less, your attack on it does {hits} more and a block does not help it"}, grows: {}}
+  - {id: own_shimmer, affinity: illusion, name: Shimmer, kind: own, params: {does: rule, one_in: 3, turns: 3, says: "for {turns} turns each attack on you misses 1 time in {one_in}, but not of a foe you have hit since, and not while you have doubles"}, grows: {}}
+  - {id: own_play_dead, affinity: illusion, name: Play Dead, kind: slip, params: {blows: 1}, grows: {}}
+  - {id: own_play_dead_2, affinity: illusion, name: Play Dead, kind: own, params: {does: rule, hits: 1, says: "your next attack that hits does {hits} more"}, grows: {}}
+  - {id: own_false_arrows, affinity: illusion, name: False Arrows, kind: own, params: {does: rule, cut: 50, one_foe: 1, says: "the attack of every other foe does {cut} % less this turn"}, grows: {}}
+  - {id: own_wrong_face, affinity: illusion, name: Wrong Face, kind: own, params: {does: rule, no_hit: 1, one_foe: 1, hits: 1, says: "every other foe that attacks this turn hits this one instead of you, for {hits} each"}, grows: {}}
+  - {id: own_false_crowd, affinity: illusion, name: False Crowd, kind: own, params: {does: rule, left: 1, turns: 3, says: "each foe with {left} hit left runs away; for the next {turns} turns the others make no heavy attack"}, grows: {}}
+  - {id: own_nothing_is_real, affinity: illusion, name: Nothing Is Real, kind: own, params: {does: rule, one_in: 2, turns: 3, hits: 1, says: "for {turns} turns each attack on you misses 1 time in {one_in}, and one that misses costs another foe {hits}"}, grows: {}}
+  - {id: own_make_doubles, affinity: illusion, name: Make Doubles, kind: own, params: {does: doubles, says: "at the end of the turn your two doubles stand beside you, and no foe knows which one is you"}, grows: {}}
+  - {id: own_strike_together, affinity: illusion, name: Strike Together, kind: own, params: {does: together, one_foe: 1, says: "1 more hit for each double; the doubles are gone"}, grows: {}}
+  - {id: own_false_attack, affinity: illusion, name: False Attack, kind: own, params: {does: fools, no_hit: 1, one_foe: 1, says: "no damage and no roll: the foe wastes its turn, and your next hit on it does more"}, grows: {}}
+  - {id: own_fool_them_all, affinity: illusion, name: Fool Them All, kind: own, params: {does: fools, no_hit: 1, one_foe: 1, all: 1, says: "no damage and no roll: the foe wastes its turn, and every foe is fooled once"}, grows: {}}
+  - {id: own_see_and_believe, affinity: illusion, name: See and Believe, kind: own, params: {does: rule, hits: 1, turns: 2, one_foe: 1, says: "it loses {hits} more at the end of each of the next {turns} turns"}, grows: {}}
+  - {id: own_hide_among_doubles, affinity: illusion, name: Hide Among Doubles, kind: slip, params: {blows: 1}, grows: {}}
+  - {id: own_hide_among_doubles_2, affinity: illusion, name: Hide Among Doubles, kind: own, params: {does: rule, says: "at the end of the turn your two doubles stand beside you"}, grows: {}}
+  - {id: own_bend_the_light, affinity: illusion, name: Bend the Light, kind: own, params: {does: rule, hits: 1, says: "the first attack on you this turn costs another foe {hits} instead, or misses if there is none"}, grows: {}}
+  - {id: own_false_fire, affinity: illusion, name: False Fire, kind: condition, params: {condition: burning, exchanges: 2}, grows: {}}
+  - {id: own_false_fire_2, affinity: illusion, name: False Fire, kind: own, params: {does: rule, one_foe: 1, says: "no other foe can attack this turn"}, grows: {}}
+skills:
+  # The start, and the skills for fights.
+  - {id: false_blade, name: False Blade, affinity: illusion, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_false_blade],
+     fx: "1 hit, and the foe waits for a second blade that never comes: next turn it blocks and doesn't attack, but it blocks the wrong blade, so the block doesn't help it against you. A heavy attack follows, as after any block. Used again on that next turn, it is only a hit",
+     can: "Shows a blade that isn't there: to make someone flinch, step back or raise a shield."}
+  - {id: false_pit, name: False Pit, affinity: illusion, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_false_pit],
+     fx: "1 hit, and a hole that isn't there opens beside the foe. Choose where it jumps. Back, if there is another foe: next turn it can't attack you, and your attacks can't reach it. Toward you: next turn its attack does half damage, your attack on it does 1 more hit, and a block doesn't help it",
+     can: "Shows a hole that isn't there: to stop a horse, part a crowd, send a runner aside."}
+  - {id: shimmer, name: Shimmer, affinity: illusion, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_shimmer],
+     fx: "Block. You are a blur for 3 turns, this one included: each attack on you misses 1 time in 3. A foe that you hit sees you clearly again. An attack that does no damage, such as False Attack, doesn't show you. The blur does nothing while you have doubles",
+     can: "Blurs your outline: for an archer, a sentry at dusk, a witness who must describe you."}
+  - {id: play_dead, name: Play Dead, affinity: illusion, form: move, rarity: common, pool: mana, cost: 5, limit: fight, affinity_only: true, effects: [own_play_dead, own_play_dead_2],
+     fx: "No attack lands on you this turn. Your next attack that hits does 1 more hit. Outside a fight, anyone who only looks at you thinks you are dead",
+     can: "Makes you look dead to anyone who only looks: on a battlefield, in a cell, before a bear."}
+  - {id: false_arrows, name: False Arrows, affinity: illusion, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_false_arrows],
+     fx: "1 hit. Every other foe ducks from arrows that aren't there: its attack this turn does half damage",
+     can: "Fills the air with arrows that aren't there: to pin people down, clear a wall, break a line."}
+  - {id: wrong_face, name: Wrong Face, affinity: illusion, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_wrong_face],
+     fx: "One foe looks like you this turn. Every other foe that attacks hits it instead of you, for 1 hit each. You do no hit yourself. You need two foes",
+     can: "Makes one other person look like you for a breath or two: to a watchman, a bailiff, an angry ox."}
+  - {id: false_crowd, name: False Crowd, affinity: illusion, form: ward, rarity: uncommon, pool: mana, cost: 8, limit: fight, affinity_only: true, effects: [own_false_crowd],
+     fx: "Block. Your foes see a dozen fighters running to help you. Each foe with 1 hit left runs away. For the next 3 turns the others make no heavy attack",
+     can: "Shows a dozen people running to help you: to robbers, a thief on a roof, the men at a toll gate."}
+  - {id: nothing_is_real, name: Nothing Is Real, affinity: illusion, form: ward, rarity: rare, pool: mana, cost: 12, limit: day, affinity_only: true, effects: [own_nothing_is_real],
+     fx: "Block. For 3 turns, this one included, each attack on you misses 1 time in 2. One that misses does 1 hit to another foe, if there is one",
+     can: "Makes everything near you look like something else for some breaths: a hall, a deck, a whole courtroom."}
+  # Which One Is You, then Real or False.
+  - {id: make_doubles, name: Make Doubles, affinity: illusion, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_make_doubles],
+     fx: "Block. At the end of the turn your two doubles stand beside you, and no foe knows which one is you. You can't use it while a double still stands",
+     can: "Puts two copies of you beside you: to be in three doorways, sit in an empty chair, walk off three ways."}
+  - {id: strike_together, name: Strike Together, affinity: illusion, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_strike_together],
+     fx: "1 hit, and 1 more for each double. The doubles are gone",
+     can: "Lets you and your copies act as one: to rush a gate, scare off a dog pack, bow to a queen."}
+  - {id: false_attack, name: False Attack, affinity: illusion, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_false_attack],
+     fx: "The foe wastes its turn on an attack that isn't there. No roll, no damage. It works twice, then you have to hit it for real",
+     can: "Shows an attack that never comes: to start a stampede, test a swordsman, make a liar duck."}
+  - {id: fool_them_all, name: Fool Them All, affinity: illusion, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_fool_them_all],
+     fx: "A false attack on every foe at once. Only the foe you choose loses its turn",
+     can: "Shows everyone the same danger at once: a wave in a harbour, a beam falling in a barn."}
+  # Outside fights: two that come free, two that are cheap to learn, and four more.
+  - {id: small_picture, name: Small Picture, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Make a still picture in the air, no bigger than a door. It lasts 10 minutes and makes no sound",
+     can: "Hangs a still, silent picture in the air: a map for friends, a bush to crouch behind, a missing face."}
+  - {id: new_colour, name: New Colour, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "One thing you touch looks another colour, or looks new, for a day",
+     can: "Makes one thing you touch look another colour, or new: a stolen horse, an old coat, a rusty sword."}
+  - {id: spot_a_fake, name: Spot a Fake, affinity: illusion, form: sense, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Look at a coin, a paper, a jewel or a painting and know if it is a fake",
+     can: "Tells you if what you look at is a fake: a coin, a seal, a ring, a will, a saint's bone."}
+  - {id: show_what_i_saw, name: Show What I Saw, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Show other people something you have seen, as a silent picture. It shows only what you really saw",
+     can: "Shows others what you really saw, in silence: a thief's face, a page you read once, a road ahead."}
+  - {id: dress_the_part, name: Dress the Part, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Your clothes and gear look like someone else's for an hour: a watchman's, a beggar's, a lord's. Your face stays your own",
+     can: "Makes your clothes and gear look like another's: a watchman's, a beggar's, a bride's, a tax collector's."}
+  - {id: hide_a_door, name: Hide a Door, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "A door or a gap looks like plain wall for a day, or until someone touches it",
+     can: "Makes a door or a gap look like plain wall: a cellar hatch, a cave mouth, the way you left by."}
+  - {id: false_trail, name: False Trail, affinity: illusion, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Your tracks seem to lead another way for a day",
+     can: "Turns your tracks another way for whoever follows: toward a river, a rival's camp, a dead end."}
+  - {id: nobody_there, name: Nobody There, affinity: illusion, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+     fx: "You and up to 3 others look like part of the place for 10 minutes, as long as you all stay still",
+     can: "Makes you and a few friends look like part of the place while still: barrels, statues, bushes."}
+  # With a second affinity.
+  - {id: see_and_believe, name: See and Believe, affinity: illusion, joins: mind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_see_and_believe],
+     fx: "1 hit. The foe sees a wound that isn't there, and believes in it: it loses 1 more hit at the end of each of the next 2 turns",
+     can: "Shows someone a wound they don't have, and they feel it: to make them faint, limp or drop a thing."}
+  - {id: hide_among_doubles, name: Hide Among Doubles, affinity: illusion, joins: shadow, leans: doubles, form: move, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, limit: fight, affinity_only: true, effects: [own_hide_among_doubles, own_hide_among_doubles_2],
+     fx: "No attack lands on you this turn. You are hidden, and at the end of the turn your two doubles stand beside you",
+     can: "Leaves your copies in plain sight while you are gone: from a cell, a wedding, a dull speech."}
+  - {id: bend_the_light, name: Bend the Light, affinity: illusion, joins: light, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_bend_the_light],
+     fx: "Block. The first attack on you this turn hits another foe instead, for 1 hit. If there is no other foe, it misses",
+     can: "Makes a thing seem to stand a step to the side: you, a target, a keyhole, the edge of a cliff."}
+  - {id: false_fire, name: False Fire, affinity: illusion, joins: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_false_fire, own_false_fire_2],
+     fx: "1 hit, and the foe burns for 2 turns. Every other foe backs away from fire that isn't there and can't attack this turn",
+     can: "Sets one thing alight and shows a blaze all round it: to empty a barn, a stage, a ship's hold."}

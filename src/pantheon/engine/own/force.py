@@ -238,7 +238,7 @@ class Recoil(Path):
 class ForceBolt(Mine):
     """Pushes the foe into another one, or off balance."""
 
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         others = [f for f in fight_of(state).reachable if f.id != foe.id and _comes(f)]
         return (*(f"{INTO} {f.id}" for f in others), OFF_BALANCE) if others else ()
 

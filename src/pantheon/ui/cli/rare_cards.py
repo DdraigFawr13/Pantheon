@@ -401,6 +401,15 @@ def _everyone_believes(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _false_place(state: GameState, data: GameData, p: Any) -> Does:
+    return "Make a whole place look like another one until the next dawn.", [
+        "It can be a camp, a house, a ship or another place that you can see. You choose what it looks like.",
+        "Everyone who comes near sees it that way. You don't roll for it.",
+        "Only the look changes. The place sounds, smells and feels as before.",
+        "It lasts at least 12 hours. If dawn is sooner than that, it lasts until the dawn after it.",
+    ]
+
+
 def _choose_the_weather(state: GameState, data: GameData, p: Any) -> Does:
     rows = []
     for row in data.weathers.values():
@@ -433,6 +442,7 @@ SAYS: dict[str, Says] = {
     "move_a_wound": _move_a_wound,
     "false_death": _false_death,
     "perfect_poison": _perfect_poison,
+    "false_place": _false_place,
     "take_a_memory": _take_a_memory,
     "lead_the_dance": _lead_the_dance,
     "spell_trigger": _spell_trigger,

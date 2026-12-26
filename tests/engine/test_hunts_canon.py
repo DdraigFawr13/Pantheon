@@ -157,6 +157,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("sand", 4, hp=0, turns=6, threat="elite"),
         ],
     ),
+    "false_place": (
+        fought("illusion", 3, foes=2, hp=70, threat="elite"),
+        [
+            fought("illusion", 3, foes=2, hp=70),
+            fought("illusion", 2, foes=2, hp=70, threat="elite"),
+            fought("illusion", 3, hp=70, threat="elite"),
+            fought("illusion", 3, foes=2, hp=60, threat="elite"),
+            fought("illusion", 3, foes=2, hp=70, result="fled", threat="elite"),
+        ],
+    ),
 }
 
 

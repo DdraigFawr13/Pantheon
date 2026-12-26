@@ -56,6 +56,14 @@ class Brew(BaseModel):
     turn: int | None = None  # The turn its hour came in.
 
 
+class Mask(BaseModel):
+    """The one place that False Place makes look like another (MF15.S6)."""
+
+    place: str
+    looks: str
+    until: int  # In minutes since the start of play.
+
+
 class Beaten(BaseModel):
     """A foe of the last fight won: what a wound can be moved into, or a bottle can hold."""
 
@@ -80,6 +88,7 @@ class Wonders(BaseModel):
     bottle: Beaten | None = None
     freed: Beaten | None = None  # The bottled foe while it fights its one fight.
     brew: Brew | None = None
+    mask: Mask | None = None
     beaten: list[Beaten] = Field(default_factory=list)
     beaten_day: int = -1
 
@@ -193,6 +202,10 @@ def fold(state: GameState, type_: str, p: dict[str, Any]) -> None:
             held.brew.turn = p["turn"]
         case "poison_told":
             held.brew = None
+        case "place_masked":
+            held.mask = Mask(**p["mask"])
+        case "place_shown":
+            held.mask = None
         case "bottled":
             held.bottle = Beaten(**p["foe"])
             held.beaten = [b for b in held.beaten if b.name != p["foe"]["name"]]

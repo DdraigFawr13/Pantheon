@@ -114,6 +114,7 @@ ONE_STEP: dict[str, tuple[dict[str, int] | None, dict[str, int] | None]] = {
     "knot": (None, None),  # Nobody is tied.
     "verse": ({"verse": 1}, {"verse": 1}),
     "portal": ({"portal": 1}, {"portal": 1}),
+    "doubles": ({"double": 1}, None),  # The foe strikes at it in the same turn, and here it guesses wrong.
     "sinking": ({"sunk": 1}, {"sunk": 2}),  # A miss gives 1, as the foe attacks, and the Talent 1.
     "stored_force": ({"force": 1}, {"force": 2}),  # A miss gives 1, as the foe attacks, and the Talent 1.
 }

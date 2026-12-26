@@ -78,7 +78,7 @@ def test_d208_a_save_from_before_reads_and_nothing_held_means_no_lines() -> None
 def test_d208_all_eleven_are_in_play() -> None:
     assert DATA.rare_skills is not None
     live = {s.id for s in DATA.rare_skills.skills if s.live}
-    assert len(rare_story.HANDLERS) == 12 and set(rare_story.HANDLERS) <= live
+    assert len(rare_story.HANDLERS) == 13 and set(rare_story.HANDLERS) <= live
     assert set(rare_story.ASKS) == set(rare_story.HANDLERS)
     assert "Ride the Wind takes target" in told(able(make(), "ride_the_wind"))
 
@@ -552,6 +552,25 @@ def test_d247_perfect_poison_is_used_with_the_shared_tool_and_not_in_a_fight() -
     call(sim, "use_rare_skill", skill="perfect_poison", **ask)
     assert sim.state.wonders.brew is not None and of(sim.events, "rare_used")
     assert "fight" in wont(fight(WOLF, sim=make()), "perfect_poison", **ask)
+
+
+# False Place (MF15.S6, D-247) -------------------------------------------------------------------------------
+
+
+def test_eng01_false_place_looks_like_another_until_dawn_one_at_a_time() -> None:
+    sim = make()
+    ask = {"target": "the mill", "words": "a burnt ruin"}
+    assert "which place" in wont(sim, "false_place", **{**ask, "target": ""})
+    assert "looks like" in wont(sim, "false_place", **{**ask, "words": ""})
+    use(sim, "false_place", **ask)
+    assert "another place" in wont(sim, "false_place", target="the inn", words="a barn")
+    assert rare_story.rows(sim.state, DATA)["false_place"] == "Until dawn, the mill looks like a burnt ruin."
+    assert "the mill looks like a burnt ruin" in told(turn(sim))
+    call(sim, "advance_time", span="day", reason="travel")
+    assert sim.state.wonders.mask is None and of(sim.events, rare_story.PREFIX + "place_shown")
+    assert "burnt ruin" not in told(turn(sim))
+    assert_replays(sim)
+    assert "fight" in wont(fight(WOLF, sim=make()), "false_place", **ask)
 
 
 # Call a Miracle ---------------------------------------------------------------------------------------------
