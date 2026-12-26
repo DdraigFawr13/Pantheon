@@ -1,6 +1,7 @@
 # Poison (MF15.S4a, design)
 
-- **Status:** Proposed. On the form inbox as round `questions-poison-1`; the owner's answers decide. Nothing is built. **Decisions:** D-247. The build is MF15.S4b.
+- **Status:** Accepted, every recommendation (owner, 2026-12-26, in chat, on Poison and Arcane: "Go with what you recommend I like both of those as well"). **Not to be built yet:** the design first goes through what comes out of the review of varied and clever skills ("they should all go through whatever we come up with for the other skills"), and may change there. **Decisions:** D-247. The build is MF15.S4b.
+- **Answers:** none was saved on the round `questions-poison-1`, so the recommendations stand: doses as written, The Poison in You as the second path, poison works on everything (the story says how it eats stone, dulls a ghost, rots a corpse), the six older skills that poison a foe also leave a dose, no skill is cut and no default is vetoed. The round is closed.
 - **What the owner approved** (D-247): doses add up and never wear off; when they match the health a foe has left, it drops.
 - **Changed on the way** (owner, 2026-12-26: "I want skills to actually feel varied and interesting and like I can use them in clever ways. Think more like path of ascension"): eight plain skills of the first draft (a cut that poisons, a hit that does more to a poisoned foe, a plain heal and the like) gave way to ones with a second use, a set-up or a decision. **No build starts until the owner has read the report on varied skills** that the same message asks for.
 - **Read with it:** `affinity-own.md` (the test for a path, the strength band), `ability-text.md` (the wording), `docs/names.md` (names).
@@ -93,7 +94,7 @@ The planning note said nine skills in four affinities. A search of `skills.yaml`
 - Poison a foe: Viper Spit (Beast), Poison Spores, Sting, Sporefall and Fester (Growth), Bad Batch (Flame). Fester needs a foe that is poisoned.
 - Cure or notice poison: Beast's Mending (Beast), Wash (Water), Sense Sickness and Immunity (Life), Green Remedy (Growth).
 
-**Proposed:** all keep their affinity, as D-247 says. For a character who carries Doses That Add Up, the ones that poison a foe also leave 1 dose in each foe they poison, once a use. The cures stay as they are.
+**Decided:** all keep their affinity, as D-247 says. For a character who carries Doses That Add Up, the ones that poison a foe also leave 1 dose in each foe they poison, once a use. The cures stay as they are.
 
 ## Defaults
 
