@@ -69,7 +69,12 @@ def test_d240_the_narrators_own_no_roll_never_takes_an_ideas_place() -> None:
     marked = _rows("Ask <<ODDS 1>>, or climb <<ODDS 2>>.", None, CLIMB)
     assert [row["n"] for row in marked] == [1, 2]
     own_words = _rows("Sit (no roll), ask <<ODDS 1>>, or climb <<ODDS 2>>.", None, CLIMB)
-    assert [(row["n"], row["label"]) for row in own_words] == [(2, "Idea 2")]
+    assert [row["n"] for row in own_words] == [1, 2]  # Its own mark goes when the scene is saved (D-242).
+    sim = make()  # A scene saved before that still has it.
+    sim.state.suggested = [Action(label=f"Idea {n}", check=c) for n, c in enumerate((None, CLIMB), 1)]
+    text, sim.state.odds_shown, _ = stamp_odds("Ask <<ODDS 1>>, or climb <<ODDS 2>>.", sim.state, DATA)
+    old = phone.shown_odds(f"Sit (no roll). {text}", sim.state, DATA)
+    assert [(row["n"], row["label"]) for row in old] == [(2, "Idea 2")]
 
 
 def test_d240_the_level_card_says_how_max_hp_grew() -> None:

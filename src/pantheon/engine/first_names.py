@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, Npc
 from pantheon.world.names import name_words, same_name
 from pantheon.world.schemas import GameData
 
@@ -72,6 +72,12 @@ def taken(state: GameState, data: GameData, name: str, role: str) -> str:
     else:
         return ""
     return f"{first.capitalize()} is the first name of {whose}: give this new person another first name"
+
+
+def spoken_of(state: GameState, text: str) -> list[Npc]:
+    """The people the character knows whom a line names, by first or last name."""
+    words = set(name_words(text))
+    return [n for n in state.npcs if words & {first_name(n.name, n.role), *name_words(n.name)[-1:]}]
 
 
 def clashes(state: GameState, name: str) -> bool:
