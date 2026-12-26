@@ -454,8 +454,10 @@ def choice_words(state: GameState, data: GameData, skill: Skill | None, choice: 
 
 def ordered(sim: Simulation, choice: str | None, skill: Skill | None = None) -> list[str]:
     """Each rule at work that takes orders hears this turn's, or that none was given, before the move is
-    played. A choice that is the skill's own is no order."""
-    if _asked_by(sim.state, sim.rules.data, skill, choice) is not None:
+    played. A choice that is the skill's own is no order: only its rule hears it (`Path.picked`)."""
+    if (mine := _asked_by(sim.state, sim.rules.data, skill, choice)) is not None:
+        for p, row in _acting(sim, [mine]):
+            p.picked(sim, row, str(choice))
         choice = None
     found = [
         (p, row, some) for p, row in _paths(sim.state, sim.rules.data) if (some := p.orders(sim.state, row))

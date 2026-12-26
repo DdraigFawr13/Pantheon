@@ -167,6 +167,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("illusion", 3, foes=2, hp=70, result="fled", threat="elite"),
         ],
     ),
+    "castle_until_dawn": (
+        fought("conjuring", 4, foes=2, hp=40, threat="elite"),
+        [
+            fought("conjuring", 4, foes=2, hp=40),
+            fought("conjuring", 3, foes=2, hp=40, threat="elite"),
+            fought("conjuring", 4, hp=40, threat="elite"),
+            fought("conjuring", 4, foes=2, hp=30, threat="elite"),
+            fought("conjuring", 4, foes=2, hp=40, result="fled", threat="elite"),
+        ],
+    ),
 }
 
 

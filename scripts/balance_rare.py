@@ -69,6 +69,7 @@ APART = {
     "one_more_day": "works outside fights",
     "everyone_believes": "works outside fights",
     "perfect_poison": "works outside fights",
+    "castle_until_dawn": "works outside fights",
 }
 
 

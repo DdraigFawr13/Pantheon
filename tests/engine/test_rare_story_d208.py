@@ -78,7 +78,7 @@ def test_d208_a_save_from_before_reads_and_nothing_held_means_no_lines() -> None
 def test_d208_all_eleven_are_in_play() -> None:
     assert DATA.rare_skills is not None
     live = {s.id for s in DATA.rare_skills.skills if s.live}
-    assert len(rare_story.HANDLERS) == 13 and set(rare_story.HANDLERS) <= live
+    assert len(rare_story.HANDLERS) == 14 and set(rare_story.HANDLERS) <= live
     assert set(rare_story.ASKS) == set(rare_story.HANDLERS)
     assert "Ride the Wind takes target" in told(able(make(), "ride_the_wind"))
 

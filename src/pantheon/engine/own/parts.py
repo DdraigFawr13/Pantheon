@@ -280,6 +280,10 @@ class Path:
     def got_away(self, sim: Simulation, row: OwnThing) -> None:
         """A skill's rule: the character has just run from the fight with that skill (MF16)."""
 
+    def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
+        """This choice of its own skill's comes with the move, which has not been played yet: the moment that
+        `ordered` is for an order. What it notes is there for the attack's sums, on a card too (MF15.S7)."""
+
     def not_with(self, state: GameState, choice: str, target: str | None) -> str | None:
         """Why this choice of its skill's can't go with this target (MF16)."""
         return None

@@ -64,6 +64,13 @@ class Mask(BaseModel):
     until: int  # In minutes since the start of play.
 
 
+class Castle(BaseModel):
+    """What Castle Until Dawn has made (MF15.S7)."""
+
+    where: str
+    until: int  # In minutes since the start of play.
+
+
 class Beaten(BaseModel):
     """A foe of the last fight won: what a wound can be moved into, or a bottle can hold."""
 
@@ -89,6 +96,7 @@ class Wonders(BaseModel):
     freed: Beaten | None = None  # The bottled foe while it fights its one fight.
     brew: Brew | None = None
     mask: Mask | None = None
+    castle: Castle | None = None
     beaten: list[Beaten] = Field(default_factory=list)
     beaten_day: int = -1
 
@@ -206,6 +214,10 @@ def fold(state: GameState, type_: str, p: dict[str, Any]) -> None:
             held.mask = Mask(**p["mask"])
         case "place_shown":
             held.mask = None
+        case "castle_made":
+            held.castle = Castle(**p["castle"])
+        case "castle_gone":
+            held.castle = None
         case "bottled":
             held.bottle = Beaten(**p["foe"])
             held.beaten = [b for b in held.beaten if b.name != p["foe"]["name"]]

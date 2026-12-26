@@ -393,6 +393,14 @@ def _one_more_day(state: GameState, data: GameData, p: Any) -> Does:
     ]
 
 
+def _castle_until_dawn(state: GameState, data: GameData, p: Any) -> Does:
+    return "Make a small castle that stands until the next dawn.", [
+        "It has walls, a gate, beds and a fire. There is room for you and everyone with you.",
+        "Nothing gets in unless you open the gate.",
+        "It stands for at least 12 hours. If dawn is sooner than that, it stands until the dawn after it.",
+    ]
+
+
 def _everyone_believes(state: GameState, data: GameData, p: Any) -> Does:
     return "Say one false thing. Everyone in this place believes it until the next dawn.", [
         "They act as if it is true. You don't roll for it.",
@@ -456,6 +464,7 @@ SAYS: dict[str, Says] = {
     "falling_star": _falling_star,
     "kneel": _kneel,
     "everyone_believes": _everyone_believes,
+    "castle_until_dawn": _castle_until_dawn,
     "choose_the_weather": _choose_the_weather,
     "bottle_a_foe": _bottle_a_foe,
     "wake_the_giant": _wake_the_giant,

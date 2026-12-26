@@ -793,7 +793,12 @@ def test_d213_a_new_characters_rolls_are_told_before_the_picks(game: Game, tmp_p
         )
         assert a["learns"].endswith(opens)
     assert {x["name"].lower(): x["value"] for x in rolled["stats"]} == state.stats
-    assert "Intellect +2" in rolled["grows"]
+    first, second = sorted(
+        state.affinities, key=lambda a: (-screen["affinity_values"][WORLD.data.affinities.label(a)], a)
+    )[:2]
+    main, other = (WORLD.data.affinity_rules.stat_of[a].capitalize() for a in (first, second))  # type: ignore[union-attr]
+    grows = f"{main} +3" if main == other else f"{main} +2 and {other} +1"  # Whatever the dice woke.
+    assert f"gives {grows}, from" in rolled["grows"]
     # What came with an affinity is read from the skills held, so a kit that shrinks leaves no false line.
     kits = {i for k in state.affinities for i in WORLD.data.affinity_kits.get(k, ()) if i in state.skills}  # type: ignore[union-attr]
     assert sum(len(a["came"]) for a in rolled["affinities"]) == len(kits)
