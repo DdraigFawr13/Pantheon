@@ -54,6 +54,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - The project instructions pasted on claude.ai live in `docs/CLAUDE-PROJECT.md` (D-104 in the master); edit there first, then paste again.
 - Every way a turn hands control back to the player (done, preview, pick, refusal, dropped turn) changes the screen's `version`, or the page stays locked on "Sent"; test each (LESSONS ui ×2).
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
+- A test that needs just any skill of some kind takes one that `docs/specs/varied-skills/` says stays as it is, never one due a new rule (LESSONS tests ×2).
 - After each milestone, report requirements satisfied, deferred and known defects, and save a playtest transcript to `docs/playtests/` if it touched the narrator loop.
 
 ## Overrides

@@ -307,6 +307,8 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     if intent.damage_percent == 0 or stopped:
         return 0
     percent = _points(state, data, foe)
+    if (weak := own.weak(state, data)) and _shrunk(state, data, foe, percent) <= weak:
+        return 0  # Thick Hide (MF16).
     trait = trait_of(state, data)
     fight = state.fight
     if trait and fight and fight.cursed == foe.id:
@@ -325,6 +327,12 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
     return adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, percent))
+
+
+def _shrunk(state: GameState, data: GameData, foe: Foe, points: int) -> int:
+    """The foe's blow once all that halves or quarters it has, and nothing else."""
+    points = points // 2 if has_effect(data, foe, "half_blow") else points
+    return adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, points))
 
 
 def _points(state: GameState, data: GameData, foe: Foe) -> int:
@@ -826,7 +834,8 @@ def further_targets(state: GameState, data: GameData, skill: Skill | None) -> in
         most += size_of(state, data, skill.id)["extra_targets"]
     acts = effects.active(state, data, skill)
     counts = [int(a.params["foes"]) - (a.kind == "tie") for a in acts if a.kind in ("chain", "spread", "tie")]
-    one_more = any(a.kind == "throw" for a in acts) or own.goes_on(state, data, skill, acts)
+    counts.append(own.goes_on(state, data, skill, acts))
+    one_more = any(a.kind == "throw" for a in acts)
     one_more = one_more or adapted_talents.second_target_left(state, data)
     return max(most, *counts, int(one_more), 0)
 
@@ -1046,7 +1055,8 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
             if outcome is not Outcome.FAILURE
             else []
         )
-        worth = mend_size(sim, skill, outcome)
+        percent = own.mend_percent(state, data, skill, int(size["mend_percent"]))  # MF16.
+        worth = mend_size(sim, skill, outcome, percent)
         heal = min(worth, state.wounds)
         own.healed(sim, skill, worth, heal)
         spare = effects.active(state, data, skill), worth - heal  # Past full: an `overheal` shell (MP2.S7).
@@ -1281,9 +1291,13 @@ def resolve_exchange(
             block = 0  # A step (D-112): no flight, no guard; its effect fires below.
             words.append(f"{skill.name if skill else 'The step'}: the character stays in the fight.")
         elif move == "flee" and outcome is not Outcome.FAILURE:
-            ended = "fled"
-            words.append("The character gets away.")
-            own.got_away(sim, skill)  # MF16.
+            stood = len(state.fight.standing)
+            words += own.on_the_way_out(sim, skill)  # MF16.
+            dropped += stood - len(state.fight.standing)
+            if state.fight.standing:  # Else the fight is won, and there is nobody to run from.
+                ended = "fled"
+                words.append("The character gets away.")
+                own.got_away(sim, skill)
         elif move == "guard" and own_paths.no_block(sim.rules.data, skill):
             words += effects.grow_waiting(sim)  # Its own rule says what it does (MF16).
         elif move == "guard":

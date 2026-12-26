@@ -69,12 +69,13 @@ def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None
 # One kit for each affinity of MP2 (D-198): the fewest elite wins in the 200-seed report among those that also
 # hold at seeds 1 to 20. Wind's is from MF16.S6b: Shove leaves a foe down as long as Herder, Common's Slam to
 # the Ground does, so that kit no longer beats today. Life's is from MF16.S8b, for its changed Hearthward.
+# Iron's is from MF16.S7b: Magnet Pull puts no foe on the ground any more, so its kit beats today in nothing.
 PUSHED = {
     "shadow": "Terror, Common",
     "wind": "Arrow-turner, Common",
     "storm": "First Strike, Common",
     "stone": "Statue-maker",
-    "iron": "Lodestone, Common",
+    "iron": "Arms-breaker",
     "growth": "Seed-sower, Common",
     "beast": "Many-shapes",
     "light": "Judge, Common",

@@ -82,6 +82,8 @@ class BuriedInSand(Lasting):
 class SameThought(Lasting):
     """What it does is read from the turn's moves, in the turns after the one the skill is used in."""
 
+    stretches = False
+
     def _copies(self, state: GameState, row: OwnThing) -> bool:
         return 0 < self.left(state, row) <= row.params["turns"]
 
@@ -126,6 +128,8 @@ class SameThought(Lasting):
 class FourSeasons(Lasting):
     """The skill is used with its first season. Each turn after, any move may choose one that has not been;
     with none chosen, the next in the year's order comes."""
+
+    stretches = False
 
     def _now(self, state: GameState) -> str | None:
         return next((s for s in SEASONS if marked(state, _key(s))), None)
@@ -225,6 +229,8 @@ class CirclingCrows(Lasting):
 
 class HalfLight(Lasting):
     """The turns after the one it is used in: light, dark, light, dark."""
+
+    stretches = False
 
     def _phase(self, state: GameState, row: OwnThing) -> str:
         gone = row.params["turns"] - self.left(state, row)

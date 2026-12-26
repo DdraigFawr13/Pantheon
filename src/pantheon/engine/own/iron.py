@@ -23,7 +23,9 @@ from pantheon.engine.own.parts import (
     note,
     on_foes,
     put,
+    turns_left,
 )
+from pantheon.engine.own.shared import stop_until
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData, OwnThing, Skill
@@ -35,6 +37,9 @@ FORGED = {EDGE: "Forged edge", PLATE: "Forged armour"}
 MAGNET = "magnet"  # On a foe, in its `own`, for the fight.
 HAMMERED = "hammered"  # Marked by Iron Mountain: this turn adds 2.
 PULLED = "pulled"  # Marked by Pull In on a foe that was magnetised already.
+PUSH = "push_away"
+KEEP, LET_GO = "keep the magnet", "let it go"  # What Push Away asks (MF16.S7b).
+FLUNG = "flung"  # On a foe: the last turn it can't attack in, thrown back by a magnet that was let go.
 
 
 def _metal(state: GameState, row: OwnThing) -> int:
@@ -116,9 +121,42 @@ class Metal(Path):
 
 class Magnet(Path):
     fed = True
+    may_leave_out = True
+
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        return (KEEP, LET_GO) if skill.id == PUSH else ()
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        if choice == KEEP:
+            return ["The foes stay magnetised."]
+        return ["Magnetised foes can't attack next turn either, and are magnetised no more."]
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        if skill.id != PUSH or choice != LET_GO:
+            return []
+        fight, words = fight_of(sim.state), []
+        for foe in [f for f in fight.standing if f.own.get(MAGNET)]:
+            note(sim, MAGNET, None, foe)
+            if stop_until(sim, foe, FLUNG, fight.exchange + 1):
+                words.append(f"{foe.name} flies far back, and can't attack next turn.")
+            else:
+                words.append(f"{foe.name} is magnetised no more.")
+        return words
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        return 0 if turns_left(state, foe.own.get(FLUNG)) else percent
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
-        if skill.id == "push_away" and not any(f.own.get(MAGNET) for f in fight_of(state).standing):
+        if skill.id == PUSH and not any(f.own.get(MAGNET) for f in fight_of(state).standing):
             return "no foe is magnetised"
         return None
 
@@ -166,7 +204,8 @@ class Magnet(Path):
         return words
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
-        return {"magnetised": 1} if foe.own.get(MAGNET) else {}
+        flung = turns_left(state, foe.own.get(FLUNG))
+        return {"magnetised": 1} if foe.own.get(MAGNET) else {"thrown far back": flung} if flung else {}
 
     def step(self, sim: Simulation, row: OwnThing, foe: Foe | None, start: bool) -> list[str]:
         if foe is None or not foe.hp or foe.own.get(MAGNET):

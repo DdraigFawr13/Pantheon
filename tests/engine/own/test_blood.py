@@ -194,8 +194,8 @@ def test_blood_paths_meet(
 
 def test_blood_paths_do_nothing_when_not_carried(force: Any) -> None:
     force(HIT)
-    sim = facing("paper_cuts", "iron_skin", hits=30)
+    sim = facing("paper_cuts", "layer_on", hits=30)
     at(sim, 30)
     play(sim, "attack", "paper_cuts")
-    play(sim, "guard", "iron_skin")
+    play(sim, "guard", "layer_on")
     assert bonus(sim) == {} and the(sim).own == {} and the(sim).counts == {}

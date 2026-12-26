@@ -68,6 +68,14 @@ def step(sim: Simulation, stat: str, skill: str) -> Move:
     return {"move": "flee" if form == "move" else "guard", "stat": stat, "skill": skill}
 
 
+def once(sim: Simulation, moves: list[Move]) -> list[Move]:
+    """The moves, with a plain guard for Iron Skin while it is on: used again it would end (MF16.S7b)."""
+    fight = sim.state.fight
+    if fight is None or "iron_skin" not in fight.own:
+        return moves
+    return [{**m, "skill": None} if m.get("skill") == "iron_skin" else m for m in moves]
+
+
 def plain(attack: str, ward: str | None = None) -> Callable[[Simulation, str, str], list[Move]]:
     """One attack over and over, and the ward, if there is one, for a heavy blow."""
 

@@ -119,6 +119,12 @@ MARKS = {
     "robbed": ("has nothing left to take", ""),
     "pressure point": ("has a pressure point you can use later", "has no pressure point any more"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
+    "stone feet": ("can attack only every second turn", "can attack every turn again"),
+    "rusting": ("starts to rust", ""),
+    "rusted through": ("is rusted through: its attacks do less damage and it can't block", ""),
+    "you hold its weapon": ("has lost its weapon to you", "has its weapon back"),
+    "thorns in it": ("has your thorns in it", "has no thorns in it any more"),
+    "thrown far back": ("is thrown far back, and can't attack next turn", "is back in reach"),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
 # For a card written whole, whose damage the results count already.

@@ -569,11 +569,12 @@ def mend_heal(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
     return min(mend_size(sim, skill, outcome), sim.state.wounds)
 
 
-def mend_size(sim: Simulation, skill: Skill, outcome: Outcome) -> int:
+def mend_size(sim: Simulation, skill: Skill, outcome: Outcome, percent: int | None = None) -> int:
     """HP a Mend is worth, wounds or not: its size's percent of max HP (half on a costly success), times an
-    Oath's `mend_boost` (D-060)."""
+    Oath's `mend_boost` (D-060). A rule of the skill's own may give another `percent` (MF16)."""
     state, data = sim.state, sim.rules.data
-    percent = int(size_of(state, data, skill.id)["mend_percent"])
+    if percent is None:
+        percent = int(size_of(state, data, skill.id)["mend_percent"])
     if state.fight is not None:  # A `mend` bonus (Heal), up to the hard cap (Sizing).
         percent = min(
             percent + sum(e.gives("mend") for e in state.fight.self_effects),
