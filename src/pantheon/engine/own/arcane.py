@@ -675,7 +675,7 @@ class BloodForMana(Joined):
         return None if state.mana_spent > 0 else "your mana is full"
 
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
-        lost = burn(sim, row.params["pay"], row.name)
+        lost = burn(sim, row.params["pay"], row.name, price=True)
         back = gain_mana(sim, share_of(sim.state.max_mana, row.params["percent"]), row.name)
         return [f"{row.name} costs the character {lost} HP.", back]
 

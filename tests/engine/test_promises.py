@@ -305,13 +305,6 @@ def test_flare_startles_the_other_foes_for_one_turn(force: Any) -> None:
     assert struck(attack(sim, "read_the_embers")) == 1 and blow(sim, 1) == whole
 
 
-def test_hasten_rot_sunders_for_this_turn_and_two_more(force: Any) -> None:
-    sim = facing("hasten_rot", hits=30)
-    force(HIT)
-    assert struck(attack(sim, "hasten_rot")) == 1
-    assert the(sim).foes[0].conditions["sundered"] == 2
-
-
 @pytest.mark.parametrize("kind", ["death", "shadow", "flame"])
 def test_high_noon_hurts_the_dark_for_three_turns(force: Any, kind: str) -> None:
     sim = facing("wall_of_noon", hits=30)

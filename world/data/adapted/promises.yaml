@@ -14,7 +14,6 @@ effects:
   - {id: own_mf7_x_seer_glimpse_ahead, affinity: mind, name: Glimpse Ahead, kind: own, params: {does: rule, quick: 1, says: "your next roll against that foe that fails is rolled again"}, grows: {}}
   - {id: own_mf7_x_inquisitor_mark_of_judgement, affinity: light, name: Mark of Judgement, kind: own, params: {does: rule, settle: 10, says: "for the rest of the fight, talking that foe down has 10 more chances in 100"}, grows: {}}
   - {id: own_mf7_read_the_embers, affinity: flame, name: Flare, kind: own, params: {does: every, condition: blinded, exchanges: 1, says: "the flash blinds every foe this turn"}, grows: {}}
-  - {id: own_mf7_hasten_rot, affinity: death, name: Hasten Rot, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
   - {id: own_mf7_wall_of_noon, affinity: light, name: High Noon, kind: own, params: {does: rule, turns: 3, hits: 1, says: "for 3 turns, this one included, every foe of Shadow or Death loses 1 hit at the end of the turn"}, grows: {}}
   - {id: own_mf7_x_fistsworn_iron_body, affinity: martial, name: Iron Body, kind: own, params: {does: rule, percent: 20, says: "with no armour on, this block takes 20 % more off"}, grows: {}}
   - {id: own_mf7_x_gearwright_flash_powder, affinity: martial, name: Flash Powder, kind: own, params: {does: every, condition: blinded, exchanges: 2, no_hit: 1, says: "every foe is blinded, this turn and the next"}, grows: {}}
@@ -42,7 +41,6 @@ changes:
   - {id: x_seer_glimpse_ahead, to: {limit: foe, effects: [own_mf7_x_seer_glimpse_ahead], fx: "Your next roll against that foe that fails is rolled again. Outside a fight, with no roll, once between two full rests: your next roll of any kind that fails is rolled again"}}
   - {id: x_inquisitor_mark_of_judgement, to: {effects: [light_reveal, own_mf7_x_inquisitor_mark_of_judgement], fx: "The foe is held, and for the rest of the fight it can't hide, run away or lie, and talking it down has 10 more chances in 100 to succeed"}}
   - {id: read_the_embers, to: {form: bolt, effects: [own_mf7_read_the_embers], fx: "1 hit, and the flash blinds every foe: their attacks this turn do half damage. Outside a fight, light up a dark place or give a signal that is seen for miles"}}
-  - {id: hasten_rot, to: {form: bolt, effects: [own_mf7_hasten_rot], fx: "1 hit, and the foe's armour rots: it can't block well this turn or the next 2. Outside a fight, rope, wood or leather falls apart"}}
   - {id: wall_of_noon, to: {effects: [light_reveal, own_mf7_wall_of_noon], fx: "Block. For 3 turns, this one included, every foe of Shadow or Death loses 1 hit at the end of the turn, and nothing near you can hide"}}
   - {id: x_fistsworn_iron_body, to: {effects: [own_mf7_x_fistsworn_iron_body], fx: "Block. With no armour on, the block takes 20 % more off"}}
   - {id: x_gearwright_flash_powder, to: {cooldown: 3, effects: [own_mf7_x_gearwright_flash_powder], fx: "Blind every foe: their attacks do half damage this turn and the next. It does no hit"}}

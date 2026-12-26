@@ -2,9 +2,9 @@
 
 Written by `scripts/balance_sim.py --kits` (MP, D-180), rules 2026.12.183: 1000 seeds a row, a level-1 character on the affinity ruleset, no armour, rank 1 skills.
 
-Only 18 of 471 kits: illusion. Illusion opens with rules 2026.12.183 and the numbers played here (D-247 "S6b as built, Illusion"). `BALANCE_LEVEL=1`.
+Only 18 of 471 kits: illusion. Illusion opens with rules 2026.12.185 and the numbers played here (D-247 "S6b as built, Illusion"). `BALANCE_LEVEL=1`.
 
-**The three kits near the line of 97 %**, against one elite over 4,000 seeds, where 1,000 are too few to tell: Which One Is You 95.5 %, both paths together 96.9 %, Hide Among Doubles 96.2 %. So none is over it.
+**The three kits near the line of 97 %**, against one elite over 4,000 seeds, where 1,000 are too few to tell: Which One Is You 95.4 %, both paths together 96.8 %, Hide Among Doubles 96.2 %. So none is over it.
 
 | Kit | Offense | Defense | Control | Sustain | 1 standard foe | 3 minions | 1 elite | Holds |
 |---|---|---|---|---|---|---|---|---|

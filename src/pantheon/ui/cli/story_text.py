@@ -327,12 +327,14 @@ SAYS: dict[str, tuple[str, ...]] = {
     ),
     "x_wayfinder_spotter": ("Show your friends where to shoot.",),
     # With a fight rule: the words for outside a fight.
-    "slip_the_knot": ("Get free when you are tied up or caught in something.",),
+    "slip_the_knot": ("Undo any knot or rope that you can see. You don't roll for it.",),
     "x_cutpurse_back_way": ("Find another way out of a place.",),
     "x_hearthwright_quick_fix": ("Repair armour or a weapon.",),
     "x_riftwalker_doorway": ("Open a door in the air and step through it to a place you can see.",),
     "y_feather_fall": ("Fall from any height without being hurt.",),
-    "y_mind_blank": ("Keep everyone from reading your mind, for one scene of the story.",),
+    "y_mind_blank": (
+        "For an hour, nobody can read your mind or tell that you are lying. You don't roll for it.",
+    ),
     "y_soothe": ("End pain, a fever or a hangover.",),
     "y_suggestion": ("Put one small idea into a person's head.",),
     "y_vigour": ("Work, walk or dance for a whole day without getting tired.",),

@@ -98,6 +98,7 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
+    outcome_for,
     par,
     resolve_check,
     risk_band,
@@ -1776,6 +1777,24 @@ def _roll(
     return best, {"second": {"name": row.name, "kind": kind}, **adds}
 
 
+def _saved(
+    sim: Simulation, request: CheckRequest, result: CheckResult, check: own.Check
+) -> tuple[CheckResult, dict[str, Any]]:
+    """The result once a rule has saved a failure by little, if one does (MF16), and what `check_resolved`
+    says of it. The odds shown are those of a Success, which this never gives, so they stay as they are."""
+    state, data = sim.state, sim.rules.data
+    failed = result.outcome is Outcome.FAILURE and not request.no_failure
+    if not failed or result.roll is None or result.chance is None:
+        return result, {}
+    if (found := own.near(state, data, check)) is None:
+        return result, {}
+    rule, row, near = found
+    if outcome_for(result.chance + near, result.roll) is Outcome.FAILURE:
+        return result, {}
+    rule.lucky(sim, row, check)
+    return replace(result, outcome=Outcome.SUCCESS_AT_COST), {"saved_by": row.name}
+
+
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
     """The odds a stored action's check has right now, for the screen (D-036)."""
     return check_terms(state, data, check).odds
@@ -1981,6 +2000,7 @@ def roll_check(
     else:
         result = resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
+    result, saved = _saved(sim, request, result, own.Check(move, args.skill, target, category))
     result, luck = legend_rolls.settle_roll(sim, check_id, result, kept)
     sim.checks[check_id] = result.outcome
     sim.check_requests[check_id] = request
@@ -2003,6 +2023,7 @@ def roll_check(
         "overcome_applied": result.overcome_applied,
         **luck,
         **second,
+        **saved,
     }
     if args.without_plan is not None and args.credited(odds := check_odds(request)):
         event |= {"plan": args.plan, "without_plan": args.without_plan.value}
@@ -3555,9 +3576,12 @@ def _pool_cost(
     if talents.free_cast(state, data, skill):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
     cost += affinity.weave_extra(data.affinity_rules, cost, len(args.weave))  # A weave's price (MA.S4).
-    if cost and effects.blood_price(state, data, skill) is not None:
+    spared = effects.hp_spared(state)
+    if (cost or spared) and effects.blood_price(state, data, skill) is not None:
         if args.pay_with_stamina or args.pay_with_coin:
             raise Rejected(f"{skill.name} is paid in HP")
+        if spared:  # Clot takes the price away (MF16).
+            return "hp", 0, 0
         if state.hp <= cost:  # Bloodprice (Blood): the cost is paid in HP, and HP must stay above it (D-103).
             raise Rejected(f"paying {cost} HP would drop the character")
         return "hp", cost, 0
@@ -3653,6 +3677,7 @@ def _spend_skill(
     `price` is `_skill_cost`, worked out before a weave's backlash could change what is left to pay with.
     `paid`: it was paid for when its long version began (D-210)."""
     pool, cost, overspent = price
+    spared = False  # A price in HP that is not taken (Clot, MF16).
     name = (args.skill or "").lower()
     skill = skill_data(sim.state, sim.rules.data, name)
     # A long spell that is only begun starts its wait when it lands (D-210).
@@ -3665,17 +3690,21 @@ def _spend_skill(
         pool, cost = None, 0
     if pool == "hp":
         priced = skill is not None and effects.blood_price(sim.state, sim.rules.data, skill) is not None
-        sim.emit(
-            "effect_applied",
-            {
-                "kind": "damage",
-                "amount": min(cost, sim.state.hp - 1),  # A weave's own backlash may have come first.
-                "source": "blood_price" if priced else "surge",
-                "reason": name,
-            },
-        )
+        spared = priced and not cost
+        if not spared:
+            sim.emit(
+                "effect_applied",
+                {
+                    "kind": "damage",
+                    "amount": min(cost, sim.state.hp - 1),  # A weave's own backlash may have come first.
+                    "source": "blood_price" if priced else "surge",
+                    "reason": name,
+                },
+            )
         pool, cost = None, 0
     drive = effects.overdrive_cost(sim.state, sim.rules.data, skill)
+    if spared or (not drive and effects.overdrive_cost(sim.state, sim.rules.data, skill, spared=False)):
+        effects.spare_hp(sim)
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
         drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
@@ -4036,6 +4065,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     own.take_price(sim, due)
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
+    own.before_roll(sim, args.choice)  # MF16.
     how = way_out.way(state, sim.rules.data, plain, args.choice) if args.move == "flee" else ""
     blink = effects.sure_flee(state, sim.rules.data, used) if how in (way_out.OUT, way_out.RUNS) else None
     checked: dict[str, Any]

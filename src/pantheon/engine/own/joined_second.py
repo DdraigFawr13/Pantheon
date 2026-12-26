@@ -75,7 +75,7 @@ class SwearInBlood(Joined):
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
         state, data, words = sim.state, sim.rules.data, []
         fight = fight_of(state)
-        paid = burn(sim, row.params["pay"], row.name)
+        paid = burn(sim, row.params["pay"], row.name, price=True)
         if fight.reachable and not tied_foes(state, data):
             words = tie_to_you(sim, next(s for s in data.skills if s.id == row.id), fight.reachable[0])
         note(sim, BLOOD, fight.exchange + row.params["exchanges"] - 1)

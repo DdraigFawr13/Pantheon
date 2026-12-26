@@ -17,7 +17,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Growth (6): Thorn Spray, Barkskin, Green Mending, Through the Thicket, Thornbark Guard, Bark Shell
 - Beast (8): Rending Claws, Viper Spit, Thick Hide, Running Wolf, Beast's Mending, Half Change, Blood Scent, Hunt the Wounded
 
-## S8: 40 skills, Common
+## S8: 40 skills, Common (built 2026-12-26)
 
 - Life (13): Healing Touch, Hearthward, Calm, Lay On Hands, Blessing, Soothe, Stop Bleeding, Vigour, Lifebloom Guard, Steady Healing, Healing Strike, Refuse to Fall, Take Their Pain
 - Death (9): Grave Chill, Grave Shroud, Borrowed Breath, Grave Step, Hasten Rot, Grave Bond, Witherhand Blow, Gather Bones, Dying Breath
@@ -25,7 +25,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Light (4): Glare, Radiant Edge, Oathbound Strike, Strike the Blind
 - Spirit (6): Ghost Touch, Spirit Guide, Banish, Ghostpalm Strike, Spirit's Warning, Ghost Hand
 
-## S9: 34 skills, Common
+## S9: 34 skills, Common (built 2026-12-26)
 
 - Mind (9): Dread Word, False Self, Foreseen Blow, Fate's Thread, Suggestion, Mind Blank, Mindsight Parry, Confuse, Confusing Aura
 - Song (6): Steady Note, Lullaby, Command Voice, Work Song, Bellsong Blow, Strike the Bell

@@ -570,7 +570,7 @@ class BadBlood(Joined):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         if not blow.hits:
             return []
-        words = [f"It costs the character {burn(sim, row.params['pay'], row.name)} HP."]
+        words = [f"It costs the character {burn(sim, row.params['pay'], row.name, price=True)} HP."]
         venom = running(sim.state, sim.rules.data).get(VENOM)
         if venom is not None:
             move_stock(sim, venom, _carried(sim.state) + row.params["gain"])

@@ -386,7 +386,7 @@ class WallOfBlades(_Lasting):
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         if act.kind != "attack" or not self.left(sim.state):
             return []
-        cost = burn(sim, row.params["pays"], row.name)
+        cost = burn(sim, row.params["pays"], row.name, price=True)
         return [f"The character attacks through the blades and loses {cost} HP."]
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:

@@ -258,7 +258,7 @@ def test_with_both_paths_a_foe_that_falls_another_way_gives_one_breath(force: An
 
 def test_death_paths_do_nothing_when_not_carried(force: Any) -> None:
     force(HIT)
-    sim = facing("grave_chill", foes=(BRUTE, BRUTE), hits=1)
-    attack(sim, "grave_chill")
-    attack(sim, "grave_chill", target="f2")
+    sim = facing("grey_touch", foes=(BRUTE, BRUTE), hits=1)
+    attack(sim, "grey_touch")
+    attack(sim, "grey_touch", target="f2")
     assert the(sim).own == {} and the(sim).counts == {} and all(not f.own for f in the(sim).foes)

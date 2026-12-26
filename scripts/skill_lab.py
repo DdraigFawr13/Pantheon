@@ -35,6 +35,7 @@ from lab.hand import FIGHT_FORMS, Hand, hand_of, skill_of, with_help
 
 from pantheon.engine.own import joined
 from pantheon.engine.timeline import Rules
+from pantheon.ui.cli import skill_cards
 from pantheon.world.loader import CanonError, load_world
 from pantheon.world.schemas import GameData, Skill
 
@@ -121,21 +122,24 @@ def _checked(rules: Rules, hand: Hand, skill_id: str) -> checks.Checked:
 
 @contextmanager
 def _without_later_rules(before: GameData) -> Iterator[None]:
-    """The engine without the rules of skills that have none in this data: they would find no row."""
+    """The game without the rules and cards of skills with no rule in this data: they would find no row."""
     ruled = {
         s.id
         for s in before.skills_on(True)
         for e in s.effects
         if (row := before.effect_of(e)) is not None and row.params.get("does") == "rule"
     }
-    kept = dict(joined.RULES)
-    for skill in kept.keys() - ruled:
+    kept, cards = dict(joined.RULES), skill_cards.whole_cards
+    later = kept.keys() - ruled
+    for skill in later:
         del joined.RULES[skill]
+    skill_cards.whole_cards = lambda: {i: write for i, write in cards().items() if i not in later}
     try:
         yield
     finally:
         joined.RULES.clear()
         joined.RULES.update(kept)
+        skill_cards.whole_cards = cards
 
 
 def test(job: Job) -> Result:

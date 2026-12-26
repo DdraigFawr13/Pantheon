@@ -430,7 +430,7 @@ class PullTheStrings(Joined):
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         choice, turns = chosen(sim.state, row.id), row.params["exchanges"]
-        words = [f"It costs the character {burn(sim, row.params['pays'], row.name)} HP."]
+        words = [f"It costs the character {burn(sim, row.params['pays'], row.name, price=True)} HP."]
         if choice == FALL:
             return [*words, put(sim, blow.foe, PRONE, turns, f"{row.name}: {PRONE} ({turns})")]
         return [*words, _made_to_attack(sim, blow.foe, choice, row.params["hits"])]

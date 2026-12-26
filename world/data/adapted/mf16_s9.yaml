@@ -1,0 +1,112 @@
+# MF16.S9b (D-251): a rule of its own, or retirement, for the 34 copied or plain Common skills of Mind, Song, Shadow,
+# Binding and Space. The rules are in `engine/own/varied_s9.py`, the cards in `ui/cli/varied_cards_s9.py`; why, the
+# clever uses and the test fights: docs/specs/varied-skills/s9.md.
+#
+# wrong_friend, steady_note, rend, slip_away and tie_together stay as they are, so they have only a line of what they
+# can really do.
+slice: mf16_s9
+
+effects:
+  # Mind
+  - {id: own_mf7_dread_word, affinity: mind, name: Dread Word, kind: own, params: {does: rule, bonus: 20, says: "the foe is Shaken; if the word takes its last hit, talking any other foe down has 20 more chances in 100 for the rest of the fight"}, grows: {}}
+  - {id: own_mf7_foreseen_blow, affinity: mind, name: Foreseen Blow, kind: own, params: {does: rule, turns: 3, says: "choose one of the next 3 turns: the first attack on you in that turn misses"}, grows: {}}
+  - {id: own_mf7_x_seer_fate_s_thread, affinity: mind, name: "Fate's Thread", kind: own, params: {does: rule, says: "you see if your next roll is good or bad, and may throw it away"}, grows: {}}
+  - {id: own_mf7_y_suggestion, affinity: mind, name: Suggestion, kind: own, params: {does: rule, says: "on its next turn the foe does what you suggest: attack or block"}, grows: {}}
+  - {id: own_mf7_y_mind_blank, affinity: mind, name: Mind Blank, kind: own, params: {does: rule, bonus: 5, most: 15, says: "each turn no attack costs you HP, all your rolls get 5 more chances in 100, up to 15; the first that does ends it"}, grows: {}}
+  - {id: own_mf7_mindsight_parry, affinity: mind, name: Mindsight Parry, kind: own, params: {does: rule, percent: 67, says: "each foe whose attack you stop whole: its attacks of that kind do a third less damage to you for the rest of the fight"}, grows: {}}
+  - {id: own_mf7_crowded_room, affinity: mind, name: Confusing Aura, kind: own, params: {does: rule, turns: 2, hits: 1, says: "two foes you choose take each other for you: this turn and the next, neither can attack you"}, grows: {}}
+  # Song
+  - {id: own_mf7_mending_hum, affinity: song, name: Lullaby, kind: own, params: {does: rule, percent: 4, exchanges: 4, says: "at the end of this turn and the next 3, you heal 4 % if no foe attacked you in that turn"}, grows: {}}
+  - {id: own_mf7_x_cantor_command_voice, affinity: song, name: Command Voice, kind: own, params: {does: rule, less: 50, turns: 3, ahead: 3, says: "say Halt, Drop or Speak; each word works once on each foe"}, grows: {}}
+  - {id: own_mf7_bellsong_blow, affinity: song, name: Bellsong Blow, kind: own, params: {does: rule, hits: 1, says: "a block doesn't help the foe; if it is blocking, every other foe loses 1 hit"}, grows: {}}
+  - {id: own_mf7_strike_the_bell, affinity: song, name: Strike the Bell, kind: own, params: {does: rule, exchanges: 3, hits: 1, says: "while the foe rings, your next Song attack that hits another foe also costs this one 1 hit"}, grows: {}}
+  # Shadow
+  - {id: own_mf7_pinch_of_night, affinity: shadow, name: Fistful of Dusk, kind: own, params: {does: rule, percent: 50, says: "the foe's next attack, whenever it comes, does half damage"}, grows: {}}
+  - {id: own_mf7_veil_of_soot, affinity: shadow, name: Smoke Veil, kind: own, params: {does: rule, turns: 1, says: "each foe that doesn't attack you this turn loses sight of you and can't attack next turn"}, grows: {}}
+  - {id: own_mf7_y_silent_steps, affinity: shadow, name: Silent Steps, kind: own, params: {does: rule, bonus: 10, says: "if you get away, the foes don't notice, and in your next fight before a full rest no foe attacks on the first turn"}, grows: {}}
+  # Binding
+  - {id: own_mf7_debt_ward, affinity: binding, name: Returned in Kind, kind: own, params: {does: rule, most: 2, says: "the hardest attack on you this turn costs its maker as much HP as it would have cost you with no block, 2 hits at most"}, grows: {}}
+  - {id: own_mf7_slip_the_knot, affinity: binding, name: Loosen and Tie, kind: own, params: {does: rule, says: "move one condition from a foe to another foe, with the turns it has left; you still make your move"}, grows: {}}
+  - {id: own_mf7_x_hexer_hex, affinity: binding, name: Hex, kind: own, params: {does: rule, times: 3, hits: 1, says: "name attack or block: the first 3 times the foe does it, it loses 1 hit"}, grows: {}}
+  - {id: own_mf7_y_lucky_charm, affinity: binding, name: Lucky Charm, kind: own, params: {does: rule, near: 10, says: "saves the next roll of yours that fails by a little, in a fight or outside one"}, grows: {}}
+  - {id: own_mf7_chainbound_parry, affinity: binding, name: Chainbound Parry, kind: own, params: {does: rule, turns: 2, elite: 1, says: "for 2 turns, 1 for an elite, one foe can only attack in a turn you attack, and never blocks"}, grows: {}}
+  - {id: own_mf7_sealed_step, affinity: binding, name: Binding Seal, kind: own, params: {does: rule, exchanges: 1, says: "foes that attack you step on the seal; on a later turn, on top of your move, you close it: none of them can attack that turn"}, grows: {}}
+  # Space
+  - {id: own_mf7_short_fold, affinity: space, name: Blink, kind: own, params: {does: rule, turns: 1, says: "choose: out of the fight for certain, or behind one foe"}, grows: {}}
+  - {id: own_mf7_bent_path, affinity: space, name: Crooked Space, kind: own, params: {does: rule, half: 50, says: "the same block covers half of next turn's attacks too, whatever you do then"}, grows: {}}
+  - {id: own_mf7_edge_of_the_fold, affinity: space, name: Folded Edge, kind: own, params: {does: rule, lets_strike: 1, percent: 50, says: "attacks on you this turn do half damage, but the foe you attack can still attack"}, grows: {}}
+  - {id: own_mf7_x_arcanist_counterspell, affinity: space, name: Counterspell, kind: own, params: {does: rule, no_block: 1, says: "one foe's attack does nothing, and your next attack is also of that foe's affinity"}, grows: {}}
+  - {id: own_mf7_bad_door, affinity: space, name: Portal Guard, kind: own, params: {does: rule, hits: 1, exchanges: 1, says: "the first foe that attacks you puts its arm through a door: shut it, 1 hit, or hold it, and it can't attack next turn"}, grows: {}}
+  - {id: own_mf7_spread_the_pain, affinity: space, name: Spread the Pain, kind: own, params: {does: rule, turns: 3, says: "this turn's damage comes over the next 3 turns, and a turn in which you hit a foe cancels that turn's part"}, grows: {}}
+
+changes:
+  # Mind
+  - {id: dread_word, to: {effects: [mind_dread, own_mf7_dread_word], fx: "1 hit, and the foe is Shaken this turn and the next: its block doesn't help it. If this attack takes the foe's last hit, talking any other foe down has 20 more chances in 100 to succeed for the rest of the fight"}}
+  - {id: foreseen_blow, to: {effects: [own_mf7_foreseen_blow], fx: "Block. Then choose one of the next 3 turns: the first attack on you in that turn misses, whatever you do. You can have one such turn waiting at a time"}}
+  - {id: x_seer_fate_s_thread, to: {cooldown: 2, effects: [own_mf7_x_seer_fate_s_thread], fx: "Block. You see how good your next roll in this fight will be, in words. With your next move you can cut the thread: that roll is thrown away and a new one is made, which you don't see first"}}
+  - {id: y_suggestion, to: {limit: foe, effects: [own_mf7_y_suggestion], fx: "The foe can't attack this turn. On its next turn it does what you suggest: a plain attack, or a block. Once on each foe in a fight. Outside a fight, a roll puts one small, harmless idea into a person's head: they take it for their own"}}
+  - {id: y_mind_blank, to: {effects: [own_mf7_y_mind_blank], fx: "Block, and empty your mind. At the end of this turn and each later one, if no attack has cost you HP, all your rolls get 5 more chances in 100 to succeed, up to 15. The first attack that costs you HP ends it. Outside a fight, for an hour, nobody can read your mind or tell that you are lying"}}
+  - {id: mindsight_parry, to: {effects: [own_mf7_mindsight_parry], fx: "Block with your weapon. If your roll is a Triumph or a Success, you learn the attack you stopped: for each foe that attacked you, its attacks of that kind, plain or heavy, do a third less damage to you for the rest of the fight. Each kind counts once for each foe"}}
+  - {id: crowded_room, to: {cooldown: 3, effects: [own_mf7_crowded_room], fx: "Block, and fill the foes' heads with voices. Choose two foes: each takes the other for you, so neither can attack you this turn or the next. If one of them was about to make a heavy attack this turn, it makes it on the other, which loses 1 hit. If you hit one of the two, that one sees clearly again. A foe that something stopped in the last 3 turns isn't fooled. Against one foe alone it is a plain block"}}
+  # Song
+  - {id: mending_hum, to: {effects: [own_mf7_mending_hum], fx: "Heal. At the end of this turn and the next 3, you also heal 4 % of your full HP if no foe attacked you in that turn"}}
+  - {id: x_cantor_command_voice, to: {effects: [own_mf7_x_cantor_command_voice], fx: "Say one word to a foe. Halt: it can't attack this turn. Drop: it lets go of what it holds, and its attacks do half damage this turn and the next 2. Speak: it tells you what it is weak to and its next 3 moves. Each word works once on each foe. Outside a fight, a roll makes one person obey one of these words"}}
+  - {id: bellsong_blow, to: {effects: [own_mf7_bellsong_blow], fx: "1 hit, and a block doesn't help the foe. If it is blocking, its shield rings like a bell: every other foe loses 1 hit too"}}
+  - {id: strike_the_bell, to: {effects: [own_strike_the_bell, own_mf7_strike_the_bell], fx: "1 hit, and a block doesn't help the foe. It rings for 3 turns, this one included: it is Shaken, so its block doesn't help it, and the next time you hit another foe with a Song skill, this one loses 1 hit too"}}
+  # Shadow
+  - {id: pinch_of_night, to: {effects: [own_mf7_pinch_of_night], fx: "1 hit, and the dark stays in the foe's eyes until it attacks: its next attack does half damage, however long that takes. You can leave it in several foes at once"}}
+  - {id: veil_of_soot, to: {effects: [own_mf7_veil_of_soot], fx: "Block. Each foe that doesn't attack you this turn loses sight of you in the smoke: it can't attack you next turn. A foe that something stopped in the last 3 turns doesn't lose sight of you"}}
+  - {id: y_silent_steps, to: {effects: [own_mf7_y_silent_steps], fx: "Run away, with 10 more chances in 100 to succeed. If you get away, nobody hears you go, and in your next fight before a full rest no foe attacks you on the first turn"}}
+  # Binding
+  - {id: debt_ward, again: 1, to: {cooldown: 3, effects: [own_mf7_debt_ward], fx: "Block. The foe that makes the hardest attack on you this turn loses as much HP as that attack would have cost you if you had not blocked, 2 hits at most"}}
+  - {id: slip_the_knot, to: {name: Loosen and Tie, cooldown: 3, effects: [own_mf7_slip_the_knot], fx: "Choose a foe with a condition and another foe. The condition leaves the first and goes to the second, with the turns it has left. It always works, and you still make your move this turn. Outside a fight, with no roll, undo any knot or rope you can see"}}
+  - {id: x_hexer_hex, to: {limit: foe, effects: [own_mf7_x_hexer_hex], fx: "The foe can't attack this turn. Name one thing: attack or block. For the rest of the fight, each of the first 3 times the foe does it, it loses 1 hit. Once on each foe in a fight"}}
+  - {id: y_lucky_charm, to: {effects: [own_mf7_y_lucky_charm], fx: "Block, and tie a charm. The next roll of yours that fails, and that 10 more chances in 100 would have saved, is a Success at a cost instead, and the charm breaks. It keeps until then, also after the fight. You can have one charm at a time. Outside a fight you can tie it with no roll"}}
+  - {id: chainbound_parry, again: 1, to: {cooldown: 3, effects: [own_mf7_chainbound_parry], fx: "Block with your weapon. The first foe that attacks you this turn is chained to you for the next 2 turns, 1 for an elite: it can attack only in a turn in which you attack, and it can't block"}}
+  - {id: sealed_step, to: {effects: [own_mf7_sealed_step], fx: "Block, and draw a seal on the ground. Each foe that attacks you from now on steps on it. Once, on a later turn, you can close the seal as well as making your move: every foe that stepped on it can't attack in that turn. One seal at a time"}}
+  # Space
+  - {id: short_fold, to: {cooldown: 2, effects: [own_mf7_short_fold], fx: "It always works. Choose: out of the fight, or behind one foe. Behind it, that foe's attack misses you this turn, and a block doesn't help it against your next attack. The other foes still attack you. Outside a fight, a roll takes you across a gap you can see over"}}
+  - {id: bent_path, to: {effects: [own_mf7_bent_path], fx: "Block. The block reaches into the next turn: what it takes off this turn's damage, it takes off half as much next turn, whatever you do then. After a Success, next turn's attacks do half damage"}}
+  - {id: edge_of_the_fold, to: {effects: [own_mf7_edge_of_the_fold], fx: "1 hit, and a block doesn't help the foe. Only your arm goes through the fold: whatever your roll, attacks on you this turn do half damage, but the foe you attack can still attack you"}}
+  - {id: x_arcanist_counterspell, to: {cooldown: 2, effects: [own_mf7_x_arcanist_counterspell], fx: "Choose a foe that has an affinity. Its attack this turn does nothing, and you keep its magic: your next attack that hits also counts as that affinity, so a foe weak to it loses 1 more hit. The other foes still attack you"}}
+  - {id: bad_door, to: {cooldown: 4, effects: [own_mf7_bad_door], fx: "Block, and choose what the door does to the first foe that attacks you this turn. Shut it: the foe loses 1 hit. Hold it: the foe is stuck and can't attack next turn"}}
+  - {id: spread_the_pain, to: {effects: [own_spread_the_pain, own_mf7_spread_the_pain], fx: "Block. You lose no HP to this turn's attacks now. You lose it over the next 3 turns instead, a third at the end of each. In a turn in which your attack hits a foe, you don't lose that turn's part"}}
+
+swaps:
+  - {old: false_self, why: "Mirror Images does the same for Mind, and doubles are Illusion's now (D-248)"}
+  - {old: y_work_song, why: "Labour Song does the same outside fights for less mana, and in a fight this was a plain block"}
+  - {old: y_long_step, why: "in a fight it was the same as running with any other skill, and Blink does that better"}
+
+# What each can really do, for its card (MF16.S3; docs/specs/ability-text.md, "What it can do").
+can:
+  dread_word: "Says a thing that chills a whole room: to empty a tavern, hush a crowd, make a sentry look away."
+  foreseen_blow: "Shows you one bad moment before it comes: a loose stair, a thrown cup, a hand going to a knife."
+  x_seer_fate_s_thread: "Lets you feel if luck is with you before you try: at a card table, a locked door, a thin rope bridge."
+  y_suggestion: "Puts a small, harmless idea in someone's head as their own: try the back door, take a break, buy a round."
+  y_mind_blank: "Empties your mind so nobody can read it: before a truth spell, a sharp judge, a poker table."
+  mindsight_parry: "Learns how one person moves by meeting them once: a duellist's habit, a dance partner, a pickpocket's trick."
+  wrong_friend: "Muddles who is who for a moment: a sentry greets you as a colleague, a dog runs to the wrong master."
+  crowded_room: "Fills heads with voices so people mix each other up: in a queue, at a masked ball, among porters at a gate."
+  steady_note: "Keeps hands and nerves calm while you hold the note: for a surgeon, a climber, a friend on a ledge."
+  mending_hum: "Sends a tired child or a tame animal to sleep, and eases aches: in a sickroom, a stable, a night camp."
+  x_cantor_command_voice: "Makes a stranger obey one short word before they think: stop, let go, speak."
+  bellsong_blow: "Makes metal ring out loud: to wake a house, find a hollow wall, crack a bell, call people from far away."
+  strike_the_bell: "Leaves a thing humming so you can follow it by ear: a coin purse, a cart, a door that someone opens."
+  pinch_of_night: "Throws a handful of dark: over a lamp, into a spyglass, across a keyhole someone is looking through."
+  veil_of_soot: "Hides you in smoke that smells of an old chimney: to cross a yard, leave a room, spoil an archer's aim."
+  y_silent_steps: "Takes every sound out of your walk: over gravel, dry leaves, a creaking stair, past a sleeping dog."
+  slip_away: "Lets you be gone while they are still looking: out of a party, a queue, a talk you want to end."
+  debt_ward: "Gives back what is done to you: a slap, a splash of wine, a shove on the stairs, a slammed door."
+  slip_the_knot: "Undoes any knot or rope you can see, and ties it somewhere else: a boat, a tent, a prisoner, a boot lace."
+  x_hexer_hex: "Names a small thing someone does often, so it goes wrong for them: whistling, winking, checking a watch."
+  y_lucky_charm: "Ties a bit of luck into a knot of string: for an exam, a wager, a leap you are not sure of."
+  chainbound_parry: "Chains someone to you by the weapon they swing: a thief who grabbed your bag, a dog on your sleeve."
+  sealed_step: "Draws a mark that catches the feet of whoever crosses it: over a doorsill, a stair, a narrow bridge."
+  tie_together: "Ties two things so that what moves one tugs the other: two cups, two doors, a bell and a gate."
+  short_fold: "Steps through a fold in the air to a place you can see: over a gap, onto a balcony, behind a counter."
+  bent_path: "Makes a short way long for a moment: a thrown stone falls short, a hand can't quite reach the bell."
+  rend: "Tears a small slit in the air, and in what is there: a rope, a curtain, a lock, a sealed letter."
+  edge_of_the_fold: "Lets your hand come out somewhere else within reach: past bars, into a locked case, behind a back."
+  x_arcanist_counterspell: "Undoes a spell as it goes off: a trap on a chest, a magic lock, an alarm, a showman's trick."
+  bad_door: "Opens a small door in a thin wall for an arm: to lift a latch, pass a note, take a key off its hook."
+  spread_the_pain: "Puts off a hurt and pays it in small parts: a hard fall, a burned hand, a long march in bad boots."

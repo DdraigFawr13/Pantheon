@@ -24,8 +24,8 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 - **One choice a move.** A skill with `choices` of its own can't carry an order in the same move.
 - **One word, one skill.** Each skill's order needs a word of its own. `hit`, `hold` and `guard` are taken (Wake the Trees).
 - `set_next` can't be called from `drawn`: the turn is closed by then.
-- `Path.price` knows mana and stamina. The HP a Blood skill costs stays with S8b (Clot).
-- `Path.counts_as` doesn't feed a path that spends marks: `Blow.feeds` still reads the skill's own affinities. S8b decides.
+- `Path.price` knows mana and stamina. A price in HP goes through `burn(..., price=True)`, which Clot can make free (S8b).
+- `Path.counts_as` feeds a path that spends marks too since S8b: `Blow.also` carries what the attack counts as beside its own affinities, and `Blow.feeds` reads it.
 - A rarer ability aimed at a foe that an order has just felled, with nobody else left, is refused and nothing is spent.
 
 ## What stays with one build
@@ -34,8 +34,8 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | --- | --- |
 | S6b | Built 2026-12-26. It added, for all: `Path.scene` with `fight_move`'s `seen` (a choice that the place must allow), `Path.not_with` (a choice that can't go with this foe), `Path.may_leave_out` (the first choice is the default), `Path.dodges`, `Simulation.choice` (what was chosen with the move), and `again` on a change (a skill changed twice is told twice) |
 | S7b | A turn more for boosts that already run (Anchored); a hit on the way out (Running Wolf) |
-| S8b | HP given back to a foe; a changed HP price |
-| S9b | A held roll (Fate's Thread); a near miss (Lucky Charm); being told that running away worked (Silent Steps) |
+| S8b | Built 2026-12-26. It added, for all: `foe_hp.mend` with the event `foe_healed` (HP given back to a foe), `burn(..., price=True)` with `effects.hp_spared` and `spare_hp` (a price in HP that a rule pays; every new skill that costs HP by its own rule passes `price=True`), `Path.through_walls` (its `reaches` is asked about a foe behind a wall or under water too) and `Blow.also` |
+| S9b | Built 2026-12-26. It added, for all: `Path.near` (a roll that fails by this little is a Success at a cost), `Path.before_roll` (told of a fight move's choice before the dice), `Path.grips` (whether a hold's skill holds this turn, by what was chosen), `Path.got_away` (told that you left the fight), `adapted_talents.see_roll` (how good the next roll will be), and `no_block: 1` on an `own` effect (a block skill that stops nothing itself) |
 | S10b | Taking what a foe leaves (Steal); the last item used (Quick Fix) |
 | S11b | Hits from a broken weapon (Scrap Strike); taking armour off |
 | S12b | A hit that wakes nobody (Sting); a floor under a foe's HP (Sanctuary); falling at a turn's end (Last Breath) |

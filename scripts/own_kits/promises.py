@@ -13,7 +13,7 @@ from kit_base import Kit, Move, first, guard, heavy, hit
 
 from pantheon.engine.timeline import Simulation
 
-from .adapted_s3 import _DEATH, _HIDDEN, _add
+from .adapted_s3 import _HIDDEN, _add
 from .adapted_s6 import _FLAME
 from .joined import _CUTS, _IRON, _KNOT, _MIND, _SPACE, _SPIRIT, _STORM, _today
 
@@ -51,10 +51,6 @@ def _crowd(skill: str) -> Policy:
     return moves
 
 
-def _always(skill: str) -> Policy:
-    return lambda sim, stat, mode: [hit(sim, stat, skill)]
-
-
 def _wards(skill: str) -> Policy:
     return lambda sim, stat, mode: [guard(stat, skill)] if mode == "defend" or heavy(sim) else []
 
@@ -81,7 +77,6 @@ KITS = (
     _add(_FLAME, "searing_mark", f"Searing Mark {_ONCE}", _read("searing_mark")),
     _add(_FLAME, "read_the_embers", "Flare on several foes", _crowd("read_the_embers")),
     _add(_KNOT, "t2_hexer_true_name", f"True Name {_ONCE}", _read("t2_hexer_true_name")),
-    _add(_DEATH, "hasten_rot", "Hasten Rot in place of Grave Chill", _always("hasten_rot")),
     _add(_SPIRIT, "x_fistsworn_iron_body", "Iron Body for a heavy blow", _wards("x_fistsworn_iron_body"),
          wards=True),
     _add(_FLAME, "x_gearwright_flash_powder", "Flash Powder on several foes",

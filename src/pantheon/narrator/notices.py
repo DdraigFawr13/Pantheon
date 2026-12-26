@@ -46,6 +46,8 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
     if second := payload.get("second"):  # A skill gave a second roll (MF7).
         how = "the better of two rolls" if second["kind"] == TWICE else "rolled again after a failure"
         outcome += f", {how} with {second['name']}"
+    if payload.get("saved_by"):  # A failure by little (MF16).
+        outcome += f", a failure that {payload['saved_by']} saved"
     named = [(name, amount) for name, amount in payload.get("bonuses", [])]
     helps = reason_words(named, helps=True)
     if payload.get("plan"):  # What the player's plan did, first (MF8.S4).
