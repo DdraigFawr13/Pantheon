@@ -28,7 +28,7 @@ The schema, with a word on each field, is `AffinityFile` in `src/pantheon/world/
 7. In a commit of its own (`canon:`), add its name and a line to "Affinities" in `world/power_tiers.md`.
 8. Move `RULES_VERSION`: an open affinity changes what a seed rolls.
 9. Run the full test run. **About twenty tests with a fixed seed will fail,** since the rite now rolls among one more. Give each a seed that rolls what it tests; never change what it checks. With Force alone opened as a stand-in (2026-12-26) they were in `test_eval_play.py`, `test_affinity_rite.py`, `test_affinity_kits.py`, `test_skill_offers_d232.py`, `test_skill_offers_d242.py`, `test_lessons_d214.py` and `test_use_with_no_roll.py`. The other failures name words or skills still to be filled.
-10. Grade its kits (D-199: 75 to 97 % against an elite), and again if a rule they use changed on `main`.
+10. Grade its kits (75 % at least against an elite, 85 % at most against two, D-251), and again if a rule they use changed on `main`.
 
 An open affinity can be chosen at the start by itself: first by Humans and Riftborn, second by anyone, never on the class rules. No list needs a change.
 

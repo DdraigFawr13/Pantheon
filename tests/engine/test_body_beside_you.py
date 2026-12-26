@@ -35,7 +35,7 @@ NEW = {
     "lightning_rod": "storm", "blow_up_the_rod": "storm", "stone_golem": "stone", "repair_golem": "stone",
     "call_a_wolf": "beast", "hunt_together": "beast", "raise_the_dead": "death", "corpse_burst": "death",
 }  # fmt: skip
-RAISED = {"lightning_rod": ("rod", 2, 2), "stone_golem": ("golem", 3, 0), "call_a_wolf": ("wolf", 2, 2),
+RAISED = {"lightning_rod": ("rod", 2, 2), "stone_golem": ("golem", 3, 0), "call_a_wolf": ("wolf", 2, 3),
           "raise_the_dead": ("risen corpse", 2, 2)}  # fmt: skip
 
 
@@ -182,12 +182,13 @@ def test_it_is_no_companion(force: Any) -> None:
 
 
 @pytest.mark.parametrize("skill", ["lightning_rod", "call_a_wolf", "raise_the_dead"])
-def test_it_strikes_every_second_turn(skill: str, force: Any) -> None:
+def test_it_strikes_every_second_or_third_turn(skill: str, force: Any) -> None:
     force(Outcome.FAILURE)
     sim = fallen(foes(pair(skill), 9, 9))
     move(sim, move="guard", skill=skill)  # Its first turn is the one it is raised in.
-    found = [bites(swing(sim, "guard")) for _ in range(4)]
-    assert found == [[("f1", 1)], [], [("f1", 1)], []]
+    found = [bites(swing(sim, "guard")) for _ in range(5)]
+    every = RAISED[skill][2]
+    assert found == [[("f1", 1)] if turn % every == 0 else [] for turn in range(2, 7)]
     up = body(sim)
     assert up is not None and up.blows == up.max  # Nothing struck, so nothing wore it.
 
@@ -202,6 +203,7 @@ def test_its_strike_passes_a_guard_and_can_end_the_fight(force: Any) -> None:
     force(Outcome.FAILURE)
     sim = beside(stood("call_a_wolf", hits=1), "call_a_wolf")
     swing(sim, "guard")
+    swing(sim, "guard")
     put(sim, "lulled", 5)
     xp = sim.state.xp
     done = swing(sim, "guard")
@@ -213,6 +215,7 @@ def test_its_strike_passes_a_guard_and_can_end_the_fight(force: Any) -> None:
 def test_a_body_that_falls_strikes_no_more(force: Any) -> None:
     force(Outcome.FAILURE)
     sim = beside(stood("call_a_wolf"), "call_a_wolf")
+    swing(sim, "guard")
     swing(sim)
     assert bites(swing(sim)) == [] and body(sim) is None
 
@@ -220,6 +223,7 @@ def test_a_body_that_falls_strikes_no_more(force: Any) -> None:
 def test_it_has_no_one_to_strike_while_the_only_foe_is_away(force: Any) -> None:
     force(Outcome.FAILURE)
     sim = beside(stood("call_a_wolf"), "call_a_wolf")
+    swing(sim, "guard")
     swing(sim, "guard")
     put(sim, "away", 2)
     done = move(armed(sim), move="guard")
@@ -230,12 +234,14 @@ def test_it_holds_back_while_you_talk_a_foe_down(force: Any) -> None:
     force(Outcome.FAILURE)
     sim = beside(stood("call_a_wolf"), "call_a_wolf")
     swing(sim, "guard")
+    swing(sim, "guard")
     assert bites(move(armed(sim, "guard"), move="settle", target="f1", stat="presence")) == []
 
 
 def test_it_fights_on_over_a_character_who_is_down(force: Any) -> None:
     sim = beside(stood("call_a_wolf"), "call_a_wolf")
     force(Outcome.FAILURE)
+    swing(sim, "guard")
     swing(sim, "guard")
     sim.state.wounds = sim.state.max_hp
     sim.state.downed = True
@@ -263,6 +269,7 @@ def test_the_same_skill_makes_it_whole_and_keeps_its_turns(force: Any) -> None:
     sim = beside(stood("call_a_wolf"), "call_a_wolf", blows=1)
     done = move(armed(sim, "guard"), move="guard", skill="call_a_wolf")
     assert blows(sim) == 2 and "Your wolf is whole again" in done["result"]["summary"]
+    swing(sim, "guard")
     sim.state.cooldowns.clear()
     done = move(armed(sim, "guard"), move="guard", skill="call_a_wolf")
     assert bites(done) == [("f1", 1)] and "Your wolf stands as it was." in done["result"]["summary"]

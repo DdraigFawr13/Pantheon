@@ -312,12 +312,14 @@ def test_opening_blow_is_for_the_first_turn(force: Any) -> None:
     assert [struck(attack(sim, "opening_blow")) for _ in range(2)] == [2, 1]
 
 
-@pytest.mark.parametrize("helper", ["call_a_wolf", "t2_cantor_echoing_choir"])
-def test_side_by_side_needs_someone_and_they_go_for_the_same_foe(force: Any, helper: str) -> None:
+@pytest.mark.parametrize(("helper", "waits"), [("call_a_wolf", 1), ("t2_cantor_echoing_choir", 0)])
+def test_side_by_side_needs_someone_and_they_go_for_the_same_foe(force: Any, helper: str, waits: int) -> None:
     sim = facing("side_by_side", helper, foes=THREE)
     assert not chance(sim, "side_by_side")
     force(HIT)
-    move(armed(sim), move="guard", skill=helper)
+    move(armed(sim, "guard"), move="guard", skill=helper)
+    for _ in range(waits):  # A wolf bites on its third turn.
+        move(armed(sim, "guard"), move="guard")
     assert chance(sim, "side_by_side") == [("Side by Side", 10)] and not chance(sim, None)
     done = move(armed(sim), move="attack", target="f2", skill="side_by_side")
     assert (struck(done, "f1"), struck(done, "f2")) == (0, 2)

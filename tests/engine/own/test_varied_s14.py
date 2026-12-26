@@ -546,14 +546,14 @@ def test_eng01_feet_stay_set_while_one_foe_is_faced(force: Any) -> None:
     sim = facing("t2_warden_dig_in", foes=THREE, hits=2)
     force(HIT)
     play(armed(sim), "t2_warden_dig_in", "guard")
-    assert coming(armed(sim)) == [PLAIN - 10] * 3
+    assert coming(armed(sim)) == [PLAIN - 5] * 3
     play(sim)
     assert "turned to Brute" in chips(sim)
     assert "This ends Set Your Feet" in card(armed(sim), move="attack", target="f2")
     play(armed(sim))  # It falls, and the character can turn.
     assert len(the(sim).standing) == 2
     play(armed(sim), target="f2")
-    assert coming(armed(sim)) == [PLAIN - 10] * 2
+    assert coming(armed(sim)) == [PLAIN - 5] * 2
     sim.state.wounds = 0
     play(armed(sim), target="f3")
     assert coming(armed(sim))[0] == PLAIN
@@ -563,7 +563,7 @@ def test_eng01_a_move_takes_the_feet_from_where_they_were_set(force: Any) -> Non
     sim = facing("t2_warden_dig_in", "tailwind", foes=TWO)
     force(HIT)
     play(armed(sim), "t2_warden_dig_in", "guard")
-    assert coming(armed(sim)) == [PLAIN - 10] * 2
+    assert coming(armed(sim)) == [PLAIN - 5] * 2
     play(sim, "tailwind", "flee")
     assert coming(armed(sim)) == [PLAIN, PLAIN]
 

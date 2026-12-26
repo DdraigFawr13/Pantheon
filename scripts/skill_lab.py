@@ -28,6 +28,7 @@ from dataclasses import dataclass, field, replace
 from io import BytesIO
 from pathlib import Path
 
+import balance_kits
 import balance_sim as bench
 from lab import checks, choice, draft, same
 from lab import plan as plans
@@ -43,7 +44,7 @@ EACH = 6  # Moments looked at in each kind of fight.
 SEEDS = range(3001, 3041)  # Whole fights with the skill and without it, on dice no search has seen.
 RARELY, ALWAYS = 0.05, 0.6  # The share of its moments in which a skill is surely the best move.
 ADDS = 0.03  # What a skill must add to a fight, in shares of an HP bar, to count as adding something.
-TOP = 0.97  # The most a path's kit may win against one elite (D-199).
+TOP = balance_kits.MOST_PAIR  # The most any hand may win against two elites (MF16.S17, D-251).
 
 
 @dataclass
@@ -194,10 +195,10 @@ def look_at(result: Result) -> list[str]:
             found.append("not worth a turn: hardly ever the best move, and fights go no better with it")
         elif best > ALWAYS:
             found.append("one button: nearly always the best move")
-        before = result.without["1 elite"]
-        if result.with_it["1 elite"] > TOP >= before:
+        before = result.without["2 elites"]
+        if result.with_it["2 elites"] > TOP >= before:
             found.append(
-                f"strong: wins {result.with_it['1 elite']:.0%} against an elite, {before:.0%} without"
+                f"strong: wins {result.with_it['2 elites']:.0%} against two elites, {before:.0%} without"
             )
     if result.copies:
         found.append(

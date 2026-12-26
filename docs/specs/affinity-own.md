@@ -265,7 +265,7 @@ Rough copy of the engine, not the engine: 200 seeds a fight, Level 5, scripted m
 **The band** (Assumed; the owner asked for combos, not for one that wins alone). Every kit of a path, alone and with both paths:
 
 1. wins at least 75 % of each fight at 200 seeds (as before);
-2. wins at most 97 % against an elite, or its affinity's *today* row if that is higher;
+2. wins at most 85 % against two elites (D-251, MF16.S17; it was 97 % against one);
 3. is within 5 points of *today* against the elite, or beats *today* by a tenth or more in offense, defense or sustain;
 4. is not over twice a class bar in a column where *today* is not, other than by a rule whose whole point is that column, which the slice then names.
 

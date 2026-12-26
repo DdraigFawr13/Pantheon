@@ -51,6 +51,7 @@ FIGHTS = {
     "2 elites": ("elite",) * 2,
 }
 MIXED = ("3 minions", "1 elite", "3 standard", "1 elite, 2 minions")  # Those the mixes are played in.
+PAIR = "2 elites"  # The fight of the line for too strong (MF16.S17, D-251).
 SLICES = {
     "S2": adapted_s2, "S3": adapted_s3, "S6": adapted_s6, "S7": adapted_s7, "S11": adapted_s11,
     "S12": adapted_s12,
@@ -263,20 +264,22 @@ def mixes(pool: ProcessPoolExecutor, rules: Rules, size: int, most: int, runs: i
     pairs = [
         (mix(k, []).name, new.name) for k, new in zip(drawn, chosen(pool, rules, drawn, 40), strict=True)
     ]
-    rows = play(pool, rules, [name for pair in pairs for name in pair], runs, MIXED)
+    shown = (*MIXED, PAIR)
+    rows = play(pool, rules, [name for pair in pairs for name in pair], runs, shown)
     lines = [f"**{size} affinit{'y' if size == 1 else 'ies'}**, {len(drawn)} drawn, {runs} seeds each.", ""]
-    lines += [f"| | {' | '.join(MIXED)} |", f"|{'---|' * (len(MIXED) + 1)}"]
+    lines += [f"| | {' | '.join(shown)} |", f"|{'---|' * (len(shown) + 1)}"]
     for n, label in enumerate(("Basic skills", "With MF7's too")):
-        mean = [statistics.fmean(rows[p[n]][f] for p in pairs) for f in MIXED]
+        mean = [statistics.fmean(rows[p[n]][f] for p in pairs) for f in shown]
         lines.append(f"| {label} | {' | '.join(f'{m:.1%}' for m in mean)} |")
     gain = {new: sum(rows[new].values()) - sum(rows[old].values()) for old, new in pairs}
     top = sorted(pairs, key=lambda p: -gain[p[1]])
-    over = [p for p in top if rows[p[1]]["1 elite"] > max(kits.MOST_ELITE, rows[p[0]]["1 elite"])]
-    for title, some in (("The 6 that gain most", top[:6]), ("Over 97 % against an elite, by MF7", over)):
+    over = [p for p in top if rows[p[1]][PAIR] > max(kits.MOST_PAIR, rows[p[0]][PAIR])]
+    too_strong = f"Over {kits.MOST_PAIR:.0%} against {PAIR}, by MF7"
+    for title, some in (("The 6 that gain most", top[:6]), (too_strong, over)):
         if not some:
             lines += ["", f"{title}: none."]
             continue
-        lines += ["", f"{title}:", "", f"| Mix | {' | '.join(MIXED)} |", f"|{'---|' * (len(MIXED) + 1)}"]
+        lines += ["", f"{title}:", "", f"| Mix | {' | '.join(shown)} |", f"|{'---|' * (len(shown) + 1)}"]
         lines += [f"| {new.removeprefix(MIX)} | {_changes(rows[old], rows[new])} |" for old, new in some]
     return lines
 
