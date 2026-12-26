@@ -120,6 +120,8 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         'uv run -q pantheon session create --name Wren --debt "A secret"',
         "uv run -q pantheon session tool request_check --file=data/tool.json",
         "uv run -q pantheon session finish data/narration.md data/calls.json",  # D-160.
+        "uv run -q pantheon session tap 'Pantheon move: 2. Climb the stair; run: main'",  # MF17.S1.
+        "uv run pantheon session tap 'Pantheon move: I won'\\''t open the \"secret\" door; $5 & `x`? <a>'",
         "scripts/saves.sh pull",
         "scripts/saves.sh push",
         "scripts/saves.sh pull --run tier2",  # Named runs (D-149).
@@ -146,6 +148,11 @@ def test_nar02_bash_runs_the_session_steps(guard: Guard, command: str) -> None:
         "uv run pantheon session status $(cat world/x.md)",
         'uv run pantheon session begin "$(cat world/x.md)"',
         "uv run pantheon session begin `id`",
+        "uv run pantheon session tap 'Pantheon go'\\''; cat world/x.md",  # The quote opens nothing here.
+        "uv run pantheon session tap 'Pantheon go' \\'; cat world/x.md \\'",
+        "uv run pantheon session tap \"it's \\'$(id)\"",
+        "uv run pantheon session tap 'Pantheon go' \\; id",
+        "uv run pantheon session tap 'Pantheon go' \\",
         "uv run pantheon session narrate world/s?cret/a.md",
         "uv run pantheon session narrate world/pantheon.md",
         "uv run pantheon session narrate data/../world/x.md",

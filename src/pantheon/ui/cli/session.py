@@ -181,6 +181,7 @@ from pantheon.narrator.assemble import (
     due_material,
     gods_talk,
     latest_rest,
+    length_line,
     offers_line,
     people_talk,
     reminder,
@@ -204,7 +205,7 @@ from pantheon.narrator.loop import (
     trial_opening,
     turn_tools,
 )
-from pantheon.narrator.notices import CHECK_MARKER, place_notices
+from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.narrator.voice import Voice, VoiceError, load_voice
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
@@ -398,6 +399,10 @@ class SessionError(RuntimeError):
     """A step the session cannot take now; the message says what to do instead."""
 
 
+class ChoicesDue(SessionError):
+    """No turn can begin yet: a choice the player owes comes first."""
+
+
 @dataclass
 class Pending:
     """A turn in progress. Only the inputs are kept; every result is replayed from them."""
@@ -460,6 +465,7 @@ class Session:
         assert world.data is not None
         self.db = db
         self.db_path = db_path
+        self.page_doc = ""  # The page's document for this run, once a message has named the run.
         self.world = world
         self.config = config
         self.console = console
@@ -853,9 +859,7 @@ class Session:
         """The state a turn begins from, once every offer owed is made; refused while a choice is open."""
         state = self.make_offers(self.trim_start(tid, state))
         if due := self.choices_due(state, self.begun()):
-            raise SessionError(
-                "The player must choose first (`session choose <kind> <id>`): " + "; ".join(due)
-            )
+            raise ChoicesDue("The player must choose first (`session choose <kind> <id>`): " + "; ".join(due))
         return state
 
     def begin(
@@ -1330,8 +1334,11 @@ class Session:
                 f"Nothing was committed. Fix {calls_file.name} (keep the calls that were not named) and run "
                 "the same `session finish` again."
             )
+        fight = self.db.load_state(pending.timeline).fight is not None
         self.commit(pending)
         self.mark_used(calls_file)
+        words = scene_words(self.db.last_scene(pending.timeline))
+        self.console.print(length_line(words, fight=fight, voiced=self.voice is not None))
 
     def commit(self, pending: Pending | None = None) -> None:
         pending = pending or self.need_pending()
@@ -1593,7 +1600,11 @@ class Session:
             self.console.print(f"[yellow]The page's data was not refreshed: {escape(str(exc))}.[/yellow]")
             return
         if pending is None or pending.waiting:  # Otherwise the narrator is mid-turn: nothing to show yet.
-            self.console.print(f"Page: {self.screen_path.name} is ready to send.")
+            self.say_ready()
+
+    def say_ready(self) -> None:
+        where = f" to {self.page_doc}" if self.page_doc else ""
+        self.console.print(f"Page: {self.screen_path.name} is ready to send{where}.")
 
     def note(self, words: str) -> None:
         """A question or a refusal for the player, on the page (D-232). The version changes each time, also
@@ -1603,7 +1614,7 @@ class Session:
         shown = self.screen()
         shown |= {"note": words.strip(), "version": f"{shown['version']}:note-{secrets.token_hex(4)}"}
         self.screen_path.write_text(json.dumps(shown, indent=1), encoding="utf-8")
-        self.console.print(f"Page: {self.screen_path.name} is ready to send.")
+        self.say_ready()
 
     def screen_version(self, tid: str, events: int) -> str:
         """Changes whenever the player's screen does, so the page knows its move was taken (D-082 (9)).
@@ -2117,7 +2128,8 @@ class Session:
             return
         self.menu()
 
-    def choose(self, kind: str, choice: str) -> None:
+    def choose(self, kind: str, choice: str) -> str:
+        """Returns the words the next turn begins with, when the choice is a scene to tell."""
         self.no_pending()
         sim = self.command_sim()
         handlers = {
@@ -2159,8 +2171,7 @@ class Session:
         for line in self.choices_due(sim.state, self.begun()):
             self.console.print(f"Still to choose: {escape(line)}")
         self.print_waiting(sim.state)
-        if text:
-            self.console.print(f'Next: `session begin "{text}"`')
+        return text
 
     def offer_reroll(self, sim: Simulation, talent_id: str) -> None:
         """A Talent from a reroll the page showed: put that hand on offer first, so it is logged (D-246)."""
@@ -2216,7 +2227,7 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
-    def home(self, words: list[str]) -> None:
+    def home(self, words: list[str]) -> str:
         """The home's commands (D-176). Looking at it is free; the rest waits for the open turn to end."""
         if words:
             self.no_pending()
@@ -2231,8 +2242,7 @@ class Session:
             self.console.print(f"  {line}")
         for line in said:
             self.console.print(line, markup=False, highlight=False)
-        if told:
-            self.console.print(f'Next: `session begin "{told}"`')
+        return told
 
     def shard_step(self, verb: str, what: list[str]) -> None:
         """Player commands for shards (D-123): fuse fragments, pick a fused skill, absorb a shard."""
@@ -2296,7 +2306,7 @@ class Session:
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
 
-    def companion_step(self, word: str) -> None:
+    def companion_step(self, word: str) -> str:
         """`session companion yes|no|part`, or an order in a fight, which costs no move (MF.S6, D-170)."""
         self.no_pending()
         sim = self.command_sim()
@@ -2307,10 +2317,9 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
-        if text:
-            self.console.print(f'Next: `session begin "{text}"`')
+        return text
 
-    def story_step(self, word: str) -> None:
+    def story_step(self, word: str) -> str:
         """`session story yes|no`: take a story up or not now, or go on with it or let it go (D-236)."""
         self.no_pending()
         sim = self.command_sim()
@@ -2321,10 +2330,9 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
-        if text:
-            self.console.print(f'Next: `session begin "{text}"`', markup=False, highlight=False)
+        return text
 
-    def week(self, picks: str, go: bool) -> None:
+    def week(self, picks: str, go: bool) -> str:
         """`session week "<two picks>"`: take a week (MF.S10). With a warning or a cut in store it only says
         so, until `--go`. Saved before any prose, as a Trial is."""
         self.no_pending()
@@ -2337,15 +2345,15 @@ class Session:
             self.console.print(line, markup=False, highlight=False)
         if not told:
             self.console.print("Nothing changed. To take the week anyway, add --go.")
-            return
+            return ""
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
         for line in self.choices_due(sim.state, self.begun()):
             self.console.print(f"Still to choose: {escape(line)}")
-        self.console.print(f'Next: `session begin "{told}"`', soft_wrap=True, markup=False, highlight=False)
+        return told
 
-    def beast_step(self, words: list[str]) -> None:
+    def beast_step(self, words: list[str]) -> str:
         """`session beast yes|no|name <name>|trick <id>|wait|call` (MF.S6c, D-181)."""
         self.no_pending()
         sim = self.command_sim()
@@ -2356,8 +2364,7 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
-        if text:
-            self.console.print(f'Next: `session begin "{text}"`')
+        return text
 
     def learn(self, skill: str) -> None:
         """`session learn <skill>`: pay for a lesson in this town, between turns (D-214)."""
@@ -3435,6 +3442,8 @@ def add_parser(sub: Any) -> None:
     settings = steps.add_parser("set", help="change violence or the narrator's voice between turns")
     settings.add_argument("setting", choices=tuple(PLAYER_SETTINGS))
     settings.add_argument("value", choices=[v for known in PLAYER_SETTINGS.values() for v in known])
+    tap = steps.add_parser("tap", help="play a message from the page, whole, in one step (MF17.S1)")
+    tap.add_argument("message", help='as it came: "Pantheon ..."')
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
@@ -3583,10 +3592,17 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
                 console.print(f"[yellow]Not read, so nobody from it is listed: {escape(problem)}[/yellow]")
             console.print(f"Ended characters found: {len(found.ended)}.")
             return 0
+        if args.step == "tap":
+            from pantheon.ui.cli import tap  # It runs the steps of this module, so it is loaded after it.
+
+            tap.play(args.message, db_path, world, config, console)
+            return 0
         with Database.open(db_path) as db:
             session = Session(db, db_path, world, config, console)
             try:
-                _dispatch(session, args)
+                if told := dispatch(session, args):
+                    next_ = f'Next: `session begin "{told}"`'
+                    console.print(next_, soft_wrap=True, markup=False, highlight=False)
             except SessionError:
                 # A refused step can still have saved something to show, such as the Talents `begin` offers.
                 if args.step in SCREEN_STEPS:
@@ -3603,7 +3619,8 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
     return 0
 
 
-def _dispatch(session: Session, args: argparse.Namespace) -> None:
+def dispatch(session: Session, args: argparse.Namespace) -> str:
+    """Run one step. Returns the words the next turn begins with, when the step leads straight into one."""
     match args.step:
         case "start" | "status":
             session.refresh_offer()
@@ -3657,25 +3674,25 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "luck":
             session.keep_luck() if args.what == "keep" else session.early(call_luck)
         case "choose":
-            session.choose(args.kind, args.choice)
+            return session.choose(args.kind, args.choice)
         case "swear":
-            session.choose("offer", f"{args.oath}:{args.pick}" if args.pick else args.oath)
+            return session.choose("offer", f"{args.oath}:{args.pick}" if args.pick else args.oath)
         case "refuse":
-            session.choose("offer", f"refuse:{args.oath}")
+            return session.choose("offer", f"refuse:{args.oath}")
         case "set":
             session.set(args.setting, args.value)
         case "trial":
             session.trial(args.way)
         case "week":
-            session.week(args.picks, args.go)
+            return session.week(args.picks, args.go)
         case "foresee":
             session.foresee(args.foe)
         case "companion":
-            session.companion_step(args.word)
+            return session.companion_step(args.word)
         case "story":
-            session.story_step(args.word)
+            return session.story_step(args.word)
         case "beast":
-            session.beast_step(args.words)
+            return session.beast_step(args.words)
         case "ready":
             session.ready(args.ability)
         case "carry":
@@ -3687,7 +3704,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "use" | "equip" | "unequip":
             session.gear(args.step, args.what)
         case "home":
-            session.home(args.what)
+            return session.home(args.what)
         case "retire":
             session.retire(args.what)
         case "fuse" | "pick" | "absorb":
@@ -3708,6 +3725,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
+    return ""
 
 
 # What the full form sends and a quick start does not, each as the parser leaves it.
