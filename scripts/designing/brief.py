@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
+from collections.abc import Sequence
 from typing import Any
 
 from designing.draft import ROOT
@@ -126,16 +127,55 @@ def conditions(data: GameData) -> str:
     return "; ".join(out)
 
 
+def foes(data: GameData) -> str:
+    """How long a foe stands and what it does, so that a path is quick enough to matter."""
+    all_told = sum(i.weight for i in data.combat.intents)
+    lines = [f"- {size}: plain hits to fell it {t.hits}, {t.damage_percent} % of the damage below"
+             for size, t in data.combat.threats.items()]  # fmt: skip
+    lines += [f"- {i.id}: {i.weight} turns in {all_told}, {i.damage_percent} % of a character's HP"
+              + (f", then always {i.then}" if i.then else "") for i in data.combat.intents]  # fmt: skip
+    lines.append("- So a rule that pays only after three turns on one foe comes too late.")
+    return "\n".join(lines)
+
+
 def hooks() -> str:
     """The points in a turn where a path's rule can act, from `parts.Path`."""
     tree = ast.parse((ROOT / "src/pantheon/engine/own/parts.py").read_text(encoding="utf-8"))
     path = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Path")
+    made = [
+        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name in ("Blow", "Turn", "Check", "Act")
+    ]
+    held = [
+        f"- {c.name}: {', '.join(ast.unparse(a) for a in c.body if isinstance(a, ast.AnnAssign))}"
+        for c in made
+    ]
+    helpers = [f for f in tree.body if isinstance(f, ast.FunctionDef)]
+    return "\n".join(
+        [
+            "Hooks of `Path`, each with `self` first:",
+            *_defs(path.body),
+            "What they are given:",
+            *held,
+            "Helpers in the same module:",
+            *_defs(helpers),
+        ]
+    )
+
+
+def _defs(body: Sequence[ast.stmt]) -> list[str]:
     lines = []
-    for f in path.body:
+    for f in body:
         if isinstance(f, ast.FunctionDef):
-            args = ", ".join(a.arg for a in f.args.args[1:])
-            lines.append(f"- {f.name}({args}): {(ast.get_docstring(f) or '').split(chr(10))[0]}")
-    return "\n".join(lines)
+            args = ast.unparse(f.args).removeprefix("self, ")
+            says = (ast.get_docstring(f) or "").split("\n")[0]
+            lines.append(f"- {f.name}({args}) -> {ast.unparse(f.returns) if f.returns else 'None'}: {says}")
+    return lines
+
+
+def example() -> str:
+    """Two short files of the game to copy the shape of: a path's rule, and the plan that plays it."""
+    files = ("src/pantheon/engine/own/stone.py", "scripts/own_kits/stone.py", "scripts/kit_base.py")
+    return "\n\n".join(f"`{f}`:\n```python\n{(ROOT / f).read_text(encoding='utf-8')}```" for f in files)
 
 
 def brief(data: GameData, affinity: str, name: str, near: list[str]) -> str:
@@ -158,8 +198,10 @@ def brief(data: GameData, affinity: str, name: str, near: list[str]) -> str:
             "How paths may work",
             section("docs/specs/affinity-own.md", "## The rules, exactly").split("### ")[0],
         ),
+        ("How foes fight (`combat.yaml`)", foes(data)),
         ("Conditions", conditions(data)),
         ("Where a path's rule can act (`engine/own/parts.py`)", hooks()),
+        ("The two files of code a fight test needs, by example", example()),
         ("Names", section("docs/names.md", "# Names").split("## What was renamed")[0]),
         ("Words", f"{HITS}\n\n{section('docs/specs/ability-text.md', '## Writing standard')}"),
     ]

@@ -126,6 +126,7 @@ def rows(design: dict[str, Any]) -> dict[str, Any]:
     out["own_things"] = [
         dict(id=p["id"], affinity=design["id"], order=n, name=p["name"], text=" ".join(p["rule"].split()))
         | dict(skills=[ids[s["name"]] for s in p["skills"]], params=p.get("params") or {})
+        | ({"stock": p["stock"]} if p.get("stock") else {})
         for n, p in enumerate(design.get("paths") or [], 1)
     ]
     return out

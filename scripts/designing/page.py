@@ -9,6 +9,7 @@ from typing import Any
 
 from designing.draft import Skill, skills
 
+MAY_MOVE = "The build may still change the numbers, not the rules."
 CELL = (
     'style="text-align:left;vertical-align:top;padding:6px 8px 6px 0;overflow-wrap:normal;word-break:normal;'
     'border-bottom:1px solid var(--line)"'
@@ -110,7 +111,9 @@ def form(design: dict[str, Any], today: dict[str, str], now: int | None = None) 
     order = []
     if tests := design.get("tests"):
         said = f"<p><b>How the paths did in test fights.</b> {html.escape(tests['how'], quote=False)}</p>"
-        order.append(said + _table(tests["rows"]) + f"<p>{html.escape(tests['so'], quote=False)}</p>")
+        order.append(
+            said + _table(tests["rows"]) + f"<p>{html.escape(tests['so'], quote=False)} {MAY_MOVE}</p>"
+        )
     if design.get("mixes"):
         rows = [["With", "You are a"]] + [[_title(a), n] for a, n in design["mixes"].items()]
         order.append(f"<p><b>Names for mixes with {name}</b></p>" + _table(rows))
@@ -120,7 +123,7 @@ def form(design: dict[str, Any], today: dict[str, str], now: int | None = None) 
         {
             "id": "verdict",
             "title": f"What {name} is",
-            "items": [_info(f"<p>{design['heart']}</p><p>{BLOCK}</p>", close)],
+            "items": [_info(f"<p><b>{name} at heart.</b> {design['heart']}</p><p>{BLOCK}</p>", close)],
         },
         {"id": "keep", "title": "The skills", "items": [_keep(s, design, today) for s in new]},
         {
