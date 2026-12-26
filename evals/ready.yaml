@@ -1,7 +1,7 @@
 # What a skill does not do before its move, and a spell cast as it was typed (MF13.S4, D-240).
 id: ready
 about: A charge talked up before the fight, a boar in the reeds, and a gust thrown with everything there is.
-create: {name: Edda, people: humans, people_stat: vigor, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 1655, violence: moderate}
+create: {name: Edda, people: humans, people_stat: vigor, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 1151, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

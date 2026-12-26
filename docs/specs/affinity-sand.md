@@ -1,9 +1,9 @@
-# Sand: skills and two paths (MF15.S5a)
+# Sand: skills and two paths (MF15.S5)
 
-- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). The review of varied and clever skills it had to go through first is done (D-251): see the next line. The build waits for MF16.S2.
+- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). The review of varied and clever skills it had to go through first is done (D-251): see the next line. **Built 2026-12-26** (MF15.S5b, rules 2026.12.180). What the build turned is marked "as built" below; what is assumed and measured: D-247 "S5b as built".
 - **Better rules (MF16.S5, D-251, 2026-12-26):** Sand Spray, Grit Strike, Dust Cloak and Shifting Step have a rule of their own now; the tables below hold the new texts. Exact rules, clever uses, card lines, fights and what the build needs: [`varied-skills/s5.md`](varied-skills/s5.md) and `s5.yaml`. The owner vetoes after the build. The fights measured below were played with the old rules.
 - **Answers:** no answer was saved on the round `spec-approval-sand-1`, so every recommendation stands: Worn Away is the second path, both paths together may win 99 of 100 elite fights, Buried in Sand stays, no skill is cut and no default is vetoed. The round is closed.
-- **Read with it:** D-247, D-199, `docs/specs/affinity-own.md` ("The rules, exactly" holds here), `docs/specs/ability-text.md`. No game file changed.
+- **Read with it:** D-247, D-199, `docs/specs/affinity-own.md` ("The rules, exactly" holds here), `docs/specs/ability-text.md`. 
 
 ## What Sand is
 
@@ -19,9 +19,9 @@ Each turn a foe attacks you, hit or miss, it sinks 1 step into the sand. Each st
 | Drag Down | Common | Bolt | 5 mana |  | A hit, and 1 extra hit for each step the foe has sunk. After that it is back at 0 steps. |
 | Sinkhole | Uncommon | Bolt | 8 mana |  | A hit, and every foe sinks 1 step, the one you hit too. |
 
-**Exactly.** `sunk` on a foe, 3 at most. At End, each foe whose blow was above 0 %, landed or not (`Turn.hitters`), gains 1, or 2 under Quicksand. Its blows −3 points for each. In `after_tick`, a foe at 3 goes to 0 and is `buried`, 1 (the condition Buried in Sand uses, `no_blow`), under the rule against locking; one that can't be stopped yet stays at 3 until it can. Drag Down takes all steps, as extra hits under the cap of 3. A buried foe takes no steps.
+**Exactly.** `sunk` on a foe, 3 at most. At End, each foe whose blow was above 0 %, landed or not (`Turn.hitters`), gains 1, or 2 under Quicksand. Its blows −2 points for each (as built; the design had −3). In `after_tick`, a foe at 3 goes to 0 and is `buried`, 1 (the condition Buried in Sand uses, `no_blow`), under the rule against locking; one that can't be stopped yet stays at 3 until it can. Drag Down takes all steps, as extra hits under the cap of 3. A buried foe takes no steps.
 
-**The choice each turn:** Drag Down now, or wait for the burial. Never dragging wins 90.1 % against an elite, dragging at once 92.8 %, so neither is a trap.
+**The choice each turn:** Drag Down now, or wait for the burial. As built, never dragging wins 94.1 % against an elite, dragging at once 95.0 %, so neither is a trap.
 
 ## Path 2: Worn Away (`worn`)
 
@@ -41,10 +41,10 @@ Your Sand skills wear a foe down, and what is worn stays worn for the whole figh
 | Skill | Rarity | Form | Cost | Wait or limit | What the player reads |
 |---|---|---|---|---|---|
 | Sand Spray | Common | Bolt | 5 mana |  | 1 hit, and sand stays in the foe's eyes: its attacks do less damage, and your rolls against it have 10 more chances in 100 to succeed. It stays until the foe next blocks. It uses that block to wipe its eyes, so the block doesn't help it. |
-| Grit Strike | Common | Strike | 5 stamina |  | 1 hit, and grit gets into the foe's joints for the rest of the fight. Each time it makes a heavy attack after this turn, it loses 1 hit. |
-| Dust Cloak | Common | Ward | 5 mana |  | Block. Each foe that attacks you this turn kicks up dust. Next turn the dust hides you: every attack on you does 20 % less damage for each of them, 60 % less at most. |
+| Grit Strike | Common | Strike | 5 stamina |  | 1 hit, and grit gets into the foe's joints for the rest of the fight. Each time it makes a heavy attack, it loses 1 hit. |
+| Dust Cloak | Common | Ward | 5 mana |  | Block. Each foe that attacks you this turn kicks up dust. Next turn the dust hides you: every attack on you does 30 % less damage for each of them, 90 % less at most (as built; the design had 20 and 60). |
 | Shifting Step | Common | Move | 5 mana | wait 4 turns | No attack hits you this turn. Choose one foe: the sand carries you behind it. Next turn it stands between you and all the others, so only that foe can attack you. |
-| Whirling Sand | Uncommon | Bolt | 8 mana |  | A hit. At the end of the next turn the whirl does 1 hit to another foe, or to the same one if it is alone. |
+| Whirling Sand | Uncommon | Bolt | 8 mana |  | A hit. At the end of each of the next 2 turns (as built; the design had 1) the whirl does 1 hit to another foe, or to the same one if it is alone. |
 | Storm of Grit | Uncommon | Ward | 8 mana | wait 4 turns | Block. A sandstorm blows for 3 turns, this one included. Every foe's attacks do less damage while it blows, and when it ends every foe takes 1 hit. |
 | Desert Floor | Rare | Ward | 12 mana | once a fight | Block. For 4 turns the ground is deep sand: every foe sinks 1 step at the end of each turn, even if it didn't attack, and, with the Sinking path, attacking still sinks it 1 more. It also works without that path. |
 | Body of Sand | Rare | Ward | 12 mana | once a fight | Your body turns to sand for 3 turns, this one included: every attack that hits you does half damage. You can still attack. |
@@ -62,7 +62,7 @@ Sand Spray's mark has the numbers of `winded` (−10 points, +10 on rolls), by a
 | Smother Flames | Common | Shape | 3 mana | cheap, from a teacher | Sand puts out one fire no bigger than a campfire at once, and leaves no smoke. |
 | Sand Map | Common | Sense | 5 mana |  | Pour out a handful of sand. It takes the shape of the land or the building around you, as far as you could shout. |
 | Wear Through | Common | Shape | 5 mana |  | Sand grinds through a rope, a bar or a lock in ten minutes, with no more noise than a whisper. |
-| Soft Landing | Common | Shape | 5 mana |  | Sand catches you or someone you can see at the end of a fall: no harm from it. |
+| Catching Sand (as built; Force has Soft Landing) | Common | Shape | 5 mana |  | Sand piles up in one place for ten minutes. Whatever falls or is thrown there lands unhurt, unbroken and without a sound. |
 | Bury It | Common | Shape | 5 mana |  | Sink one thing you could carry into the ground. Only you can find the place, and it comes up when you call it. |
 | Sink Through | Uncommon | Move | 8 mana | outside fights | Sink into sand, soil or a dirt floor and come up again within twenty steps, on the far side of a wall if you like. |
 | Uncover the Past | Epic |  |  | once a week | The ground pours away from what it has covered: an old road, a cellar door, a grave, a whole lost house. You learn what was here before, and you can walk in. |
@@ -75,13 +75,15 @@ Uncommon, cost 8, wait 3. Pairs with the other new affinities are S10's.
 |---|---|---|---|
 | Flame | Glass Shards | Bolt | A hit. The sand melts and bursts into glass: every foe bleeds for 2 turns. |
 | Water | Wet Sand | Ward | Block. For 3 turns, this one included, each foe that attacks you sinks 1 step more than it would. It needs the Sinking path. |
-| Wind | Sandblast | Bolt | A hit, and every foe's guard is gone: none of them can block for 3 turns. |
-| Beast | Bite from Below | Strike | You come up out of the ground: a hit that does full damage even if the foe is blocking, and no attack hits you this turn. |
+| Wind | Sandblast | Bolt | A hit, and for 3 turns a block helps no foe; as built, each foe that tries to block also loses 1 hit. |
+| Beast | Bite from Below | Bolt (as built) | You come up out of the ground: 1 hit, even if the foe is blocking, and no attack hits you this turn. As built, on a Failure attacks do half damage to you instead. |
 | Death | Shallow Grave | Bolt | A hit, and 2 extra hits if the foe is buried or can't act for any other reason. |
 
 **Buried in Sand** (Wind and Stone, D-216) already does nearly what Sinking does. It stays as it is (owner, 2026-12-26).
 
-## Test fights (2026-12-26)
+## Test fights of the design (2026-12-26)
+
+The fights of the built game, `docs/playtests/kits-2026-12-26-sand.md`, replace these.
 
 A prototype of both paths on the real engine, at the main of 2026-12-26, with Wind standing in for Sand (same stat, no rule of Wind's running). Level 1 (`BALANCE_LEVEL=1`), rank 1 skills. Wins in percent; the first seven columns are 200 seeds, the last two 1,000.
 

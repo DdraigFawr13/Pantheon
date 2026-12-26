@@ -27,6 +27,7 @@ from pantheon.world.schemas import GameData
 SWEEP, SPLIT, HARE, SWING = "sweep_away", "split_the_field", "turn_into_a_hare", "swing_a_foe"
 DANCE, LAW, BORROW, KNEEL = "lead_the_dance", "one_law", "borrow_a_body", "kneel"
 STOP = "stop_anything"
+UNCOVER = "uncover_the_past"
 FORBIDDEN = {"striking": "strikes", "guarding": "guards", "running": "runs"}  # What One Law may forbid.
 TEMPERS = ("awe", "resentment")  # How someone in a crowd made to kneel remembers it.
 HARE_FORM, KNEELING, STILLED = "hare", "kneeling", "stilled"  # Rows of the conditions.
@@ -313,10 +314,28 @@ def _stands_still(sim: Simulation, wanted: RareUse) -> list[str]:
     ]
 
 
+_FOUND = 80  # Letters that may name what Uncover the Past lays bare.
+
+
+def _uncovers(sim: Simulation, wanted: RareUse) -> list[str]:
+    """What it lays bare stays in the story as a thread of its own."""
+    found = " ".join((wanted.target or "").split())
+    if not found or len(found) > _FOUND:
+        raise Rejected(f"target must say what the ground gives up, in {_FOUND} letters at most")
+    told = told_today(sim, f"The ground gave up what it had covered: {found}")
+    hook = add_engine_hook(sim, told, "when the character goes in, or comes back here", "Uncover the Past")
+    return [
+        f"The ground pours away from what it has covered: {found}. The character learns what was here "
+        "before, and the way in is open. It stays open.",
+        f"The thread is hook {hook}.",
+    ]
+
+
 _OUTSIDE: dict[str, Callable[[Simulation, RareUse], list[str]]] = {
     BORROW: _walk_as,
     KNEEL: _crowd_kneels,
     STOP: _stands_still,
+    UNCOVER: _uncovers,
 }
 
 
@@ -365,6 +384,8 @@ _ASKS_OUTSIDE = {
     BORROW: "target is a known person.",
     KNEEL: "it takes a crowd. If a known person is in it, target is that person and choice is awe or "
     "resentment, as fits how they are.",
+    UNCOVER: "target is what lay under the ground here, in a few words, such as a cellar door or a lost "
+    "house: something old that fits the place.",
 }
 
 
@@ -468,4 +489,4 @@ def rows(state: GameState, data: GameData) -> dict[str, str]:
     return {}
 
 
-HANDLERS = {i: Handler(_use, goes_on=goes_on if i == BORROW else None) for i in _IN_FIGHT}
+HANDLERS = {i: Handler(_use, goes_on=goes_on if i == BORROW else None) for i in (*_IN_FIGHT, UNCOVER)}
