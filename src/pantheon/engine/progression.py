@@ -431,10 +431,16 @@ def first_pick(state: GameState, data: GameData) -> str | None:
     return name if owed else None
 
 
+def open_offer(state: GameState) -> list[str]:
+    """What the first open offer still holds: an offer waits while the story goes on (D-242), so the character
+    may have learned one of its skills somewhere else."""
+    return [s for s in state.skill_offers[0] if s not in state.skills] if state.skill_offers else []
+
+
 def can_decline(state: GameState) -> bool:
     """Whether the offer now open came with a full rest, so that the player may take none of it (D-232). The
-    picks at a start and those of a level can't be turned down (D-214, D-223)."""
-    return bool(state.skill_offers) and state.skill_offers[0] in state.rest_offers
+    picks at a start and those of a level can't be (D-214, D-223), unless nothing in one is new."""
+    return bool(state.skill_offers) and (state.skill_offers[0] in state.rest_offers or not open_offer(state))
 
 
 def pick_skill(sim: Simulation, skill_id: str) -> None:
@@ -443,7 +449,7 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
         first = first_pick(sim.state, sim.rules.data)
         sim.emit("skill_offer_declined", {"skills": list(sim.state.skill_offers[0]), "first": first})
         return
-    if not sim.state.skill_offers or skill_id not in sim.state.skill_offers[0]:
+    if skill_id not in open_offer(sim.state):
         raise Rejected(f"{skill_id} is not on offer")
     skill = _skill(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_offer": True})

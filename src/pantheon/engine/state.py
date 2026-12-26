@@ -1244,6 +1244,7 @@ class GameState(BaseModel):
     taken_back: int | None = None  # The last turn a `take_back` Talent undid (D-207).
     sworn_off: str = ""  # What a Swear It Off Talent gave up: guard, mend, flee or an affinity (D-207).
     one_start: bool = False  # Began with one skill for each affinity; towns teach the rest (D-214).
+    quick: bool = False  # A quick start: the dice settled all but the name and the first stat (D-242).
     forgotten: list[str] = Field(default_factory=list)  # Skills given up for good (A Skill for a Life).
     truths: list[Truth] = Field(default_factory=list)  # Answers people gave, oldest first (D-207).
     truth_owed: TruthOwed | None = None  # The question one of them asked back.
@@ -1475,6 +1476,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.ruleset = payload.get("ruleset", "classes")
             state.fated = payload.get("fated", False)
             state.one_start = payload.get("one_start", False)
+            state.quick = payload.get("quick", False)
         case "settings_set":  # Any key may be missing (ENG-14).
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)

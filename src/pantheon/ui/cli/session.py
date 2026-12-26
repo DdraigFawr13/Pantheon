@@ -52,6 +52,7 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    quick,
     rare,
     rare_field,
     rare_finds,
@@ -131,6 +132,7 @@ from pantheon.engine.progression import (
     fuse_fragments,
     missed_skill_offers,
     offer_missed_picks,
+    open_offer,
     pick_shard_skill,
     pick_skill,
 )
@@ -210,6 +212,7 @@ from pantheon.ui.cli import (
     past_games,
     path_cards,
     phone,
+    quick_start,
     rolls,
     shard_cards,
     standing_text,
@@ -843,7 +846,7 @@ class Session:
     def ready_state(self, tid: str, state: GameState) -> GameState:
         """The state a turn begins from, once every offer owed is made; refused while a choice is open."""
         state = self.make_offers(self.trim_start(tid, state))
-        if due := self.choices_due(state):
+        if due := self.choices_due(state, self.begun()):
             raise SessionError(
                 "The player must choose first (`session choose <kind> <id>`): " + "; ".join(due)
             )
@@ -1798,7 +1801,19 @@ class Session:
             )
         return text, shown
 
-    def choices_due(self, state: GameState) -> list[str]:
+    def begun(self) -> bool:
+        """Whether the opening has been played. From then on a skill offer waits, as a free point does."""
+        return (tid := self.db.latest_timeline()) is not None and self.db.last_turn(tid) > 0
+
+    @staticmethod
+    def skill_line(state: GameState, data: GameData) -> str:
+        names = known_skills(state, data)
+        listed = [f"{o} ({names[o].rarity})" for o in open_offer(state)]
+        return "skill: " + ", ".join([*listed, *([DECLINE] if can_decline(state) else [])])
+
+    def choices_due(self, state: GameState, begun: bool = False) -> list[str]:
+        """What the player must answer before the next turn. Once the story has `begun` (`self.begun()`), a
+        skill offer is not among it (D-242)."""
         assert self.world.data is not None
         data = self.world.data
         due = []
@@ -1809,11 +1824,8 @@ class Session:
             due.append(f"attunement ({trait.name}): " + ", ".join(trait.attunements))
         if state.needs_profession:
             due.append("profession: " + ", ".join(data.professions.all()))
-        if state.skill_offers:
-            names = known_skills(state, data)
-            none = [DECLINE] if can_decline(state) else []
-            listed = [f"{o} ({names[o].rarity})" for o in state.skill_offers[0]]
-            due.append("skill: " + ", ".join([*listed, *none]))
+        if state.skill_offers and not begun:
+            due.append(Session.skill_line(state, data))
         if state.discovery_offer is not None:
             due.append(f"discovery: {state.discovery_offer}, {DECLINE}")
         if state.lesson_offer:
@@ -1836,17 +1848,23 @@ class Session:
         return due  # A Talent's name is optional and never due (D-080 (11)); a free point waits (D-223).
 
     def print_waiting(self, state: GameState) -> None:
-        """A free point can wait while the player moves (D-223 (7)), so it is named apart from what is due."""
+        """A free point can wait while the player moves (D-223 (7)), and so can a skill offer once the story
+        has begun (D-242), so they are named apart from what is due."""
         if state.free_points > 0:
             self.console.print(
                 f"Can wait: point ({state.free_points} free): {', '.join(STATS)} "
                 "(`session choose point <stat>`, between any two turns)"
             )
+        if state.skill_offers and self.begun():
+            assert self.world.data is not None
+            line = self.skill_line(state, self.world.data)
+            self.console.print(f"Can wait: {line} (`session choose skill <id>`, between any two turns)")
 
     def choice_groups(
-        self, state: GameState, events_of: Sequence[dict[str, Any]] = ()
+        self, state: GameState, events_of: Sequence[dict[str, Any]] = (), begun: bool = False
     ) -> list[dict[str, Any]]:
         """The same choices as `choices_due`, with display names, so the page can ask them all at once.
+        A group that `waits` holds up no move.
         `events_of` is the run's log, which tells a skill pick's place among those that came with it."""
         assert self.world.data is not None
         data = self.world.data
@@ -1899,13 +1917,15 @@ class Session:
             group(
                 "skill",
                 skill_offer_title(state, data) + pick_place(state, events_of),
-                [(o, names[o].name, names[o].rarity.capitalize()) for o in state.skill_offers[0]],
+                [(o, names[o].name, names[o].rarity.capitalize()) for o in open_offer(state)],
             )
             for option in groups[-1]["options"]:
                 option |= offer_text(state, data, option["id"])
             if can_decline(state):
                 none = {"id": DECLINE, "name": "Learn none", "detail": declined_words(state, data)}
                 groups[-1]["options"].append(none)
+            if begun:
+                groups[-1]["waits"] = True
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(
@@ -1999,7 +2019,7 @@ class Session:
     def menu(self) -> None:
         state = self.state()
         out = self.console.print
-        due = self.choices_due(state)
+        due = self.choices_due(state, self.begun())
         if due:
             out("[bold]The player must choose first[/bold] (`session choose <kind> <id>`):")
             for line in due:
@@ -2114,7 +2134,7 @@ class Session:
             self.console.print(f"  {line}")
         if kind == "offer" and sim.state.oaths:
             self.console.print(sheet(sim.state, self.world), soft_wrap=False)
-        for line in self.choices_due(sim.state):
+        for line in self.choices_due(sim.state, self.begun()):
             self.console.print(f"Still to choose: {escape(line)}")
         self.print_waiting(sim.state)
         if text:
@@ -2292,7 +2312,7 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
-        for line in self.choices_due(sim.state):
+        for line in self.choices_due(sim.state, self.begun()):
             self.console.print(f"Still to choose: {escape(line)}")
         self.console.print(f'Next: `session begin "{told}"`', soft_wrap=True, markup=False, highlight=False)
 
@@ -2314,7 +2334,7 @@ class Session:
         """`session learn <skill>`: pay for a lesson in this town, between turns (D-214)."""
         self.no_pending()
         sim = self.command_sim()
-        if sim.turn == 1 or self.choices_due(sim.state):
+        if sim.turn == 1 or self.choices_due(sim.state, self.begun()):
             raise SessionError("The starting picks and the opening come first.")
         try:
             lessons.learn(sim, skill)
@@ -2683,9 +2703,10 @@ class Session:
                 if state.clash is not None
                 else None
             ),
-            "choices_due": self.choices_due(state),
-            "choice_groups": self.choice_groups(state, events_of=logged),
+            "choices_due": self.choices_due(state, self.begun()),
+            "choice_groups": self.choice_groups(state, events_of=logged, begun=self.begun()),
             "rolled": rolls.card(state, data, begun=bool(rows)),
+            "who_you_are": quick_start.who_you_are(state, data, last),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,
             "trial_now": None if self.pending_path.exists() else tier_cards.trial_now(state, self.rules),
@@ -3015,6 +3036,7 @@ class Session:
                 "rites": FATED_RITES,
                 "hint": "You can't change this once the character is made.",
             },
+            "quick": {"kinds": [list(row) for row in quick_start.KINDS], "say": quick_start.SAY},
             "rulesets": [["classes", "Classes"], ["affinity", "Affinities (experimental, no class)"]],
             "settings": {"permadeath": self.config.permadeath, "violence": self.config.violence},
             **({"past": came} if (came := past_games.form(self.past_found(), data)) else {}),
@@ -3030,6 +3052,10 @@ class Session:
         data = self.world.data
         out = self.console.print
         out("[bold]New character[/bold]: ask the player, then run `session create`.")
+        out("  Quick start: ask only for a name and one kind of person, then run")
+        out("  `session create --name <name> --quick <stat>`. The game rolls the rest, the picks too.")
+        for stat, kind, text in quick_start.KINDS:
+            out(f"    {stat}: {kind}. {text}")
         for p in data.peoples:
             out(f"  people {p.id}: {p.name}, stat {p.stat}")
         for o in data.origins.origins:
@@ -3061,6 +3087,48 @@ class Session:
             for key, name, text in came["rows"]:
                 out(f"    {key}: {escape(name)}. {escape(text)}", highlight=False)
 
+    def quick_choices(self, args: argparse.Namespace) -> Callable[[Simulation], CharacterChoices]:
+        """A quick start (D-242) takes a name and the stat that comes first; the dice do the rest."""
+        given = [k for k, unset in _FULL_FORM.items() if getattr(args, k) != unset]
+        if given:
+            flags = ", ".join("--" + k.replace("_", "-") for k in given)
+            raise SessionError(f"A quick start rolls everything else: leave out {flags}.")
+        return lambda sim: quick.roll(sim, args.name, args.quick)
+
+    def full_choices(self, args: argparse.Namespace) -> Callable[[Simulation], CharacterChoices]:
+        if args.people is None or args.origin is None:
+            raise SessionError("Pass --people and --origin, or --quick and the stat that comes first.")
+        parts = (args.stats or "a p v i r").lower().replace(",", " ").split()
+        order = [next((s for s in STATS if s.startswith(p)), "") for p in parts]
+        if sorted(order) != sorted(STATS):
+            raise SessionError(f"--stats must name each of {', '.join(STATS)} once.")
+        assert self.world.data is not None
+        stats = dict(zip(order, self.world.data.origins.stat_array, strict=True))
+        blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
+        try:
+            affinities = innate_affinity_options(blank, args.people)
+        except Rejected as exc:
+            raise SessionError(f"Character not created: {exc}") from exc
+        if args.affinity is None and len(affinities) > 1 and args.rite != "wild":
+            raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}, or random.")
+        chosen = CharacterChoices(
+            name=args.name,
+            people=args.people,
+            origin=args.origin,
+            age=args.age,
+            flaw=args.flaw or self.world.data.origins.flaws[0],
+            debt=args.debt or "A favour owed",
+            stats=stats,
+            people_stat=args.people_stat,
+            innate_affinity=args.affinity or (affinities[0] if len(affinities) == 1 else None),
+            unwritten=args.unwritten,
+            ruleset=args.ruleset,
+            second_affinity=args.second,
+            rite=args.rite,
+            fate=args.fate,
+        )
+        return lambda sim: chosen
+
     def create(self, args: argparse.Namespace) -> None:
         tid = self.db.latest_timeline()
         if tid is not None and self.db.load_state(tid).created and not args.fresh:
@@ -3079,37 +3147,10 @@ class Session:
                     f"No ended character is listed as {args.past}; `session setup` lists them."
                 )
         # Check everything that can fail before a timeline is written.
-        parts = args.stats.lower().replace(",", " ").split()
-        order = [next((s for s in STATS if s.startswith(p)), "") for p in parts]
-        if sorted(order) != sorted(STATS):
-            raise SessionError(f"--stats must name each of {', '.join(STATS)} once.")
-        assert self.world.data is not None
-        stats = dict(zip(order, self.world.data.origins.stat_array, strict=True))
+        choices = self.quick_choices(args) if args.quick else self.full_choices(args)
         blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
-        try:
-            affinities = innate_affinity_options(blank, args.people)
-        except Rejected as exc:
-            raise SessionError(f"Character not created: {exc}") from exc
-        if args.affinity is None and len(affinities) > 1 and args.rite != "wild":
-            raise SessionError(f"Pass --affinity, one of: {', '.join(affinities)}, or random.")
-        choices = CharacterChoices(
-            name=args.name,
-            people=args.people,
-            origin=args.origin,
-            age=args.age,
-            flaw=args.flaw or self.world.data.origins.flaws[0],
-            debt=args.debt or "A favour owed",
-            stats=stats,
-            people_stat=args.people_stat,
-            innate_affinity=args.affinity or (affinities[0] if len(affinities) == 1 else None),
-            unwritten=args.unwritten,
-            ruleset=args.ruleset,
-            second_affinity=args.second,
-            rite=args.rite,
-            fate=args.fate,
-        )
         try:  # On a blank sheet first: a refused choice must not leave an empty timeline hiding the game.
-            create_character(blank, choices)
+            create_character(blank, choices(blank))
             if came is not None:
                 past.begin(blank, came)
         except (Rejected, ValueError, KeyError) as exc:
@@ -3119,11 +3160,15 @@ class Session:
         rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
         sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
         try:
-            create_character(sim, choices)
+            create_character(sim, choices(sim))
+            if args.quick:
+                quick.settle(sim)
         except (Rejected, ValueError, KeyError) as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         permadeath = self.config.permadeath if args.permadeath is None else args.permadeath == "on"
         chosen = {"permadeath": permadeath, "violence": args.violence or self.config.violence}
+        if args.quick:
+            chosen = dict(quick_start.SETTINGS)
         sim.emit("settings_set", chosen | ({"voice": voice} if voice else {}))
         if came is not None:
             past.begin(sim, came)
@@ -3239,9 +3284,10 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("setup", help="the choices for a new character")
     create = steps.add_parser("create", help="create the character")
     create.add_argument("--name", required=True)
-    create.add_argument("--people", required=True)
-    create.add_argument("--origin", required=True)
-    create.add_argument("--stats", default="a p v i r", help="the five stats, strongest first")
+    create.add_argument("--quick", choices=STATS, help="this stat first; everything else is rolled (D-242)")
+    create.add_argument("--people")
+    create.add_argument("--origin")
+    create.add_argument("--stats", default="", help="the five stats, strongest first (default: a p v i r)")
     create.add_argument("--age", type=int, default=22)
     create.add_argument("--flaw", default="")
     create.add_argument("--debt", default="")
@@ -3551,6 +3597,15 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
             session.console.print(inspect_option(session.state(), session.world, args.number))
+
+
+# What the full form sends and a quick start does not, each as the parser leaves it.
+_FULL_FORM: dict[str, Any] = {
+    **dict.fromkeys(("people", "origin", "people_stat", "affinity", "second", "past")),
+    **dict.fromkeys(("stats", "flaw", "debt"), ""),
+    **{"age": 22, "ruleset": "classes", "rite": "usual", "fate": "ordinary", "unwritten": False},
+    **{"permadeath": None, "violence": None},
+}
 
 
 def invented_lines(state: GameState) -> list[str]:

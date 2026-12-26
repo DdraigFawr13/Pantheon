@@ -185,7 +185,7 @@ def test_d223_a_free_point_is_a_line_that_blocks_nothing() -> None:
     assert html.index('id="earlier"') < html.index('id="waits"') < html.index('id="story"')
     render = _page_function(html, "render")
     assert "const blocked = groups.some((g) => !g.waits) ||" in render
-    assert "all.filter((g) => !g.waits || (waits && pointOpen))" in render
+    assert "all.filter((g) => !g.waits || g.kind === pointOpen)" in render
     assert '"waits"' in _page_function(html, "clearCharacter")
 
 
@@ -818,9 +818,9 @@ def test_d242_a_new_turn_keeps_a_point_in_hand() -> None:
     assert "delete picks[p.split(" in end and "picks = {}" not in end
     render = _page_function(html, "render")
     assert "if (!all.some((g) => g.kind === k" in render  # On offer counts, open or folded.
-    assert "ready && !(waits && s.in_progress)" in render  # No confirming while a turn is written.
-    assert "Picked but not placed yet:" in _page_function(html, "pointLine")
-    assert "pointOpen && inHand(g).length" in _page_function(html, "pointWaits")
+    assert "ready && !(pointOpen && s.in_progress)" in render  # No confirming while a turn is written.
+    assert 'Picked but not ${skill ? "confirmed" : "placed"} yet:' in _page_function(html, "pointLine")
+    assert "pointOpen === g.kind && inHand(g).length" in _page_function(html, "pointWaits")
 
 
 def test_d242_a_free_point_stands_on_the_character_page() -> None:

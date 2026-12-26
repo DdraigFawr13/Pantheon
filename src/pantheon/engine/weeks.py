@@ -106,13 +106,14 @@ def _town_name(data: GameData, town: str) -> str:
 # When a week is open.
 
 
-def _choice_open(state: GameState, data: GameData) -> bool:
-    """A pick the character owes comes first. A free point can wait (D-223)."""
+def _choice_open(state: GameState, data: GameData, begun: bool) -> bool:
+    """A pick the character owes comes first. A free point can wait (D-223), and so can a skill offer once the
+    story has begun (D-242)."""
     return bool(
         state.needs_class
         or needs_attunement(state, data)
         or state.needs_profession
-        or state.skill_offers
+        or (state.skill_offers and not begun)
         or state.discovery_offer is not None
         or state.lesson_offer
         or state.rare_offer
@@ -154,7 +155,7 @@ def refusal(state: GameState, data: GameData, turn: int) -> str:
         return "a week is open from Level 1"
     if jobs.town_of(state, data) is None:
         return "a week is spent in a town with a job board; go to one first"
-    if _choice_open(state, data):
+    if _choice_open(state, data, begun=turn > 1):
         return "make the choice that waits for you first"
     for day, name in _coming(state):
         if day <= state.day:
