@@ -136,6 +136,7 @@ from pantheon.engine.progression import (
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import (
+    PLAYER_SETTINGS,
     STATS,
     VIOLENCE_LEVELS,
     Creature,
@@ -454,12 +455,18 @@ class Session:
 
     @cached_property
     def voice(self) -> Voice | None:
-        """The narration skill's voice when the config has it on (D-235). Read when a step first needs it, so
-        a broken file stops the steps that narrate and no other."""
+        """The narration skill's voice when this run, or else the config, has it on (D-235). Read when a step
+        first needs it, so a broken file stops the steps that narrate and no other."""
+        tid = self.db.latest_timeline()
         try:
-            return load_voice() if self.config.adventure_voice else None
+            return load_voice() if self.new_voice(self.db.load_state(tid) if tid else None) else None
         except VoiceError as exc:
             raise SessionError(str(exc)) from exc
+
+    def new_voice(self, state: GameState | None) -> bool:
+        """Whether the run is told in the new voice: its own choice, or the config's when it made none."""
+        chosen = state.voice if state else None
+        return self.config.adventure_voice if chosen is None else chosen == "new"
 
     # Files beside the database.
 
@@ -2032,6 +2039,7 @@ class Session:
         if tid is None or not self.db.load_state(tid).created:
             self.console.print("No character yet. See `session setup`, then `session create`.")
             return
+        self.console.print(self.voice_line(self.db.load_state(tid)))
         pending = self.load_pending()
         last = self.db.last_scene(tid)
         if last:
@@ -2101,6 +2109,31 @@ class Session:
         self.print_waiting(sim.state)
         if text:
             self.console.print(f'Next: `session begin "{text}"`')
+
+    def set(self, setting: str, value: str) -> None:
+        """`session set <setting> <value>`: one of the player's own settings, between turns."""
+        if value not in (known := PLAYER_SETTINGS[setting]):
+            raise SessionError(f"{setting} takes one of {', '.join(known)}.")
+        self.set_violence(value) if setting == "violence" else self.set_voice(value)
+
+    def set_voice(self, voice: str) -> None:
+        """`session set voice new|today`: this run's narrator, from the next turn on (D-235)."""
+        self.no_pending()
+        sim = self.command_sim()
+        if voice == "new":
+            try:
+                load_voice()  # A voice that cannot be read is never switched on.
+            except VoiceError as exc:
+                raise SessionError(str(exc)) from exc
+        if sim.state.voice != voice:
+            sim.emit("settings_set", {"voice": voice})
+            self.commit_commands(sim)
+        self.console.print(self.voice_line(sim.state))
+
+    def voice_line(self, state: GameState) -> str:
+        """Which voice tells this run. One thread may play runs in either, so it says when to read again."""
+        name = "the new one" if self.new_voice(state) else "today's"
+        return f"The narrator's voice here is {name}. Run `session prompt` if you last read it for the other."
 
     def set_violence(self, level: str) -> None:
         """`session set violence <level>`: the narrator is told from the next turn on (ENG-14)."""
@@ -3019,6 +3052,7 @@ class Session:
                 f"{left.name} is retired in this save, and `session retire undo` reaches only its newest "
                 "character, so they could not be picked up again. Tell the player, then add --leave-retired."
             )
+        voice = args.voice or (self.db.load_state(tid).voice if tid else None)  # A reroll keeps the voice.
         came = None
         if args.past:
             came = self.past_found().ended.get(args.past)
@@ -3071,9 +3105,8 @@ class Session:
         except (Rejected, ValueError, KeyError) as exc:
             raise SessionError(f"Character not created: {exc}") from exc
         permadeath = self.config.permadeath if args.permadeath is None else args.permadeath == "on"
-        sim.emit(
-            "settings_set", {"permadeath": permadeath, "violence": args.violence or self.config.violence}
-        )
+        chosen = {"permadeath": permadeath, "violence": args.violence or self.config.violence}
+        sim.emit("settings_set", chosen | ({"voice": voice} if voice else {}))
         if came is not None:
             past.begin(sim, came)
         self.db.commit_events(tid, 0, sim.events, rng.state())
@@ -3082,6 +3115,8 @@ class Session:
             self.console.print(f"Someone who came before: {came.name}.", markup=False, highlight=False)
         if args.unwritten:
             self.console.print(UNWRITTEN_WARNING)
+        if voice:
+            self.console.print(self.voice_line(sim.state))
         self.console.print("Next: `session begin` with no text plays the opening.")
 
     # The canon prefix and tool fields, read once per session.
@@ -3219,13 +3254,14 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
+    create.add_argument("--voice", choices=PLAYER_SETTINGS["voice"], help="the narrator's voice (D-235)")
     create.add_argument("--past", help="an ended character from another game, as `session setup` lists them")
     create.add_argument(
         "--leave-retired", action="store_true", help="with --fresh: the retired character here stays retired"
     )
-    settings = steps.add_parser("set", help="change the violence level between turns (ENG-14)")
-    settings.add_argument("setting", choices=("violence",))
-    settings.add_argument("level", choices=VIOLENCE_LEVELS)
+    settings = steps.add_parser("set", help="change violence or the narrator's voice between turns")
+    settings.add_argument("setting", choices=tuple(PLAYER_SETTINGS))
+    settings.add_argument("value", choices=[v for known in PLAYER_SETTINGS.values() for v in known])
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
@@ -3452,7 +3488,7 @@ def _dispatch(session: Session, args: argparse.Namespace) -> None:
         case "refuse":
             session.choose("offer", f"refuse:{args.oath}")
         case "set":
-            session.set_violence(args.level)
+            session.set(args.setting, args.value)
         case "trial":
             session.trial(args.way)
         case "week":

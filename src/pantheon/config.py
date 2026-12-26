@@ -32,7 +32,7 @@ class Config:
     max_input_tokens_per_turn: int = 20_000  # MEM-04; S3 trims to it.
     violence: str = "moderate"
     permadeath: bool = False
-    adventure_voice: bool = False  # The narration skill's voice; off until MV.S3 passes (D-235).
+    adventure_voice: bool = False  # The narration skill's voice; a run's own choice beats it (D-235).
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property

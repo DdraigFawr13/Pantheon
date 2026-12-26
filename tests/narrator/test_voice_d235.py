@@ -252,3 +252,74 @@ def test_d235_the_terminal_game_says_which_file_is_missing(
     argv = ["play", "--seed", "42", "--db", str(tmp_path / "g.db"), "--config", str(tmp_path / "none.toml")]
     assert main(argv, ask=scripted([*started_game(), "/quit"]), client=MockClient([])) == 1
     assert "voice.md" in capsys.readouterr().out
+
+
+# One run's own choice (MV.S3) -------------------------------------------------------------------------------
+
+
+def test_mvs3_one_run_can_take_the_new_voice_and_give_it_back(tmp_path: Path, capsys: Any) -> None:
+    game = Game(tmp_path, capsys)
+    game.opening()
+    assert "voice here is today's" in game("start")[1]
+    code, out = game("set", "voice", "new")
+    assert code == 0 and "session prompt" in out, out
+    assert "voice here is the new one" in game("start")[1]
+    assert VOICE.text in game("prompt")[1]
+    code, brief = game("begin", "I ask Hurrow for a sign.")
+    assert code == 0 and VOICE.line in brief, brief
+    code, out = game("set", "voice", "today")
+    assert code == 1 and "in progress" in out
+    assert game("abandon")[0] == 0
+    assert game("set", "voice", "today")[0] == 0
+    assert VOICE.text not in game("prompt")[1]
+
+
+def test_mvs3_a_runs_own_voice_beats_the_config(tmp_path: Path, capsys: Any) -> None:
+    game = Game(tmp_path, capsys)
+    game.opening()
+    switch_on(tmp_path)
+    assert VOICE.text in game("prompt")[1]  # A run that never chose follows the config.
+    assert game("set", "voice", "today")[0] == 0
+    assert VOICE.text not in game("prompt")[1]
+
+
+def test_mvs3_a_setting_takes_only_its_own_values(tmp_path: Path, capsys: Any) -> None:
+    game = Game(tmp_path, capsys)
+    game.opening()
+    for wrong in (("voice", "low"), ("violence", "new")):
+        assert game("set", *wrong)[0] == 1
+    state, _ = game.state()
+    assert state.voice is None and state.violence == "moderate"
+
+
+def test_mvs3_a_fork_keeps_the_voice_and_the_violence_chosen_last(tmp_path: Path, capsys: Any) -> None:
+    game = Game(tmp_path, capsys)
+    game.opening()
+    assert game("set", "voice", "new")[0] == 0
+    assert game("set", "violence", "low")[0] == 0
+    assert game("fork", "1")[0] == 0
+    state, _ = game.state()
+    assert state.voice == "new" and state.violence == "low"
+
+
+def test_mvs3_a_voice_that_cannot_be_read_is_not_switched_on(
+    tmp_path: Path, capsys: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    game = Game(tmp_path, capsys)
+    game.opening()
+    take_away(monkeypatch, tmp_path)
+    assert game("set", "voice", "new")[0] == 1
+    assert game.state()[0].voice is None
+
+
+def test_mvs3_a_new_character_can_begin_in_the_new_voice_and_a_reroll_keeps_it(
+    tmp_path: Path, capsys: Any
+) -> None:
+    game = Game(tmp_path, capsys)
+    wren = ("--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "42")
+    code, out = game("create", *wren, "--voice", "new")
+    assert code == 0 and "voice here is the new one" in out, out
+    assert game("create", *wren, "--fresh")[0] == 0
+    assert game.state()[0].voice == "new"
+    assert game("create", *wren, "--fresh", "--voice", "today")[0] == 0
+    assert game.state()[0].voice == "today"

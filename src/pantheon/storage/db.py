@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from pantheon.engine import legend_back
-from pantheon.engine.state import EventRecord, GameState, replay
+from pantheon.engine.state import PLAYER_SETTINGS, EventRecord, GameState, replay
 from pantheon.engine.version import RULES_VERSION, SCHEMA_VERSION
 
 SNAPSHOT_EVERY = 10
@@ -355,13 +355,12 @@ class Database:
                     f" WHERE timeline_id = ? AND {limit} <= ?",
                     (tid, timeline_id, turn),
                 )
-        later = [
-            e["payload"]["violence"]
-            for e in self.events(timeline_id, every=True)
-            if e["type"] == "settings_set" and e["turn"] > turn and "violence" in e["payload"]
-        ]
-        if later:  # The level is the player's wish, not part of the story they go back on (ENG-14).
-            self.append_event(tid, turn + 1, "settings_set", {"violence": later[-1]})
+        later: dict[str, Any] = {}
+        for e in self.events(timeline_id, every=True):
+            if e["type"] == "settings_set" and e["turn"] > turn:
+                later |= {k: v for k, v in e["payload"].items() if k in PLAYER_SETTINGS}
+        if later:  # The player's wishes, not part of the story they go back on (ENG-14).
+            self.append_event(tid, turn + 1, "settings_set", later)
         return tid
 
     def append_event(self, timeline_id: str, turn: int, type_: str, payload: dict[str, Any]) -> int:
