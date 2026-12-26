@@ -995,6 +995,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     $("ledgerbox").hidden = !(s.ledger || []).length;
 
     const due = $("due"); due.replaceChildren();
+    if (rollAt.of !== s.timeline) rollAt = { of: s.timeline, n: 0, t: 0 };
     const all = s.retired ? [] : (s.choice_groups || []).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
     if (!waits.some((g) => g.kind === pointOpen)) pointOpen = null;
@@ -1006,9 +1007,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (rollTaken && (rollTaken.path !== screenPath || rollTaken.of !== s.timeline)) { if (rollTaken.path === screenPath) sawRolls(s.timeline); rollTaken = null; } // The roll just taken was read already.
     const rolled = groups.length ? s.rolled : null, reading = !!rolled && rollsSeen !== s.timeline;
     due.classList.toggle("rolled", !!rolled);
-    if (rollAt.of !== s.timeline) rollAt = { of: s.timeline, n: 0 };
     if (reading) due.append(...rollsFirst(s));
-    else if (rolled) due.append(rollsFolded(rolled), ...((s.rerolls || []).length ? [rerollButton(s)] : []));
+    else if (rolled) due.append(rollsFolded(rolled), ...(affRolls(s).length ? [rerollButton(s)] : []));
     (reading ? [] : groups).forEach((g) => {
       // A group with a count above 1 (free points) takes that many taps, the same option more than once if
       // wanted, and sends one pair per pick, so every point goes in one message (D-080).
@@ -1140,22 +1140,36 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst);
   }
 
-  // D-245: a starting skill pick comes with the rest of its affinity's skills, dealt in threes by the engine
-  // (`more`). The page only turns from one three to the next; the pick is sent like any other.
+  // D-245, D-246: a starting skill pick comes with the rest of its affinity's skills in threes (`more`), and the
+  // Talents with hands of their own (`talent_hands`), all dealt by the engine. The page only turns from one to
+  // the next; the pick is sent like any other.
   let handAt = { key: null, n: 0 };
   function handOf(s, g) {
+    if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, 0), more: talentHands(s) };
     if (!g.more) return g;
     const key = `${s.timeline}:${g.options.map((o) => o.id).join()}`;
     if (handAt.key !== key) handAt = { key, n: 0 };
     return handAt.n ? { ...g, options: g.more[handAt.n - 1] } : g;
   }
   function handRow(g) {
-    const row = el("div", "hands"), of = g.more.length + 1;
-    const turn = (text, by, label) => { const b = el("button", "again", text); b.type = "button"; b.dataset.pick = `hand:${by}`; b.setAttribute("aria-label", label); b.addEventListener("click", () => { handAt.n = (handAt.n + by + of) % of; redrawAt(b); }); return b; };
-    row.append(turn("Reroll skills", 1, "Show other skills to pick from"));
-    if (handAt.n) row.append(turn("Back", -1, "Back to the skills before"));
-    row.append(el("span", "rsub", `${handAt.n + 1} of ${of}`));
+    return g.kind === "talent" ? talentRow(g.more.length)
+      : turnRow("skills", handAt.n, g.more.length + 1, (n) => { handAt.n = n; });
+  }
+  // "Reroll <what>", Back and where you are. It comes round to the first again.
+  function turnRow(what, n, of, to) {
+    const row = el("div", "hands");
+    const turn = (text, by, label) => { const b = el("button", "again", text); b.type = "button"; b.dataset.pick = `hand:${what}:${by}`; b.setAttribute("aria-label", label); b.addEventListener("click", () => { to((n + by + of) % of); redrawAt(b); }); return b; };
+    row.append(turn(`Reroll ${what}`, 1, `Reroll ${what}: show others`));
+    if (n) row.append(turn("Back", -1, `Back to the ${what} before`));
+    row.append(el("span", "rsub", `${n + 1} of ${of}`));
     return row;
+  }
+  const talentRow = (of) => turnRow("Talents", rollAt.t, of, (t) => { rollAt.t = t; });
+  const talentHands = (s) => (s.talent_hands || {}).hands || [];
+  // The Talents in view beside affinity roll `n`. The engine says where one of them had to give way (`hands`).
+  function talentsAt(s, n) {
+    const r = n ? s.rerolls[n - 1] : {}, cards = { ...s.talent_hands.cards, ...r.cards };
+    return ((r.hands || {})[rollAt.t] || talentHands(s)[rollAt.t] || []).map((id) => cards[id]);
   }
 
   // What a new character came out as (`rolled`, D-213): the whole card first, then one line that opens over the
@@ -1163,7 +1177,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const ROLLS_KEY = "pantheon-rolls";
   let rollsSeen = null, rollsOpen = false;
   try { rollsSeen = localStorage.getItem(ROLLS_KEY); } catch {}
-  function rollsBody(r, whole) {
+  function rollsBody(r, talents = [], turns = {}) {
     const affs = r.affinities.map((a) => {
       const row = el("div", "rrow"), top = el("div", "rtop");
       top.append(el("span", "rname", a.name), el("span", "rnum", a.strength));
@@ -1185,9 +1199,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     return [
       ...(r.mix ? [el("div", "rmix", r.mix), el("div", "rsub", "The name for your mix of affinities. It is only a name: it changes no rule.")] : []),
-      ...(affs.length ? [el("h3", null, "Affinities"), el("div", "rsub", r.affinities_note), ...affs] : []),
+      ...(affs.length ? [el("h3", null, "Affinities"), ...(turns.affinities ? [turns.affinities] : []), el("div", "rsub", r.affinities_note), ...affs] : []),
       ...(r.grows ? [el("div", "rtext rgrows", r.grows)] : []),
-      ...(whole && (r.talents || []).length ? [el("h3", null, "Talents to pick from"), ...r.talents.map((t) => { const row = el("div", "rrow"), top = el("div", "rtop"); top.append(el("span", "rname", t.name), el("span", "rnum", t.rarity)); row.append(top, el("div", "rsub", t.lead)); return row; })] : []),
+      ...(talents.length ? [el("h3", null, "Talents to pick from"), ...(turns.talents ? [turns.talents] : []), ...talents.map((t) => { const row = el("div", "rrow"), top = el("div", "rtop"); top.append(el("span", "rname", t.name), el("span", "rnum", t.detail)); row.append(top, el("div", "rsub", t.about.lead)); return row; })] : []),
       el("h3", null, "Stats"), el("div", "rsub", r.stats_note), ...stats,
     ];
   }
@@ -1195,35 +1209,42 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const fitBar = () => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`);
   new ResizeObserver(fitBar).observe(bar);
   function sawRolls(id) { rollsSeen = id; rollsOpen = false; try { localStorage.setItem(ROLLS_KEY, id); } catch {} }
-  // D-244: the engine sends whole rerolls ahead (`rerolls`), so looking through them asks nobody. Only the one
-  // taken is sent. `rollAt.n` is the roll in view, 0 being the character's own.
-  let rollAt = { of: null, n: 0 }, rollTaken = null;
-  function toRoll(n) { rollAt.n = n; render(); $("due").scrollIntoView({ block: "start" }); }
-  function rerollButton(s) {
-    const b = el("button", "again", "Reroll"); b.type = "button";
-    b.addEventListener("click", () => { rollsSeen = null; toRoll(Math.min(rollAt.n + 1, s.rerolls.length)); });
+  // D-244, D-246: the engine sends rerolls of the affinities ahead (`rerolls`), so looking through them asks
+  // nobody. Only the one taken is sent, with the Talents in view. `rollAt.n` is the affinity roll in view and
+  // `rollAt.t` the Talents, 0 being the character's own.
+  let rollAt = { of: null, n: 0, t: 0 }, rollTaken = null;
+  const shorts = (r) => r.affinities.map((a) => a.short).join(", ");
+  const affRolls = (s) => ((s.rerolls || []).some((r) => shorts(r) !== shorts(s.rolled)) ? s.rerolls : []); // None where no dice touch them.
+  function rerollButton(s, both) {
+    const b = el("button", "again", both ? "Reroll both" : "Reroll affinities"); b.type = "button";
+    b.addEventListener("click", () => {
+      rollsSeen = null; rollAt.n = Math.min(rollAt.n + 1, affRolls(s).length);
+      if (both) rollAt.t = (rollAt.t + 1) % talentHands(s).length;
+      render(); $("due").scrollIntoView({ block: "start" });
+    });
     return b;
   }
   function rollsFirst(s) {
-    const all = s.rerolls || [], n = Math.min(rollAt.n, all.length), r = n ? { ...s.rolled, ...all[n - 1] } : s.rolled;
-    const bar = el("div", "rbar"), row = el("div", "rbtns"), short = r.affinities.map((a) => a.short).join(", ");
+    const all = affRolls(s), n = Math.min(rollAt.n, all.length), r = n ? { ...s.rolled, ...all[n - 1] } : s.rolled;
+    const bar = el("div", "rbar"), row = el("div", "rbtns"), offers = talentHands(s).length;
+    const picking = n || (s.choice_groups || []).some((g) => g.kind === "talent"); // A chosen Talent is not on offer; a new roll opens the pick again.
     const take = (text, label, keep) => {
       const b = el("button", "primary confirm", text); b.type = "button";
-      b.addEventListener("click", () => { rollTaken = keep ? { of: s.timeline, path: screenPath } : null; send(`Pantheon remake: ${n} of ${s.timeline}`, b, label); });
+      b.addEventListener("click", () => { rollTaken = keep ? { of: s.timeline, path: screenPath } : null; send(`Pantheon remake: ${n} of ${s.timeline}${offers ? `; talents ${rollAt.t}` : ""}`, b, label); });
       return b;
     };
-    if (n) row.append(take("Take this one", `Reroll ${n}: ${short}`, true));
+    if (n) row.append(take("Take this one", `New roll: ${shorts(r)}`, true));
     else {
       const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
       on.addEventListener("click", () => { sawRolls(s.timeline); render(); window.scrollTo({ top: 0 }); });
       row.append(on);
     }
-    if (n < all.length) row.append(rerollButton(s));
-    if (n) { const back = el("button", "again", "Back"); back.type = "button"; back.setAttribute("aria-label", "Back to the roll before"); back.addEventListener("click", () => toRoll(n - 1)); row.append(back); }
-    if (n) bar.append(el("div", "rsub", n < all.length ? "It replaces your roll and any picks you made." : "The last one ready. Getting more keeps this one and drops the others."));
+    if (n < all.length && offers > 1) row.append(rerollButton(s, true));
+    if (n) bar.append(el("div", "rsub", n < all.length ? "It replaces your roll and any picks you made." : "The last affinities ready. Getting more keeps this roll and drops the others."));
     bar.append(row);
     if (n && n === all.length) { const more = take(`Get ${all.length} more rolls`, "More rolls", false); more.className = "again confirm"; row.append(more); }
-    return [el("h2", null, n ? `Reroll ${n} of ${all.length}` : "What you rolled"), ...rollsBody(r, true), ...(all.length ? [bar] : [...row.children])];
+    const turns = { affinities: all.length ? turnRow("affinities", n, all.length + 1, (to) => { rollAt.n = to; }) : null, talents: offers > 1 ? talentRow(offers) : null };
+    return [el("h2", null, n ? "A new roll" : "What you rolled"), ...rollsBody(r, offers && picking ? talentsAt(s, n) : [], turns), ...(all.length ? [bar] : [...row.children])];
   }
   function rollsFolded(r) {
     const box = el("details", "rolls"), body = el("div", "rbody");

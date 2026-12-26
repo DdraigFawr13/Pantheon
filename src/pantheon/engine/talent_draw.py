@@ -247,6 +247,11 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     ]
 
 
+def workable(state: GameState, data: GameData) -> set[str]:
+    """The ids of every Talent that would do something for this character now, of any rarity."""
+    return {t.id for t in _can_hold(state, data)}
+
+
 def eligible(state: GameState, data: GameData) -> list[Talent]:
     """What an ordinary slot of an offer may hold. Never a Legendary: those come by a chance of their own
     (D-206 (2), D-207)."""
