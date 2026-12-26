@@ -265,6 +265,16 @@ def no_blow_words(foe: Foe) -> str:
     return f"{foe.name} {why}." if why else ""
 
 
+def strike_plus(state: GameState, data: GameData, skill: Skill | None) -> int:
+    """What a Strike's clean hit does over any attack's: 1 hit more from Uncommon on (magic S1), or what makes
+    it the number its own rule says (`own_hits`, MF16)."""
+    if skill is None or skill.form != "strike":
+        return 0
+    if (own := own_paths.own_hits(data, skill)) is not None:
+        return own - data.combat.attack_hits["success"]
+    return int(size_of(state, data, skill.id)["rarity"] != "common")
+
+
 def guarding(data: GameData, foe: Foe) -> bool:
     """A foe's guard intent takes a hit off attacks, unless it is held or shaken, or it was foreseen (MP3)."""
     guards = next(i for i in data.combat.intents if i.id == foe.intent).guards

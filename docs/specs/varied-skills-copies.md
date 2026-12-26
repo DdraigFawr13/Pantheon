@@ -65,6 +65,6 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Spirit (1): Ghost Form
 - Joined skills (2): Molten Blade, Molten Floor
 
-## S14: 23 skills, Uncommon and Rare
+## S14: 23 skills, Uncommon and Rare (built 2026-12-26, `varied-skills/s14.md`)
 
 - Weapon moves (23): Shoulder In, Hold the Line, Hamstring, Shieldwall, Hew, Twin Shafts, Lunge, Flurry, Unmoving, Last Warning, Maul, Hammer Blow, Unbroken, Pommel Blow, Low Blow, Set Your Feet, Groundfall, Gut Hook, Leg Shot, Arrowrain, Leg Sweep, Horse Stance, Hollow Strike

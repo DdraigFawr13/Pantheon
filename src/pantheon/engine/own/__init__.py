@@ -69,6 +69,7 @@ from pantheon.engine.own import (
     varied_s10,
     varied_s11,
     varied_s13,
+    varied_s14,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -157,6 +158,7 @@ joined.RULES.update(varied_s9.RULES)
 joined.RULES.update(varied_s10.RULES)
 joined.RULES.update(varied_s11.RULES)
 joined.RULES.update(varied_s13.RULES)
+joined.RULES.update(varied_s14.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
     RULES.update(_part.RULES)
@@ -453,6 +455,25 @@ def check_price(
     return due
 
 
+def choice_bonus(
+    state: GameState, data: GameData, skill: Skill | None, choice: str | None
+) -> tuple[tuple[str, int], ...]:
+    """What the choice that goes with a skill adds to the move's roll, by name (MF16)."""
+    mine = _asked_by(state, data, skill, choice) if state.fight is not None else None
+    more = mine[0].choice_bonus(state, mine[1], str(choice)) if mine is not None else 0
+    return ((mine[1].name, more),) if mine is not None and more else ()
+
+
+def warnings(
+    state: GameState, data: GameData, move: str, skill: Skill | None, target: str | None
+) -> list[str]:
+    """What this move would do to the rules at work, for the card under it (MF16)."""
+    if state.fight is None:
+        return []
+    act = Act(act_of(move, skill), skill, target, state.fight.first_act, move=move)
+    return [said for p, row in _paths(state, data) if (said := p.warns(state, data, row, act))]
+
+
 def take_price(sim: Simulation, due: Price | None) -> None:
     if due is not None:
         pay(sim, *due)
@@ -595,6 +616,12 @@ def heard(state: GameState, data: GameData) -> list[str]:
     """The foes behind a wall, by id, that the character can still talk to (MF7)."""
     walled = [f.id for f in fight_of(state).standing if f.walled]
     return walled if walled and any(p.heard(state, row) for p, row in _paths(state, data)) else []
+
+
+def most_hits(state: GameState, data: GameData, skill: Skill | None) -> int | None:
+    """The most hits this attack may do to its target now, if a rule at work limits it (MF16)."""
+    found = [n for p, row in _paths(state, data) if (n := p.most_hits(state, row, skill)) is not None]
+    return min(found, default=None)
 
 
 def spending(
