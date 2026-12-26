@@ -13,7 +13,7 @@ from typing import Literal, get_args
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from pantheon.world import adapted, new_affinities
+from pantheon.world import adapted, new_affinities, uses
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
 from pantheon.world.companions import StoryError, load_companions, people_problems
 from pantheon.world.feats import FeatError, load_feats
@@ -289,6 +289,10 @@ def load_data(folder: Path) -> GameData:
         files = adapted.read(folder / "adapted")  # MF7.
         raw = adapted.merge(raw, files)
     except adapted.AdaptedError as exc:
+        raise CanonError(str(exc)) from exc
+    try:
+        raw = uses.merge(raw, uses.together([uses.read(folder / "uses"), *(f.can for f in files)]))  # MF16.
+    except uses.UsesError as exc:
         raise CanonError(str(exc)) from exc
     try:
         data = GameData.model_validate(raw)

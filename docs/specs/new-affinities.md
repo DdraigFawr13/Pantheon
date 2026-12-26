@@ -21,7 +21,7 @@ The schema, with a word on each field, is `AffinityFile` in `src/pantheon/world/
 
 1. Merge `main` and read the affinity's spec again: the review of varied and clever skills may have changed it. The mix names are approved.
 2. Fill the data file and set `open: true` last. The loader then names what is missing. `stat`, `about`, `backlash` and `kit` are needed. Any other part left out goes under `without` with the reason, and into the PR: `element`, `colour`, `basics`, `style_offer`, `second_offer`, `skills`, `effects`, `own_things`, `martial`, `epics`.
-3. Every skill has `affinity_only: true`: characters on the class rules never meet a new affinity.
+3. Every skill has `affinity_only: true`: characters on the class rules never meet a new affinity. Every skill also has `can`, the card's line on what it can do (`docs/specs/ability-text.md`, "What it can do"); a test fails without it.
 4. An `own` effect has the id `own_<skill id>`. A word for what it does that no other effect has goes under `does`.
 5. An affinity that names another new one (foes weak to it, a mix, a trio) may be opened first; that name waits until the other opens. A joined skill between two new ones waits for S10.
 6. A skill's rule that must go before a path at a turn's end names that path in `Path.before` (`engine/own/parts.py`); don't rely on the order of the modules.

@@ -44,6 +44,13 @@ def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | N
     return found
 
 
+def can_do(state: GameState, data: GameData, skill: str | None) -> str:
+    """What a skill does to the world and what to try it on (`Skill.can`, D-251), for its card and for tricks;
+    empty for a skill with no line yet and on the class rules."""
+    found = skill_data(state, data, skill) if affinity.on(state) else None
+    return found.can if found else ""
+
+
 @once
 def _by_id(rows: tuple[Skill, ...]) -> dict[str, Skill]:
     return {s.id: s for s in rows}

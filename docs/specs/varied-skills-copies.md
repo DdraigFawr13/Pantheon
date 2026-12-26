@@ -1,6 +1,6 @@
 # The 255 copied or plain skills, by slice (MF16, D-251)
 
-Each skill here either has the rule of at least one other skill apart from its numbers (211) or adds nothing to its form (44). Counted on main e82a323, 2026-12-26, on the affinity rules; the scripts are in the project files under `tools/varied-skills/`. The slices are in `docs/roadmap.md` MF16, the bar each skill has to pass is there too.
+Each skill here either has the rule of at least one other skill apart from its numbers (211) or adds nothing to its form (44). Counted on main e82a323, 2026-12-26, on the affinity rules; the scripts are in the project files under `tools/varied-skills/`. The slices are in `docs/roadmap.md` MF16, the bar each skill has to pass is there too. None of them has a line "What it can do" yet: the slice that builds a skill writes it (`docs/specs/ability-text.md`, "What it can do").
 
 ## S6: 32 skills, Common
 
