@@ -171,6 +171,15 @@ class Path:
     def lucky(self, sim: Simulation, row: OwnThing, check: Check) -> None:
         """What it gave by `luck` has been used, before the roll's outcome counts."""
 
+    def near(self, state: GameState, data: GameData, row: OwnThing, check: Check) -> int:
+        """How many more chances in 100 may still save this roll once it has failed: if they would have, it is
+        a Success at a cost (MF16), and `lucky` says that they were used."""
+        return 0
+
+    def before_roll(self, sim: Simulation, row: OwnThing, choice: str | None) -> None:
+        """A move of a fight is paid for and is about to roll. `choice` is this rule's order, if it came with
+        one, which `ordered` hears only after the roll (MF16)."""
+
     def rolled(self, sim: Simulation, row: OwnThing, check: Check) -> None:
         """A roll has been made, any roll, in a fight or outside one (MF7)."""
 
@@ -263,6 +272,13 @@ class Path:
         """The HP the character is left with when an attack, or held harm, would take them to 0: 1 or more,
         and what they have now if it does nothing at all. None does not save them (MF16)."""
         return None
+
+    def grips(self, row: OwnThing, choice: str | None) -> bool:
+        """For a Bind skill's own rule: whether it holds its foe, by what the player chose (MF16)."""
+        return True
+
+    def got_away(self, sim: Simulation, row: OwnThing) -> None:
+        """A skill's rule: the character has just run from the fight with that skill (MF16)."""
 
     def not_with(self, state: GameState, choice: str, target: str | None) -> str | None:
         """Why this choice of its skill's can't go with this target (MF16)."""

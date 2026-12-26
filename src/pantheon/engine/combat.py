@@ -1014,7 +1014,7 @@ def _guard_form(
     wall = skill.form == "wall"
     if wall and outcome is Outcome.SUCCESS_AT_COST:
         block = sim.rules.data.combat.block_percent[Outcome.SUCCESS.value]
-    block = min(100, block + size["ward_bonus"])
+    block = 0 if own_paths.no_block(sim.rules.data, skill) else min(100, block + size["ward_bonus"])
     standing = wall and stays and outcome is not Outcome.FAILURE
     sim.emit(
         "form_applied",
@@ -1064,6 +1064,9 @@ def _cast(sim: Simulation, target: str | None, outcome: Outcome, skill: Skill) -
         return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
     more = extra_count(state, data, skill)  # An extra_target Talent.
     extra = bolt_targets(state.fight, foe.id, more, sim.also)
+    if not own.grips(state, data, skill, sim.choice):  # Its rule says what it does instead (MF16).
+        sim.emit("form_applied", {**applied, "foe": foe.id})
+        return []
     seen = effects.facts(data, foe, state.fight)
     acts = effects.active(state, data, skill)
     exile = effects.exiling(acts)  # It takes the place of the hold (MP2.S9).
@@ -1275,6 +1278,9 @@ def resolve_exchange(
         elif move == "flee" and outcome is not Outcome.FAILURE:
             ended = "fled"
             words.append("The character gets away.")
+            own.got_away(sim, skill)  # MF16.
+        elif move == "guard" and own_paths.no_block(sim.rules.data, skill):
+            words += effects.grow_waiting(sim)  # Its own rule says what it does (MF16).
         elif move == "guard":
             words.append(f"The guard stops {block} percent of what comes.")
             words += effects.grow_waiting(sim)

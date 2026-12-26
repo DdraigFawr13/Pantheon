@@ -104,6 +104,17 @@ MARKS = {
     "bond, % healed when it falls": ("is tied to you", "is no longer tied to you"),
     "fair duel, no blocks": ("is in a fair duel with you: neither of you can block", "is out of the duel"),
     "shaken spirit, readier to give in": ("is readier to give in", ""),
+    "you know its plain attack": ("has no secrets in its plain attack any more", ""),
+    "you know its heavy attack": ("has no secrets in its heavy attack any more", ""),
+    "takes another for you": ("takes another foe for you", "no longer takes another foe for you"),
+    "rings": ("rings", "no longer rings"),
+    "dark in its eyes": ("has dark in its eyes", "has no dark in its eyes any more"),
+    "has lost sight of you": ("has lost sight of you", "can see you again"),
+    "hexed if it attacks": ("pays for attacking", "no longer pays for attacking"),
+    "hexed if it blocks": ("pays for blocking", "no longer pays for blocking"),
+    "chained": ("is chained to you", "is no longer chained to you"),
+    "on your seal": ("is on your seal", "is no longer on your seal"),
+    "you are behind it": ("has you behind it", "no longer has you behind it"),
     "its hour": ("has {n} turns until its [[path_hour|hour]]", "has no hour any more"),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
@@ -188,7 +199,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     elif move == "flee":
         made = _run(state, data, skill, stat, check.get("choice"))
     elif move == "cast" and skill is not None:
-        made = _cast(state, data, skill, foe, stat)
+        made = _cast(state, data, skill, foe, stat, check.get("choice"))
     elif move in ("study", "settle") and foe is not None:
         made = _study(state, data, foe) if move == "study" else _settle(state, data, foe, stat)
     if made is None:
@@ -734,15 +745,26 @@ def _run(
             return _bare(made, [t for t in when if t])
         safe = use.has("slip") or use.has("extra_move")
         return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers, state)])])
+    whole = skill is not None and written(state, skill) is not None
+    if skill is not None and whole and how == way_out.OUT:
+        return _bare(rule_card(state, data, skill, stat))
     if how == way_out.OUT or grudges.in_fight(state) is not None:
         does = lines(in_use(state, data, skill, stat)) if skill is not None else []
         return card("", ["You get out of the fight. It always works. You don't roll for it.", *does])
     stay = "You stay in the fight. " + _still(attackers, state)
     gone = "You get out of the fight."
-    return card("", [], (SAY, {o.value: stay if o is Outcome.FAILURE else gone for o in Outcome}))
+    mine = rule_card(state, data, skill, stat)["does"] if skill is not None and whole else []
+    return card("", mine, (SAY, {o.value: stay if o is Outcome.FAILURE else gone for o in Outcome}))
 
 
-def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None, stat: str | None) -> Card | None:
+def _cast(
+    state: GameState,
+    data: GameData,
+    skill: Skill,
+    foe: Foe | None,
+    stat: str | None,
+    choice: str | None = None,
+) -> Card | None:
     fight, attackers = state.fight, _attackers(state, data)
     assert fight is not None
     if skill.form == "mend":
@@ -753,7 +775,7 @@ def _cast(state: GameState, data: GameData, skill: Skill, foe: Foe | None, stat:
         return None
     if skill.form == "bind":
         made = rule_card(state, data, skill, stat)
-        again = foe.id in fight.held_last
+        again = foe.id in fight.held_last and own.grips(state, data, skill, choice)
         note = [f"{foe.name} stopped being Held last turn, so this can't make it Held now."] if again else []
         others = [f for f in attackers if f.id != foe.id]
         more = [_still(others, state)] if others else []

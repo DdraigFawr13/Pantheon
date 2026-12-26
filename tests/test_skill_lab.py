@@ -224,3 +224,16 @@ def test_a_hand_is_given_what_a_refusal_asks_for(lab: Any, rules: Any) -> None:
     helped = lab.with_help(rules.data, hand, "rime_dart", "it works only on a bleeding foe")
     assert set(hand.skills) < set(helped.skills)
     assert lab.with_help(rules.data, hand, "rime_dart", "you have not enough mana") == hand
+
+
+def test_the_game_before_a_change_has_neither_its_rule_nor_its_card(lab: Any, rules: Any) -> None:
+    """A card written for a rule finds no numbers in older data, and made its old row crash (D-251 S9b)."""
+    from pantheon.engine.own import joined
+    from pantheon.ui.cli import skill_cards
+
+    effects = tuple(e for e in rules.data.effects if e.id != "own_mf7_dread_word")
+    older = rules.data.model_copy(update={"effects": effects})
+    with lab._without_later_rules(older):
+        assert "dread_word" not in joined.RULES and "dread_word" not in skill_cards.whole_cards()
+        assert "foreseen_blow" in joined.RULES
+    assert "dread_word" in joined.RULES and "dread_word" in skill_cards.whole_cards()

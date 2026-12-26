@@ -832,7 +832,7 @@ def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
     match p["form"]:
         case "bolt" if extra:
             return f"{name} arcs on to {extra} more foe{'s' if extra > 1 else ''}"
-        case "ward" | "guard" | "wall":
+        case "ward" | "guard" | "wall" if p["block_percent"]:
             stands = f"; it stands {p['standing']}% next exchange" if p.get("standing") else ""
             return f"{name} blocks {p['block_percent']}%{stands}"
         case "sense":

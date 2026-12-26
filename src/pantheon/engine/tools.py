@@ -98,6 +98,7 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
+    outcome_for,
     par,
     resolve_check,
     risk_band,
@@ -1776,6 +1777,24 @@ def _roll(
     return best, {"second": {"name": row.name, "kind": kind}, **adds}
 
 
+def _saved(
+    sim: Simulation, request: CheckRequest, result: CheckResult, check: own.Check
+) -> tuple[CheckResult, dict[str, Any]]:
+    """The result once a rule has saved a failure by little, if one does (MF16), and what `check_resolved`
+    says of it. The odds shown are those of a Success, which this never gives, so they stay as they are."""
+    state, data = sim.state, sim.rules.data
+    failed = result.outcome is Outcome.FAILURE and not request.no_failure
+    if not failed or result.roll is None or result.chance is None:
+        return result, {}
+    if (found := own.near(state, data, check)) is None:
+        return result, {}
+    rule, row, near = found
+    if outcome_for(result.chance + near, result.roll) is Outcome.FAILURE:
+        return result, {}
+    rule.lucky(sim, row, check)
+    return replace(result, outcome=Outcome.SUCCESS_AT_COST), {"saved_by": row.name}
+
+
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
     """The odds a stored action's check has right now, for the screen (D-036)."""
     return check_terms(state, data, check).odds
@@ -1981,6 +2000,7 @@ def roll_check(
     else:
         result = resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
+    result, saved = _saved(sim, request, result, own.Check(move, args.skill, target, category))
     result, luck = legend_rolls.settle_roll(sim, check_id, result, kept)
     sim.checks[check_id] = result.outcome
     sim.check_requests[check_id] = request
@@ -2003,6 +2023,7 @@ def roll_check(
         "overcome_applied": result.overcome_applied,
         **luck,
         **second,
+        **saved,
     }
     if args.without_plan is not None and args.credited(odds := check_odds(request)):
         event |= {"plan": args.plan, "without_plan": args.without_plan.value}
@@ -4044,6 +4065,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     own.take_price(sim, due)
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
+    own.before_roll(sim, args.choice)  # MF16.
     how = way_out.way(state, sim.rules.data, plain, args.choice) if args.move == "flee" else ""
     blink = effects.sure_flee(state, sim.rules.data, used) if how in (way_out.OUT, way_out.RUNS) else None
     checked: dict[str, Any]

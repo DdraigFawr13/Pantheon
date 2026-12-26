@@ -1,6 +1,6 @@
 """MF7's close-out, number 18 (D-216): the Common guards that hit back work on the turn they are used and
-then wait, so plain Flame, Growth and Binding no longer win nearly every fight. Ember Mantle was the
-fifth, until MF16.S6b gave it a rule of its own (test_varied_s6)."""
+then wait, so plain Flame, Growth and Binding no longer win nearly every fight. Ember Mantle had it too
+until MF16.S6b (test_varied_s6), and the two of Binding until MF16.S9b (test_varied_s9)."""
 
 from typing import Any
 
@@ -20,7 +20,7 @@ from tests.world.test_data import WORLD
 
 __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 
-GUARDS = ("barkskin", "thornbark_guard", "debt_ward", "chainbound_parry")
+GUARDS = ("barkskin", "thornbark_guard")
 WAIT = 3
 
 
@@ -33,7 +33,7 @@ def used(sim: Any, skill: str) -> dict[str, Any]:
     return move(armed(sim), move="guard", skill=skill)
 
 
-def test_d216_the_slice_changes_these_four_and_nothing_else() -> None:
+def test_d216_the_slice_changes_these_two_and_nothing_else() -> None:
     mine = next(f for f in adapted.read(WORLD / "data" / "adapted") if f.slice == "s10")
     assert {c.id for c in mine.changes} == set(GUARDS)
     assert not mine.skills and not mine.swaps

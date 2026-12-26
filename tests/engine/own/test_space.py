@@ -224,6 +224,9 @@ def test_space_paths_do_nothing_when_not_carried(force: Any) -> None:
     sim = facing("rend", "bent_path", foes=(BRUTE, BRUTE), hits=9)
     play(sim, "attack", "rend")
     play(sim, "guard", "bent_path")
+    kept = {"block_reaches", "block_share"}  # What the ward itself leaves, not a path (MF16.S9b).
     assert (
-        the(sim).own == {} and the(sim).counts == {} and all(set(f.own) <= {"stopped"} for f in the(sim).foes)
+        set(the(sim).own) == kept
+        and the(sim).counts == {}
+        and all(set(f.own) <= {"stopped"} for f in the(sim).foes)
     )

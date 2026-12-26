@@ -64,6 +64,7 @@ from pantheon.engine.own import (
     time,
     varied_s6,
     varied_s8,
+    varied_s9,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -145,6 +146,7 @@ joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
 joined.RULES.update(varied_s6.RULES)  # MF16 (D-251), one line for each slice.
 joined.RULES.update(varied_s8.RULES)
+joined.RULES.update(varied_s9.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
     RULES.update(_part.RULES)
@@ -514,6 +516,19 @@ def second_rolls(state: GameState, data: GameData) -> bool:
     return any(type(rule).luck is not Path.luck for rule, _ in _paths(state, data))
 
 
+def near(state: GameState, data: GameData, check: Check) -> tuple[Path, OwnThing, int] | None:
+    """The rule that would save this roll if it fails by little, and by how many chances in 100 (MF16)."""
+    return next(
+        ((p, row, n) for p, row in _paths(state, data) if (n := p.near(state, data, row, check))), None
+    )
+
+
+def before_roll(sim: Simulation, choice: str | None) -> None:
+    """A move of a fight is about to roll; `choice` goes to the rule whose order it is (MF16)."""
+    for p, row in _acting(sim):
+        p.before_roll(sim, row, choice if choice in p.orders(sim.state, row) else None)
+
+
 def rolled(sim: Simulation, check: Check) -> None:
     for p, row in _acting(sim):
         p.rolled(sim, row, check)
@@ -628,6 +643,24 @@ def goes(state: GameState, data: GameData, skill: Skill | None, choice: str | No
     if skill is None or skill.form != "move" or not affinity_on(state) or not own_paths.has_rule(data, skill):
         return ""
     return joined.rule_of(skill).goes(state, data, joined.row_of(data, skill), choice)
+
+
+def _of_its_own(state: GameState, data: GameData, skill: Skill) -> tuple[Path, OwnThing] | None:
+    ruled = affinity_on(state) and own_paths.has_rule(data, skill)
+    return (joined.rule_of(skill), joined.row_of(data, skill)) if ruled else None
+
+
+def grips(state: GameState, data: GameData, skill: Skill, choice: str | None) -> bool:
+    """Whether a Bind skill holds its foe with this choice (MF16)."""
+    mine = _of_its_own(state, data, skill)
+    return mine is None or mine[0].grips(mine[1], choice)
+
+
+def got_away(sim: Simulation, skill: Skill | None) -> None:
+    """The character has just run from the fight, with this skill or none (MF16)."""
+    mine = _of_its_own(sim.state, sim.rules.data, skill) if skill is not None else None
+    if mine is not None:
+        mine[0].got_away(sim, mine[1])
 
 
 def _spends_all(fight: Fight, acts: list[Active]) -> list[Spend]:

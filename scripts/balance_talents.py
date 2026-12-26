@@ -260,6 +260,8 @@ def _with_rare(ability: str, policy: Policy) -> Policy:
 
 def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
     """The kit's moves with the lent skill tried first, where its form makes the same move."""
+    if answer := answer_asked(sim, stat):
+        return answer
     lent = [s for s in sim.rules.data.skills_on(affinity.on(sim.state)) if s.id in sim.state.guest_skills]
     found = []
     for move in usual:
