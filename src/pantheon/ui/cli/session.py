@@ -211,6 +211,7 @@ from pantheon.narrator.voice import Voice, VoiceError, load_voice
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
+    blows,
     branch_cards,
     foe_lines,
     glossary,
@@ -467,6 +468,7 @@ class Session:
         self.db = db
         self.db_path = db_path
         self.page_doc = ""  # The page's document for this run, once a message has named the run.
+        self.blows_out = False  # This step has written a fight's move for the page (MF17.S4).
         self.world = world
         self.config = config
         self.console = console
@@ -957,6 +959,7 @@ class Session:
 
     def brief(self, pending: Pending, run: Replay) -> None:
         """What the API narrator would see this turn, minus the canon prefix (`session prompt`)."""
+        self.show_blows(pending, run)  # First, so the page can go out while the rest is read.
         state = self.db.load_state(pending.timeline)
         out = self.console.print
         out(f"[bold]Turn {pending.turn}[/bold] · timeline {pending.timeline[:8]}")
@@ -1019,6 +1022,7 @@ class Session:
         """What to do now. `scribe` adds the scribe step's words before the prose, once a turn, so the
         prose and every call can go in together with `finish`."""
         out = self.console.print
+        self.show_blows(pending, run)
         if pending.narration is None:
             for type_, payload in run.sim.events:
                 if type_ in ("check_resolved", "check_rerolled"):
@@ -1592,8 +1596,41 @@ class Session:
     def write_screen(self, path: Path) -> None:
         path.write_text(start_picks.page_text(self.screen()), encoding="utf-8")
 
+    def blows(self, pending: Pending | None, run: Replay | None = None) -> dict[str, Any]:
+        """The screen's part that shows a fight's move before its story (MF17.S4): empty outside a fight, and
+        while the player still has a say in what the dice did."""
+        if pending is None or pending.waiting or pending.narration is not None:
+            return {}
+        run = run or self.replay(pending)
+        done = run.downed or (run.fighting and run.moves and "fight_move" not in self.offered(pending, run))
+        if not done or run.could_forget or not blows.final(run.sim):
+            return {}
+        events = run.sim.events
+        lines = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
+        before = self.db.load_state(pending.timeline)
+        return {
+            **blows.card(pending.turn, before, run.sim.state, [self.pretty(line) for line in lines]),
+            "fight": self.fight_data(run.sim.state, events),
+        }
+
+    def show_blows(self, pending: Pending, run: Replay) -> None:
+        """Write the page with what the move did, and say so once a step."""
+        if self.blows_out or not self.blows(pending, run):
+            return
+        try:
+            self.write_screen(self.screen_path)
+        except (SessionError, Rejected):
+            return  # The move stands; `refresh_page` says what is wrong with the page, at the step's end.
+        self.blows_out = True
+        where = f" to {self.page_doc}" if self.page_doc else ""
+        self.console.print(
+            f"Page: {self.screen_path.name} shows what the move did. Send it{where} now, before the prose."
+        )
+
     def refresh_page(self) -> None:
         """Write the page's data after a step. The step itself is done, so a failure here only says so."""
+        if self.blows_out:  # Written a moment ago, and it may be on its way to the page.
+            return
         try:
             self.write_screen(self.screen_path)
             pending = self.load_pending()
@@ -2756,8 +2793,9 @@ class Session:
                 for row in (known_weave_rows(state, data) if affinity.on(state) else [])
             ],
         }
+        shown |= self.blows(self.load_pending())
         # What each marked word on those cards means, once for all of them (D-211).
-        foes = fight["foes"] if fight is not None else []
+        foes = shown["fight"]["foes"] if shown["fight"] is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
         lines += [
             shown["tier_row"],
