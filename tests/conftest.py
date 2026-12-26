@@ -1,9 +1,11 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import json
 import os
 import pickle
 from collections.abc import Callable, Iterator
 from functools import cache
+from operator import is_
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +39,7 @@ yamlio.read_yaml = _read_yaml  # Before any module takes it by name below, so th
 
 from pantheon.engine import foe_hp  # noqa: E402
 from pantheon.engine.state import Foe, GameState  # noqa: E402
+from pantheon.ui.cli import remake, start_picks  # noqa: E402
 from pantheon.world import loader  # noqa: E402
 from pantheon.world.loader import World  # noqa: E402
 from pantheon.world.schemas import GameData  # noqa: E402
@@ -127,14 +130,66 @@ def reusable() -> frozenset[str] | None:
     not: it has patched something of its own, which could change how a start goes, or it has had one
     already, since two copies are one and the same timeline. A patch made in a `monkeypatch.context()` or by
     hand is not seen here: a test that does so plays its start before it."""
+    return None if _RUNNING["started"] else _only_known()
+
+
+def _only_known() -> frozenset[str] | None:
+    """The patches of the running test, or None if one of them is its own."""
     patches = _RUNNING["patches"]
     names = frozenset(name for _, name, _ in patches._setattr)
-    return None if _RUNNING["started"] or patches._setitem or not names <= _KNOWN else names
+    return None if patches._setitem or not names <= _KNOWN else names
 
 
 def had_a_start() -> None:
     _RUNNING["started"] = True
 
+
+_AHEAD: dict[Any, tuple[GameData, list[tuple[int, GameState]]]] = {}
+_ROWS: dict[Any, list[dict[str, Any]]] = {}
+_STARTS: dict[Any, dict[str, dict[str, Any]]] = {}
+_REAL_AHEAD, _REAL_ROWS, _REAL_STARTS = remake.ahead, remake.rows, start_picks.cards
+
+
+def _ahead(choices: Any, rules: Any, seed: int) -> list[tuple[int, GameState]]:
+    """`remake.ahead`, worked out once for each new character (MF16.S16). Every step before the opening writes
+    20 of them to the page, and in the game each step is a process of its own; here the same few characters
+    were rolled again some 250 times in each. A test that patches something works out its own."""
+    if (patched := _only_known()) is None:
+        return _REAL_AHEAD(choices, rules, seed)
+    key = (choices.model_dump_json(), id(rules.data), seed, patched)
+    if key not in _AHEAD:  # The data is kept with it, so that no other can take its place in memory.
+        _AHEAD[key] = (rules.data, _REAL_AHEAD(choices, rules, seed))
+    return _AHEAD[key][1]
+
+
+def _kept_ahead(made: Any) -> bool:
+    return any(made is kept for _, kept in _AHEAD.values())
+
+
+def _rows(made: Any, data: GameData, talents: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """`remake.rows`, once for each of those and the Talents on offer beside them."""
+    patched = _only_known()
+    if patched is None or not _kept_ahead(made):
+        return _REAL_ROWS(made, data, talents)
+    key = (id(made), id(data), json.dumps(talents), patched)
+    if key not in _ROWS:
+        _ROWS[key] = _REAL_ROWS(made, data, talents)
+    return _ROWS[key]
+
+
+def _start_cards(made: Any, data: GameData) -> dict[str, dict[str, Any]]:
+    """`start_picks.cards`, once for each character and its 20 rolls ahead."""
+    (seed, state), ahead, patched = made[0], made[1:], _only_known()
+    kept = next((k for _, k in _AHEAD.values() if len(k) == len(ahead) and all(map(is_, k, ahead))), None)
+    if patched is None or kept is None:
+        return _REAL_STARTS(made, data)
+    key = (seed, state.model_dump_json(), id(kept), id(data), patched)
+    if key not in _STARTS:
+        _STARTS[key] = _REAL_STARTS(made, data)
+    return _STARTS[key]
+
+
+remake.ahead, remake.rows, start_picks.cards = _ahead, _rows, _start_cards
 
 _REAL_LOAD = loader.load_world
 _WORLD_CACHE: dict[Path, World] = {WORLD_DIR.resolve(): WORLD}

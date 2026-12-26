@@ -9,8 +9,9 @@ can't come from data alone takes them from `story_text.py`; one with neither kee
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from pantheon.engine import affinity, effects, lessons, own_paths, talents
@@ -47,8 +48,10 @@ LONG = 15  # A span no fight lasts reads as the rest of the fight.
 OUTCOMES = ("triumph", "success", "success_at_cost", "failure")
 
 
-def whole_cards() -> dict[str, Callable[[Use], Card]]:
-    """What writes the whole card of each skill that has one of its own, by id (MF7, a file a slice)."""
+@cache
+def whole_cards() -> Mapping[str, Callable[[Use], Card]]:
+    """What writes the whole card of each skill that has one of its own, by id (MF7, a file a slice).
+    Shared: a caller only reads it."""
     from pantheon.ui.cli import adapted_cards_s1 as s1  # They are built with what is here.
     from pantheon.ui.cli import adapted_cards_s2 as s2
     from pantheon.ui.cli import adapted_cards_s3 as s3

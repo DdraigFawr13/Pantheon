@@ -96,6 +96,7 @@ def name_problems(name: str, taken: dict[str, str], keys: dict[str, str]) -> lis
     return [f"look  {name}: nearly {alike.title()} ({taken[alike]})"] if alike else []
 
 
+@cache  # A design is checked again after each change, with mostly the same names.
 def _close(a: str, b: str) -> bool:
     match = SequenceMatcher(None, a, b)
     return (

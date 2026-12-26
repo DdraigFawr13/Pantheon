@@ -34,5 +34,5 @@ A YAML file shaped like those of `world/data/adapted/` (`skills`, `effects`, `ch
 - **Clever use outside a fight, or by the narrator.** A Shape or Sense skill gets no fight. For each skill write one sentence that starts "You could use this to…" with something its form alone does not do; a skill with no such sentence goes back.
 - Whether it is fun, or its name and text are good.
 - Skills that need what a fight in the lab never has: a companion, a creature beaten before, long casts, orders given later to something you left standing, weaves, Talents or gear. It says "used 0 times".
-- Paths: a path's band (D-199) is still held by its kit and `tests/test_balance_kits.py`. The lab's plan may be weaker or stronger than a kit's own.
+- Paths: a path's band (D-199) is still held by its kit and `tests/test_balance_kits.py`, whose fights run with `uv run pytest -n auto -m kit_fights` (D-251 "S16 as built"). The lab's plan may be weaker or stronger than a kit's own.
 - Any one number: these are samples. Before a choice rests on a gap near its margin, test the skill in a kit at 200 seeds.

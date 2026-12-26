@@ -11,6 +11,7 @@ from __future__ import annotations
 from pantheon.engine.own_paths import needs_another, no_hit
 from pantheon.engine.state import GameState
 from pantheon.engine.talent_draw import leaves, leaves_condition
+from pantheon.world.lookup import row_of
 from pantheon.world.schemas import GameData, Skill
 
 _ATTACKS = ("bolt", "strike")
@@ -47,8 +48,8 @@ def _asks_for(data: GameData, skill: Skill) -> set[str]:
 
 def usable(state: GameState, data: GameData, skill: Skill) -> bool:
     """Whether the skill, once learned, has all it asks for from itself and the skills known."""
-    rows = {**state.invented, **{s.id: s for s in data.skills_on(True)}}
-    known = [rows[i] for i in state.skills if i in rows]
+    rows = data.skills_on(True)
+    known = [s for i in state.skills if (s := row_of(rows, i) or state.invented.get(i)) is not None]
     if skill.id in _AFTER_A_HIT:
         affinity, others = _AFTER_A_HIT[skill.id]
         if not any(s.id in others or (s.form in _ATTACKS and affinity in s.affinities) for s in known):

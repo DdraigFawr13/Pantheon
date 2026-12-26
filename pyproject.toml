@@ -47,7 +47,10 @@ files = ["src/pantheon"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --dist=worksteal"  # An idle process takes tests from a busy one; does nothing without -n.
+# An idle process takes tests from a busy one (worksteal; does nothing without -n). The simulated kit fights
+# have a run of their own (MF16.S16): `pytest -m kit_fights`; `pytest -m ""` runs every test there is.
+addopts = "-q --dist=worksteal --strict-markers -m 'not kit_fights'"
+markers = ["kit_fights: whole simulated fights of the balance kits, run by .github/workflows/kit-fights.yml"]
 filterwarnings = ["error"]
 tmp_path_retention_policy = "failed"  # Only a failed test keeps its files: clearing a run's 8,600 took 1 s.
 

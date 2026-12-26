@@ -27,7 +27,7 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.lookup import once, row_of
+from pantheon.world.lookup import by_id, once, row_of
 from pantheon.world.schemas import RARITIES, BaseClass, Evolution, GameData, OwnThing, Skill
 
 _MIN_TIER_FOR_RARITY = {"mythic": 6, "divine": 8}
@@ -113,7 +113,7 @@ def _with_outside(sim: Simulation, options: Sequence[str], pool: Sequence[str]) 
     """The offer with a skill for life outside fights in it, drawn from the pool if none is there yet (D-242).
     It takes a free place, or else the last one that does not hold the offer's only attack (D-232)."""
     state, data = sim.state, sim.rules.data
-    rows = {s.id: s for s in data.skills_on(affinity.on(state))}
+    rows = by_id(data.skills_on(affinity.on(state)))
     found, made = [s for s in pool if usable.outside(data, rows[s])], list(options)
     if not found or any(usable.outside(data, rows[s]) for s in made):
         return made
@@ -272,7 +272,7 @@ def _offer_at_rest(sim: Simulation, pool: Sequence[str], outside: Sequence[str] 
     others only where there are too few (D-232). One is for life outside fights: from the pool, or else from
     `outside` (D-242). The player may turn such an offer down."""
     state, data = sim.state, sim.rules.data
-    rows = {s.id: s for s in data.skills_on(True)}
+    rows = by_id(data.skills_on(True))
     works = {s for s in pool if usable.usable(state, data, rows[s])}
     options: list[str] = []
     for part in (sorted(works), sorted(set(pool) - works)):
@@ -426,7 +426,7 @@ def first_pick(state: GameState, data: GameData) -> str | None:
     """The affinity whose one starting pick is the next offer; None for any other offer (a joined skill)."""
     if not state.one_start or not state.skill_offers:
         return None
-    skills = {s.id: s for s in data.skills}
+    skills = by_id(data.skills)
     of = {skills[s].affinity for s in state.skill_offers[0] if s in skills}
     name = next(iter(of)) if len(of) == 1 else None
     held = {skills[s].affinity for s in state.skills if s in skills}

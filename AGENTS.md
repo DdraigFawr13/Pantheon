@@ -16,11 +16,13 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 
 - Every push: `node .claude/master/sync.mjs --check`.
 - From M0 on: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -n auto --cov --cov-report= --cov-fail-under=90` (`--cov-report=` skips the table, not the 90 % gate; drop it to see the table).
-- Time budget: the full pytest run stays under 90 s on a cloud container, on Python 3.14 as CI has it (containers differ by half: 114 to 122 s for 7,127 tests on a slow one, 2026-12-25, so time old and new code in turn on one machine; far slower on 3.13; D-219, D-229, D-241). `uv sync --python 3.14` once in a fresh container. `-n auto` runs one process a core (D-186); leave it off for a single test file. A slice that adds tests times the full run before it merges and says the time in its PR (LESSONS checks ×2); find the slow ones with `--durations=10`. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it. Read canon with `yamlio.read_yaml`, never `yaml.safe_load`, so a run parses it once (LESSONS speed ×2).
+- Kit fights: the simulated fights of the balance kits (tests marked `kit_fights`) are not in that run (owner, 2026-12-26, D-251). When a change touches fight rules, skills or kits, also run `uv run pytest -n auto -m kit_fights` before the push (about 40 s). `pytest -m ""` runs every test.
+- Time budget: the every-push pytest run stays under 90 s on a cloud container, on Python 3.14 as CI has it (containers differ by half: 114 to 122 s for 7,127 tests on a slow one, 2026-12-25, so time old and new code in turn on one machine; far slower on 3.13; D-219, D-229, D-241). `uv sync --python 3.14` once in a fresh container. `-n auto` runs one process a core (D-186); leave it off for a single test file. A slice that adds tests times the full run before it merges and says the time in its PR (LESSONS checks ×2); find the slow ones with `--durations=10`. A test of simulated fights takes the `uncounted` fixture, so coverage does not slow it. Read canon with `yamlio.read_yaml`, never `yaml.safe_load`, so a run parses it once (LESSONS speed ×2).
 
 ## What CI runs
 
 - **CI** (`ci.yml`): one Linux job on every PR update and `main` push: drift check, ruff, mypy, pytest with 90 % coverage. Changes only to `docs/**` or `README.md` skip it; `world/` changes do not (the loader validates canon). A Windows test job runs only from "Run workflow" (D-023).
+- **Kit fights** (`kit-fights.yml`): the simulated kit fights, on a ready PR and on `main` when `src/pantheon/engine/`, `src/pantheon/world/`, `world/`, `scripts/` or the kits' tests change. Where it starts, it must be green before the merge, as CI must. At a milestone's end start it with "Run workflow".
 - **Delete merged PR branches** (`prune-merged-branches.yml`): on PR close.
 - No deploys.
 

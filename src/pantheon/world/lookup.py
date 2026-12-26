@@ -66,6 +66,11 @@ def names_of(rows: tuple[_NamedRow, ...]) -> Mapping[str, str]:
     return {row.id: row.name for row in rows}
 
 
+def by_id[T: _Row](rows: tuple[T, ...]) -> Mapping[str, T]:
+    """Every row by its id. Shared: a caller only reads it."""
+    return _by_id(rows)  # type: ignore[return-value]  # The rows it was made from.
+
+
 def row_of[T: _Row](rows: tuple[T, ...], row_id: str | None) -> T | None:
     """The first row with this id; None for no id."""
     if row_id is None:
