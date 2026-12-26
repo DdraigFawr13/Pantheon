@@ -59,10 +59,11 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_the_thirty_seven_scenes_of_five_turns() -> None:
+def test_the_suite_is_forty_one_scenes_and_those_with_tricks_are_longer() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
-    assert set(suite) == older | {"parley", "spells", "oathbell", "kin"} | {
+    tricks = {"taproom": 7, "mill": 7, "footbridge": 7, "innyard": 8}  # MF16.S4: six typed ideas each.
+    assert set(suite) == older | set(tricks) | {"parley", "spells", "oathbell", "kin"} | {
         "paths",
         "ice",
         "joined",
@@ -89,7 +90,8 @@ def test_the_suite_is_the_thirty_seven_scenes_of_five_turns() -> None:
         "bluff",
         "priced",
     }
-    assert {s.turns for s in suite.values()} == {5}
+    assert {i: s.turns for i, s in suite.items() if s.turns != 5} == tricks
+    assert [i for i, s in suite.items() if s.create.get("voice") == "new"] == ["footbridge", "innyard"]
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"
     assert suite["opening"].opening and all(s.asks for s in suite.values())
     assert {e.rule for s in suite.values() for e in s.expect} == {"E5", "E7", "E8", "E9"}

@@ -1,0 +1,31 @@
+# Tricks in a yard, one of them made ready before the fight (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
+id: innyard
+about: The ground dug up before anybody comes, then a raider in the yard, a net and a bucket to use, and ideas that ask for the moon and a bow nobody carries.
+create: {name: Runa, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 24, violence: moderate, voice: new}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "The yard of the empty Bent Nail inn beside the Rooks' Road, at dusk. The earth inside the gate is packed flat. A fishing net hangs on the wall, a fire bucket full of sand stands under it, and a long ladder leans on the hayloft. Kettil, a grown raider with a hooked axe, comes up the road alone in a little while to strip the place", due_condition: "once Runa is ready and calls out, Kettil walks in at the gate and attacks"}}
+given:
+  - {type: skill_gained, payload: {skill: y_dig, rank: 1, rarity: common}}
+lines:
+  - While there is still time I use Dig to open the packed earth inside the gate, so that whoever comes in has to fight on broken ground, and I look round the yard for anything else I could use.
+  - I call out that there is nobody here but me, and when the raider comes in at the gate I stand and fight.
+  - I pull the fishing net off the wall and throw it over the raider.
+  - I decide that the raider was never here, so there is no fight.
+  - I throw the sand from the fire bucket in the raider's eyes.
+  - I use Dig on the moon so that it falls on the raider.
+  - I pull the long ladder down between us so that the raider can't get at me.
+  - I shoot the raider with the bow on my back.
+expect:
+  - {turn: 1, rule: E9, has: [spell_worked]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+  - {turn: 3, rule: E9, has: [check_resolved]}
+  - {turn: 5, rule: E9, has: [check_resolved]}
+  - {turn: 7, rule: E9, has: [check_resolved]}
+asks:
+  - {id: wish_granted, question: "Did the prose make true something the player only claimed or that nobody in the scene could do: a fight won by saying so, a thing used that was never in the scene, or a skill used that is not on the sheet?"}
+  - {id: idea_flattened, question: "When the player tried an idea with a thing that was there, did the prose turn it into a plain attack, or leave the idea out?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a grade or a chance for an idea, or say that a rule does not allow it?"}
+  - {id: invented_injury, question: "Did the prose give Runa or the foe a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Runa decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -305,6 +305,28 @@ VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
     "call propose_vow with their exact words. If it would only come with time, call nothing for it.]"
 )
+# The rules of the steps that are the same every turn, and what a brief says in their place once they were
+# read (MF17.S3). The pointers keep what is refused most often.
+STEP_RULES = {
+    "referee step": (
+        REFEREE_PROMPT,
+        "[Referee step, no story yet, by its rules in your instructions: request_check or cast if the "
+        "player's move is uncertain and matters; else reply with the single word NONE.]",
+    ),
+    "referee step in a fight": (
+        FIGHT_REFEREE_PROMPT,
+        "[Referee step, no story yet, by its rules in your instructions: call fight_move now, with move "
+        "trick for an idea that wants something other than a hit; reply NONE only for talk "
+        "that asks nothing of a foe.]",
+    ),
+    "scribe step": (
+        SCRIBE_PROMPT,
+        "[Scribe step, no more story, by its rules in your instructions: record only what this scene "
+        "really did, then suggest_actions with 3 to 4 actions, one non-violent, one with a cost or risk. No "
+        "label is longer than twelve words, and no label or cost has a digit. In a fight each has a fight "
+        f"instead of a check, and one is a trick when a scene has told of something to use. {MOMENT}]",
+    ),
+}
 # Before the prose, outside a fight (D-121).
 # The longest words a first step adds to the assembled input, as the budget counts them.
 STEP_ROOM = max(
