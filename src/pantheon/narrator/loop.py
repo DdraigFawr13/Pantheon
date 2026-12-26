@@ -80,6 +80,9 @@ from pantheon.storage.db import Summary
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
+MOMENT = (  # What suggest_actions says of the moment, for "Where you left off" (D-242).
+    "In its now, say in one short sentence what is going on as the scene ends, and in here who is there."
+)
 REFEREE_PROMPT = (
     "[Referee step, no story yet. If the player is attempting something physical, risky, stealthy, forceful "
     "or deceptive whose result is not certain, call request_check now and choose the stat, difficulty and "
@@ -156,7 +159,8 @@ OUTCOME_MEANINGS = {
     "triumph": "a triumph, better than hoped",
     "success": "a clean success",
     "success_at_cost": "success, but at a real and visible cost",
-    "failure": "a failure: the attempt does not work and things get worse",
+    "failure": "a failure: the attempt does not work and things get worse. What anybody said before still "
+    "holds, so find the reason in this moment",
 }
 TRIAL_OPENING = (  # Before any prose: who judges, where, and what they ask (MF8.S10, D-233).
     "[The player faces their {name}. Before any prose, call set_trial: who judges it, where, and what "
@@ -214,7 +218,7 @@ TRIAL_FIGHT_SCRIBE_PROMPT = (
     "three or four moves, each one brief plain line of at most twelve words with no digits and a fight "
     "(move, target, stat; skill if one applies). Offer attack, guard and settle, never flee or study. Make "
     "one the best answer to what the foe shows next, one non-violent, and give one a visible cost or risk "
-    "in its cost field.]"
+    f"in its cost field. {MOMENT}]"
 )
 TRIAL_SCRIBE_PROMPT = (
     "[Scribe step, no more story. A {name} is on: nothing pays, rests, travels or starts until it ends. "
@@ -222,7 +226,8 @@ TRIAL_SCRIBE_PROMPT = (
     "two or three approaches the scene ends on, in that order. Each is one brief plain line of at most "
     "twelve words with no digits, and has a check with trial: true, a stat of its own{not_again}, difficulty "
     "routine, challenge_tier {tier} and stakes; skill if one applies; and helped_by when one thing of theirs "
-    "from the due material backs it. Give none a cost, breaks or leads_to.]"
+    "from the due material backs it. Give none a cost, breaks or leads_to. "
+    f"{MOMENT}]"
 )
 SCRIBE_PROMPT = (
     "[Scribe step, no more story. Record only what this scene really did; most turns need just one or two "
@@ -278,7 +283,9 @@ SCRIBE_PROMPT = (
     "clear floor, leave_rift "
     "to climb out, close_core on the deepest floor after its guardian falls and a passed check; nobody "
     "rests inside. adjust_inventory and adjust_currency when items or coin change hands in the story, at "
-    "the economy list's prices; invent no item outside the item list. Always finish with suggest_actions: "
+    "the economy list's prices; invent no item outside the item list. carry_thing when the story hands the "
+    "character something else that matters, such as a key or a signed note, and with gone when it leaves "
+    "them. Always finish with suggest_actions: "
     "3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in its cost "
     "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
     "a check (stat, difficulty, challenge_tier, stakes); talking, asking, looking and basic tasks have none. "
@@ -288,7 +295,8 @@ SCRIBE_PROMPT = (
     "is often settle, and one of them is the best answer to what the foes show next, never pointed out as "
     "such. In the turn a fight starts nobody has seen that yet: offer a guard, and an attack that gets past "
     "a guard if the character has one. The game refuses a longer label, a vow in one, a digit in a label "
-    "or a cost, and leads_to during a fight.]"
+    "or a cost, and leads_to during a fight. "
+    f"{MOMENT}]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
@@ -346,6 +354,7 @@ SCRIBE_TOOLS = (
     "close_core",
     "adjust_inventory",
     "adjust_currency",
+    "carry_thing",
     "start_fight",
     "end_fight",
     "come_to_light",
@@ -366,8 +375,8 @@ SUGGEST_PROMPT = (
     "A line only this character could choose gets a tag naming its Oath, class, profession or people, from "
     "the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check, and make one the "
-    "best answer to what the foes show next. Use no digits. Write "
-    "no more prose.]"
+    "best answer to what the foes show next. Use no digits. "
+    f"{MOMENT} Write no more prose.]"
 )
 
 SUMMARY_TOOLS = ("summarize_scene", "summarize_chapter")

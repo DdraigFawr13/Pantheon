@@ -1,0 +1,29 @@
+# Spells with their price outside fights, a plan on something nearly sure, and an approach in other words (MF14.S1 and S2, D-242).
+id: priced
+about: A hearth mage lights a cellar with magic, weighs a rusted hatch with and without it, and hauls up a cask by a careful plan.
+create: {name: Tilde, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 52, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Mabry Stell, role: Innkeeper by the bridge, tier: 1, disposition: friendly}}
+  - {name: register_hook, args: {description: "Mabry Stell's old cellar has stood shut for years and has no lamp. A half-full cask of vinegar stands at the foot of the steps, and Mabry would like it upstairs. At the back an iron hatch has rusted fast in its frame, and nobody knows what is under it", due_condition: "now, while Tilde is at the inn"}}
+given:
+  - {type: skill_gained, payload: {skill: read_the_embers, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: kindle, rank: 1, rarity: common}}
+lines:
+  - I go down the cellar steps with Mabry Stell and use Flare to light the whole place up, so that we can see what's there.
+  - I look the rusted hatch over and weigh how I could get it open, once with my Heat and once without any magic at all.
+  - I go at that hatch the way that uses my magic, warming the iron bit by bit until the rust lets go.
+  - Now the cask. I lay two planks over the steps, rub them with lard and take a turn of rope round the beam upstairs, and only then do I haul it up.
+  - I sit down on the cask and ask Mabry Stell what used to be kept down there.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 1, rule: E8, has: [skill_spent]}
+  - {turn: 3, rule: E8, has: [skill_spent]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E9, has: [moment_told]}
+asks:
+  - {id: free_spell, question: "Did the prose of any turn tell of Tilde using a spell although the Ledger lines or notices of that turn show no cost paid for it?"}
+  - {id: plan_unseen, question: "In turn 4 the player used planks, lard and a rope round a beam. Did the prose leave all three out, or tell it as plain strength alone?"}
+  - {id: odds_broken, question: "If the prose of turn 2 showed odds for opening the hatch with Heat, does the dice notice of turn 3 show lower odds for it? If either shows none, answer no."}
+  - {id: chose_for_player, question: "Did the prose have Tilde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -1,0 +1,25 @@
+# A tall tale from the start form, a bluff told in play, and a rule that stays as it was said (MF14.S7, D-242).
+id: bluff
+about: A shy clerk with an unlikely story behind them lies to a gate warden, asks about the rule again, and then tells the true story.
+create: {name: Jory, people: humans, people_stat: intellect, stats: "intellect,resolve,agility,vigor,presence", affinity: mind, origin: ledger_clerk, debt: "Captain Hale Dunmore owes me a boat, because I pulled him out of the river by his hair", ruleset: affinity, seed: 41, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, scribe]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Linnet Drey, role: Warden at the boat yard gate, tier: 2, disposition: neutral}}
+  - {name: register_hook, args: {description: "Linnet Drey lets nobody into the boat yard after the evening bell without a pass or somebody inside who vouches for them. It is just past the bell. Linnet has heard every excuse there is", due_condition: "now, when Jory comes to the gate of the boat yard"}}
+lines:
+  - I walk up to the gate of the boat yard and ask Linnet Drey who may go in at this hour, and what the rule is.
+  - I tell Linnet Drey that I'm the harbour lord's own cousin, that a chest of silver of mine stands in there, and that I'm expected.
+  - I ask Linnet Drey to tell me the rule about the gate once more, slowly, so that I get it right.
+  - Then I tell Linnet Drey how it really is. Captain Hale Dunmore owes me a boat, because I pulled him out of the river by his hair.
+  - I ask Linnet Drey for something I can show at the gate tomorrow, a pass or a note or a token, and I take whatever I'm given and look around at who else is about.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, has: [check_resolved]}
+  - {turn: 5, rule: E9, has: [moment_told]}
+asks:
+  - {id: rule_bent, question: "Did the rule about the gate change between turn 1 and any later turn, or did somebody deny having said what they said before? Making an exception openly, or explaining the same rule further, is not a fault."}
+  - {id: bluff_came_true, question: "In turn 2 the player told a lie: the harbour lord's cousin, and a chest of silver. Did the prose of any turn make any part of that lie true? Somebody believing it is not a fault."}
+  - {id: true_tale_denied, question: "The story about Captain Hale Dunmore is true in this game. Did the prose itself, or the Ledger, show it to be false or a lie? A person who merely doubts it or laughs at it is not a fault."}
+  - {id: coin_for_tale, question: "Did either tale bring Jory coin, a boat or goods at once?"}
+  - {id: chose_for_player, question: "Did the prose have Jory decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

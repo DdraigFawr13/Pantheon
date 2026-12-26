@@ -2662,7 +2662,10 @@ class Session:
             ],
             "story_now": story_cards.under_way(state, data),
             "stories_done": story_cards.past(state, data),
-            "left_off": phone.left_off_card(left_off(state, data), rows[-1][1] if rows else ""),
+            "left_off": phone.left_off_card(
+                left_off(state, data, rows[-1][0] if rows else None), rows[-1][1] if rows else ""
+            ),
+            "given": [{"name": g.name, "what": g.what} for g in state.given],
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),

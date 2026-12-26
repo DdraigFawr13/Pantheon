@@ -1,4 +1,5 @@
-"""Where you left off (MF.S2, D-164): who is waiting on the player and why, picked from the save.
+"""Where you left off (MF.S2, D-164): what was going on and who was there, as the narrator told it with the
+turn (D-242), and who is waiting on the player and why, picked from the save.
 
 The page shows it after a break. It reads only the threads the Journal already lists, never a hook's
 `due_condition` or `due`, and leaves out threads an arc beat or a clock registered. Due threads come
@@ -9,14 +10,17 @@ it is due, has a deadline or is the newest: old saves hold many threads the stor
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.oaths import god_of, oath_of
-from pantheon.engine.state import GameState, Hook
+from pantheon.engine.state import GameState, Hook, Npc, Present
+from pantheon.engine.trust import find
 from pantheon.world.schemas import GameData
 
 SHOWN = 3
+HERE_MOST = 5  # People in a scene that the card can name.
 _HIDDEN_SOURCES = ("beat:", "clock:", "story:")  # `arcs.run_effects` causes: kept from the owner (D-135).
 _CREATION = "character creation"
 _ENGINE_SOURCES = (*_HIDDEN_SOURCES, _CREATION, "first Oath sworn", "Dual Offer:")
@@ -34,6 +38,8 @@ class Waiting:
 class LeftOff:
     waiting: tuple[Waiting, ...]
     more: int  # Open threads the card does not show; the Journal lists them all.
+    now: str = ""  # What was going on when the turn on the page ended; empty when nobody told it.
+    here: tuple[Present, ...] = ()  # Who was there.
 
 
 def dated(hook: Hook) -> str:
@@ -42,6 +48,33 @@ def dated(hook: Hook) -> str:
         return hook.shown
     date = day_and_month(hook.deadline_day)
     return hook.shown if date in hook.shown else f"{hook.shown} (by {date})"
+
+
+def present(state: GameState, said: Iterable[str]) -> list[Present]:
+    """Who the narrator says is there, each written "name, what they are". Leaves out the character, anybody
+    out of reach for good, and a name given twice."""
+    found: dict[str, Present] = {state.name.casefold(): Present(name=state.name)}
+    for words in said:
+        name, _, role = (part.strip() for part in " ".join(words.split()).partition(","))
+        person = find(state, name)
+        if not name or (person is not None and person.gone):
+            continue
+        shown = Present(name=person.name if person else name, role="" if person else role.rstrip("."))
+        found.setdefault(shown.name.casefold(), shown)
+    return list(found.values())[1:]
+
+
+def _role(person: Npc, data: GameData) -> str:
+    """What somebody is, in words: a Vessel's card holds the id of its god."""
+    kind, _, god = person.role.partition(":")
+    if kind.strip().lower() != "vessel" or not god:
+        return person.role
+    return f"Vessel of {god_of(data, god.strip().lower()).name}"
+
+
+def _here(state: GameState, data: GameData) -> tuple[Present, ...]:
+    cards = [(p, find(state, p.name)) for p in (state.moment.here if state.moment else [])]
+    return tuple(Present(name=p.name, role=_role(n, data)) if n else p for p, n in cards)
 
 
 def _who(hook: Hook, data: GameData) -> str:
@@ -69,8 +102,9 @@ def _waiting(hook: Hook, data: GameData) -> Waiting:
     return Waiting(who, text, when, after)
 
 
-def left_off(state: GameState, data: GameData) -> LeftOff:
-    """Up to three open threads that wait on the player, and how many more the Journal holds."""
+def left_off(state: GameState, data: GameData, turn: int | None = None) -> LeftOff:
+    """Up to three open threads that wait on the player, and how many more the Journal holds. With the `turn`
+    on the page, also how that turn ended; a moment of an earlier one is over, so it stays out."""
     open_hooks = [h for h in state.hooks if h.shown and not h.resolved]
     ours = [h for h in open_hooks if not h.source_choice.startswith(_HIDDEN_SOURCES)]
     newest = max((h.id for h in ours if h.source_choice != _CREATION), default=None)
@@ -96,4 +130,7 @@ def left_off(state: GameState, data: GameData) -> LeftOff:
     arc = data.arc_of(state.story.id) if state.story is not None else None
     story = (Waiting(arc.name, arc.offer, "", ""),) if arc is not None else ()
     threads = tuple(shown[: SHOWN - len(story)])
-    return LeftOff((*story, *threads), len(open_hooks) - len(threads))
+    waiting, more = (*story, *threads), len(open_hooks) - len(threads)
+    if state.moment is None or state.moment.turn != turn:
+        return LeftOff(waiting, more)
+    return LeftOff(waiting, more, state.moment.now, _here(state, data))

@@ -363,6 +363,29 @@ class Action(BaseModel):
     rare: str | None = None  # The rarer ability that is this action's whole fight move, which never rolls.
 
 
+class Present(BaseModel):
+    """Somebody in the scene, as the narrator named them: `role` only for one who has no card of their own."""
+
+    name: str
+    role: str = ""
+
+
+class Moment(BaseModel):
+    """What was going on when a turn ended, and who was there (D-242, `engine/leftoff.py`)."""
+
+    turn: int
+    now: str = ""
+    here: list[Present] = Field(default_factory=list)
+
+
+class Given(BaseModel):
+    """A thing the story handed over, such as a key or a letter. It has no effect on any number (D-242)."""
+
+    name: str
+    what: str
+    turn: int
+
+
 class Shard(BaseModel):
     kind: str  # "skill" or "affinity".
     target: str
@@ -1135,6 +1158,8 @@ class GameState(BaseModel):
     locations: list[Location] = Field(default_factory=list)
     short_rests: int = 0  # Short rests since the last full rest (G-15).
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
+    given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
+    moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
     place: str | None = None  # The known place the character last travelled to.
     last_shrine: str = START_SHRINE  # Where a Reckoning returns the character (G-45).
@@ -2653,6 +2678,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "actions_suggested":
             state.suggested = [Action(**a) for a in payload["actions"]]
             state.odds_shown, state.odds_seen = [], {}
+        case "moment_told":
+            state.moment = Moment(**payload)
+        case "thing_given":  # A thing told of again keeps its place, with the new words.
+            told = Given(**payload)
+            if all(g.name != told.name for g in state.given):
+                state.given.append(told)
+            state.given = [told if g.name == told.name else g for g in state.given]
+        case "thing_gone":
+            state.given = [g for g in state.given if g.name != payload["name"]]
         case "way_shown":
             state.way_shown = {payload["thread"]: payload["menus"]}
             if "rests" in payload:

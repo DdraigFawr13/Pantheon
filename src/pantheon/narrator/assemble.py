@@ -57,7 +57,7 @@ from pantheon.engine import (
 )
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, hour_of
 from pantheon.engine.combat import CAUGHT, intent_label
-from pantheon.engine.loot import format_cp
+from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
 from pantheon.engine.timeline import Rejected
@@ -411,6 +411,8 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"strains": state.strains} if state.strains else {}),  # Backlash, until a full rest (magic S4).
         **({"exhausted": True} if state.exhausted else {}),
         **({"keepsakes": state.keepsakes} if state.keepsakes else {}),
+        # What `carry_thing` recorded (D-242).
+        **({"story_things": [{"name": g.name, "what": g.what} for g in state.given]} if state.given else {}),
         **({"training": state.skill_progress} if state.skill_progress else {}),
         "short_rests_taken": state.short_rests,
         "story_flags": {k: v for k, v in state.flags.items() if k.startswith("story.")},
@@ -533,6 +535,18 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
     return lines
 
 
+def _hand_over_line(state: GameState, data: GameData) -> list[str]:
+    """What the game can give, said before anybody in the story promises more (D-242)."""
+    if state.fight is not None or not state.offer_resolved:
+        return []
+    most = format_cp(scaled(data.rewards.coin_gain_cp_per_turn, state, data))
+    return [
+        f"What the story can hand over: at most {most} in coin in one turn, and never a home, which only the "
+        "player buys, on their own page. Nobody in the story promises more than that. For more, they offer a "
+        "debt in writing, a lease or a room to sleep in."
+    ]
+
+
 def due_material(state: GameState, world: World, turn: int | None = None) -> str:
     assert world.data is not None
     lines = _skill_lines(state, world.data)
@@ -613,6 +627,7 @@ def due_material(state: GameState, world: World, turn: int | None = None) -> str
             f"Item ids for adjust_inventory, with prices: {listed}. That is what they cost; a trader "
             "pays the character half of it for goods and materials."
         )
+    lines += _hand_over_line(state, world.data)
     lines += _improve_line(state, world.data)
     if trace.due(state):
         lines.append(_beat_line(world, trace.BEAT_ID))

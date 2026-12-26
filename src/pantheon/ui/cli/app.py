@@ -570,6 +570,8 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
+    if state.given:
+        lines.append("From the story: " + escape("; ".join(f"{g.name} ({g.what})" for g in state.given)))
     if state.inventory:
         carried = {k: gear.carried_as(state, i) for k in state.inventory if (i := world.data.item_of(k))}
         worn = set(state.equipped.values())
@@ -1094,6 +1096,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"{p['trait']}: {does.get(p['kind'], guard)}")
             case str() if type_.startswith("companion_"):
                 lines += _companion_lines(type_, p, data)
+            case "thing_given":
+                lines.append(f"Now with you: {p['name']}. {p['what']}")
+            case "thing_gone":
+                lines.append(f"No longer with you: {p['name']}")
             case "location_introduced":
                 lines.append(f"Found: {p['name']} ({p['region_name']})")
             case "disposition_changed":

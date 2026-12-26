@@ -118,10 +118,13 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
 
 
 def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:
-    """Where you left off (D-164): the player's last move and who waits on them. A bracketed input is the
-    narrator's direction, so it shows as no move; a thread's own choice is dropped when it is that move."""
+    """Where you left off (D-164): what was going on and who was there (D-242), the player's last move and who
+    waits on them. A bracketed input is the narrator's direction, so it shows as no move; a thread's own
+    choice is dropped when it is that move."""
     last = "" if last_said.startswith("[") else last_said.strip()
     return {
+        "now": left.now,
+        "here": [{"name": p.name, "role": p.role} for p in left.here],
         "last": last,
         "waiting": [
             {"who": w.who, "why": w.why, "when": w.when, "after": "" if w.after == last else w.after}
