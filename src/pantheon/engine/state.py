@@ -445,6 +445,8 @@ class Foe(BaseModel):
     learned: bool = False  # Its fall has counted toward what is known of its creature.
     extra: bool = False  # Here only because a companion is: it pays nothing and counts for nothing (D-170).
     grudge: int | None = None  # It came back over this grudge (MF.S7).
+    sore: int | None = None  # The grudge it took as the character left a fight they are back in (MF16.S10c).
+    before: bool = False  # It was down already when the character left that fight, and has been counted.
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
     swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
     was: str | None = None  # Its threat before the character's plan weakened it (D-232).
@@ -814,6 +816,7 @@ class Fight(BaseModel):
     opening: bool = False  # The next clean attack does 1 hit more.
     cover: int = 0  # The exchange whose rolls have the bonus of a cover.
     held_once: list[str] = Field(default_factory=list)  # Elites that a trick's ground has held.
+    back: int = 0  # The exchange the character came back into it in (Back Way, MF16.S10c).
 
     @property
     def standing(self) -> list[Foe]:
@@ -841,8 +844,54 @@ class Fight(BaseModel):
 
     @property
     def caught(self) -> bool:
-        """The first exchange after an ambush: no foe has seen the character, so none strikes (D-240)."""
-        return self.ambush and self.exchange == 1
+        """The first exchange after an ambush, or after coming back by another way (MF16.S10c): no foe has
+        seen the character, so none strikes (D-240)."""
+        return (self.ambush and self.exchange == 1) or self.exchange == self.back
+
+
+# What does not wait in a fight the character has left (MF16.S10c). The rest is as they left it, with what
+# they have used up in it.
+_PASSED = {
+    *("momentum", "form", "wall", "self_effects", "streak", "riposte", "rare", "casting", "cover"),  # Turns.
+    *("extra_move", "free_move", "first_act", "weave_skill", "weave", "held_wall", "held_block"),  # The move.
+    *("held_last", "harm", "harm_by", "lost_now", "lost_last", "ambush", "back"),  # The turns before.
+    *("shell", "tie", "body", "friend", "friend_blows", "ally"),  # What was around them.
+}
+_PLACED = {
+    FAR,
+    FOILED,
+    WALLED,
+    BLOWN,
+    UNDER,
+    OURS,
+    RUSHES,
+}  # In `Foe.own`: where it was, or what it did next.
+
+
+class LeftFight(BaseModel):
+    """A fight the character ran from and may come back into, once (Back Way, MF16.S10c;
+    `engine/comeback.py`)."""
+
+    fight: Fight  # As it was when they left.
+    cooldowns: dict[str, int] = Field(default_factory=dict)  # And how long their skills still had to wait.
+    minutes: int  # When they left.
+    grudges_made: int  # Until then: a grudge with a higher number was taken over their leaving, or later.
+
+    def again(self, intents: dict[str, str], sore: dict[str, int], grudges: set[int], ally: bool) -> Fight:
+        """The fight as they come back into it. `ally`: whoever fought beside them still does."""
+        kept = self.fight.model_dump(exclude=_PASSED)
+        fight = Fight(**kept, ally=own_copy(self.fight.ally) if ally and self.fight.ally else None)
+        fight.exchange += 1  # So that nothing of "last turn" holds.
+        fight.back = fight.exchange
+        for foe in fight.foes:
+            foe.conditions, foe.intent_queue = {}, []
+            foe.left_by = {k: v for k, v in foe.left_by.items() if k.startswith(OWN)}
+            foe.own = {k: v for k, v in foe.own.items() if k not in _PLACED}
+            foe.intent = intents.get(foe.id, foe.intent)
+            foe.sore = sore.get(foe.id)
+            foe.grudge = foe.grudge if foe.grudge in grudges else None
+            foe.before = foe.hp <= 0
+        return fight
 
 
 class FightDeeds(BaseModel):
@@ -872,6 +921,7 @@ class Deeds(BaseModel):
     save from before it only later deeds count. The `deeds_noted` payload is exactly these fields."""
 
     fight: FightDeeds | None = None
+    left: FightDeeds | None = None  # The same of a fight the character may come back into (MF16.S10c).
     offers_refused: int = 0
     reckoned: bool = False  # A Reckoning, with no other fight ended since.
     waiting: list[str] = Field(default_factory=list)  # Titles earned and not yet announced, oldest first.
@@ -1198,6 +1248,7 @@ class GameState(BaseModel):
     rift_cleared: dict[str, dict[int, int]] = Field(default_factory=dict)  # Rift to floor to the day cleared.
     boards: dict[str, Board] = Field(default_factory=dict)  # Region id to its towns' board (MF.S4).
     jobs: list[Job] = Field(default_factory=list)  # Jobs held.
+    left_fight: LeftFight | None = None  # Absent from older saves (MF16.S10c).
     home: Home | None = None  # The one home owned (MF.S8, D-176).
     rested: bool = False  # Slept at home: the next check outside a fight gets its bonus.
     housemate_offer: HousemateOffer | None = None
@@ -1799,6 +1850,23 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.stats[payload["stat"]] -= payload["amount"]
             # `hp_floor`: an Injury never takes the last HP (D-159); absent in older events.
             state.wounds = min(state.wounds, state.max_hp - payload.get("hp_floor", 0))
+        case "fight_kept":
+            assert state.fight is not None
+            state.left_fight = LeftFight(
+                fight=own_copy(state.fight),
+                cooldowns=dict(state.cooldowns),
+                minutes=state.minutes,
+                grudges_made=state.grudges_made,
+            )
+        case "fight_started" if payload.get("back"):
+            assert state.left_fight is not None
+            sore = {f["id"]: f["sore"] for f in payload["foes"] if f.get("sore") is not None}
+            intents = {f["id"]: f["intent"] for f in payload["foes"]}
+            open_ = {g.id for g in state.grudges}
+            state.fight = state.left_fight.again(intents, sore, open_, bool(payload.get("ally")))
+            state.cooldowns = dict(state.left_fight.cooldowns)
+            state.left_fight = None
+            state.own_swap = state.rare_swap = False
         case "fight_started":
             state.fight = Fight(
                 foes=[Foe(**f) for f in payload["foes"]],
@@ -2186,7 +2254,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.fight is not None and state.fight.trial and state.trial is not None:
                 state.trial.foe_left = state.fight.trial_left
             for foe in state.fight.foes if state.fight is not None and not state.fight.trial else []:
-                if foe.settled and not foe.swept and foe.creature is None:
+                if foe.settled and not foe.swept and not foe.before and foe.creature is None:
                     _settled_with(state, foe.name)
             if state.fight is not None and payload["result"] in WON:
                 rare_story_state.note_beaten(state)
@@ -2196,13 +2264,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rift.won = True
                 state.rift.won_day = state.day
         case "rift_entered":
+            state.left_fight = None  # Each of these leaves the place of a fight left behind (MF16.S10c).
             state.rift = RiftRun(rift=payload["rift"])
         case "rift_descended":
+            state.left_fight = None
             if state.rift is not None:
                 state.rift = RiftRun(rift=state.rift.rift, floor=payload["floor"])
         case "rift_floor_cleared":
             state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
         case "rift_left":
+            state.left_fight = None
             state.rift = None
         case "rift_closed":
             state.closed_rifts.append(payload["rift"])
@@ -2287,6 +2358,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for stat, loss in payload["losses"].items():
                 state.stats[stat] -= loss
         case "reckoning":
+            state.left_fight = None
             state.reckonings = payload["count"]
             if "place" in payload:  # Reckonings before G-45 named no place.
                 _enter_region(state, payload["region"])
@@ -2424,6 +2496,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.minutes += payload["minutes"]
             state.own_swap = state.own_swap and state.day == before
             state.rare_swap = state.rare_swap and state.day == before
+            behind = state.left_fight
+            if behind and (payload.get("span") == "rest" or state.minutes - behind.minutes >= 24 * 60):
+                state.left_fight = None  # Nobody waits that long (MF16.S10c).
             if payload.get("span") == "rest":
                 state.short_rests = 0
                 state.meals = 0
@@ -2443,6 +2518,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.downed = False
                 state.last_breath = 0
         case "arrived":
+            state.left_fight = None
             _enter_region(state, payload["region"])
             state.place = payload["place"]
         case "trained":

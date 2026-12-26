@@ -1,7 +1,6 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s10: [x_cutpurse_back_way]
 s11:
   [flame_curtain, firepot, t2_spellblade_heat_shimmer, t2_hearthwright_leather_apron, slagged_plate, gutter,
    chain_lightning, cordon, seizing_arc, tripwire_arc, t2_elementalist_skyfall, t2_wildblood_stormcrown,

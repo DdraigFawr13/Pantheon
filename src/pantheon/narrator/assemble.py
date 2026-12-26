@@ -18,6 +18,7 @@ from pantheon.engine import (
     beasts,
     bestiary,
     casting,
+    comeback,
     companion,
     effects,
     fight_tricks,
@@ -768,6 +769,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
     lines += rare_finds.lines(state, world.data)
     lines += ally_parts.lines(state, world.data)
     lines += lasting.lines(state, world.data)
+    lines += comeback.lines(state)
     if left := left_note(state, world.data, turn):
         lines.append(left)
     lines += [f"In effect, {row['name']}: {row['does']}" for row in own.lasting(state, world.data)]

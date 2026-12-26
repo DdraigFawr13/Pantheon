@@ -15,6 +15,7 @@ from pantheon.engine import (
     ally_parts,
     bestiary,
     casting,
+    comeback,
     companion,
     effects,
     fight_tricks,
@@ -237,6 +238,15 @@ def start_fight(
         grew = f"{listed[-1][0]} is there too" if more is not None else "every foe has more HP than usual"
         notes.append(f"{ally['name']} fights beside the character, so {grew}.")
     return {"foes": len(drawn), **({"note": " ".join(notes)} if notes else {})}
+
+
+def come_back(sim: Simulation) -> dict[str, Any]:
+    """The character is back in a fight they left by a way that leads back into it (Back Way, MF16.S10c)."""
+    comeback.start(sim, lambda kind: _draw_intent(sim, kind))
+    see_ahead(sim)
+    fight = sim.state.fight
+    assert fight is not None
+    return {"foes": len(fight.standing), "note": f"The same fight goes on. {CAUGHT}"}
 
 
 def foe_of(fight: Fight, target: str | None, far: Sequence[str] = ()) -> Foe:
@@ -581,6 +591,7 @@ def _end_exchange(
         own_talents.fight_ending(sim)
         legend_people.fight_ending(sim, result)
         vows.fight_ending(sim, result)
+        comeback.keep(sim, result)
         sim.emit("fight_ended", {"result": result})
         grudges.fight_over(sim, fight, result)
         rare_foes.fight_over(sim, fight, result)

@@ -1382,8 +1382,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                     f["name"] + (f" ({_element(data, f['affinity'])})" if f.get("affinity") else "")
                     for f in p["foes"]
                 )
-                lines.append(f"[bold]A fight begins:[/bold] {foes}")
-                if p.get("ally"):
+                head = "You are back in the fight" if p.get("back") else "A fight begins"
+                lines.append(f"[bold]{head}:[/bold] {foes}")
+                if p.get("ally") and "tougher" in p:
                     grew = "the foes are tougher" if p["tougher"] else "there is one more foe"
                     lines.append(f"{p['ally']['name']} fights beside you, so {grew}")
             case "creature_learned" if p.get("level"):

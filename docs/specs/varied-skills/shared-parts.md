@@ -37,6 +37,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | S8b | Built 2026-12-26. It added, for all: `foe_hp.mend` with the event `foe_healed` (HP given back to a foe), `burn(..., price=True)` with `effects.hp_spared` and `spare_hp` (a price in HP that a rule pays; every new skill that costs HP by its own rule passes `price=True`), `Path.through_walls` (its `reaches` is asked about a foe behind a wall or under water too) and `Blow.also` |
 | S9b | Built 2026-12-26. It added, for all: `Path.near` (a roll that fails by this little is a Success at a cost), `Path.before_roll` (told of a fight move's choice before the dice), `Path.grips` (whether a hold's skill holds this turn, by what was chosen), `Path.got_away` (told that you left the fight), `adapted_talents.see_roll` (how good the next roll will be), and `no_block: 1` on an `own` effect (a block skill that stops nothing itself) |
 | S10b | Built 2026-12-26. It added, for all: `loot.rob` and `loot.has_loot` (take now what a foe would leave, once), `run` on a Move skill's `own` effect (its bonus to running away, in place of its size's), and `Act.move` (the move as `fight_move` names it) |
+| S10c | Built 2026-12-26. It added, for all: a fight that was left can go on (`engine/comeback.py`). `LeftFight.again` in `state.py` says what lasts over the break, so a new field on `Foe` or `Fight` is settled there |
 | S11b | Hits from a broken weapon (Scrap Strike); taking armour off |
 | S12b | A hit that wakes nobody (Sting); a floor under a foe's HP (Sanctuary); falling at a turn's end (Last Breath) |
 | S13b | Nothing |
@@ -45,7 +46,7 @@ Read this before you write a hook for a build of MF16 or MF15. Each part is buil
 | MF15.S8b | Built 2026-12-26. It added, for all: `effects.dismiss_body` (sends home whoever stands beside the character) and `effects.CREATURE`, which `helpers` counts, so a rule that asks whether someone fights beside you sees a summoned creature too |
 | MF15 builds | Being told that a foe fell; late hits (Illusion, Time) |
 
-**Back Way (S10) is a slice of its own, S10c.** It opens a finished fight again, so it touches how a fight ends, its pay, its loot, saves and the Table page. S10b builds the other 18.
+**Back Way (S10) was a slice of its own, S10c**, as it opens a finished fight again: how a fight ends, its pay, its loot, saves and the Table page.
 
 ## Which builds can run beside each other
 

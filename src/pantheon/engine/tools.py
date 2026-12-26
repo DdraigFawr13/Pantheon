@@ -105,6 +105,7 @@ from pantheon.engine.checks import (
     second_adds,
 )
 from pantheon.engine.combat import (
+    come_back,
     foe_of,
     further_targets,
     hear_orders,
@@ -1089,7 +1090,7 @@ class FoeArg(_Args):
 class StartFight(_Args):
     """Foes attack, or the player attacks them: a fight begins. The engine shows what each foe intends."""
 
-    foes: list[FoeArg] = Field(default_factory=list, description="1 to 4 foes; none with grudge.")
+    foes: list[FoeArg] = Field(default_factory=list, description="1 to 4 foes; none with grudge or back.")
     grudge: int | None = Field(
         default=None,
         description="A grudge's number from the due material: that foe comes back, alone.",
@@ -1109,6 +1110,11 @@ class StartFight(_Args):
         default=False,
         description="True to spend the `scout` spell on a `Lasting:` line in the due material, when it "
         "looked at this place or these foes: each foe's next moves show.",
+    )
+    back: bool = Field(
+        default=False,
+        description="True only when the due material says the character may come back into the fight they "
+        "left, and they do: the same foes, as they were left. No foes, grudge or ambush with it.",
     )
     left: LeftBehind | None = Field(
         default=None,
@@ -3217,6 +3223,10 @@ ONE_DOWN = {"elite": "standard", "standard": "minion"}  # What a plan leaves of 
 
 def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
+    if args.back:
+        if args.foes or args.grudge is not None or args.ambush or args.tracked:
+            raise Rejected("back brings the foes that were left; no foes, grudge, ambush or tracked with it")
+        return come_back(sim)
     if args.ambush:
         adapted_talents.check_sneak(sim.state, data)
     if args.grudge is not None:

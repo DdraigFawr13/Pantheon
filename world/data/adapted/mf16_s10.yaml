@@ -1,8 +1,8 @@
-# MF16.S10b (D-251): a rule of its own for 18 Common skills that were copies: 15 weapon moves, and Quick Fix, Rally Cry
+# MF16.S10b (D-251): a rule of its own for 19 Common skills that were copies: 16 weapon moves, and Quick Fix, Rally Cry
 # and Taunt. The rules are in `engine/own/varied_s10.py`, the cards in `ui/cli/varied_cards_s10.py`; why, the clever uses
 # and the test fights: docs/specs/varied-skills/s10.md.
 #
-# Back Way, the nineteenth of S10, is its own slice (S10c): it needs a fight that can be entered again.
+# Back Way (S10c) opens a fight again that was run from: `engine/comeback.py`.
 slice: mf16_s10
 
 effects:
@@ -17,6 +17,7 @@ effects:
   - {id: own_mf7_light_foot, affinity: martial, name: "Light Foot", kind: own, params: {does: rule, quick: 1, miss_one_in: 2, exchanges: 1, says: "the foe you choose chases you: its attack misses 1 time in 2, and on changed ground it then falls; you still make a move this turn"}, grows: {}}
   - {id: own_mf7_disengage, affinity: martial, name: Disengage, kind: own, params: {does: rule, run: 0, says: "if you fail to get away, no attack does damage to you this turn"}, grows: {}}
   - {id: own_mf7_bound_away, affinity: martial, name: "Bound Away", kind: own, params: {does: rule, run: 25, says: "25 more chances in 100 to get away"}, grows: {}}
+  - {id: own_mf7_x_cutpurse_back_way, affinity: martial, name: "Back Way", kind: own, params: {does: rule, run: 10, says: "if you get away, you may come back into the same fight, once: the foes are as you left them, and none attacks you on the first turn"}, grows: {}}
   - {id: own_mf7_grapple_line, affinity: martial, name: "Grapple Line", kind: own, params: {does: rule, exchanges: 2, says: "choose, each once a fight: up, out of reach of every attack this turn; trip one foe for 2 turns; or away, out of the fight with no roll if a foe is on the ground"}, grows: {}}
   # Attacks
   - {id: own_mf7_x_cutpurse_lift, affinity: martial, name: Steal, kind: own, params: {does: rule, no_hit: 1, says: "a good roll takes now what the foe would have left when it fell"}, grows: {}}
@@ -41,6 +42,7 @@ changes:
   - {id: light_foot, to: {cooldown: 3, effects: [own_mf7_light_foot], fx: "Choose a foe and make it chase you. Its attack this turn misses 1 time in 2. If it misses and the ground is icy, wet, dark, overgrown or broken, the foe is on the ground next turn. You still make a move this turn"}}
   - {id: disengage, to: {effects: [own_mf7_disengage], fx: "Run away, with no bonus to the roll. If it fails, no attack does damage to you this turn"}}
   - {id: bound_away, to: {effects: [own_mf7_bound_away], fx: "Run away, with 25 more chances in 100 to succeed"}}
+  - {id: x_cutpurse_back_way, to: {limit: fight, effects: [own_mf7_x_cutpurse_back_way], fx: "Run away, with 10 more chances in 100 to succeed. If you get away, you may come back into the same fight, once, until you leave the place, a full rest or a day has gone by: the foes have the HP you left them with, and none attacks you on the first turn"}}
   - {id: grapple_line, to: {effects: [own_mf7_grapple_line], fx: "Choose, each once a fight. Up: no attack does damage to you this turn. Trip, on a Triumph or a Success: one foe is on the ground this turn and next turn. Away: if a foe is on the ground, you get out of the fight. Up and Away need no roll"}}
   # Attacks
   - {id: x_cutpurse_lift, to: {limit: foe, effects: [own_mf7_x_cutpurse_lift], fx: "The foe loses no HP. You take now what it would have left when it fell, and you keep it even if you run or let the foe go. It leaves nothing more"}}
@@ -63,6 +65,7 @@ can:
   light_foot: "Crosses what would not hold anyone else: thin ice, a rotten roof, deep mud, a floor that creaks."
   disengage: "Gets you out of a hold unhurt: a drunk's grip, a tavern brawl, a rope, an unwanted dance."
   bound_away: "Clears a gap in one leap: a chasm, an alley between roofs, a moat, the space to a leaving boat."
+  x_cutpurse_back_way: "Finds the other door: a cellar hatch, a gap in a hedge, a servants' stair, a way in that nobody watches."
   grapple_line: "Throws a hook and line: to climb a wall, swing over a river, pull a key or a lantern to you."
   x_cutpurse_lift: "Takes a thing off someone who is looking at you: a key from a belt, a letter, a ring, a sentry's own whistle."
   x_fistsworn_pressure_point: "Numbs a hand or loosens a grip with one finger: a thief's wrist, a cramped leg, a jaw clamped shut."
