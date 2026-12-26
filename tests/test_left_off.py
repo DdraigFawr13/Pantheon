@@ -16,7 +16,7 @@ from pantheon.world.loader import World
 from tests.conftest import WORLD
 from tests.engine.test_tools import sworn
 from tests.test_session import SUGGEST, Game
-from tests.test_table_page import TABLE_PAGE
+from tests.test_table_page import TABLE_PAGE, _page_function
 
 
 @pytest.fixture
@@ -182,23 +182,52 @@ def test_mf_s2_the_page_shows_the_card_after_a_break_and_first_on_the_journal() 
     assert html.index('id="leftoff"') < html.index('id="earlier"')
     journal = html[html.index("function renderJournal(s)") :]
     assert journal.index('card("Where you left off"') < journal.index('card("Story so far"')
-    render = html.index("function renderLeftOff(s)")
-    hide = html[render : html.index("if (box.hidden) return;", render)]
-    for wait in (
-        "s.fight",
-        "s.downed",
-        "s.preview",
-        "s.choice_groups",
-        "s.offers",
-        "s.oath_clash",
-        "rolling",
-    ):
-        assert wait in hide  # It never sits above something that needs an answer now.
     watch = html[html.index("function watchScreen(path)") :]
     assert watch.index("clearCharacter();") < watch.index("onSnapshot")  # A run switch clears it (D-191).
     clear = html[html.index("function clearCharacter()") : html.index("function clearCreate()")]
     boxes = clear[clear.index('["leftoff"') :]
     assert "const box = $(id); box.hidden = true;" in boxes and "box.replaceChildren()" in boxes
+
+
+def test_d242_after_a_break_the_card_always_shows_and_is_one_line_over_a_wait() -> None:
+    """MF14.S8, amends D-164 (4): a fight, an odds card, a pick and an Oath clash no longer hide it."""
+    card = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "renderLeftOff")
+    hide = card[card.index("box.hidden = ") :].split(";", 1)[0]
+    assert "!returning()" in hide and "rolling" in hide
+    for wait in ("s.fight", "s.downed", "s.preview", "s.choice_groups", "s.offers", "s.oath_clash"):
+        assert wait not in hide
+    short = card[card.index("const short = ") :].split(";", 1)[0]
+    for wait in ("s.fight", "s.preview", "s.oath_clash", "!g.waits"):  # Not a point that can wait.
+        assert wait in short
+    assert 'if (s.preview) $("preview").before(box)' in card  # Where the page opens.
+
+
+def test_d242_the_card_shows_the_moment_who_is_there_and_an_old_save_without_them() -> None:
+    card = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "renderLeftOff")
+    assert "s.left_off || {}" in card and "l.waiting || []" in card and "l.here || []" in card
+    assert "if (l.now)" in card and "if (here.length)" in card and "if (w.role)" in card
+    for plain in ("in the middle of a fight.", "with this question waiting.", "with a choice to make."):
+        assert plain in card  # An old save's line in words.
+    order = ["isNew(s)) box", "if (l.now) box", "Here with you", "lastMove(box, l)", "Waiting on you"]
+    places = [card.index(part) for part in [*order, "Also waiting on you"]]
+    assert places == sorted(places)
+
+
+def test_d242_a_turn_this_device_has_not_shown_says_it_is_new() -> None:
+    html = TABLE_PAGE.read_text(encoding="utf-8")
+    assert "turn: screen ? turnOf(screen)" in _page_function(html, "keepLeft")
+    back = _page_function(html, "comeBack")
+    assert "fresh = unseen(s)" in back and "cameBack = away || fresh" in back
+    assert "Date.now() - wokeAt < WAKE_MS" in _page_function(html, "showScreen")  # A phone that just woke.
+    assert "!box.hidden || !isNew(s)" in _page_function(html, "renderLeftOff")  # The label or the card.
+    opens = _page_function(html, "openTurn")
+    assert '"newturn"' in opens and opens.index("fitBar();") < opens.index("scrollIntoView")
+
+
+def test_d242_things_the_story_gave_stand_first_under_carried() -> None:
+    gear = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "renderGear")
+    assert "(s.given || []).length" in gear  # A screen from before has none.
+    assert gear.index('"From the story"') < gear.index("add no numbers") < gear.index("(s.gear || []).map(")
 
 
 def test_a_thread_with_a_deadline_shows_its_date() -> None:

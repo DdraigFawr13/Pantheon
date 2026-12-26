@@ -568,6 +568,7 @@ def test_d191_a_new_run_clears_the_last_character_from_the_page() -> None:
     boxes = ["name", "bars", "tabs", "tab-character", "tab-journal", "story", "choices", "ledger"]
     boxes += [
         "leftoff",
+        "newturn",
         "earlier",
         "waits",
         "roll",
@@ -846,12 +847,6 @@ def test_d242_an_odds_card_comes_into_view_clear_of_the_move_box() -> None:
     assert (
         "noteAsk(s, answered, sceneFirst)" in render and "returning()" in render
     )  # After a break: the scene.
-
-
-def test_d242_only_a_pick_that_is_due_hides_where_you_left_off() -> None:
-    left = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "renderLeftOff")
-    assert "!(s.choice_groups || []).some((g) => !g.waits)" in left
-    assert "(s.choice_groups || []).length" not in left
 
 
 def test_d242_the_move_box_grows_and_enter_still_sends() -> None:

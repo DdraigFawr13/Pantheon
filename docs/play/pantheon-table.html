@@ -395,7 +395,7 @@ header .wrap { padding-block: 10px 0; gap: 8px; }
 .waits { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: .95rem/1.4 var(--prose); border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; }
 .waits[hidden] { display: none; }
 .waits button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 700 .92rem var(--display); cursor: pointer; }
-#whoyou, #waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
+#leftoff, #newturn, #whoyou, #waits, #roll, #story, #due, #clash, #naming { scroll-margin-top: calc(var(--barh, 0px) + env(safe-area-inset-top, 0px) + 12px); }
 .dock { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--page); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); display: grid; gap: 8px; }
 .dock .state { border-top: 0; padding-top: 0; }
 form.own .left { grid-column: 1 / -1; margin: 0; font: .86rem/1.4 var(--prose); color: var(--muted); }
@@ -432,6 +432,25 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .leftoff .lrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .leftoff .lrow button { min-height: 44px; font: 700 .95rem var(--display); letter-spacing: .04em; border-radius: 8px; padding: 0 14px; cursor: pointer; border: 1px solid var(--brass); background: var(--page); color: var(--ink); }
 .leftoff .lrow button.quiet { background: none; border-color: transparent; color: var(--brass); padding: 0 4px; }
+/* MF14.S8: the moment, who is there and what is new; one line in a fight, over an odds card or a pick. */
+.leftoff .new, .newturn { justify-self: start; font: 600 .88rem/1.4 var(--prose); color: var(--page); background: var(--brass); border-radius: 999px; padding: 2px 12px; }
+.leftoff .now { font: 600 1.1rem/1.45 var(--prose); margin: 0; }
+.leftoff .here { display: grid; gap: 4px; font: 1rem/1.45 var(--prose); }
+.leftoff .here b { font-weight: 600; }
+.leftoff .here span { color: var(--muted); }
+.leftoff .rest summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--brass); font: 600 .95rem var(--prose); }
+.leftoff .rest .wait + .wait { margin-top: 8px; }
+.leftoff .rest .wait:first-of-type { border-top: 0; padding-top: 0; }
+.leftoff.short { grid-template-columns: 1fr 44px; align-items: center; padding: 6px 4px 6px 12px; gap: 4px; }
+.leftoff.short p { margin: 0; font: 1rem/1.4 var(--prose); }
+.leftoff.short p b { color: var(--brass); font-weight: 600; }
+.leftoff.short button { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font: 1.2rem var(--prose); cursor: pointer; }
+/* Things the story gave (D-242): first under Carried. */
+.carried h4 { margin: 0; font: 600 1rem/1.3 var(--prose); }
+.given { display: grid; gap: 8px; margin-bottom: 6px; }
+.given .thing { display: grid; gap: 1px; font: 1rem/1.45 var(--prose); overflow-wrap: anywhere; }
+.given .thing b { font-weight: 600; }
+.given .thing span, .given .say { color: var(--muted); font: .95rem/1.45 var(--prose); }
 /* One companion (MF.S6): their row in the fight, their orders, and their entry in People. */
 .foe.ally .fname, .foe.ally .pips { color: var(--stam); }
 .foe.ally .intent::before { content: "Next ▸ "; color: var(--stam); }
@@ -596,6 +615,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <section class="card leftoff whoyou" id="whoyou" hidden></section>
   <details class="earlier" id="earlier" hidden></details>
   <div class="waits" id="waits" hidden></div>
+  <div class="newturn" id="newturn" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="moment" id="trialend" hidden></section>
@@ -766,7 +786,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   function openTurn() {
     if (!turnToOpen || tab !== "story" || !screen) return;
     turnToOpen = false;
-    const first = screen.who_you_are ? $("whoyou") : screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
+    // After a break it opens at the card, at the top of the page, or at its line over a waiting odds card (MF14.S8).
+    const back = !$("leftoff").hidden;
+    const first = back ? screen.preview && $("leftoff") : screen.who_you_are ? $("whoyou") : screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), "newturn", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
+    fitBar(); // The first screen comes before the top has been measured.
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
   // The same turn can still ask something new (D-242). After a pick, the next pick that is due opens at its first
@@ -793,7 +816,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     openAsk();
   }
   function noteTurn(s) {
-    if (shownTurn !== null && shownTurn !== turnOf(s)) turnToOpen = true;
+    if ((shownTurn !== null && shownTurn !== turnOf(s)) || (cameBack && sentAt === null)) turnToOpen = true;
+    cameBack = false;
     shownTurn = turnOf(s);
     openTurn();
     if (sentBack && tab === "story" && !$("sent").hidden) $("sent").scrollIntoView({ block: "center" }); // A reload opens at the top, far from it.
@@ -879,7 +903,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
+    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -910,7 +934,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
-    const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() : !sameTurn, heard = heardBack(s);
+    const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() || isNew(s) : !sameTurn, heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
     else if (s.retired) { note.append(el("strong", null, "Retired"), document.createTextNode(`${s.name}'s story has ended. To pick it up again, open Settings on the Character tab.`)); }
@@ -1138,7 +1162,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     ];
   }
   const bar = document.querySelector("header.bar");
-  new ResizeObserver(() => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`)).observe(bar);
+  const fitBar = () => document.documentElement.style.setProperty("--barh", `${bar.offsetHeight}px`);
+  new ResizeObserver(fitBar).observe(bar);
   function rollsFirst(s) {
     const on = el("button", "primary confirm", "On to your picks"); on.type = "button";
     on.addEventListener("click", () => {
@@ -1542,27 +1567,53 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
   // Where you left off: who is waiting on the player and why, picked by the engine (`left_off`).
   const threads = (n) => `${n} more thread${n === 1 ? "" : "s"}`;
-  function fillLeftOff(box, l) {
-    if (l.last) { const p = el("p", "last", "Your last move: "); p.append(el("em", null, l.last)); box.append(p); }
-    if (l.waiting.length) box.append(el("div", "lhead", "Waiting on you"));
-    l.waiting.forEach((w) => {
-      const row = el("div", "wait"), top = el("div", "wtop");
-      if (w.who) top.append(el("span", "wname", w.who));
-      if (w.when) top.append(el("span", "wwhen", w.when));
-      if (top.childNodes.length) row.append(top);
-      row.append(el("p", "wwhy", w.why));
-      if (w.after) row.append(el("div", "wafter", `After: ${w.after}`));
-      box.append(row);
-    });
+  function lastMove(box, l) { if (l.last) { const p = el("p", "last", "Your last move: "); p.append(el("em", null, l.last)); box.append(p); } }
+  function waitRow(w) {
+    const row = el("div", "wait"), top = el("div", "wtop");
+    if (w.who) top.append(el("span", "wname", w.who));
+    if (w.when) top.append(el("span", "wwhen", w.when));
+    if (top.childNodes.length) row.append(top);
+    row.append(el("p", "wwhy", w.why));
+    if (w.after) row.append(el("div", "wafter", `After: ${w.after}`));
+    return row;
   }
+  // MF14.S8 (D-242): after a break the card says what was happening, who is there and what waits. In a fight, over a
+  // waiting odds card and over a pick it is one line. A screen from before has no `now` or `here`: the rest shows.
   function renderLeftOff(s) {
-    const box = $("leftoff"), l = s.left_off;
-    box.hidden = !(l && l.waiting.length && !$("roll").classList.contains("rolling") && !s.fight && !s.downed && !s.preview && !(s.choice_groups || []).some((g) => !g.waits) && !(s.offers || []).length && !s.oath_clash && returning());
+    const box = $("leftoff"), tip = $("newturn"), l = s.left_off || {}, waiting = l.waiting || [], here = l.here || [];
+    const short = Boolean(s.fight || s.preview || s.oath_clash || (s.choice_groups || []).some((g) => !g.waits));
+    const rolling = $("roll").classList.contains("rolling");
+    box.hidden = rolling || !returning() || !(short || l.now || here.length || waiting.length || l.last);
+    // A turn this device has not shown, with no long break: one small label above the scene.
+    const under = s.roll && s.roll.in_fight ? $("roll") : $("story");
+    if (tip.nextElementSibling !== under) under.before(tip);
+    tip.textContent = "New since you were here"; tip.hidden = rolling || !box.hidden || !isNew(s);
     if (box.hidden) return;
-    box.replaceChildren(el("h3", null, "Where you left off"));
-    fillLeftOff(box, l);
-    const row = el("div", "lrow");
-    const ok = el("button", null, "On with the story"); ok.type = "button";
+    box.classList.toggle("short", short); box.replaceChildren();
+    // Over a waiting odds card the line stands right above it, where the page opens; otherwise above the scene.
+    if (s.preview) $("preview").before(box); else if ($("tab-story").firstElementChild !== box) $("tab-story").prepend(box);
+    if (short) {
+      const p = el("p"), x = el("button", null, "✕"); x.type = "button";
+      x.setAttribute("aria-label", "Put this line away"); x.addEventListener("click", settled);
+      const now = l.now ? l.now.replace(/^(You|Your|The|An?)\b/, (w) => w.toLowerCase()) : s.fight ? "in the middle of a fight." : s.preview ? "with this question waiting." : "with a choice to make.";
+      p.append(el("b", null, isNew(s) ? "New since you were here: " : "You left off here: "), document.createTextNode(now));
+      box.append(p, x);
+      return;
+    }
+    box.append(el("h3", null, "Where you left off"));
+    if (isNew(s)) box.append(el("span", "new", "New since you were here"));
+    if (l.now) box.append(el("p", "now", l.now));
+    if (here.length) {
+      const people = el("div", "here"); people.append(el("div", "lhead", "Here with you"));
+      here.forEach((w) => { const r = el("div"); r.append(el("b", null, w.name)); if (w.role) r.append(el("span", null, `, ${w.role}`)); people.append(r); });
+      box.append(people);
+    }
+    lastMove(box, l);
+    // The engine puts the most pressing first: that one and any with a date stay in view, and the rest fold.
+    const soon = waiting.filter((w, i) => !i || w.when), rest = waiting.filter((w) => !soon.includes(w));
+    if (soon.length) box.append(el("div", "lhead", "Waiting on you"), ...soon.map(waitRow));
+    if (rest.length) { const d = el("details", "rest"); d.append(el("summary", null, `Also waiting on you: ${rest.length} ▾`), ...rest.map(waitRow)); box.append(d); }
+    const row = el("div", "lrow"), ok = el("button", null, "On with the story"); ok.type = "button";
     ok.addEventListener("click", settled);
     row.append(ok);
     if (l.more) {
@@ -1574,24 +1625,33 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   // Whether the player came back after a break is this device's own memory, per run: when the run was last
-  // open here, and whether the card is still waiting to be put away.
+  // open here, whether the card is still waiting to be put away, the turn shown last, and the turn that was new
+  // when the player came back.
   const LEFT_KEY = "pantheon-left", BREAK_MS = 4 * 60 * 60 * 1000;
-  let lefts = {};
+  // A phone that wakes gets the new screen a moment later: what comes within WAKE_MS was not seen either.
+  const WAKE_MS = 5000;
+  let lefts = {}, cameBack = false, wokeAt = Date.now();
   try { lefts = JSON.parse(localStorage.getItem(LEFT_KEY) || "{}") || {}; } catch {}
-  function keepLeft(back) {
-    lefts[screenPath] = { at: Date.now(), back };
+  const left = () => lefts[screenPath] || {};
+  const unseen = (s) => Boolean(left().turn && left().turn !== "form" && left().turn !== turnOf(s));
+  function keepLeft(back, fresh = left().fresh || "") {
+    lefts[screenPath] = { at: Date.now(), back, turn: screen ? turnOf(screen) : left().turn, fresh };
     try { localStorage.setItem(LEFT_KEY, JSON.stringify(lefts)); } catch {}
   }
-  const returning = () => Boolean((lefts[screenPath] || {}).back);
+  const returning = () => Boolean(left().back);
+  const isNew = (s) => left().fresh === turnOf(s);
   function comeBack(s) { // The run comes into view: a run this device has never shown counts once it has a past.
-    const was = lefts[screenPath];
-    keepLeft(was ? was.back || Date.now() - was.at >= BREAK_MS : s.created !== false && s.turn > 1);
+    const was = left(), away = was.at ? Date.now() - was.at >= BREAK_MS : s.created !== false && s.turn > 1, fresh = unseen(s);
+    cameBack = away || fresh;
+    keepLeft(Boolean(was.back || away), fresh ? turnOf(s) : away ? "" : was.fresh);
   }
-  function settled() { keepLeft(false); $("leftoff").hidden = true; }
+  function settled() { keepLeft(false, ""); $("leftoff").hidden = true; $("newturn").hidden = true; }
   document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) wokeAt = Date.now();
     if (!screen) return;
-    if (document.hidden) keepLeft(returning());
-    else { comeBack(screen); if (screen.created) renderLeftOff(screen); }
+    if (document.hidden) { keepLeft(returning()); return; }
+    comeBack(screen);
+    if (screen.created) { renderLeftOff(screen); noteTurn(screen); } else cameBack = false;
   });
 
   // What a quick start rolled, above the opening. It goes with the player's first move.
@@ -2087,7 +2147,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (s.left_off && s.left_off.waiting.length) {
       const left = card("Where you left off", "", "Up to three things that wait for you. Things that can't wait come first, then things with a date, then the newest.");
       left.classList.add("leftoff");
-      fillLeftOff(left, s.left_off);
+      lastMove(left, s.left_off);
+      left.append(el("div", "lhead", "Waiting on you"), ...s.left_off.waiting.map(waitRow));
       if (s.left_off.more) left.append(el("div", "wafter", `${threads(s.left_off.more)} below, under Threads.`));
       box.append(left);
     }
@@ -2266,6 +2327,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     purse.append(kv([["Coin", s.purse || `${s.coin} sp`]]));
     const home = homeCard(s);
     const items = card("Carried", "", "Tap an item to read what it does. You can put on a weapon, armour or a charm only outside fights. In a fight, using a potion or food is your move for the turn.");
+    items.classList.add("carried");
+    if ((s.given || []).length) {
+      const given = el("div", "given"); given.append(el("h4", null, "From the story"));
+      s.given.forEach((t) => { const r = el("div", "thing"); r.append(el("b", null, t.name), el("span", null, t.what)); given.append(r); });
+      given.append(el("div", "say", "These add no numbers. To use one, say what you do with it."));
+      items.append(given, el("h4", null, "Gear"));
+    }
     items.append(list((s.gear || []).map((g) => {
       const li = el("li", "gear");
       const head = el("div");
@@ -2677,7 +2745,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   function showScreen(snap) {
-    if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning()); render(); }
+    if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning(), unseen(screen) && Date.now() - wokeAt < WAKE_MS ? turnOf(screen) : undefined); render(); }
     else { renderTop(null, "Not on the page yet"); $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
   }
 
