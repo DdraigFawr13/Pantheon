@@ -18,7 +18,7 @@ from tests.engine.test_promises import FILE, SENSES
 from tests.test_effects import BRUTE, armed
 from tests.test_rules_cards import check_text, somebody
 
-FROM_THE_RULES = {"hasten_rot", "read_the_embers"}  # Their cards need no words of their own.
+FROM_THE_RULES = {"read_the_embers"}  # Its card needs no words of its own.
 UNSAID = {("x_gearwright_flash_powder", "no_hit")}  # Said in words: "No foe loses hits."
 OWN = {
     c.id: next(e for e in DATA.effects if e.id == f"own_mf7_{c.id}")

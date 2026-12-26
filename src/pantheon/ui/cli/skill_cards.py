@@ -61,8 +61,9 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import promise_cards
     from pantheon.ui.cli import varied_cards_s6 as v6  # MF16.
+    from pantheon.ui.cli import varied_cards_s8 as v8
 
-    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6)
+    mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards, v6, v8)
     cards = {skill: write for part in mine for skill, write in part.WRITTEN.items()}
     return cards | {skill: write for words in new_cards.ALL for skill, write in words.written.items()}
 
@@ -832,7 +833,7 @@ def _at_any_time(when: str) -> str:
 def rule_card(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Card:
     """What the rules alone say of a skill with a use in a fight; `stat` is what the move rolls, if known."""
     use = in_use(state, data, skill, stat)
-    build = {"mend": _mend_card, "bind": bind_card, "move": _move_card}
+    build = {"mend": mend_card, "bind": bind_card, "move": _move_card}
     form = attack_card if skill.form in ATTACKS else build.get(str(skill.form), block_card)
     made = (written(state, skill) or form)(use)
     branch = _from_branch(use, made["does"])  # An attack with a card of its own has not said this.
@@ -959,7 +960,9 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
         more.append(
             "If the foe is [[blocking|blocking]], it loses HP, and the rest happens, only on a Triumph."
         )
-    elif grows:  # A hit the block takes away brings none of the skill's extra ones either.
+    elif grows and not any(
+        "only on a Triumph" in line for line in own
+    ):  # A hit the block takes away brings none of the skill's extra ones either.
         more.append("If the foe is [[blocking|blocking]], it loses HP only on a Triumph.")
     does = [f"The foe you choose loses {use.takes(hits)}.", *more]
     plus, cost = table["triumph"] - table["success"], table["success_at_cost"]
@@ -1007,9 +1010,9 @@ def block_results(state: GameState, data: GameData, skill: Skill | None) -> dict
 def block_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     """A block's card. `own` are lines for a rule of its own, which works on any roll."""
     does, stops = [*lines(use), *own], use.has("slip")
-    if own:
+    if own and not stops:
         does.append("You get this whatever you roll for the block.")
-    elif does:
+    elif does and not own:
         does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")
     if use.skill.form == "wall":
         less = use.blow_hp(size_of(use.state, use.data, use.skill.id)["ward_bonus"])
@@ -1017,7 +1020,7 @@ def block_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
             f"Unless you roll a Failure, each attack next turn does about {less} HP less damage to you."
         )
     if stops:
-        return card(_lead(use), does, None, facts_of(use, MOVE_COST))
+        return card(lead or _lead(use), does, None, facts_of(use, MOVE_COST))
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
     results = block_results(use.state, use.data, use.skill)
     return card(lead or _lead(use), does, (say, results), facts_of(use, MOVE_COST))
@@ -1031,9 +1034,10 @@ def healing(use: Use) -> tuple[int, int]:
     return use.hp(percent) * times, use.hp(percent // 2) * times
 
 
-def _mend_card(use: Use) -> Card:
+def mend_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
+    """A Mend's card. `own` are lines for a rule of its own, which works on all but a Failure."""
     full, part = healing(use)
-    does = [f"You heal {full} HP.", *lines(use)]
+    does = [f"You heal {full} HP.", *lines(use), *own]
     rolls = {
         "triumph": "All of it" if len(does) > 1 else f"You heal {full} HP",
         "success": "All of it" if len(does) > 1 else f"You heal {full} HP",
@@ -1042,19 +1046,20 @@ def _mend_card(use: Use) -> Card:
         "failure": "Nothing happens",
     }  # fmt: skip
     say = "Your [[roll|roll]] decides how much of this happens:"
-    return card(_lead(use), does, (say, rolls), facts_of(use, _STILL))
+    return card(lead or _lead(use), does, (say, rolls), facts_of(use, _STILL))
 
 
 _STILL = f"{MOVE_COST} The foes still attack you."
 
 
-def bind_card(use: Use) -> Card:
+def bind_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
+    """A Bind's card. `own` are lines for a rule of its own, which works on a Triumph or a Success."""
     state, data, skill = use.state, use.data, use.skill
     n, more = size_of(state, data, skill.id)["condition_exchanges"], extra_count(state, data, skill)
-    own = [a.params["exchanges"] for a in use.acts if a.params.get("condition") == "held"]
-    n = use.longer(max([n, *own]))
+    longer = [a.params["exchanges"] for a in use.acts if a.params.get("condition") == "held"]
+    n = use.longer(max([n, *longer]))
     held = [] if use.has("away") else [f"The foe you choose is [[held|Held]] {span(n)}."]
-    does = [*held, *lines(use)]
+    does = [*held, *lines(use), *own]
     if more:
         does.append(f"{count(more, 'other foe is', 'other foes are')} Held for as long.")
     rolls = dict.fromkeys(("triumph", "success"), "All of it") | dict.fromkeys(
@@ -1062,7 +1067,7 @@ def bind_card(use: Use) -> Card:
     )
     say = "Your [[roll|roll]] decides if this happens:"
     others = f"{MOVE_COST} The other foes still attack you."
-    return card(_lead(use), does, (say, rolls), facts_of(use, others))
+    return card(lead or _lead(use), does, (say, rolls), facts_of(use, others))
 
 
 NO_ATTACK = "This is your first move of the turn. It is not an attack: no foe loses HP from it."

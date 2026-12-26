@@ -47,7 +47,7 @@ class Debt(Path):
         lend = doing(acts, "lend")
         if lend is None:
             return []
-        paid = burn(sim, int(lend.params["pay"]), skill.name)
+        paid = burn(sim, int(lend.params["pay"]), skill.name, price=True)
         owed = fight_of(sim.state).own.get(OWED, 0) + paid
         note(sim, OWED, owed, tag=f"Owed: {owed} HP")
         return [f"{skill.name} costs the character {paid} HP."]
@@ -99,7 +99,7 @@ class Edge(Path):
         """Cut Deep is paid for once it has landed, so its own price never adds the edge's hit."""
         cut = doing(blow.acts, "cut")
         if cut is not None and blow.hits:
-            burn(sim, int(cut.params["pay"]), cut.effect.name)
+            burn(sim, int(cut.params["pay"]), cut.effect.name, price=True)
         return []
 
     def after_cast(

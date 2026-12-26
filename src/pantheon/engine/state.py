@@ -1912,6 +1912,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             foe.hp -= payload.get("damage", payload["hits"])  # Before foes had HP, a hit was all there was.
             if payload.get("source") == "tie" and state.fight.tie is not None:
                 state.fight.tie.passed = state.fight.exchange
+        case "foe_healed":  # A rule of the character's gave it back (MF16).
+            assert state.fight is not None
+            next(f for f in state.fight.foes if f.id == payload["foe"]).hp += payload["hp"]
         case "foe_settled":
             assert state.fight is not None
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])

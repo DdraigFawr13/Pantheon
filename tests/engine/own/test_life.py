@@ -219,7 +219,7 @@ def test_a_beat_and_a_fill_in_one_turn_add_two(force: Any) -> None:
 
 def test_life_paths_do_nothing_when_not_carried(force: Any) -> None:
     force(HIT)
-    sim = facing("lifesear", "hearthward")
-    play(sim, "guard", "hearthward", wounds=0)
+    sim = facing("lifesear", "iron_skin")
+    play(sim, "guard", "iron_skin", wounds=0)
     hit(sim, "lifesear", wounds=0)
     assert the(sim).own == {} and the(sim).own_words == {} and the(sim).counts == {}
