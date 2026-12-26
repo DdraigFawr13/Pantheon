@@ -2193,3 +2193,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Sand's design (S5a):** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). Two paths, Sinking and Worn Away, 24 skills and 5 joined skills in `docs/specs/affinity-sand.md`; both paths together may pass the 97 % line. No build until the review of varied and clever skills is settled, and its outcome applies to this design too.
 - **Not taken:** Gravity (too close to Force), Swarm, Lava, Dream, Moon, Crystal, Smoke, Blade (offered in the same rounds), Change, Luck, Aura, Chaos (left out of the last answer).
 - **Why:** the owner found the second list short and missed a Force or Arcane affinity. The lists were short for no recorded balance reason: the rolled second comes from the 15 common ones, so D-180 and D-198 made only the rare four choosable, and `world/peoples.md` says "any basic affinity". Poison had no home (nine skills over four affinities), and nothing was raw power.
+
+## D-248 Illusion's skills and two paths (MF15.S6)
+
+- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). The round `review-illusion-1` had no saved answers and is closed.
+- **Decision:** `docs/specs/affinity-illusion.md` as recommended: the paths Which One Is You and Real or False, 20 skills, four joined skills and one Epic, none cut. A foe guesses which one is you, rather than always hitting a double. Illusion tricks the eyes and Mind works in the head: a blinded foe can't be fooled, and Mirror Images stays with Mind, being unseen and changing your face with Shadow. Presence is its stat.
+- **Held:** the build (S6b) also waits for the outcome of the review "Make skills varied and clever", which these skills go through first.
+- **Why:** each path is what illusion is at heart, gives a choice every turn and can be guessed from its name (D-199's test); both stand at or under the 97 % line in simulated fights (numbers in the spec).
