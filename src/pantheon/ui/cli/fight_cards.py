@@ -39,7 +39,7 @@ from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_terms
 from pantheon.engine.traits import known_skills, skill_data
-from pantheon.ui.cli import new_cards, own_lines
+from pantheon.ui.cli import new_cards, own_lines, varied_cards_s8, varied_cards_s13
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
 from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
@@ -62,7 +62,6 @@ from pantheon.ui.cli.skill_cards import (
     written,
 )
 from pantheon.ui.cli.trick_cards import is_trick, trick_card
-from pantheon.ui.cli.varied_cards_s8 import answered
 from pantheon.ui.cli.words import weakness
 from pantheon.world.schemas import GameData, Skill
 
@@ -125,6 +124,18 @@ MARKS = {
     "you hold its weapon": ("has lost its weapon to you", "has its weapon back"),
     "thorns in it": ("has your thorns in it", "has no thorns in it any more"),
     "thrown far back": ("is thrown far back, and can't attack next turn", "is back in reach"),
+    "fears a turn, turns to its end": ("fears the turn you name", "no longer fears a turn"),
+    "stilled by your song": ("stands still while you sing", "is no longer stilled"),
+    "in another foe's way": ("is in another foe's way", "is no longer in another foe's way"),
+    "held by its own shadow": ("can't move while you hold its shadow", "is free of its shadow"),
+    "your cut, not open yet": ("has a cut that you can open later", "has no cut any more"),
+    "your knot, % less damage": ("does {n} % less damage with its next attack", "is free of your knot"),
+    "tied up by your knot": ("is tied up by your knot", "is free of your knot"),
+    "a foe will fall on it": ("will have the other foe fall on it", ""),
+    "has its back to you": ("has its back to you", "no longer has its back to you"),
+    "you stay behind it": ("does less damage while you stay behind it", "turns round to face you"),
+    "you know its plan": ("has no secrets from you any more", ""),
+    "molten metal on it": ("has molten metal on it", "has no molten metal on it any more"),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
 # For a card written whole, whose damage the results count already.
@@ -237,7 +248,8 @@ def _ordered(sim: Simulation, choice: str) -> list[str] | None:
 def _answered(state: GameState, foe: Foe, choice: str) -> str:
     """What is chosen after a roll, in words."""
     said = (w.asked(state, foe, choice) for w in new_cards.ALL if w.asked is not None)
-    found = next((s for s in said if s is not None), None) or answered(state, choice)
+    found = next((s for s in said if s is not None), None)
+    found = found or varied_cards_s8.answered(state, choice) or varied_cards_s13.answered(state, choice)
     return found or answer_words(state, foe, choice)
 
 

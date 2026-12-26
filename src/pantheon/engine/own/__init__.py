@@ -67,6 +67,7 @@ from pantheon.engine.own import (
     varied_s8,
     varied_s9,
     varied_s10,
+    varied_s13,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -153,6 +154,7 @@ joined.RULES.update(varied_s7.RULES)
 joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
 joined.RULES.update(varied_s10.RULES)
+joined.RULES.update(varied_s13.RULES)
 NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
 for _part in NEW:
     RULES.update(_part.RULES)

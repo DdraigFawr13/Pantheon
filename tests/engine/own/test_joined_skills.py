@@ -178,8 +178,8 @@ def test_molten_blade(force: Any) -> None:
     force(HIT)
     sim = facing("molten_blade", hits=20)
     done = use(sim, "molten_blade")
-    assert [(c, n) for _, c, n in marks(done)][1] == ("burning", 2) and lost(done, "f1", "burning") == 1
-    for _ in range(4):
+    assert marks(done) == [("f1", "burning", 2)] and lost(done, "f1", "burning") == 1
+    for _ in range(4):  # The metal sets as the fire goes out, for the fight (MF16.S13b).
         attack(sim)
     assert the(sim).foes[0].conditions["sundered"] > 0
 
@@ -190,7 +190,7 @@ def test_molten_floor(force: Any) -> None:
     armed(sim)
     the(sim).foes[1].intent = "guard"
     done = move(sim, move="guard", skill="molten_floor")
-    assert marks(done) == [("f1", "burning", 2)]
+    assert marks(done) == [] and lost(done, "f2") == 1 and lost(done, "f1") == 0  # Who stands still sinks.
 
 
 def test_deadly_frost(force: Any) -> None:

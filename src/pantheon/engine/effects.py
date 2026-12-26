@@ -215,6 +215,8 @@ def _tie_words(shares: str, foes: int) -> str:
     every = "both" if foes == 2 else "all of them"
     if shares == "bleeding":
         return f"when one bleeds, {every} bleed"
+    if shares == "falls":  # Tie Them All's (MF16): its own rule does it.
+        return "when one falls, it pulls at " + ("the other" if foes == 2 else "the others")
     return f"what you put on one goes on {every}"
 
 
@@ -1027,7 +1029,7 @@ def share(sim: Simulation, since: int) -> list[str]:
     span, if the tie shares it."""
     fight, words = sim.state.fight, []
     foes = {f.id: f for f in tied(fight)}
-    if fight is None or fight.tie is None or fight.tie.shares == "hits":
+    if fight is None or fight.tie is None or fight.tie.shares in ("hits", "falls"):
         return []
     for type_, p in sim.events[since:]:
         if type_ != "condition_applied" or p["foe"] not in foes:

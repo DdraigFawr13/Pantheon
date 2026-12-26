@@ -54,7 +54,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Death (4): Hands of the Dead, Barrow Wall, Grave Wrappings, Throw Bones
 - Light (5): Judgement, Accusation, Conviction, Censure, Unbowed
 
-## S13: 20 skills, Uncommon and Rare
+## S13: 20 skills, Uncommon and Rare (built 2026-12-26, `varied-skills/s13.md`)
 
 - Blood (1): Tear the Wound
 - Mind (3): Sidestep Fate, Ill Portent, Mirror Images

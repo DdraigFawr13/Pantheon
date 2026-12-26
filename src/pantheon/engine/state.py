@@ -634,7 +634,7 @@ class Tie(BaseModel):
 
     effect: str
     name: str
-    shares: str  # hits, conditions or bleeding.
+    shares: str  # hits, conditions, bleeding, or falls by a skill's own rule.
     foes: list[str]  # Their ids, the one that was struck first.
     passed: int = 0  # The exchange in which a hit last went through it: one an exchange.
 
