@@ -95,9 +95,40 @@ def _commons(rows: tuple[Skill, ...]) -> list[Skill]:
     return [s for s in rows if s.rarity == "common"]
 
 
+def _outside_skills(state: GameState, data: GameData) -> list[str]:
+    """The Common skills for life outside fights that this character may learn now, less what an open offer
+    holds: the everyday magic, which a town teaches for less, only when there is no other (D-242)."""
+    waiting = {s for offer in state.skill_offers for s in offer}
+    found = [
+        s.id
+        for s in _commons(data.skills_on(True))
+        if s.id not in waiting and usable.outside(data, s) and affinity.learnable(state, data, s)
+    ]
+    everyday = data.everyday_magic()
+    return [s for s in found if s not in everyday] or found
+
+
+def _with_outside(sim: Simulation, options: Sequence[str], pool: Sequence[str]) -> list[str]:
+    """The offer with a skill for life outside fights in it, drawn from the pool if none is there yet (D-242).
+    It takes a free place, or else the last one that does not hold the offer's only attack (D-232)."""
+    state, data = sim.state, sim.rules.data
+    rows = {s.id: s for s in data.skills_on(affinity.on(state))}
+    found, made = [s for s in pool if usable.outside(data, rows[s])], list(options)
+    if not found or any(usable.outside(data, rows[s]) for s in made):
+        return made
+    # One that works as the character stands, where there is one.
+    found = [s for s in found if usable.usable(state, data, rows[s])] or found
+    drawn = sim.rng.choose_distinct("world", tuple(sorted(found)), 1)[0]
+    if len(made) < _OFFER_SIZE:
+        return [*made, drawn]
+    strikes = [s for s in made if usable.attacks(data, rows[s])]
+    made[max(i for i, s in enumerate(made) if strikes != [s])] = drawn
+    return made
+
+
 def _offer_affinity_skills(sim: Simulation) -> None:
     """One of 3 Common skills that a town would teach this character, less the everyday magic, which wins no
-    fights, and what another open offer holds."""
+    fights, and what another open offer holds. One of the three is for life outside fights (D-242)."""
     state, data = sim.state, sim.rules.data
     if state.level not in skill_levels(state, data):
         return
@@ -106,7 +137,8 @@ def _offer_affinity_skills(sim: Simulation) -> None:
     pool = [s.id for s in rows if s.id not in out and affinity.learnable(state, data, s)]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
-        sim.emit("skill_offered", {"level": state.level, "options": list(options)})
+        offer = _with_outside(sim, options, _outside_skills(state, data))
+        sim.emit("skill_offered", {"level": state.level, "options": offer})
 
 
 def _class_ids(state: GameState, data: GameData) -> set[str]:
@@ -187,7 +219,7 @@ def _offer_class_skills(sim: Simulation) -> None:
     pool = [s.id for s in open_skills if s.tier == top]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
-        sim.emit("skill_offered", {"level": state.level, "options": list(options)})
+        sim.emit("skill_offered", {"level": state.level, "options": _with_outside(sim, options, pool)})
 
 
 @once
@@ -205,7 +237,8 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     someone from the origin's story, not the Ledger (D-119). The affinity ruleset's rite offers the same pool
     once for each awake affinity (MA.S1), leaving out skills already held and
     the everyday magic, which towns teach for less (D-142, D-214). One of the three is always an attack, where
-    the affinity has one (D-232). `rest`: it wakes late, so a full rest makes the offer."""
+    the affinity has one (D-232), and one is for life outside fights (D-242). `rest`: it wakes late, so a full
+    rest makes the offer."""
     held = sim.state.skills if on_affinity_rules(sim.state) else {}
     everyday = sim.rules.data.everyday_magic() if on_affinity_rules(sim.state) else sim.rules.data.basic_ids()
     pool = [
@@ -222,15 +255,17 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     options = list(sim.rng.choose_distinct("world", tuple(ids), min(_OFFER_SIZE, len(ids))))
     if strikes and not set(options) & set(strikes):
         options[-1] = sim.rng.choose_distinct("world", tuple(strikes), 1)[0]
+    options = _with_outside(sim, options, ids)
     if rest:
         _offer_at_rest(sim, options)
     else:
         sim.emit("skill_offered", {"level": 0, "options": options, "taught": True})
 
 
-def _offer_at_rest(sim: Simulation, pool: Sequence[str]) -> None:
+def _offer_at_rest(sim: Simulation, pool: Sequence[str], outside: Sequence[str] = ()) -> None:
     """Offer 3 of these skills at the end of a full rest: those the character can use as they stand first, the
-    others only where there are too few (D-232). The player may turn such an offer down."""
+    others only where there are too few (D-232). One is for life outside fights: from the pool, or else from
+    `outside` (D-242). The player may turn such an offer down."""
     state, data = sim.state, sim.rules.data
     rows = {s.id: s for s in data.skills_on(True)}
     works = {s for s in pool if usable.usable(state, data, rows[s])}
@@ -238,6 +273,7 @@ def _offer_at_rest(sim: Simulation, pool: Sequence[str]) -> None:
     for part in (sorted(works), sorted(set(pool) - works)):
         if size := min(_OFFER_SIZE - len(options), len(part)):
             options += sim.rng.choose_distinct("world", tuple(part), size)
+    options = _with_outside(sim, _with_outside(sim, options, pool), outside)
     sim.emit("skill_offered", {"level": 0, "options": options, "taught": True, "rest": True})
 
 
@@ -277,7 +313,9 @@ def _style_offers(sim: Simulation) -> None:
 
 def offer_joined(sim: Simulation) -> None:
     """At the end of a full rest, up to 3 of the joined skills and plays for a mix that are open to the
-    character (`own_paths.joinable`), unless an earlier offer of them still waits (MP3.S11, D-199)."""
+    character (`own_paths.joinable`), unless an earlier offer of them still waits (MP3.S11, D-199). Nothing is
+    added to these for life outside fights: they come back at every rest, so that would be a free lesson a
+    night (D-242)."""
     state, data = sim.state, sim.rules.data
     if not on_affinity_rules(state):
         return
@@ -295,11 +333,12 @@ def _left(state: GameState, data: GameData, row: Sequence[str]) -> list[str]:
 
 
 def _offer_row(sim: Simulation, key: str, row: Sequence[str]) -> None:
-    """Offer 3 of a row's skills, and mark it as offered for good."""
+    """Offer 3 of a row's skills, and mark it as offered for good. No path has a skill for life outside
+    fights, so one that a town would teach stands beside them (D-242)."""
     on_offer = {s for offer in sim.state.skill_offers for s in offer}
     pool = [s for s in _left(sim.state, sim.rules.data, row) if s not in on_offer]
     if pool:
-        _offer_at_rest(sim, pool)
+        _offer_at_rest(sim, pool, _outside_skills(sim.state, sim.rules.data))
     sim.emit("style_offered", {"affinity": key})
 
 
