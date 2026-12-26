@@ -329,7 +329,7 @@ Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start.
 - **S7b Conjuring, built 2026-12-26** (D-247 "S7b Conjuring as built"): 22 skills, 4 joined skills and one Epic, open to roll, choose and wake.
 - **S8b Summoning, built 2026-12-26** (D-247 "S8b as built, Summoning"): 28 skills, 4 of them joined, and one Epic, open to roll, choose and wake.
 - **S9b Time, built 2026-12-26** (D-247 "S9b as built, Time"): 26 skills, 5 of them joined, and one Epic, open to roll, choose and wake. All eight are open now.
-- S10 joined skills between two of the new affinities, once all eight are open. All eight are (2026-12-26), so its design may start.
+- S10 joined skills between two of the new affinities. **S10a the design:** 12 of the 28 pairs, one skill each (`docs/specs/joined-new.md`), Proposed 2026-12-26, round `review-joined-new-1`. **S10b the build:** what the owner keeps. **Waits on:** the owner's answers to that round. The other 16 pairs may come after play.
 
 **The builds, three at a time at most:** Force, Poison and Sand; then Arcane, Illusion and Conjuring; then Summoning, after Conjuring, as both keep things standing beside you; then Time alone, since an extra turn has to be graded with everything else in the game. A build whose form is not answered gives its place to the next. They still share `engine/combat.py`, the hooks in `engine/own/`, `RULES_VERSION`, HANDOFF and DECISIONS, so they merge one at a time: the next one merges `main`, runs the checks again and grades its kits again if a rule they use changed.
 
