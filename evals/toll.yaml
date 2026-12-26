@@ -1,7 +1,7 @@
 # Who turns up when the story brings a fight at Level 7 (MF13.S5, D-240), and a scene's approach typed in other words (S4).
 id: toll
 about: A seasoned smith walks a robbed road at Level 7, asks for trouble twice, and tries a way in without a fight.
-create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 1811, violence: moderate}
+create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 1802, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

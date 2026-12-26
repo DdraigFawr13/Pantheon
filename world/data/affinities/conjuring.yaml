@@ -1,9 +1,9 @@
-# Conjuring (MF15.S7, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
-# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+# Conjuring (MF15.S7, D-247): the design is docs/specs/affinity-conjuring-summoning.md, its rules
+# `engine/own/conjuring.py`. How such a file works: docs/specs/new-affinities.md.
 id: conjuring
 place: 6
 kind: rare
-open: false
+open: true
 adds: Inventions   # In a longer mix name: "Fog Mage of Inventions" (D-215).
 mixes:   # With each affinity before it.
   flame: Lamplighter
@@ -30,3 +30,149 @@ mixes:   # With each affinity before it.
   poison: Poisoned Dagger Mage
   sand: Sandcastle Mage
   illusion: Counterfeiter
+stat: intellect
+about: "Things made out of nothing. Let swords, shields and nets stand beside you, or make a new weapon for each attack."
+backlash: "The fingers go on shaping the air and will not stop."
+kit: [handy_tool, length_of_rope]
+basics: [floating_lamp, pen_and_paper]
+style_offer: [falling_anvil, lead_armour, scatter_spikes, fitting_key]
+second_offer: [tall_ladder, dry_tent]
+colour: [prone, 2]
+does: [stand, all_blades, one_shape, every_shape]
+without:
+  element: "a rare affinity: no foe is weak to it or resists it, as with Binding, Space, Blood and Spirit"
+  martial: "it opens no weapon skill of the class rules: what it needs, it makes"
+own_things:
+  - id: things_that_stand
+    affinity: conjuring
+    order: 1
+    name: Things That Stand
+    skills: [conjure_sword, conjure_shield, conjure_net, all_swords_strike]
+    offer: [conjure_sword, conjure_shield]
+    # every: how often a sword attacks, and a weapon you changed out of; slow: a burning sword. shield: percent off one attack.
+    params: {most: 3, every: 4, slow: 5, hits: 1, shield: 50, burns: 2}
+    short: "Swords, shields and nets stand beside you, three at most, and each does one job by itself."
+    text: "What you conjure stands beside you until it is used up or the fight ends: three things at most, and a fourth ends the oldest. A sword attacks by itself every fourth turn. A shield takes half of the next attack on you. A net catches the next foe that is about to make a heavy attack, so that it can't attack that turn."
+  - id: right_weapon
+    affinity: conjuring
+    order: 2
+    name: The Right Weapon
+    skills: [conjure_weapon, every_weapon]
+    offer: [conjure_weapon]
+    params: {axe: 1, open: 50, spear: 50}   # axe: more hits; open: percent more damage in return. spear: percent less.
+    short: "Make a new weapon for each attack: an axe, a hammer or a spear, but never the last one again."
+    text: "Each time you attack with Conjure Weapon you choose what you make. An axe does 1 more hit, but leaves you open: attacks on you do half as much damage again this turn. A hammer goes through a block. A spear keeps the foe off: if it still attacks you this turn, it does half damage. You can't choose the one you used last."
+    meets: "The weapon you change out of stands beside you, if fewer than three things do, and attacks as a sword does."
+epics:
+  - id: castle_until_dawn
+    name: Castle Until Dawn
+    rarity: epic
+    affinities: [conjuring]
+    text: "A small castle with walls, a gate, beds and a fire. It stands until dawn, and nothing gets in unless you open the gate."
+    limit: "once a week"
+    every_days: 7
+    where: outside
+    takes: free
+    params: {}
+    live: true
+effects:
+  - {id: own_conjure_sword, affinity: conjuring, name: Conjure Sword, kind: own, params: {does: stand, thing: sword, says: "a sword stands beside you"}, grows: {}}
+  - {id: own_conjure_shield, affinity: conjuring, name: Conjure Shield, kind: own, params: {does: stand, thing: shield, says: "a shield stands beside you"}, grows: {}}
+  - {id: own_conjure_net, affinity: conjuring, name: Conjure Net, kind: own, params: {does: stand, thing: net, says: "a net stands beside you"}, grows: {}}
+  - {id: own_all_swords_strike, affinity: conjuring, name: All Swords Strike, kind: own, params: {does: all_blades, one_foe: 1, says: "1 more hit for each sword or weapon that stands beside you"}, grows: {}}
+  - {id: own_conjure_weapon, affinity: conjuring, name: Conjure Weapon, kind: own, params: {does: one_shape, says: "you choose an axe, a hammer or a spear"}, grows: {}}
+  - {id: own_every_weapon, affinity: conjuring, name: Every Weapon, kind: own, params: {does: every_shape, one_foe: 1, says: "axe, hammer and spear at once"}, grows: {}}
+  - {id: own_falling_anvil, affinity: conjuring, name: Falling Anvil, kind: own, params: {does: rule, hits: 1, exchanges: 2, says: "the foe is prone ({exchanges}), and loses {hits} more if it was about to make a heavy attack"}, grows: {}}
+  - {id: own_lead_armour, affinity: conjuring, name: Lead Armour, kind: own, params: {does: rule, defence: 15, less: 75, turns: 2, says: "for {turns} turns, attacks on you do {defence} points less, or a foe can't block and its heavy attacks do {less} % less"}, grows: {}}
+  - {id: own_scatter_spikes, affinity: conjuring, name: Scatter Spikes, kind: own, params: {does: rule, hits: 1, turns: 3, says: "for the next {turns} turns, the first foe to attack you loses {hits}, once, and so does each that falls"}, grows: {}}
+  - {id: own_drop_a_cage, affinity: conjuring, name: Drop a Cage, kind: own, params: {does: rule, turns: 2, says: "for {turns} turns, a foe can't attack unless you attack it, or nothing reaches you and you can't attack"}, grows: {}}
+  - {id: own_wall_from_nothing, affinity: conjuring, name: Wall From Nothing, kind: own, params: {does: rule, turns: 2, says: "for {turns} turns only the foe you choose can attack you"}, grows: {}}
+  - {id: own_rain_of_swords, affinity: conjuring, name: Rain of Swords, kind: own, params: {does: rule, hits: 1, one_foe: 1, says: "every other foe loses {hits}; all that stands beside you breaks, each for 1 more"}, grows: {}}
+  - {id: own_standing_ballista, affinity: conjuring, name: Standing Ballista, kind: own, params: {does: rule, most: 3, says: "fire it once with a later move: 1 hit for each turn you blocked and lost no HP, {most} at most"}, grows: {}}
+  - {id: own_burning_sword, affinity: conjuring, name: Burning Sword, kind: own, params: {does: stand, thing: burning_sword, says: "a burning sword stands beside you, and whoever it hits burns"}, grows: {}}
+  - {id: own_sudden_chains, affinity: conjuring, name: Sudden Chains, kind: own, params: {does: rule, one_foe: 1, says: "no heavy attack while the thing it is chained to stands"}, grows: {}}
+  - {id: own_spare_heart, affinity: conjuring, name: Spare Heart, kind: own, params: {does: rule, says: "the next time your HP would reach 0 in this fight, you stay at 1"}, grows: {}}
+  - {id: own_turn_to_statues, affinity: conjuring, name: Turn to Statues, kind: own, params: {does: rule, turns: 2, says: "for {turns} turns each thing beside you takes one whole attack and breaks"}, grows: {}}
+skills:
+  # The start, and the skills for fights.
+  - {id: falling_anvil, name: Falling Anvil, affinity: conjuring, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_falling_anvil],
+     fx: "1 hit, and the foe is knocked down: its attacks do half damage next turn. If it was about to make a heavy attack, it loses 1 more hit",
+     can: "Drops an anvil out of the air: on a trapdoor, a cart, a bell that must not ring, a proud man's hat."}
+  - {id: lead_armour, name: Lead Armour, affinity: conjuring, form: guard, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_lead_armour],
+     fx: "Block, and put a suit of lead on yourself or on a foe, for 2 turns, this one included. On you, attacks do much less damage. On a foe it is far too heavy: it can't block, and its heavy attacks do very little",
+     can: "Puts a suit of lead on someone for some moments: to stand in a gale, sink in a river, or pin a thief to the spot."}
+  - {id: scatter_spikes, name: Scatter Spikes, affinity: conjuring, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_scatter_spikes],
+     fx: "Block. Spikes cover the ground for the next 3 turns. A foe that is knocked down on them loses 1 hit, and so does the first foe that attacks you in one of those turns",
+     can: "Covers the ground with iron spikes for some moments: a doorway, a ford, the road behind you."}
+  - {id: drop_a_cage, name: Drop a Cage, affinity: conjuring, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 5, affinity_only: true, effects: [own_drop_a_cage],
+     fx: "Block, and drop a cage over a foe or over yourself for 2 turns, this one included. A foe in it can't attack, but the cage breaks if you attack it. In it yourself, you can't be hit and can't attack, while your swords go on",
+     can: "Drops an iron cage over one person or beast, you too: to keep a dog off, hold a runaway, sit out a rockfall."}
+  - {id: wall_from_nothing, name: Wall From Nothing, affinity: conjuring, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_wall_from_nothing],
+     fx: "Block, and choose one foe. A wall keeps all the others away from you for 2 turns, this one included, so you fight that one alone",
+     can: "Puts a stone wall up where there was none, for some moments: across a street, a stair, a charging herd."}
+  - {id: rain_of_swords, name: Rain of Swords, affinity: conjuring, form: bolt, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_rain_of_swords],
+     fx: "1 hit on every foe. Then all that stands beside you breaks apart, and each thing does 1 more hit to the foe you chose",
+     can: "Lets blades fall on a whole place at once: a courtyard, a row of tents, a bridge full of soldiers."}
+  - {id: standing_ballista, name: Standing Ballista, affinity: conjuring, form: ward, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_standing_ballista],
+     fx: "Block, and a giant crossbow stands beside you. Each later turn in which you block and lose no HP winds it once, 3 times at most. Fire it once, with any move: 1 hit for each time it was wound",
+     can: "Builds a crossbow as big as a cart that shoots once: at a gate, a mast, a chain, a thing in the sky."}
+  # Things That Stand, then The Right Weapon.
+  - {id: conjure_sword, name: Conjure Sword, affinity: conjuring, form: guard, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_conjure_sword],
+     fx: "Block, and a sword stands beside you. Every fourth turn it attacks by itself for 1 hit",
+     can: "Makes a plain sword that hangs beside you: to cut a rope, bar a door, give a friend something to hold."}
+  - {id: conjure_shield, name: Conjure Shield, affinity: conjuring, form: guard, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_conjure_shield],
+     fx: "Block, and a shield stands beside you. The next attack on you does half damage, and the shield is gone",
+     can: "Makes a shield that hangs in the air: against arrows, hail, falling tiles, a door that bursts open."}
+  - {id: conjure_net, name: Conjure Net, affinity: conjuring, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 5, affinity_only: true, effects: [own_conjure_net],
+     fx: "Block, and a net stands beside you. The next foe about to make a heavy attack is caught and can't attack that turn. Then the net is gone",
+     can: "Makes a strong net that waits for its catch: a runner, a goat, fish, someone falling from a roof."}
+  - {id: all_swords_strike, name: All Swords Strike, affinity: conjuring, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_all_swords_strike],
+     fx: "1 hit, and 1 more for each sword that stands beside you. The swords stay",
+     can: "Sends every blade you have made at one thing: a barred gate, a thick rope, a tree across the road."}
+  - {id: conjure_weapon, name: Conjure Weapon, affinity: conjuring, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_conjure_weapon],
+     fx: "1 hit with a weapon you make on the spot. Choose an axe (1 more hit, but it leaves you open), a hammer (through a block) or a spear (keeps the foe off), but not the one you used last",
+     can: "Puts an axe, a hammer or a spear in your empty hand: to fell a post, break a lock, reach across a gap."}
+  - {id: every_weapon, name: Every Weapon, affinity: conjuring, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_every_weapon],
+     fx: "1 hit with axe, hammer and spear at once, so you get the good of all three, and the axe doesn't leave you open",
+     can: "Sets axe, hammer and spear to work at once on one thing: a wall of planks, a wreck, a locked wagon."}
+  # Outside fights: two that come free, two that are cheap to learn, and five more.
+  - {id: handy_tool, name: Handy Tool, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Make a plain tool you have used before, such as a hammer, a needle or a spoon. It lasts 10 minutes",
+     can: "Makes one plain tool you have used before: a needle, a spade, a saw, a spoon, a pair of tongs."}
+  - {id: length_of_rope, name: Length of Rope, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Make ten steps of strong rope. It lasts an hour",
+     can: "Makes ten steps of strong rope for an hour: to climb, tie up a prisoner, tow a boat, hang washing."}
+  - {id: floating_lamp, name: Floating Lamp, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Make a lamp that hangs in the air and follows you for an hour",
+     can: "Makes a lamp that follows you by itself for an hour, or waits where you leave it: in a cave, on a cliff."}
+  - {id: pen_and_paper, name: Pen and Paper, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+     fx: "Make a pen, ink and paper. What you write stays, even when the pen is gone",
+     can: "Gives you pen, ink and paper anywhere: for a letter, a map, a copied page, a note under a door."}
+  - {id: fitting_key, name: Fitting Key, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Look into a plain lock and make the key for it. It works once. It doesn't open a lock held by magic",
+     can: "Makes the key for one plain lock you can look into: a door, a chest, a pair of shackles, a music box."}
+  - {id: tall_ladder, name: Tall Ladder, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Make a ladder as high as a house. It lasts 10 minutes",
+     can: "Makes a ladder as high as a house: to a window, over a wall, down a well, across a narrow gap."}
+  - {id: dry_tent, name: Dry Tent, affinity: conjuring, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+     fx: "Make a tent with four beds that stands until morning. Rain and wind stay out",
+     can: "Makes a tent with four beds until morning: dry in rain, still in wind, and a roof for strangers."}
+  - {id: instant_bridge, name: Instant Bridge, affinity: conjuring, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+     fx: "Make a bridge up to twenty steps long. It lasts 10 minutes",
+     can: "Makes a bridge up to twenty steps long: over a river, a chasm, a burnt stair, from roof to roof."}
+  - {id: make_it_vanish, name: Make It Vanish, affinity: conjuring, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+     fx: "End something you made at the moment you choose, from any distance you can see: the bridge someone is standing on, or the wall you hid behind",
+     can: "Ends one thing you made, when you choose and as far as you can see: a bridge, a rope, a ladder in use."}
+  # With one of the older affinities.
+  - {id: burning_sword, name: Burning Sword, affinity: conjuring, joins: flame, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, leans: things_that_stand, affinity_only: true, effects: [own_burning_sword],
+     fx: "Block, and a burning sword stands beside you. It is one of your three things. Every fifth turn it attacks by itself, and whoever it hits also burns for 2 turns. It needs the path Things That Stand",
+     can: "Makes a sword that burns and hangs beside you: a torch, a warning, a way to light many fires."}
+  - {id: sudden_chains, name: Sudden Chains, affinity: conjuring, joins: binding, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, leans: things_that_stand, affinity_only: true, effects: [own_sudden_chains],
+     fx: "1 hit, and the foe is chained to one of your things, a sword if you have one. While that thing stands beside you, the foe can't make a heavy attack. It needs the path Things That Stand",
+     can: "Chains two things together out of nothing: a thief to a post, a cart to a gate, a boat to its pier."}
+  - {id: spare_heart, name: Spare Heart, affinity: conjuring, joins: life, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, limit: fight, affinity_only: true, effects: [own_spare_heart],
+     fx: "Block, and make a second heart. The next time your HP would reach 0 in this fight, you stay at 1 and the heart is gone",
+     can: "Makes a second heart that beats beside the first: for a last stand, a poisoned cup, a healer's proof."}
+  - {id: turn_to_statues, name: Turn to Statues, affinity: conjuring, joins: stone, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, leans: things_that_stand, affinity_only: true, effects: [own_turn_to_statues],
+     fx: "Block. For 2 turns, this one included, what stands beside you is stone: it does nothing by itself, but each thing takes one whole attack for you and breaks. It needs the path Things That Stand",
+     can: "Turns things you have made to stone for some moments: a tent, a rope, a ladder nobody can cut."}

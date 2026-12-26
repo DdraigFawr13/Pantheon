@@ -1,6 +1,6 @@
 # Conjuring and Summoning: their skills and paths (MF15.S7, S8)
 
-- **Status:** Approved by the owner, 2026-12-26, in chat ("I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"), read as rounds `review-conjuring-1` and `review-summoning-1` with every recommendation and no cuts; neither round had a saved answer. **Subject to the skills review** ("Make skills varied and clever"): these skills go through what it decides. No build before that. Nothing is built.
+- **Status:** Approved by the owner, 2026-12-26, in chat ("I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"), read as rounds `review-conjuring-1` and `review-summoning-1` with every recommendation and no cuts; neither round had a saved answer. **Subject to the skills review** ("Make skills varied and clever"): these skills go through what it decides. **Conjuring is built, 2026-12-26** (MF15.S7b, rules 2026.12.185): D-247 "S7b Conjuring as built" says what is assumed and measured. Where the build turned something, the tables say "as built". Summoning (S8b) is not built; "For Summoning's build" says what it can use.
 - **Read with it:** D-247, `affinity-own.md` (terms, path rules, the strength band), `ability-text.md`, `docs/names.md`.
 
 ## The line between them
@@ -17,12 +17,12 @@ Rules: conjured things can't be sold, eaten or turned into coin (what Pen and Pa
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Conjure Sword | Common block | Block, and a sword stands beside you. Every third turn it attacks by itself for 1 hit. |
+| Conjure Sword | Common block | Block, and a sword stands beside you. As built: every fourth turn it attacks by itself for 1 hit. |
 | Conjure Shield | Common block, 3 turns between uses | Block, and a shield stands beside you. The next attack on you does half damage, and the shield is gone. |
-| Conjure Net | Common block, 3 turns between uses | Block, and a net stands beside you. The next foe about to make a heavy attack is caught and can't attack that turn. Then the net is gone. |
+| Conjure Net | Common block, 5 turns between uses (as built; it was 3) | Block, and a net stands beside you. The next foe about to make a heavy attack is caught and can't attack that turn. Then the net is gone. |
 | All Swords Strike | Uncommon attack | 1 hit, and 1 more for each of your swords. The swords stay. |
 
-**Exactly.** Three at most, repeats allowed; a fourth ends the oldest. Sword: at End, every 3rd exchange after the one it was made in, the first foe within reach loses 1. Shield: takes the next blow still coming, also in the turn it is made: that blow × 50 %, then gone. Net: before the foes strike, a foe showing a heavy blow is held 1 turn, under the rule against locking, then the net is gone. All Swords Strike: +1 hit for each sword, under the cap of 3.
+**Exactly.** Three at most, repeats allowed; a fourth ends the oldest. Sword: at End, every 4th exchange (as built) after the one it was made in, the first foe within reach loses 1. Shield: takes the next blow still coming, also in the turn it is made: that blow × 50 %, then gone. Net: before the foes strike, a foe showing a heavy blow is held 1 turn, under the rule against locking, then the net is gone. All Swords Strike: +1 hit for each sword, under the cap of 3.
 
 ### Path 2: The Right Weapon
 
@@ -31,21 +31,21 @@ Rules: conjured things can't be sold, eaten or turned into coin (what Pen and Pa
 | Conjure Weapon | Common attack | 1 hit with a weapon you make on the spot. Choose an axe, a hammer or a spear, but not the one you used last. |
 | Every Weapon | Uncommon attack, 4 turns between uses | 1 hit with axe, hammer and spear at once, so you get what all three do. |
 
-**Exactly.** Axe +1 hit. Hammer ignores guard. Spear: the target's blow this turn × 50 %, hit or miss. A shape can't follow itself; Every Weapon uses all three and changes no shape. The choice comes before the roll.
+**Exactly.** Axe +1 hit; as built, it also leaves the character open: every blow this turn × 150 %, hit or miss. Hammer ignores guard. Spear: the target's blow this turn × 50 %, hit or miss. A shape can't follow itself; Every Weapon uses all three, without the axe's opening, and changes no shape. The choice comes before the roll.
 
-**With both paths:** the weapon you change out of stands as a sword, one of the three, and strikes every 4th turn.
+**With both paths:** the weapon you change out of stands as a sword, one of the three, and strikes every 4th turn. As built: only if fewer than three things stand, so it never ends one.
 
 ### Skills for fights
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Falling Anvil | Common attack | 1 hit, and the foe is knocked down: its attacks do half damage for 1 turn. If it was about to make a heavy attack, it loses 1 more hit. |
-| Lead Armour | Common block | Block, and put a suit of armour on yourself or on a foe. On you it gives 15 more defence for 2 turns. On a foe it is far too heavy: for 2 turns it can't block or make a heavy attack. |
-| Scatter Spikes | Common block | Block. Spikes cover the ground for 3 turns. A foe that is knocked down on them loses 1 hit, and so does the first foe to attack you each turn. |
-| Drop a Cage | Uncommon, 4 turns between uses | Put a cage around a foe or around yourself for 2 turns. A caged foe can't attack, but the cage breaks if you hit it. In a cage yourself, you can't be hit and can't attack, while your swords go on fighting. |
+| Falling Anvil | Common attack | 1 hit, and the foe is knocked down: its attacks do half damage this turn and next (as built). If it was about to make a heavy attack, it loses 1 more hit. |
+| Lead Armour | Common block | Block, and put a suit of armour on yourself or on a foe. On you it gives 15 more defence for 2 turns. On a foe it is far too heavy: for 2 turns it can't block, and its heavy attacks do 75 % less damage (as built; it could make none). |
+| Scatter Spikes | Common block | Block. Spikes cover the ground for 3 turns. A foe that is knocked down on them loses 1 hit, and so does the first foe to attack you from next turn on, once for each use (as built; it was one each turn, at once). |
+| Drop a Cage | Uncommon block, 5 turns between uses (as built) | Block, and put a cage around a foe or around yourself for 2 turns. A caged foe can't attack, but the cage breaks if you attack it, hit or miss (as built). In a cage yourself, you can't be hit and can't attack, while your swords go on fighting. |
 | Wall From Nothing | Uncommon block, 4 turns between uses | Block, and choose one foe. A wall keeps all the others away from you for 2 turns, so you fight that one alone. |
-| Rain of Swords | Rare attack | 1 hit on every foe. Then your standing things break apart, and each does 1 more hit to a foe you choose. |
-| Standing Ballista | Rare block, once a fight | Block, and a giant crossbow stands beside you. It does 1 hit when you fire it, and 1 more for each turn you waited, up to 3. Firing it doesn't use your turn. |
+| Rain of Swords | Rare attack, once a fight (as built) | 1 hit on every foe. Then your standing things break apart, and each does 1 more hit to the foe you aimed at. |
+| Standing Ballista | Rare block, once a fight | Block, and a giant crossbow stands beside you. As built: each later turn in which you block and lose no HP winds it once, up to 3 times, and it does 1 hit for each when you fire it. Firing it doesn't use your turn. |
 
 ### Skills outside fights
 
@@ -65,8 +65,8 @@ Rules: conjured things can't be sold, eaten or turned into coin (what Pen and Pa
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Burning Sword | Conjuring + Flame | Block, and a burning sword stands beside you. It counts as one of your three. Each time it hits, the foe also burns for 2 turns. |
-| Sudden Chains | Conjuring + Binding | 1 hit. Chain the foe to one of your standing things. While that thing stands, the foe is tied and can't make a heavy attack. |
+| Burning Sword | Conjuring + Flame | Block, and a burning sword stands beside you. It counts as one of your three. As built: it attacks every fifth turn, and the foe also burns for 2 turns. |
+| Sudden Chains | Conjuring + Binding | 1 hit. Chain the foe to one of your standing things (as built: to a sword if there is one, chosen for you). While that thing stands, the foe is tied and can't make a heavy attack. |
 | Spare Heart | Conjuring + Life | Once a fight. Block, and make a second heart. The next time your health would reach 0 in this fight, you stay at 1 and the heart is gone. |
 | Turn to Statues | Conjuring + Stone | Block. For 2 turns your standing things are stone: they stop acting, but each one takes a whole attack for you before it breaks. |
 | Castle Until Dawn | Epic, once a week | A small castle with walls, a gate, beds and a fire. It stands until dawn, and nothing gets in unless you open the gate. |
@@ -161,6 +161,18 @@ A throwaway prototype on the real engine, with Iron and Spirit standing in and b
 
 ## For the builds
 
-- Engine: an attack skill's choice made before its roll is not passed to `Path.extra_hits`; the prototype used `orders`.
+- **Settled by S7b:** an attack skill's choice made before its roll reaches its rule through `Path.picked`, on the card too.
 - S8b builds after S7b, as both keep things standing beside the character.
 - Prototype, output and the forms' generator: `pantheon-plan/tools/conjuring-summoning/` in the project files.
+
+### For Summoning's build
+
+What Conjuring left that Summoning can use (`engine/own/conjuring.py`):
+
+- **What stands is words on the fight:** `Fight.own_words["things"]` as `"sword:3 net:4"`, each kind with the turn it was made in. `things`, `_keep` and `_due` read, write and count it. A creature and what is on its way fit the same shape (`"giant:3"`, `"dragon:4"`), so no save changes.
+- **It strikes at the end of a turn:** `Path.end` with `lose(sim, foe, hits, name)` on the first foe in `reachable`, or on another if that one fell. A condition it puts on goes through `after_tick` as a `Later`, or the turn's end takes a turn off it at once.
+- **It takes a blow:** `takes_blow` with a name when it takes the whole one (`TurnToStatues`); for half of one, note the turn on the foe there and cut the blow in `Path.blow` (the shield).
+- **An order beside any move:** `orders` with `naming("fire", foes)`, `ordered`, and `choice_words` for the card (`StandingBallista`). A skill with a choice of its own can't carry an order in the same move.
+- **"On me" or "on f2":** `options` and `named` (`LeadArmour`, `DropACage`), and `Path.picked` for a choice that must be known before the dice.
+- **Stopping a foe:** ask `can_stop` first and note `stopped` on it, so that nothing locks one foe for good.
+- **Numbers to expect:** plain Conjuring already wins about 94 % against one elite, so what stands may add very little. What worked was a longer wait, a price or a condition, not a smaller hit.

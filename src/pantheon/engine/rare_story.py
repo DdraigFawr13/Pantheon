@@ -16,7 +16,7 @@ from typing import Any
 from pantheon.engine import grudges, rare, travel, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.rare import Handler, RareUse
-from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Errand, Ice, Lie, in_ice
+from pantheon.engine.rare_story_state import PREFIX, Beaten, Brew, Castle, Errand, Ice, Lie, in_ice
 from pantheon.engine.state import Body, GameState, Hook, Npc, disposition_of
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -44,6 +44,7 @@ TASKS = {"follow": "following", "listen": "listening to", "fetch": "bringing bac
 MIRACLES = ("mend", "cure", "shelter", "strike", "sign")
 ME = ("me", "myself", "self", "you", "yourself", "the character")
 _DIGIT = re.compile(r"\d")
+_WHERE = 80  # Letters that may say where the castle stands.
 _DEATH_KINDS = ("dies",)
 
 
@@ -512,6 +513,21 @@ def everyone_believes(sim: Simulation, args: RareUse) -> dict[str, Any]:
     }
 
 
+def castle_until_dawn(sim: Simulation, args: RareUse) -> dict[str, Any]:
+    """MF15.S7, D-247."""
+    state = sim.state
+    _quiet(state)
+    where = _words(args.target, "where the castle stands")
+    if len(where) > _WHERE:
+        raise Rejected(f"say where the castle stands in {_WHERE} letters at most")
+    castle = Castle(where=where, until=dawn(state))
+    tell(sim, "castle_made", f"Castle Until Dawn: it stands {_as_part(where)}", castle=castle.model_dump())
+    return {
+        "summary": f"A small castle stands {_as_part(where)}, with walls, a gate, beds and a fire. It stands "
+        "until the next dawn, and nothing gets in unless the character opens the gate."
+    }
+
+
 def _lie_ends(sim: Simulation, lie: Lie) -> None:
     state = sim.state
     tell(sim, "lie_known", f"Dawn: {lie.place} knows it was a lie, and that you told it")
@@ -731,6 +747,8 @@ def time_passed(sim: Simulation) -> None:
     held = state.wonders
     if held.lie is not None and state.minutes >= held.lie.until:
         _lie_ends(sim, held.lie)
+    if held.castle is not None and state.minutes >= held.castle.until:
+        tell(sim, "castle_gone", "Dawn: your castle is gone")
     if held.risen is not None and state.minutes >= held.risen.until:
         person = _by_id(state, held.risen.npc)
         assert person is not None
@@ -781,6 +799,7 @@ ASKS = {
     "one_more_day": "target: the dead person; introduce_npc them first if they are not known.",
     "everyone_believes": "words: the one false thing; target: the place; other: the known people there, "
     "with commas.",
+    "castle_until_dawn": "target: where it stands, in a few words, such as on the hill above the road.",
     "perfect_poison": "choice: sleep, sickness or death; target: whom or what it is meant for; other: in how "
     "many hours it works, as a number.",
     "bottle_a_foe": "target: a foe beaten in the last fight, today; other: the object. Called in a fight, it "
@@ -844,6 +863,12 @@ def lines(state: GameState, data: GameData) -> list[str]:
             f"Everyone Believes: until the next dawn everyone in {held.lie.place} takes this as true: "
             f"{held.lie.words}. They act on it and no check is needed to be believed. It is still false."
         )
+    if held.castle is not None:
+        found.append(
+            f"Castle Until Dawn: until the next dawn the character's small castle stands "
+            f"{_as_part(held.castle.where)}, with walls, a gate, beds and a fire. Nothing gets in "
+            "unless the character opens the gate. At dawn it is gone."
+        )
     if held.brew is not None and held.brew.turn is None:
         found.append(
             f"Perfect Poison: one poison for {held.brew.meant}, {held.brew.does}. Nobody can taste, find or "
@@ -878,6 +903,8 @@ def rows(state: GameState, data: GameData) -> dict[str, str]:
         found["one_more_day"] = f"{person.name} lives until the next dawn."
     if held.lie is not None:
         found["everyone_believes"] = f"Until dawn, {held.lie.place} believes: {held.lie.words}."
+    if held.castle is not None:
+        found["castle_until_dawn"] = f"Your castle stands {_as_part(held.castle.where)} until dawn."
     if held.brew is not None:
         when = max(0, -(-(held.brew.at - state.minutes) // 60))
         found["perfect_poison"] = f"One poison for {held.brew.meant}: {held.brew.does}, " + (
@@ -898,6 +925,7 @@ HANDLERS = {
     "blood_kin": Handler(blood_kin),
     "one_more_day": Handler(one_more_day),
     "everyone_believes": Handler(everyone_believes),
+    "castle_until_dawn": Handler(castle_until_dawn),
     "perfect_poison": Handler(perfect_poison),
     "bottle_a_foe": Handler(bottle_a_foe, goes_on=_breaks),
     "call_a_miracle": Handler(call_a_miracle),

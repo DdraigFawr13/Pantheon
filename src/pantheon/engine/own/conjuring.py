@@ -1,11 +1,649 @@
-"""Conjuring (MF15.S7, D-247). Its rows are in `world/data/affinities/conjuring.yaml`.
+"""Conjuring (MF15.S7, D-247; docs/specs/affinity-conjuring-summoning.md). Its rows are in
+`world/data/affinities/conjuring.yaml`.
 
-`RULES` holds its paths, by the id of their rows, and `SKILLS` the skills with a rule of their own.
+`RULES` holds its paths, by the id of their rows, and `SKILLS` the skills with a rule of their own. What
+stands beside the character is one list in the fight's words (`things`), each with the turn it was made in.
+What lasts is kept as the last exchange it works in, the one now played too.
 """
 
 from __future__ import annotations
 
-from pantheon.engine.own.parts import Path
+from typing import NamedTuple
 
-RULES: dict[str, Path] = {}
-SKILLS: dict[str, Path] = {}
+from pantheon.engine.checks import Outcome
+from pantheon.engine.effects import HIT_FORMS, Active, Spend
+from pantheon.engine.magic import CLEAN
+from pantheon.engine.own.joined import Mine
+from pantheon.engine.own.parts import (
+    Act,
+    Blow,
+    Found,
+    Later,
+    Path,
+    Turn,
+    can_stop,
+    doing,
+    fight_of,
+    lose,
+    may_stop,
+    met,
+    note,
+    put,
+    running,
+    turns_left,
+    turns_word,
+)
+from pantheon.engine.own.shared import named, naming
+from pantheon.engine.state import Foe, GameState
+from pantheon.engine.timeline import Simulation
+from pantheon.world.schemas import GameData, OwnThing, Skill
+
+STANDS, RIGHT = "things_that_stand", "right_weapon"
+HELD, PRONE, BURNING, HEAVY = "held", "prone", "burning", "heavy"
+THINGS = "things"  # On the fight, in words: what stands, oldest first, as "sword:3 net:4".
+SWORD, SHIELD, NET, BLAZE, LEFT = "sword", "shield", "net", "burning_sword", "weapon"
+NAMES = {SWORD: "sword", SHIELD: "shield", NET: "net", BLAZE: "burning sword", LEFT: "weapon"}
+BLADES = (SWORD, BLAZE, LEFT)  # What attacks.
+SHIELDED, SCORCHED = "shielded", "scorched"  # On a foe: the turn a shield met it; the turn it was set alight.
+STONE = "turn_to_statues"  # The last turn in which what stands is stone.
+AXE, HAMMER, SPEAR = SHAPES = ("axe", "hammer", "spear")
+SHAPE, PICKED = "shape", "shape_now"  # The shape used last; the one picked for the attack now made.
+EVERY = "every"  # Picked: all three at once.
+SPEARED = "speared"  # On a foe: the turn a spear kept it off.
+AXED = "axed"  # On the fight: the turn in which an axe left the character open.
+ON_ME, ON = "on me", "on"  # What Lead Armour and Drop a Cage ask: the character, or a foe ("on f2").
+WORN, LEADEN = "lead_armour", "leaden"  # On the character; on a foe.
+SPIKES = "scatter_spikes"  # The last turn with spikes on the ground.
+FRESH = "fresh_spikes"  # The turn they were laid in, until a foe comes at the character over them.
+FELL = "fell_on_spikes"  # On a foe that fell at a turn's very end.
+CAGE, CAGED = "drop_a_cage", "caged"  # On the character; on a foe.
+WALL, KEPT_OFF = "wall_from_nothing", "behind_the_wall"  # The last turn it stands; on a foe it keeps off.
+BUILT, WOUND = "standing_ballista", "ballista_wound"  # The turn it was made in; how often it was wound.
+FIRE = "fire"  # The order.
+CHAINED = "chained_to"  # On a foe: the turn the thing it is chained to was made in.
+HEART = "spare_heart"
+
+
+def _now(state: GameState) -> int:
+    return fight_of(state).exchange
+
+
+# Things That Stand ------------------------------------------------------------------------------------------
+
+
+class Thing(NamedTuple):
+    kind: str
+    made: int  # The turn.
+
+
+def things(state: GameState) -> list[Thing]:
+    """What stands beside the character, oldest first."""
+    kept = fight_of(state).own_words.get(THINGS, "").split()
+    return [Thing(kind, int(made)) for kind, _, made in (k.partition(":") for k in kept)]
+
+
+def _keep(sim: Simulation, standing: list[Thing]) -> None:
+    note(sim, THINGS, " ".join(f"{t.kind}:{t.made}" for t in standing) or None)
+
+
+def _stand(sim: Simulation, row: OwnThing, kind: str) -> list[str]:
+    """One more thing stands; past the most there may be, the oldest ends."""
+    up = [*things(sim.state), Thing(kind, _now(sim.state))]
+    gone, up = up[: -row.params["most"]], up[-row.params["most"] :]
+    _keep(sim, up)
+    return [
+        f"A {NAMES[kind]} stands beside the character.",
+        *(f"The oldest thing, a {NAMES[t.kind]}, is gone." for t in gone),
+    ]
+
+
+def _end(sim: Simulation, thing: Thing) -> None:
+    up = things(sim.state)
+    up.remove(thing)
+    _keep(sim, up)
+
+
+def _oldest(state: GameState, kind: str) -> Thing | None:
+    return next((t for t in things(state) if t.kind == kind), None)
+
+
+def blades(state: GameState) -> int:
+    return sum(t.kind in BLADES for t in things(state))
+
+
+def stone(state: GameState) -> int:
+    """The turns for which what stands is still stone, this one too."""
+    return turns_left(state, fight_of(state).own.get(STONE))
+
+
+class ThingsThatStand(Path):
+    """Up to three things, each with one job. A sword attacks now and then; the others wait for theirs."""
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        made = doing(acts, "stand")
+        return _stand(sim, row, str(made.params["thing"])) if made is not None else []
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        every, n = doing(acts, "all_blades"), blades(state)
+        return [Spend(every.effect.name, "", 0, n)] if every is not None and n else []
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        """The net falls on a foe about to attack heavily, unless the character has just stopped it."""
+        net = _oldest(sim.state, NET)
+        if not act.last or net is None or stone(sim.state):
+            return []
+        stopped = act.target if act.kind == "attack" and act.outcome in CLEAN else None
+        for foe in fight_of(sim.state).reachable:
+            if foe.intent == HEAVY and foe.id != stopped and can_stop(sim, foe):
+                _end(sim, net)
+                return [f"The net falls on {foe.name}.", put(sim, foe, HELD, 1, f"Net: {HELD} (1)")]
+        return []
+
+    def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
+        up = things(sim.state)
+        if stone(sim.state) and up:
+            _end(sim, up[0])
+            return f"A {NAMES[up[0].kind]} of stone takes {foe.name}'s attack and breaks."
+        shield = _oldest(sim.state, SHIELD)
+        if shield is not None:  # It takes a part only, so the blow still comes.
+            _end(sim, shield)
+            note(sim, SHIELDED, _now(sim.state), foe)
+        return None
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        met_it = foe.own.get(SHIELDED) == _now(state)
+        return percent * (100 - row.params["shield"]) // 100 if met_it else percent
+
+    def _due(self, state: GameState, row: OwnThing, thing: Thing) -> int:
+        """In how many turns it attacks: 0 for now."""
+        every = row.params["slow" if thing.kind == BLAZE else "every"]
+        age = _now(state) - thing.made
+        return -age % every if age else every
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        if stone(sim.state):
+            return
+        for thing in things(sim.state):
+            up = fight_of(sim.state).reachable
+            if thing.kind in BLADES and up and not self._due(sim.state, row, thing):
+                lose(sim, up[0], row.params["hits"], NAMES[thing.kind].capitalize())
+                if thing.kind == BLAZE and up[0].hp:
+                    note(sim, SCORCHED, _now(sim.state), up[0])
+
+    def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
+        lit = [f for f in fight_of(sim.state).standing if f.own.get(SCORCHED) == _now(sim.state)]
+        turns = row.params["burns"]
+        return [Later(f, BURNING, turns, f"Burning sword: {BURNING} ({turns})") for f in lit]
+
+    def holds(self, state: GameState, row: OwnThing) -> bool:
+        return bool(things(state))
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        up = things(state)
+        if not up:
+            return []
+        if left := stone(state):
+            said = [NAMES[t.kind] for t in up]
+            return [f"Turned to stone for {turns_word(left)}: {', '.join(said)}"]
+        return [f"Standing beside you: {', '.join(self._told(state, row, t) for t in up)}"]
+
+    def _told(self, state: GameState, row: OwnThing, thing: Thing) -> str:
+        if thing.kind not in BLADES:
+            return NAMES[thing.kind]
+        due = self._due(state, row, thing)
+        when = f"in {turns_word(due)}" if due else "at the end of this turn"
+        return f"{NAMES[thing.kind]} (attacks {when})"
+
+
+# The Right Weapon -------------------------------------------------------------------------------------------
+
+
+class RightWeapon(Path):
+    """A weapon made for each attack, and never the same one twice in a row."""
+
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        if skill.id != "conjure_weapon":
+            return ()
+        last = fight_of(state).own_words.get(SHAPE) if state.fight is not None else None
+        return tuple(s for s in SHAPES if s != last)
+
+    def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
+        note(sim, PICKED, choice)
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        less = row.params["spear"]
+        words = {
+            AXE: "You use an axe: it does more damage, but attacks on you do "
+            f"{row.params['open']} % more damage this turn.",
+            HAMMER: "You use a hammer: blocking doesn't protect the foe.",
+            SPEAR: f"You use a spear: if the foe still attacks you this turn, it does {less} % less damage.",
+        }
+        return [words[choice]] if choice in words else []
+
+    def _uses(self, state: GameState, skill: Skill | None, shape: str) -> bool:
+        if skill is None:
+            return False
+        picked = fight_of(state).own_words.get(PICKED) if skill.id == "conjure_weapon" else None
+        return skill.id == "every_weapon" or picked == shape
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return self._uses(state, skill, HAMMER)
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        return [Spend("Axe", "", 0, row.params["axe"])] if self._uses(state, skill, AXE) else []
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        """Hit or miss: the spear keeps its foe off, and the weapon in hand changes."""
+        words, state = [], sim.state
+        foe = next((f for f in fight_of(state).standing if f.id == act.target), None)
+        if foe is not None and self._uses(state, act.skill, SPEAR):
+            note(sim, SPEARED, _now(state), foe)
+        if (new := fight_of(state).own_words.get(PICKED)) is None:
+            return []
+        old = fight_of(state).own_words.get(SHAPE)
+        if new == AXE:
+            note(sim, AXED, _now(state))
+        note(sim, PICKED, None)
+        note(sim, SHAPE, new)
+        if old is not None and met(state, sim.rules.data, row.affinity):
+            stands = running(state, sim.rules.data)[STANDS]
+            if len(things(state)) < stands.params["most"]:  # It never takes the place of another thing.
+                _stand(sim, stands, LEFT)
+                words.append(f"The {old} stands beside the character.")
+        return words
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        if fight_of(state).own.get(AXED) == _now(state):
+            percent = percent * (100 + row.params["open"]) // 100
+        kept_off = foe.own.get(SPEARED) == _now(state)
+        return percent * (100 - row.params["spear"]) // 100 if kept_off else percent
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        last = fight_of(state).own_words.get(SHAPE)
+        return [f"{row.name}: you used the {last} last"] if last else []
+
+
+# Skills with a rule of their own ----------------------------------------------------------------------------
+
+
+class FallingAnvil(Mine):
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        raised = self.is_mine(skill, row) and foe.intent == HEAVY
+        return [Spend(row.name, "", 0, row.params["hits"])] if raised else []
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        turns = row.params["exchanges"]
+        down = blow.hits and blow.foe.hp
+        return [put(sim, blow.foe, PRONE, turns, f"{row.name}: {PRONE} ({turns})")] if down else []
+
+
+class LeadArmour(Mine):
+    """On the character it is armour; on a foe it is only a weight."""
+
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        return (ON_ME, *naming(ON, fight_of(state).reachable))
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        long = f"for {turns_word(row.params['turns'])}, this one included"
+        if choice == ON_ME:
+            return [f"You wear the armour {long}."]
+        less = row.params["less"]
+        return [
+            f"{f.name} can't block {long}, and its heavy attacks do {less} % less damage to you."
+            for f in named(state, choice, ON)
+        ]
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        if not self.is_mine(skill, row):
+            return []
+        last, on = _now(sim.state) + row.params["turns"] - 1, named(sim.state, choice, ON)
+        for foe in on:
+            note(sim, LEADEN, last, foe)
+        if on:
+            return [f"A suit of lead closes around {on[0].name}."]
+        note(sim, WORN, last)
+        return ["A suit of lead closes around the character."]
+
+    def _heavy(self, state: GameState, foe: Foe) -> int:
+        return turns_left(state, foe.own.get(LEADEN))
+
+    def defence_bonus(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        return row.params["defence"] if turns_left(state, fight_of(state).own.get(WORN)) else 0
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return self._heavy(state, foe) > 0
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        return (
+            percent * (100 - row.params["less"]) // 100
+            if foe.intent == HEAVY and self._heavy(state, foe)
+            else percent
+        )
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = turns_left(state, fight_of(state).own.get(WORN))
+        return [f"{row.name}: {turns_word(left)}"] if left else []
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        left = self._heavy(state, foe)
+        return {"in lead armour": left} if left else {}
+
+
+class ScatterSpikes(Mine):
+    """Whoever falls on them is hurt, and the first to come at the character once they are there."""
+
+    def _left(self, state: GameState) -> int:
+        return turns_left(state, fight_of(state).own.get(SPIKES))
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, FRESH, _now(sim.state))
+        note(sim, SPIKES, _now(sim.state) + row.params["turns"])
+        return ["Spikes cover the ground."]
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        near = [f for f in turn.hitters if f.hp]
+        if near and fight_of(sim.state).own.get(FRESH, _now(sim.state)) < _now(sim.state):
+            note(sim, FRESH, None)
+            if self._left(sim.state):
+                lose(sim, near[0], row.params["hits"], row.name)
+
+    def _fallen(self, sim: Simulation) -> set[str]:
+        """Who was knocked down since the last turn closed, by id."""
+        ends = [i for i, (type_, _) in enumerate(sim.events) if type_ == "exchange_ended"]
+        since = sim.events[ends[-1] + 1 if ends else 0 :]
+        return {str(p["foe"]) for t, p in since if t == "condition_applied" and p["condition"] == PRONE}
+
+    def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
+        down = self._fallen(sim)
+        for foe in fight_of(sim.state).standing:
+            fell = foe.id in down or foe.own.get(FELL)
+            note(sim, FELL, None, foe)
+            if fell and self._left(sim.state):
+                lose(sim, foe, row.params["hits"], row.name)
+        return []
+
+    def drawn(self, sim: Simulation, row: OwnThing) -> None:
+        down = self._fallen(sim) if self._left(sim.state) else set()
+        for foe in fight_of(sim.state).standing:
+            if foe.id in down:
+                note(sim, FELL, 1, foe)
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = self._left(state)
+        return [f"{row.name}: spikes on the ground for {turns_word(left)}"] if left else []
+
+
+class DropACage(Mine):
+    """Around a foe it breaks once the character attacks it. Around the character nothing gets in or out."""
+
+    def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
+        free = [f for f in fight_of(state).reachable if may_stop(state, data, f)]
+        return (ON_ME, *naming(ON, free))
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        long = f"for {turns_word(row.params['turns'])}, this one included"
+        if choice == ON_ME:
+            return [f"No attack reaches you {long}, and you can't attack in that time."]
+        return [f"{f.name} can't attack you {long}, unless you attack it." for f in named(state, choice, ON)]
+
+    def after_cast(
+        self,
+        sim: Simulation,
+        row: OwnThing,
+        skill: Skill,
+        outcome: Outcome,
+        acts: list[Active],
+        target: str | None,
+        choice: str | None,
+    ) -> list[str]:
+        if not self.is_mine(skill, row):
+            return []
+        last, on = _now(sim.state) + row.params["turns"] - 1, named(sim.state, choice, ON)
+        for foe in on:
+            note(sim, CAGED, last, foe)
+            note(sim, "stopped", last, foe)
+        if on:
+            return [f"A cage drops over {on[0].name}."]
+        note(sim, CAGE, last)
+        return ["A cage drops over the character."]
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        """Any attack on the foe in it breaks it, whatever was used, hit or miss."""
+        foe = next((f for f in fight_of(sim.state).standing if f.id == act.target), None)
+        if act.kind != "attack" or foe is None or not self._in(sim.state, foe):
+            return []
+        note(sim, CAGED, None, foe)
+        return [f"The cage around {foe.name} breaks."]
+
+    def _in(self, state: GameState, foe: Foe) -> int:
+        return turns_left(state, foe.own.get(CAGED))
+
+    def _mine(self, state: GameState) -> int:
+        return turns_left(state, fight_of(state).own.get(CAGE))
+
+    def bars(self, state: GameState, row: OwnThing, move: str) -> str | None:
+        inside = move == "attack" and self._mine(state)
+        return "you are inside your cage, so you can't attack" if inside else None
+
+    def bars_skill(self, state: GameState, row: OwnThing, skill: Skill) -> str | None:
+        if state.fight is None or skill.form not in HIT_FORMS:
+            return None
+        return self.bars(state, row, "attack")
+
+    def slips(self, state: GameState, row: OwnThing) -> str | None:
+        return row.name if self._mine(state) else None
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        return 0 if self._in(state, foe) else percent
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        left = self._mine(state)
+        return [f"{row.name}: you are inside it for {turns_word(left)}"] if left else []
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        left = self._in(state, foe)
+        return {"in a cage": left} if left else {}
+
+
+class WallFromNothing(Mine):
+    """One foe on this side, all the others on the far one."""
+
+    def aims(self, skill: Skill) -> bool:
+        return True
+
+    def _left(self, state: GameState) -> int:
+        return turns_left(state, fight_of(state).own.get(WALL))
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        last = _now(sim.state) + row.params["turns"] - 1
+        note(sim, WALL, last)
+        off = [f for f in fight_of(sim.state).standing if f.id != target]
+        for foe in off:
+            note(sim, KEPT_OFF, last, foe)
+            note(sim, "stopped", last, foe)
+        names = " and ".join(f.name for f in off)
+        return [f"A wall stands between the character and {names}." if off else "A wall stands there."]
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        return 0 if turns_left(state, foe.own.get(KEPT_OFF)) else percent
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        left = turns_left(state, foe.own.get(KEPT_OFF))
+        return {"behind your wall": left} if left else {}
+
+
+class RainOfSwords(Mine):
+    """Every foe, then all that stands falls on the one that was aimed at."""
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        n = len(things(state)) if self.is_mine(skill, row) else 0
+        return [Spend(row.name, "", 0, n)] if n else []
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        if not blow.hits:
+            return []
+        for foe in list(fight_of(sim.state).reachable):
+            if foe.id != blow.foe.id:
+                lose(sim, foe, row.params["hits"], row.name)
+        if not things(sim.state):
+            return []
+        _keep(sim, [])
+        return ["All that stood beside the character breaks apart."]
+
+
+class StandingBallista(Mine):
+    """It waits for its order. Each later turn in which the character blocks all harm winds it once more."""
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, BUILT, _now(sim.state))
+        note(sim, WOUND, None)
+        return ["A giant crossbow stands beside the character."]
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        own, now = fight_of(sim.state).own, _now(sim.state)
+        if turn.guarded and not turn.damage and own.get(BUILT, now) < now:
+            note(sim, WOUND, min(row.params["most"], own.get(WOUND, 0) + 1))
+
+    def _hits(self, state: GameState, row: OwnThing) -> int:
+        """What it would do now."""
+        return fight_of(state).own.get(WOUND, 0)
+
+    def orders(self, state: GameState, row: OwnThing) -> tuple[str, ...]:
+        return naming(FIRE, fight_of(state).reachable) if self._hits(state, row) else ()
+
+    def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
+        return [f"First you fire the ballista at {f.name}." for f in named(state, choice, FIRE)]
+
+    def ordered(self, sim: Simulation, row: OwnThing, choice: str | None) -> list[str]:
+        words, hits = [], self._hits(sim.state, row)
+        for foe in named(sim.state, choice, FIRE):
+            note(sim, BUILT, None)
+            note(sim, WOUND, None)
+            lose(sim, foe, hits, row.name)
+            words.append(f"The ballista fires at {foe.name}{'' if foe.hp else ', who falls'}.")
+        return words
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        if (hits := self._hits(state, row)) == 0:
+            return []
+        return [f"{row.name}: fire it with any move, {hits} hit{'' if hits == 1 else 's'} now"]
+
+
+# Joined skills ----------------------------------------------------------------------------------------------
+
+
+class SuddenChains(Mine):
+    """It leans on Things That Stand: the foe is tied to one of them for as long as that stands, and to a
+    weapon if there is one, as nothing uses a weapon up."""
+
+    def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
+        up = things(sim.state)
+        if not blow.hits or not blow.foe.hp or not up:
+            return []
+        post = next((t for t in reversed(up) if t.kind in BLADES), up[-1])
+        note(sim, CHAINED, post.made, blow.foe)
+        return [f"{blow.foe.name} is chained to the {NAMES[post.kind]}."]
+
+    def _tied(self, state: GameState, foe: Foe) -> bool:
+        made = foe.own.get(CHAINED)
+        return made is not None and any(t.made == made for t in things(state))
+
+    def blow(self, state: GameState, data: GameData, row: OwnThing, foe: Foe, percent: int) -> int:
+        return 0 if foe.intent == HEAVY and self._tied(state, foe) else percent
+
+    def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
+        return {"chained": 1} if self._tied(state, foe) else {}
+
+
+class SpareHeart(Mine):
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, HEART, 1)
+        return ["A second heart beats beside the first."]
+
+    def saves(self, sim: Simulation, row: OwnThing) -> int | None:
+        if not fight_of(sim.state).own.get(HEART):
+            return None
+        note(sim, HEART, None)
+        return 1
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        return [f"{row.name}: you have a second heart"] if fight_of(state).own.get(HEART) else []
+
+
+class TurnToStatues(Mine):
+    """It leans on Things That Stand, whose rule reads the span (`stone`)."""
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        if STANDS not in running(sim.state, sim.rules.data) or not things(sim.state):
+            return []
+        note(sim, STONE, _now(sim.state) + row.params["turns"] - 1)
+        return ["What stands beside the character turns to stone."]
+
+
+RULES: dict[str, Path] = {STANDS: ThingsThatStand(), RIGHT: RightWeapon()}
+SKILLS: dict[str, Path] = {
+    "falling_anvil": FallingAnvil(),
+    WORN: LeadArmour(),
+    SPIKES: ScatterSpikes(),
+    CAGE: DropACage(),
+    WALL: WallFromNothing(),
+    "rain_of_swords": RainOfSwords(),
+    BUILT: StandingBallista(),
+    "sudden_chains": SuddenChains(),
+    HEART: SpareHeart(),
+    STONE: TurnToStatues(),
+}
