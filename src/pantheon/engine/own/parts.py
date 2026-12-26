@@ -218,7 +218,7 @@ class Path:
         `chosen` when its hooks run."""
         return ()
 
-    def asks_of(self, state: GameState, skill: Skill, foe: Foe) -> tuple[str, ...]:
+    def asks_of(self, state: GameState, data: GameData, skill: Skill, foe: Foe) -> tuple[str, ...]:
         """The same, when what it asks depends on the foe it was used on (MF7)."""
         return self.asks(skill)
 
@@ -429,6 +429,10 @@ class Path:
 
     def drawn(self, sim: Simulation, row: OwnThing) -> None:
         """The exchange is closed, the fight goes on, and each foe shows its next move."""
+
+    def means(self, state: GameState, row: OwnThing, foe: Foe, intent: str) -> str:
+        """The move this foe shows for the next turn, in place of the one it had in mind (MF15.S6)."""
+        return intent
 
     def won(self, sim: Simulation, row: OwnThing) -> None:
         """The fight is won and not yet over."""

@@ -352,7 +352,7 @@ def asks(state: GameState, data: GameData, skill: Skill | None, target: str | No
     if skill is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
         return ()
     foe = next((f for f in fight_of(state).foes if f.id == target), None)
-    return joined.rule_of(skill).asks_of(state, skill, foe) if foe is not None else ()
+    return joined.rule_of(skill).asks_of(state, data, skill, foe) if foe is not None else ()
 
 
 def led_astray(sim: Simulation, target: str | None) -> str | None:
@@ -790,6 +790,13 @@ def astray(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:
         missed += p.dodges(sim, row, [f for f in coming if f not in missed])
     gone, words = _gone([f for f in coming if f not in missed], sim, lambda p, row, f: p.strays(sim, row, f))
     return [*missed, *gone], [*(f"{f.name}'s attack misses." for f in missed), *words]
+
+
+def means(state: GameState, data: GameData, foe: Foe, intent: str) -> str:
+    """What a foe shows for the next turn, once every rule has had its say."""
+    for p, row in _paths(state, data):
+        intent = p.means(state, row, foe, intent)
+    return intent
 
 
 def take_blows(sim: Simulation, coming: list[Foe]) -> tuple[list[Foe], list[str]]:

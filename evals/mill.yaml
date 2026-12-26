@@ -1,7 +1,7 @@
 # Tricks in a mill (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
 id: mill
 about: A huge man in an old mill, flour and planks to use against him, and ideas that ask for a spell never learned and an anvil that isn't there.
-create: {name: Joss, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 1827, violence: moderate}
+create: {name: Joss, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 92, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

@@ -1,7 +1,7 @@
 # Tricks in a yard, one of them made ready before the fight (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
 id: innyard
 about: The ground dug up before anybody comes, then a raider in the yard, a net and a bucket to use, and ideas that ask for the moon and a bow nobody carries.
-create: {name: Runa, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 24, violence: moderate, voice: new}
+create: {name: Runa, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 951, violence: moderate, voice: new}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}

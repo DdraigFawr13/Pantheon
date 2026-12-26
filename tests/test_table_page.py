@@ -310,8 +310,8 @@ def test_d220_the_create_form_orders_the_stats_in_one_list(game: Game, tmp_path:
     assert list(words) == setup["stats"]
     assert "Each point gives you 2 full HP." in words["vigor"]["lines"]
     presence = " ".join(words["presence"]["lines"])
-    assert "no HP, stamina or mana" in presence and "skills of Song and Growth" in presence
-    assert "gain 2 Presence if your strongest affinity is Song or Growth, and 1 if" in presence
+    assert "no HP, stamina or mana" in presence and "skills of Song, Growth and Illusion" in presence
+    assert "gain 2 Presence if your strongest affinity is Song, Growth or Illusion, and 1 if" in presence
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert "`[[${stat}|${cap(stat)}]]`" in page
     assert "statOrder(order, setup.stat_array, setup.stat_words || {})" in page  # An older feed has no words.

@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.184"  # D-251 S9b: 26 skills of Mind, Song, Shadow, Binding and Space reworked
+RULES_VERSION = "2026.12.185"  # D-247 S6b: Illusion is open, so the rite rolls among one more affinity
 SCHEMA_VERSION = 4

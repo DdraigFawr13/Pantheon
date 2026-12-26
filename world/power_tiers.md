@@ -203,7 +203,7 @@ At level 10 each base class offers one **open** option behind a stat most charac
 Twenty-four magic types: **18 basic** and **6 rare**.
 
 - **Basic:** Flame, Frost, Water, Storm, Wind, Stone, Iron, Growth, Beast, Light, Shadow, Life, Death, Mind, Song, Force, Poison, Sand.
-- **Rare:** Binding, Space, Blood, Spirit, Arcane, and one rare affinity the Ledger does not name.
+- **Rare:** Binding, Space, Blood, Spirit, Arcane, Illusion, and one rare affinity the Ledger does not name.
 
 Affinity rank runs 0 to 5. **A skill's rank can never exceed the rank of its affinity.** Affinity rank is capped at `tier + 1` (the Unwritten: 3, see The Unwritten). A character awakens with rank 1 in one or two affinities (from their people and their class). Ranks rise through affinity shards, evolutions and rare deeds. At Tier 2 a character picks a **branch**, a sub-affinity of their main affinity (for example Storm into Thunder) that strengthens one form of its skills (`world/data/branches.yaml`). The Unwritten never take a branch.
 
