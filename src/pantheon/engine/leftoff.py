@@ -10,8 +10,10 @@ it is due, has a deadline or is the newest: old saves hold many threads the stor
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.oaths import god_of, oath_of
@@ -21,6 +23,12 @@ from pantheon.world.schemas import GameData
 
 SHOWN = 3
 HERE_MOST = 5  # People in a scene that the card can name.
+# "Osk" or "Osk, the miller's boy": one name, and what follows a comma is no second name.
+_ONE_PERSON = re.compile(
+    r"(?!.*(?:\band\b|&))(?!(?i:nobody|no one|none|alone|just|only)\b)"
+    r"(?:(?:the|a|an) |(?=[^\W\d_a-z]))[^,\n]+(?:, *[a-z][^,\n]*)?",
+    re.DOTALL,
+)
 _HIDDEN_SOURCES = ("beat:", "clock:", "story:")  # `arcs.run_effects` causes: kept from the owner (D-135).
 _CREATION = "character creation"
 _ENGINE_SOURCES = (*_HIDDEN_SOURCES, _CREATION, "first Oath sworn", "Dual Offer:")
@@ -48,6 +56,15 @@ def dated(hook: Hook) -> str:
         return hook.shown
     date = day_and_month(hook.deadline_day)
     return hook.shown if date in hook.shown else f"{hook.shown} (by {date})"
+
+
+def listed(said: Any) -> Any:
+    """People given in one line, "Tam; Osk, the miller's boy", as the list they plainly are (MF17.S5). A line
+    that could be read two ways, such as "Tam, Osk" or "Tam and Osk", is left as it is, to be refused."""
+    if not isinstance(said, str):
+        return said
+    entries = [entry.strip() for entry in said.split(";") if entry.strip()]
+    return entries if all(_ONE_PERSON.fullmatch(entry) for entry in entries) else said
 
 
 def present(state: GameState, said: Iterable[str]) -> list[Present]:

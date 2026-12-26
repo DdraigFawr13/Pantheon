@@ -166,7 +166,6 @@ from pantheon.engine.tools import (
     equip_item,
     known_weave_rows,
     refusal_words,
-    tool_definition,
     unequip_item,
     use_item,
     used_already,
@@ -230,6 +229,7 @@ from pantheon.ui.cli import (
     start_picks,
     story_cards,
     tier_cards,
+    tool_list,
 )
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
@@ -3487,8 +3487,8 @@ class Session:
             names = tuple(
                 dict.fromkeys((*self.offered(pending, run), *self.offered(pending, run, scribe=True)))
             )
-        for name in names:
-            self.console.print(escape(json.dumps(tool_definition(name, self.world.data))), soft_wrap=True)
+        for line in tool_list.lines(names, self.world.data):
+            self.console.print(escape(line), soft_wrap=True)
 
 
 def _scene(said: str, told: str) -> str:

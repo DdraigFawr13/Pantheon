@@ -83,7 +83,8 @@ from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
 MOMENT = (  # What suggest_actions says of the moment, for "Where you left off" (D-242).
-    "In its now, say in one short sentence what is going on as the scene ends, and in here who is there."
+    "In its now, say in one short sentence what is going on as the scene ends, and in here who is there: a "
+    'list with one entry a person, such as ["Tam Reed", "Osk, the miller\'s boy"], or [] for nobody.'
 )
 REFEREE_PROMPT = (
     "[Referee step, no story yet. If the player is attempting something physical, risky, stealthy, forceful "
