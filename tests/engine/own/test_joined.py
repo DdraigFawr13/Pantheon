@@ -396,9 +396,15 @@ def test_the_loader_takes_a_good_one() -> None:
     [
         ({"joins": "treacle"}, "joins shadow and treacle, which are not two affinities"),
         ({"joins": "shadow"}, "joins shadow and shadow, which are not two affinities"),
-        ({"rarity": "common"}, "a joined skill is Uncommon, waits 3, is affinity_only and has effects"),
-        ({"cooldown": 2}, "a joined skill is Uncommon, waits 3, is affinity_only and has effects"),
-        ({"affinity_only": False}, "a joined skill is Uncommon, waits 3, is affinity_only and has effects"),
+        (
+            {"rarity": "common"},
+            "a joined skill is Uncommon, waits 3 or more, is affinity_only and has effects",
+        ),
+        ({"cooldown": 2}, "a joined skill is Uncommon, waits 3 or more, is affinity_only and has effects"),
+        (
+            {"affinity_only": False},
+            "a joined skill is Uncommon, waits 3 or more, is affinity_only and has effects",
+        ),
         ({"needs": "stoop"}, "a joined skill comes only from a full rest"),
         ({"leans": "cold"}, "leans on cold, which is not a path of either affinity"),
         ({"joins": None, "leans": "hidden"}, "leans on a path but joins nothing"),

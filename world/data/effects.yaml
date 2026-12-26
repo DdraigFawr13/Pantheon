@@ -840,7 +840,7 @@
 - {id: own_push_away, affinity: iron, name: Push Away, kind: slip, params: {blows: 1}, grows: {}}
 # MP3.S6: Stone, Beast, Life
 - {id: own_hold_firm, affinity: stone, name: Hold Firm, kind: stance, params: {sides: [{name: Firm, adjective: true, gives: {attack: -5}}]}, grows: {}}
-- {id: own_hold_firm_2, affinity: stone, name: Hold Firm, kind: own, params: {does: firm, cap: 15, says: "while you are Firm, no turn's blows take more than {cap} % HP"}, grows: {}}
+- {id: own_hold_firm_2, affinity: stone, name: Hold Firm, kind: own, params: {does: firm, cap: 18, says: "while you are Firm, no turn's blows take more than {cap} % HP"}, grows: {}}
 - {id: own_waiting_strike, affinity: stone, name: Waiting Strike, kind: own, params: {does: waited, most: 3, says: "+1 hit for each turn in a row you just spent guarding, up to {most}"}, grows: {}}
 - {id: own_build_frenzy, affinity: beast, name: Build Frenzy, kind: own, params: {does: enrage, gain: 2, says: "adds {gain} frenzy instead of 1"}, grows: {}}
 - {id: own_release_frenzy, affinity: beast, name: Release Frenzy, kind: own, params: {does: spend_all, count: frenzy, least: 2, hits: 2}, grows: {}}

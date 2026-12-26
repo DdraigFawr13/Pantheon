@@ -23,7 +23,7 @@ __all__ = ["force"]  # The fixture is imported so pytest finds it here.
 HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
 FORGE = ("forge_blade", "forge_armour")
 MAGNET = ("pull_in", "push_away")
-EACH = {s: int(DATA.effect_of(f"own_{s}").params["each"]) for s in FORGE}  # type: ignore[union-attr, arg-type]
+EACH = {"forge_blade": 8, "forge_armour": 5}  # Armour gave 8 until MF16.S19 (D-251).
 
 
 def metal(sim: Simulation) -> int:

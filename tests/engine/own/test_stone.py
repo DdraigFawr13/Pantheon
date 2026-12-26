@@ -83,7 +83,7 @@ def test_hold_firm_caps_what_a_turn_costs(force: Any) -> None:
     loose = facing(*STONE, foes=THREE)
     whole = damage(move(armed(loose, "heavy"), move="attack", target="f1")["events"])
     sim = facing(*STONE, foes=THREE)
-    most = -(-sim.state.max_hp * 15 // 100)
+    most = -(-sim.state.max_hp * 18 // 100)
     assert whole > most
     done = guard(sim, "hold_firm", "heavy")
     assert damage(done["events"]) == most  # From the turn it is taken.
@@ -109,7 +109,7 @@ def test_hold_firm_goes_when_another_stance_comes_and_costs_attack(force: Any) -
 
 def test_what_hold_firm_reads_as() -> None:
     said = skill_words(facing(*STONE).state, DATA, "hold_firm")
-    assert "while you are Firm, no turn's blows take more than 15 % HP" in said and "attack \u22125" in said
+    assert "while you are Firm, no turn's blows take more than 18 % HP" in said and "attack \u22125" in said
 
 
 def test_rooted_does_nothing_when_not_carried(force: Any) -> None:
