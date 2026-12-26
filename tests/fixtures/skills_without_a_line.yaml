@@ -1,12 +1,6 @@
 # The skills whose cards wait for "What it can do" (MF16.S3, D-251): the slice that gives one a rule of its own
 # writes the line too and takes the skill off this list. A test fails on one that has a line, or is retired, and
 # still stands here.
-s11:
-  [flame_curtain, firepot, t2_spellblade_heat_shimmer, t2_hearthwright_leather_apron, slagged_plate, gutter,
-   chain_lightning, cordon, seizing_arc, tripwire_arc, t2_elementalist_skyfall, t2_wildblood_stormcrown,
-   t2_wildblood_ball_lightning, t2_wildblood_discharge, t2_gearwright_bolas, eyeblink, return_post,
-   iron_bulwark, iron_fetters, nail_rune, t2_sellsword_bind_the_blade, t2_marshal_wrench, t2_marshal_cadence,
-   t2_runesmith_notch, finders_keepers, burst_the_buckles]
 s12:
   [earthen_rampart, t2_elementalist_statue, last_expression, avalanche, grasping_roots, bramble_hedge,
    t2_greenwarden_nettle, t2_greenwarden_heartwood, t2_greenwarden_constrict, bristle, pack_hold,
