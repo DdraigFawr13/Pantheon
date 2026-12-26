@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own
-from pantheon.engine.own import joined, promises, varied_s6, varied_s7, varied_s8, varied_s9, varied_s10, varied_s12, varied_s13, varied_s14
+from pantheon.engine.own import joined, promises, varied_s6, varied_s7, varied_s8, varied_s9, varied_s10, varied_s11, varied_s12, varied_s13, varied_s14
 from pantheon.world import adapted
 from pantheon.world.adapted import AdaptedError, AdaptedFile, merge
 from pantheon.world.loader import CanonError, load_data
@@ -134,6 +134,7 @@ def test_canon_swaps_and_changes() -> None:
     slices.append(varied_s8.RULES)
     slices.append(varied_s9.RULES)
     slices.append(varied_s10.RULES)
+    slices.append(varied_s11.RULES)
     slices.append(varied_s12.RULES)
     slices.append(varied_s13.RULES)
     slices.append(varied_s14.RULES)

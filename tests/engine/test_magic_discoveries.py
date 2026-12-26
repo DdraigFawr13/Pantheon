@@ -80,7 +80,10 @@ def test_d056_discovery_after_clean_uses_once_per_tier(force: Any) -> None:
     start = len(sim.events)
     magic.choose_discovery(sim, "cordon")
     assert sim.events[start:] == [
-        ("skill_gained", {"skill": "cordon", "rank": 1, "rarity": "uncommon", "from_discovery": True})
+        (
+            "skill_gained",
+            {"skill": "cordon", "rank": 1, "rarity": "uncommon", "from_discovery": True, "changed": "cordon"},
+        )
     ]
     assert sim.state.skills["cordon"] == 1 and sim.state.discovery_offer is None
     # Tideward's five clean uses would earn Tidal Step, but this tier's discovery is spent.

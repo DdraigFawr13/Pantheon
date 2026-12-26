@@ -356,6 +356,10 @@ class Path:
         """This foe's blow, in percent, after all that is taken off it: a half, or a quarter more."""
         return percent
 
+    def unarmoured(self, state: GameState, row: OwnThing) -> bool:
+        """Whether the armour the character wears protects them from nothing now (MF16)."""
+        return False
+
     def weak(self, state: GameState, row: OwnThing) -> int:
         """An attack of this many points or fewer does nothing: once halved and quartered, but before armour,
         walls and defence take their part (MF16)."""
