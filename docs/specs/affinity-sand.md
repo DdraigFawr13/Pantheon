@@ -1,6 +1,7 @@
 # Sand: skills and two paths (MF15.S5a)
 
-- **Status:** Proposed. Waits on the owner's round `spec-approval-sand-1` (form inbox, HANDOFF "Pages"). The idea of Sinking is approved (D-247); the rest is a draft.
+- **Status:** Accepted (owner, 2026-12-26, in chat: "I approve all these paths and skills as recommended and they should all go through whatever we come up with for the other skills"). **Not to be built yet:** the design first goes through what comes out of the review of varied and clever skills, and may change there.
+- **Answers:** no answer was saved on the round `spec-approval-sand-1`, so every recommendation stands: Worn Away is the second path, both paths together may win 99 of 100 elite fights, Buried in Sand stays, no skill is cut and no default is vetoed. The round is closed.
 - **Read with it:** D-247, D-199, `docs/specs/affinity-own.md` ("The rules, exactly" holds here), `docs/specs/ability-text.md`. No game file changed.
 
 ## What Sand is
@@ -77,7 +78,7 @@ Uncommon, cost 8, wait 3. Pairs with the other new affinities are S10's.
 | Beast | Bite from Below | Strike | You come up out of the ground: a hit that does full damage even if the foe is blocking, and no attack hits you this turn. |
 | Death | Shallow Grave | Bolt | A hit, and 2 extra hits if the foe is buried or can't act for any other reason. |
 
-**Buried in Sand** (Wind and Stone, D-216) already does nearly what Sinking does. The form asks whether it stays (recommended) or becomes Sand and Wind in place of Sandblast.
+**Buried in Sand** (Wind and Stone, D-216) already does nearly what Sinking does. It stays as it is (owner, 2026-12-26).
 
 ## Test fights (2026-12-26)
 
@@ -98,7 +99,7 @@ A prototype of both paths on the real engine, at the main of 2026-12-26, with Wi
 | Buried in Sand (Wind and Stone) | 0.64 | 12.2 | 0.72 | 0.89 | 100.0 | 100.0 | 95.5 | - | - |
 
 - **Turned down while testing:** a step from −5 to −3 points, a worn weapon from 25 to 10 %, loose footing from +10 to +5, a burial wears one part and not all three, Shifting Step waits 4 and not 3, Grind Down waits 2. Before, Worn Away won 99.5 % and both paths 100 % (200 seeds).
-- **Over the line:** both paths together, over 97 %. The form asks whether that may stand, as it does for Space, Spirit and Binding.
+- **Over the line:** both paths together, over 97 %. That may stand (owner, 2026-12-26), as it does for Space, Spirit and Binding.
 - **Sinking's control** is over twice the class bar; that is the path's point (band rule 4), so its kits name it.
 - **What both do together** adds only offense in the endless measure, and no wins.
 - **Not tested:** the other fight skills, the Rares, the joined skills, and other partners. S5b tests each.
@@ -106,7 +107,8 @@ A prototype of both paths on the real engine, at the main of 2026-12-26, with Wi
 
 ## For the build (S5b)
 
-- Assumed, on the form's veto list: common; Agility; sand creatures are weak to Water and Wind (`sand: weak_to [tide, wind], resists [sand]`), and fire creatures are weak to Sand; steps end with the fight.
+- First take the design through the outcome of the skills review (Status above).
+- Defaults from the form's veto list, none vetoed: common; Agility; sand creatures are weak to Water and Wind (`sand: weak_to [tide, wind], resists [sand]`), and fire creatures are weak to Sand; steps end with the fight.
 - Core kit: Shape Sand, Footprints. Basics: Hide Tracks, Smother Flames.
 - Backlash: "Grit fills the mouth and will not spit out." Word for names of three: Dunes.
 - Mix names, for S0's list if it wants them: Flame Glassblower; Frost Cold Desert Mage; Water Shoreline Mage; Storm Dust Storm Mage; Wind Dune Rider; Stone Sandstone Mage; Iron Dust Knight; Growth Cactus Mage; Beast Scorpion; Light Golden Dune Mage; Shadow Desert Night Mage; Life Desert Bloom Mage; Death Pyramid Mage; Mind Desert Sage; Song Singing Sands Mage; Binding Quicksand Mage; Space Endless Desert Mage; Blood Red Desert Mage; Spirit Dust Spirit; Force Sandblast Mage; Arcane Desert Wizard; Poison Rattlesnake Mage. Sandstorm Mage is taken by Wind and Stone.
