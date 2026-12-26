@@ -23,6 +23,7 @@ from own_kits import (
     illusion,
     iron,
     joined,
+    joined_new,
     joined_second,
     life,
     light,
@@ -61,4 +62,5 @@ KITS = (
     # MF15 (D-247)
     *force.KITS, *arcane.KITS, *poison.KITS, *sand.KITS,
     *illusion.KITS, *conjuring.KITS, *summoning.KITS, *time.KITS,
+    *joined_new.KITS,
 )  # fmt: skip

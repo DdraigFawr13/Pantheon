@@ -1,6 +1,6 @@
 # Joined skills between the new affinities (MF15.S10)
 
-- **Status:** Approved (owner, 2026-12-26, in chat: "Continue as recommended on the forma"), all 12 as recommended (round `review-joined-new-1`). Docs only (S10a); S10b builds them.
+- **Status:** Approved (owner, 2026-12-26, in chat: "Continue as recommended on the forma"), all 12 as recommended (round `review-joined-new-1`). **Built 2026-12-26** (S10b, D-247 "S10b as built"); the numbers below are the approved ones and stand.
 - **What it is:** 12 joined skills, each for two of the eight new affinities (D-247). They follow the rules of every joined skill (D-199, `affinity-own.md`): both affinities awake, Uncommon, 8 mana, wait 3 turns, counts as both, offered at a full rest.
 - **The data:** [`s10.yaml`](joined-new/s10.yaml), rows as in `world/data/`; it is the source of the texts below. [`s10_rules.py`](joined-new/s10_rules.py) is the prototype the fights were played with, not game code. [`s10_kits.py`](joined-new/s10_kits.py) plays them.
 

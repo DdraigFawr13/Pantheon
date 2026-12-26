@@ -81,7 +81,7 @@ def is_spell(skill: Skill | None) -> bool:
     return _costs_mana(skill) or (skill is not None and skill.id == CHARGED)
 
 
-def _strikes(skill: Skill | None) -> bool:
+def strikes(skill: Skill | None) -> bool:
     """Whether it is an attack spell."""
     return _costs_mana(skill) and skill is not None and skill.form in HIT_FORMS
 
@@ -394,7 +394,7 @@ class ShapeASpell(Mine):
         return [f"Your next attack spell {does[choice]}."]
 
     def _shape(self, state: GameState, skill: Skill | None) -> str:
-        return fight_of(state).own_words.get(SHAPED, "") if _strikes(skill) else ""
+        return fight_of(state).own_words.get(SHAPED, "") if strikes(skill) else ""
 
     def after_cast(
         self,
@@ -428,7 +428,7 @@ class ShapeASpell(Mine):
         return []
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
-        if act.kind == "attack" and _strikes(act.skill):
+        if act.kind == "attack" and strikes(act.skill):
             note(sim, SHAPED, None)
         return []
 
@@ -538,7 +538,7 @@ class SpellInABottle(Mine):
         found = {}
         for skill_id in state.usable_skills:
             skill = skill_data(state, data, skill_id)
-            if skill is None or not _strikes(skill) or skill.rarity != "common" or skill.pool != "mana":
+            if skill is None or not strikes(skill) or skill.rarity != "common" or skill.pool != "mana":
                 continue
             if skill.limit is None and not joined.rule_of(skill).choices(skill):
                 found[skill_id] = skill

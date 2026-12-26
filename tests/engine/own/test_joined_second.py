@@ -8,7 +8,7 @@ import pytest
 from pantheon.engine import own, own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition
-from pantheon.engine.own import joined, joined_second
+from pantheon.engine.own import joined, joined_new, joined_second
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
@@ -555,7 +555,13 @@ def test_joined_skills(force: Any, skill: str) -> None:
         apply_condition(sim, the(sim).foes[0], "bleeding", 2)
     if skill == "blood_for_mana":  # Refused while the mana is full.
         sim.emit("pool_paid", {"pool": "mana", "amount": 9, "reason": "test"})
-    if skill == "trade_wounds":  # It needs a creature.
+    if skill in ("throw_what_stands", "sand_copy"):  # They need something that stands.
+        sim.emit("own_changed", {"key": "things", "to": "sword:1"})
+    if skill == "buried_spell":  # It needs a spell to bury.
+        sim.state.skills["force_bolt"] = 1
+    if skill == "teach_a_spell":  # It needs a spell used in this fight.
+        sim.emit("own_changed", {"key": "last_common_spell", "to": "force_bolt"})
+    if skill in ("trade_wounds", "teach_a_spell", "arm_your_creature", "take_its_turn"):  # A creature.
         for key, to in (("creature", "summon_giant"), ("creature_uses", 2), ("creature_since", 1)):
             sim.emit("own_changed", {"key": key, "to": to})
     if row.form == "mend":  # Refused while the HP is full.
@@ -564,6 +570,8 @@ def test_joined_skills(force: Any, skill: str) -> None:
     how = {"move": "flee", "ward": "guard", "guard": "guard", "mend": "cast"}.get(row.form or "", "attack")
     aims = how == "attack" or (own_paths.has_rule(DATA, row) and joined.rule_of(row).aims(row))
     choices = joined.rule_of(row).choices(row) if own_paths.has_rule(DATA, row) else ()
+    if skill in joined_new.RULES:  # What they offer hangs on what is there.
+        choices = joined.rule_of(row).options(sim.state, DATA, joined.row_of(DATA, row), row)
     more = {"target": "f1"} if aims else {}
     move(sim, move=how, skill=skill, **more, **({"choice": choices[0]} if choices else {}))
     assert sim.state.cooldowns[skill] > 0
