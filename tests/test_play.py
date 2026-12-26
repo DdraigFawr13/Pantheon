@@ -561,7 +561,7 @@ def test_fresh_starts_a_new_timeline(tmp_path: Path) -> None:
 
 
 def test_humans_choose_their_stat_and_affinity(tmp_path: Path) -> None:
-    lines = ["Ana", "", "1", "1", "1", "1", "nonsense", "a p v i r", "", "", "1", "/quit"]
+    lines = ["Ana", "", "1", "1", "1", "nonsense", "a p v i r", "", "", "1", "1", "/quit"]
     _code, state, _ = play(tmp_path, lines, talk())
     assert state.age == 22
     assert state.stats["vigor"] == 24 + 3 + 0
@@ -778,6 +778,18 @@ def test_d206_a_new_game_with_a_fated_start() -> None:
     _create_character(sim, lambda _: next(answers), Console(file=out, width=400))
     assert sim.state.fated and "space" in sim.state.affinities and next(answers, None) is None
     assert FATED_RITES["usual"] in out.getvalue() and "1 time in 4 a third" not in out.getvalue()
+
+
+def test_d247_a_new_game_with_a_rare_first_and_a_common_second() -> None:
+    """The affinity comes after the road, whose rules decide the list; the second leaves the first out."""
+    human = ["Ana", "", "humans", "vigor", "2", "a p v i r", "", "", "affinity"]
+    answers, out = iter([*human, "blood", "ordinary", "usual", "frost"]), io.StringIO()
+    rules = Rules(WORLD.data, {})  # type: ignore[arg-type]
+    sim = Simulation(GameState(), RngStreams.from_seed(1), rules, 0)
+    _create_character(sim, lambda _: next(answers), Console(file=out, width=400))
+    assert {"blood", "frost"} <= set(sim.state.affinities) and next(answers, None) is None
+    first, second = out.getvalue().split("Your innate affinity")[1].split("The second affinity to wake")
+    assert "blood" in first and ". Blood\n" not in second and ". Frost\n" in second
 
 
 @pytest.mark.parametrize("second", ["", "spirit"])

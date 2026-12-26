@@ -47,7 +47,7 @@ def wake(sim: Simulation, name: str) -> None:
 def test_eng01_every_starting_pick_holds_an_attack() -> None:
     sim = made()
     sim.state.skill_offers = []
-    for element in (*DATA.affinities.basic, *DATA.affinity_rules.choosable_second):
+    for element in (*DATA.affinities.basic, *DATA.affinity_rules.choosable_rare):
         for _ in range(25):  # Three at random missed every attack about once in five or more.
             offer_taught_skill(sim, element)
             offer = sim.state.skill_offers.pop()
