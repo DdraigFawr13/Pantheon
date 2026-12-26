@@ -25,12 +25,8 @@ from tests.test_session import Game
 _ = force  # The fixture, re-exported for pytest.
 assert WORLD.data is not None
 DATA = WORLD.data
+BANNED = cards.BANNED
 JOBS = (*DATA.professions.gathering, *DATA.professions.crafting, *DATA.professions.service)
-# Words the writing standard bans, and shorthand. A skill's kind keeps its name (Strike, Ward, Guard).
-BANNED = re.compile(
-    r"\b(blows?|strikes?|struck|guards?|guarded|wards?|exchanges?|held|clean|lands?|triumphs?|checks?|"
-    r"tide|foe's guard|felled|Downed|overspend\w*|backlash)\b|\+\d|\bmax HP\b"
-)
 
 
 def somebody(**more: Any) -> GameState:

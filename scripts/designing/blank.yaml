@@ -1,0 +1,38 @@
+# NAME's design, the one place it is written. Steps: docs/specs/skill-design.md. Cost follows from rarity (common 5,
+# uncommon 8, rare 12, `get: cheap` 3) and is written only where it differs. Forms: bolt, strike (attacks), ward, guard,
+# wall (blocks), move, mend, bind; sense and shape work outside fights. `clever` is one use a player could be proud of.
+id: ID
+name: NAME
+slice: MF15.S0a
+round: review-ID-1
+status: Proposed
+intro: "Here are NAME's two paths and its skills."
+heart: "What NAME is at heart, in one or two sentences."
+apart:   # What is close to it, and how it stays apart.
+  - [Stone, "..."]
+paths:
+  - id: first
+    name: First Path
+    rule: "What the player reads: who does what, when, by how much."
+    exact: "For the build: what is held, when it moves, caps, and what happens on a miss."
+    choice: "The real choice it gives each turn."
+    skills:
+      - {name: Skill One, form: bolt, text: "A hit.", clever: "..."}
+      - {name: Skill Two, rarity: uncommon, form: ward, wait: 3, text: "Block.", clever: "..."}
+  - id: second
+    name: Second Path
+    rule: "..."
+    exact: "..."
+    choice: "..."
+    skills: []
+meet: "What both paths do together."
+meet_take: "Why."
+fight: []     # {name, rarity, form, pool: stamina, wait, limit: once a fight, text, clever, exact: for the build}
+outside: []   # The same, two with `get: free` and two with `get: cheap`.
+joined: []    # {with: stone, name, form, text, clever}; uncommon, cost 8 and wait 3 unless it says otherwise.
+epic: {name: Epic Skill, limit: once a day, text: "...", clever: "..."}
+mixes: {}     # A name with each of the 19 affinities: {flame: Glassblower}
+# tests: {how: "What was run.", rows: [[Wins against, One foe, Three weak foes, One strong foe], [First Path, 100%, 98%, 93%]], so: "What it means."}
+replies: []   # Choices the owner may question: {id, title, body, take}
+questions: [] # What only the owner can decide: {id, q, why, opts: [], rec: 0}
+build: []     # Notes for the build session.
