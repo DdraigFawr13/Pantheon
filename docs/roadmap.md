@@ -341,7 +341,7 @@ Approved 2026-12-26 (D-247). Eight new affinities and longer lists at the start.
 
 ## MF16: Skills you can be clever with
 
-**Closed 2026-12-26** (D-251 "MF16 closed"). Approved 2026-12-26 (round `questions-varied-skills-1`; the report with examples: https://claude.ai/artifact/EeizsEri6t8smvPK9Ap2mw). Clever tricks in fights, a line on every card, and a rule of its own for each of 255 copied or plain skills. One PR a slice, each in a fresh thread. Tricks come first, then MF15's affinities and the copies side by side.
+**Closed 2026-12-26** (D-251 "MF16 closed"). Approved 2026-12-26 (round `questions-varied-skills-1`; the report with examples: `docs/research/2026-12-26-clever-skills.md`). Clever tricks in fights, a line on every card, and a rule of its own for each of 255 copied or plain skills. One PR a slice, each in a fresh thread. Tricks come first, then MF15's affinities and the copies side by side.
 
 **Tricks**
 
