@@ -4,7 +4,7 @@ id: conjuring
 place: 6
 kind: rare
 open: false
-adds: Wonders   # In a longer mix name: "Fog Mage of Wonders" (D-215).
+adds: Inventions   # In a longer mix name: "Fog Mage of Inventions" (D-215).
 mixes:   # With each affinity before it.
   flame: Lamplighter
   frost: Ice Sculptor

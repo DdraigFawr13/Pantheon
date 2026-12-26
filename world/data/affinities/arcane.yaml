@@ -4,7 +4,7 @@ id: arcane
 place: 2
 kind: rare
 open: false
-adds: Runes   # In a longer mix name: "Fog Mage of Runes" (D-215).
+adds: Wonders   # In a longer mix name: "Fog Mage of Wonders" (D-215).
 mixes:   # With each affinity before it.
   flame: Fireworks Mage
   frost: Winter Wizard
