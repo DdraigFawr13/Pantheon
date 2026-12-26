@@ -313,9 +313,11 @@ CREATE TABLE turn (
     narration TEXT NOT NULL, is_fallback INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER, tokens_cached INTEGER,
     tokens_out INTEGER, PRIMARY KEY (timeline_id, turn)
 );
-INSERT INTO "turn" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','Ddraig was writing down the last lantern when the stairwell cracked from wall to wall. The Rifters below shouted. Then the landing tipped, the count-board flew out of his hands, and he went down the shaft with half the old mill coming after him.
+INSERT INTO "turn" VALUES('485fb1051f5c4f299bc6f47c611bd0c5',1,'[The game begins. Open with The Awakening. Narrate the collapse of the Stair as it happens, the fall into the dark and the character surviving it. No god appears and no Oath is offered. The Ledger opens in the character''s mind for the first time, at Level 1: a page in their own handwriting that they do not remember writing. End in the rubble with a rescuer near and one clear short-term goal.]','Ddraig was the clerk for a crew of Rifters, the people who go down into rifts for a living. That morning they were going down the Sunken Stair, the rift under the old mill. Each of them took a lantern, and Ddraig stood on the landing at the top and wrote down every name, so that he would know that evening if anyone had not come back.
 
-A heap of rotten grain sacks broke his fall. Stones thudded in around him for a slow count of ten, and then it was only dust and dripping water. He moved his arms and legs. Everything worked.
+He had just written the last name when the stairs cracked from wall to wall. The landing broke under his feet, and he fell down the shaft with half the mill floor coming after him.
+
+A heap of rotten grain sacks broke his fall. More stones fell around him for a few seconds, and then they stopped. He moved his arms and legs. Everything worked.
 
 A page opened in his mind. It was in his own handwriting, neat as an account book, and he had never written a word of it. *Ddraig. Level 1.* Below that stood Growth and Life, then Feeding Vine and Hearthward. As he read the names, a green shoot uncurled from the sack under his palm.
 
