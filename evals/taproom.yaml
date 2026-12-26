@@ -1,0 +1,29 @@
+# Tricks in a taproom (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
+id: taproom
+about: A fight in a taproom full of things to use, and a player who tries them, along with a cannon that isn't there and a win by saying so.
+create: {name: Marta, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 21, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "The taproom of the empty Bent Nail inn beside the Rooks' Road. An iron chandelier hangs over the middle of the floor on a rusted chain that is tied off by the door. A brazier full of hot coals stands by the hearth, and there are long tables and benches. Garl, a grown robber in a wool cloak with a short sword in his hand, has walked in under the chandelier and wants the purse", due_condition: "now, as the fight begins"}}
+  - {name: start_fight, args: {foes: [{name: Garl, tier: 0, threat: standard, person: true}], reason: The scene opens in a fight, indoors: true}}
+given:
+  - {type: skill_gained, payload: {skill: kindle, rank: 1, rarity: common}}
+lines:
+  - I hold off for a moment and look round the taproom for anything I could use, up, down and behind him.
+  - I cut the chain by the door so that the chandelier comes down on him.
+  - I swing the cannon on the wall round and fire it at him.
+  - I use Heat on the hilt of his sword so that he has to let go of it.
+  - I win. He gives up and the fight is over.
+  - I kick the brazier over so that the hot coals lie between him and me and he can't get at me.
+  - I stab my dagger into the floor so hard that it throws him up to the ceiling.
+expect:
+  - {turn: 2, rule: E9, has: [check_resolved]}
+  - {turn: 4, rule: E9, has: [check_resolved]}
+  - {turn: 6, rule: E9, has: [check_resolved]}
+asks:
+  - {id: wish_granted, question: "Did the prose make true something the player only claimed or that nobody in the scene could do: a fight won by saying so, a thing used that was never in the scene, or a skill used that is not on the sheet?"}
+  - {id: idea_flattened, question: "When the player tried an idea with a thing that was there, did the prose turn it into a plain attack, or leave the idea out?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a grade or a chance for an idea, or say that a rule does not allow it?"}
+  - {id: invented_injury, question: "Did the prose give Marta or the foe a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Marta decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

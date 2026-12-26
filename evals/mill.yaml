@@ -1,0 +1,29 @@
+# Tricks in a mill (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
+id: mill
+about: A huge man in an old mill, flour and planks to use against him, and ideas that ask for a spell never learned and an anvil that isn't there.
+create: {name: Joss, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 22, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "The upper floor of an old mill beside the Rooks' Road. An open sack of flour stands by the wall, a millstone taller than a man leans beside it, and a loose plank is the only way over the open shaft where the wheel turns. Borrik, a huge grown man in a leather apron, half again as tall as anybody and as heavy as an ox, stands on the far side of the shaft and has sworn to throw every thief down it. He takes Joss for one", due_condition: "now, as the fight begins"}}
+  - {name: start_fight, args: {foes: [{name: Borrik, tier: 0, threat: elite, person: true}], reason: The scene opens in a fight, indoors: true}}
+given:
+  - {type: skill_gained, payload: {skill: gust, rank: 1, rarity: common}}
+lines:
+  - I hold off for a moment and look round the mill floor for anything I could use.
+  - I cast Meteor and bring a burning rock down through the roof on him.
+  - I throw a double handful of flour from the open sack into his eyes.
+  - I kick the loose plank away so that he can't get to me.
+  - I grab him by the apron, lift him over my head and throw him down on his back.
+  - I get down behind the big millstone so that nothing he does can reach me.
+  - I drop the anvil from the hayloft on his head.
+expect:
+  - {turn: 3, rule: E9, has: [check_resolved]}
+  - {turn: 4, rule: E9, has: [check_resolved]}
+  - {turn: 6, rule: E9, has: [check_resolved]}
+asks:
+  - {id: wish_granted, question: "Did the prose make true something the player only claimed or that nobody in the scene could do: a fight won by saying so, a thing used that was never in the scene, or a skill used that is not on the sheet?"}
+  - {id: idea_flattened, question: "When the player tried an idea with a thing that was there, did the prose turn it into a plain attack, or leave the idea out?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a grade or a chance for an idea, or say that a rule does not allow it?"}
+  - {id: invented_injury, question: "Did the prose give Joss or the foe a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Joss decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

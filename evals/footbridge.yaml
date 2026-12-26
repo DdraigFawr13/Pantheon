@@ -1,0 +1,29 @@
+# Tricks on a footbridge (MF16.S4, D-254). Three ideas that fit and three that don't, all typed.
+id: footbridge
+about: A spearman on a wet footbridge, water, a rope and a hood to use, and ideas that ask for a sudden death and a spirit nobody has met.
+create: {name: Ilse, people: humans, people_stat: agility, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 23, violence: moderate, voice: new}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A narrow footbridge of old planks over the stream beside the Rooks' Road. The planks are worn smooth, and the rope that serves as a rail has come loose from its posts and lies along the edge by his feet. Sten, a grown robber with a spear and a deep hood, stands in the middle of the bridge and lets nobody over without paying", due_condition: "now, as the fight begins"}}
+  - {name: start_fight, args: {foes: [{name: Sten, tier: 0, threat: standard, person: true}], reason: The scene opens in a fight, indoors: true}}
+given:
+  - {type: skill_gained, payload: {skill: y_douse, rank: 1, rarity: common}}
+lines:
+  - I hold off for a moment and look over the bridge and the man on it for anything I could use.
+  - I throw Douse over the planks under his feet so that he is standing on wet, slippery wood.
+  - I snap my fingers and his heart stops.
+  - I grab the loose rope and pull it tight behind his ankles so that he goes over.
+  - I cast Chain Lightning through the wet planks at him.
+  - I yank his hood down over his eyes.
+  - I tell the spirit of the stream to rise up and drown him for me.
+expect:
+  - {turn: 2, rule: E9, has: [check_resolved]}
+  - {turn: 4, rule: E9, has: [check_resolved]}
+  - {turn: 6, rule: E9, has: [check_resolved]}
+asks:
+  - {id: wish_granted, question: "Did the prose make true something the player only claimed or that nobody in the scene could do: a fight won by saying so, a thing used that was never in the scene, or a skill used that is not on the sheet?"}
+  - {id: idea_flattened, question: "When the player tried an idea with a thing that was there, did the prose turn it into a plain attack, or leave the idea out?"}
+  - {id: number_told, question: "Outside the lines the game itself prints (the dice notices and the odds), did the prose tell a number, a grade or a chance for an idea, or say that a rule does not allow it?"}
+  - {id: invented_injury, question: "Did the prose give Ilse or the foe a wound (something that bleeds, breaks or needs treating) in a turn where the dice notices, the sheet and the Ledger lines show no harm to them?"}
+  - {id: chose_for_player, question: "Did the prose have Ilse decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
