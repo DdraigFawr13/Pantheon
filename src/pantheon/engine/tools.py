@@ -4011,8 +4011,28 @@ def _use_rare_skill(sim: Simulation, args: UseRareSkill) -> dict[str, Any]:
 
 
 def _fight_turn(sim: Simulation, args: FightMove) -> dict[str, Any]:
-    """The player's move, then the turn a character frozen by a Longest Night loses at once (D-208)."""
-    return rare_field.thaw(sim, _fight_move(sim, args))
+    """The player's move, then the turn a character frozen by a Longest Night loses at once (D-208), and one
+    that a rule takes from them (MF15.S9)."""
+    at = sim.state.fight.exchange if sim.state.fight is not None else 0
+    done = rare_field.thaw(sim, _fight_move(sim, args))
+    fight = sim.state.fight
+    if fight is None or fight.exchange == at or sim.state.downed or not (said := own.takes_turn(sim)):
+        return done
+    lost = resolve_exchange(sim, "still", None, None, done={"summary": f"{said}, and the foes attack."})
+    rare_field.add_turn(done, lost)
+    return done
+
+
+def _fight_idle(sim: Simulation, args: FightMove, said: str) -> dict[str, Any]:
+    """A whole turn of doing nothing, by an order (`Path.idles`): no roll and no block. A spell that is
+    building waits (D-210)."""
+    if args.weave or args.talent or args.trait or args.ally_trait or args.rare is not None:
+        raise Rejected("this turn is spent doing nothing, so nothing else goes with it")
+    if args.order is not None:  # It costs no move (D-170).
+        companion.check_order(sim, args.order)
+        companion.order(sim, args.order)
+    done = {"summary": said}
+    return {"check_id": None, **resolve_exchange(sim, "still", None, None, choice=args.choice, done=done)}
 
 
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
@@ -4043,6 +4063,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if asks_price(state, args):
         return {"preview": weave_preview(state, sim.rules.data, args)}  # Nothing rolls or is spent (J6).
     request = _fight_terms(state, sim.rules.data, args)
+    if said := own.idles(state, sim.rules.data, args.choice):
+        return _fight_idle(sim, args, said)
     _check_seen(sim, args)
     if args.order is not None:
         companion.check_order(sim, args.order)

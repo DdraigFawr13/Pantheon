@@ -46,6 +46,7 @@ SPELLS = {  # The kit's attack, and its guard: those of the affinity's first kit
     "maze_of_doors": ("rend", "bent_path"),
     "bloodbind": ("blood_lash", "thick_blood"),
     "name_the_guest": ("y_ghost_touch", None),
+    "stand_still": ("slow_motion", "slow_air"),
 }
 # Their short version, cast whenever it can be, wins less than the attack does, so these kits never cast it:
 # they are held against the kit without the spell.

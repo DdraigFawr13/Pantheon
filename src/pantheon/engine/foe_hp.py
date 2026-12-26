@@ -76,6 +76,35 @@ def needs(foe: Foe, size: int) -> int:
 # Taking it --------------------------------------------------------------------------------------------------
 
 
+OUTSIDE = "outside_time"  # On a foe: the last turn in which what it should lose waits (Stand Still, MF15.S9).
+WAITING_HP, WAITING_HITS = "waiting_hp", "waiting_hits"  # And how much of it there is.
+
+
+def outside(foe: Foe) -> bool:
+    return OUTSIDE in foe.own
+
+
+def _waits(sim: Simulation, foe: Foe, hits: int, damage: int) -> Landed:
+    """A foe outside time loses nothing yet."""
+    for key, more in ((WAITING_HP, damage), (WAITING_HITS, hits)):
+        sim.emit("own_changed", {"key": key, "to": foe.own.get(key, 0) + more, "foe": foe.id})
+    return Landed()
+
+
+def lets_land(sim: Simulation, foe: Foe, more: int, **said: Any) -> Landed:
+    """Time comes back to the foe: all that waited lands at once, and `more` hits with it; nothing if
+    nothing waited."""
+    damage, hits = foe.own.get(WAITING_HP, 0), foe.own.get(WAITING_HITS, 0)
+    for key in (OUTSIDE, WAITING_HP, WAITING_HITS):
+        if key in foe.own:
+            sim.emit("own_changed", {"key": key, "to": None, "foe": foe.id})
+    if not damage:
+        return Landed()
+    damage = min(foe.hp, damage + more * hit(sim.state, sim.rules.data))
+    _lose(sim, foe, hits + more, damage, said)
+    return Landed(hits + more, damage)
+
+
 def _lose(sim: Simulation, foe: Foe, hits: int, damage: int, said: dict[str, Any]) -> None:
     row = {"foe": foe.id, "name": foe.name, "hits": hits, "damage": damage, "left": foe.hp - damage}
     sim.emit("foe_hit", {**row, **said})
@@ -91,6 +120,8 @@ def land(
     done = min(hits, needs(foe, size))
     if done <= 0:
         return Landed(spare=max(0, hits))
+    if outside(foe):
+        return _waits(sim, foe, hits, hits * size)
     damage, spare = min(foe.hp, done * size), hits - done
     said |= {"overkill": spare} if over and spare else {}
     _lose(sim, foe, done, damage, said)
@@ -108,6 +139,8 @@ def cut(sim: Simulation, foe: Foe, damage: int, **said: Any) -> Landed:
     if damage <= 0:
         return Landed()
     done = math.ceil(damage / foe.hit_hp)
+    if outside(foe):
+        return _waits(sim, foe, done, damage)
     _lose(sim, foe, done, damage, said)
     return Landed(done, damage)
 

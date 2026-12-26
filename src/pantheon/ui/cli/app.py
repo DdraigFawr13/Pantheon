@@ -1633,6 +1633,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Paths carried:[/bold] {' and '.join(p['names'])}")
             case (
                 "own_changed"
+                | "waits_shortened"
                 | "count_changed"
                 | "shell_changed"
                 | "tie_changed"

@@ -81,3 +81,6 @@ deeds:
   - skill: summon_colossus     # outnumbered in a long fight, with a strong foe among them, with what was called at work, never Downed
     event: fight_ended
     when: (event.result == "victory" or event.result == "settled") and fight.foes >= 2 and fight.turns >= 5 and fight.cast.summoning >= 3 and fight.downed == 0 and (fight.elites >= 1 or fight.above >= 1)
+  - skill: your_later_self     # a long fight against a strong foe and its company, taken at your own pace
+    event: fight_ended
+    when: (event.result == "victory" or event.result == "settled") and fight.foes >= 2 and fight.turns >= 6 and fight.cast.time >= 3 and fight.low >= 50 and (fight.elites >= 1 or fight.above >= 1)
