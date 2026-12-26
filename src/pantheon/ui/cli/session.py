@@ -109,13 +109,13 @@ from pantheon.engine.preview import (
     ODDS_MARKER,
     ask_first,
     chance,
-    lock,
+    fix_terms,
+    low,
     never_rolls,
     new_weave,
     preview_text,
     reason_lines,
     reasons,
-    settle,
     shown_event,
     stamp_odds,
     strip_markers,
@@ -160,6 +160,7 @@ from pantheon.engine.tools import (
     tool_definition,
     unequip_item,
     use_item,
+    used_already,
     weavable,
     weave_move,
 )
@@ -887,6 +888,7 @@ class Session:
                     or offers.asks_first(chosen)
                     or jobs.last_chance(state, data, chosen)
                     or worse_than(state, data, chosen, action.label) is not None
+                    or low(state, data, chosen)
                 )
             ):
                 preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
@@ -915,7 +917,7 @@ class Session:
         if option is not None and breaks is not None:  # Always the price first, and any odds (Oath S5).
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
-            locked = self._locked(pending, chosen)
+            locked = self._locked(pending, chosen, state)
             pending.preview = ask_first(state, data, locked, player_input)
             if pending.preview is None:
                 pending.chosen_check = locked  # A Routine check rolls at once (D-051).
@@ -1133,8 +1135,9 @@ class Session:
         ):
             try:  # Validate before locking, so a refused check fixes nothing.
                 check_preview(run.sim.state, self.world.data, args)
-                check_said(run.sim.state, self.world.data, pending.player_input, args)
-                locked = self._locked(pending, args)
+                used = used_already(run.sim.events)
+                check_said(run.sim.state, self.world.data, pending.player_input, args, used)
+                locked = self._locked(pending, args, run.sim.state)
                 check_preview(run.sim.state, self.world.data, locked)
             except (Rejected, ValueError, KeyError, TypeError) as exc:
                 self.console.print(
@@ -1207,7 +1210,7 @@ class Session:
             return
         locked = {**args, "confirmed": True}
         if name == "cast":
-            locked = {**self._locked(pending, args), "confirmed": True}
+            locked = {**self._locked(pending, args, run.sim.state), "confirmed": True}
         pending.preview = locked
         self.save_pending(pending)
         self.next_step(pending, run)
@@ -1507,11 +1510,11 @@ class Session:
 
     # Odds without an option menu (D-050).
 
-    def _locked(self, pending: Pending, check: dict[str, Any]) -> dict[str, Any]:
+    def _locked(self, pending: Pending, check: dict[str, Any], state: GameState) -> dict[str, Any]:
         """A stat's first preview this turn fixes its terms, kept beside the save across `abandon`."""
         seen = self._side(self.previews_path, pending.timeline, pending.turn)
-        assert self.world.data is not None  # A cast's purpose fixes its difficulty either side of the lock.
-        locked = settle(self.world.data, lock(seen, settle(self.world.data, check)))
+        assert self.world.data is not None
+        locked = fix_terms(state, self.world.data, seen, check, pending.player_input)
         self._write_side(self.previews_path, pending.timeline, pending.turn, seen)
         return locked
 

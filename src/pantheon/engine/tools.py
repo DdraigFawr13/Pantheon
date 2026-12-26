@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Annotated, Any, Literal, Self, cast
@@ -242,6 +242,12 @@ class _Warned(_Args):
         "something that needs one: what they added, in a few plain words. The player is asked "
         "before it rolls.",
     )
+    idea: str | None = Field(
+        default=None,
+        description="When the player's move is, in other words, one of the approaches the last scene showed "
+        "odds for: that approach, word for word as the brief lists it. Leave it out for any other move. The "
+        "engine then compares the odds, and gives a plan its credit, against that approach.",
+    )
 
     @model_validator(mode="after")
     def _grave_says_why(self) -> Self:
@@ -273,7 +279,12 @@ class RequestCheck(_Warned):
     difficulty: Difficulty
     challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
     approach: Approach = Field(default=Approach.OTHER, description="force for direct force, else other.")
-    skill: str | None = Field(default=None, description="A skill on the sheet that applies, if any.")
+    skill: str | None = Field(
+        default=None,
+        description="A skill on the sheet that this very roll uses, if any. Its rank adds to the odds. "
+        "For a spell, only when the roll is whether the spell itself works: one that has already worked, or "
+        "that only sets up the talking or the climb this roll is for, is a plan, not the skill.",
+    )
     category: str | None = Field(
         default=None,
         description="The everyday skill this check falls under, if any; a skill that is one names itself.",
@@ -336,7 +347,8 @@ class RequestCheck(_Warned):
     asks: str | None = Field(
         default=None,
         description="A known person's name, when the character asks them for something with this check: "
-        "a favour, a secret, a better deal, to come along. How they see the character changes the odds.",
+        "a favour, a secret, a better deal, to come along. How they see the character changes the odds, so "
+        "a suggested action says it too.",
     )
     vow: int | None = Field(
         default=None,
@@ -1302,9 +1314,19 @@ class SuggestedAction(_Args):
     check: RequestCheck | None = Field(
         default=None,
         description="The check this action would roll, if it is uncertain; the game shows the odds and rolls "
-        "exactly this when picked. Omit it for talking, asking and looking, which never roll. When a skill "
-        "opens, finds, crosses or persuades, give the difficulty its cast has (hard), or the odds shown are "
-        "better than the move's.",
+        "exactly this when picked. Omit it for talking, asking and looking, which never roll.",
+    )
+    purpose: str | None = Field(
+        default=None,
+        description="When check names a skill: what the skill does here, one of cast's purposes. Picking the "
+        "action then casts it, and the engine sets the difficulty. Or other, when it does none of them.",
+    )
+    target: str | None = Field(
+        default=None, description="With purpose: what the skill works on, as cast's target."
+    )
+    asks_nobody: bool = Field(
+        default=False,
+        description="True when the label names a known person but the check asks them for nothing.",
     )
     fight: FightMove | None = Field(default=None, description="During a fight: the move this action makes.")
     breaks: str | None = Field(
@@ -1668,15 +1690,41 @@ def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> Ch
     return check_terms(state, data, check).odds
 
 
-def check_said(state: GameState, data: GameData, said: str, check: dict[str, Any]) -> None:
+def check_said(
+    state: GameState, data: GameData, said: str, check: dict[str, Any], used: frozenset[str] = frozenset()
+) -> None:
     """Refuse a check the player's own words rule out: one on a move offered with no roll, or one that does
-    not say what they added to it (MF8.S4). What never rolls is no roll."""
+    not say what they added to it (MF8.S4); and one that names an approach nobody showed, or a spell for a
+    roll that is not its own (D-242). `used`: `used_already` this turn. What never rolls is no roll."""
     if check_terms(state, data, check).sure:
         return
     offers.refuse_roll(state, said)
     offers.check_added(state, said, str(check.get("added") or ""))
+    offers.check_idea(state, check, said)
+    _check_own_roll(state, data, check, used)
     if check.get("trial"):
         trials.check_plan(state, said, RequestCheck.model_validate(check))
+
+
+def used_already(events: Iterable[tuple[str, dict[str, Any]]]) -> frozenset[str]:
+    """The skills these events of a turn used with no roll."""
+    return frozenset(p["skill"] for kind, p in events if kind == "skill_spent" and p.get("purpose") == USE)
+
+
+def _check_own_roll(
+    state: GameState, data: GameData, check: dict[str, Any], used: frozenset[str] = frozenset()
+) -> None:
+    """A spell's rank helps only the roll that is the spell (D-242): not what is asked of someone, nor what
+    follows once it has worked. A `cast` is always the spell's own roll."""
+    skill = None if "purpose" in check else skill_data(state, data, check.get("skill"))
+    if skill is None or skill.pool is None:
+        return
+    if skill.id in used:
+        raise Rejected(f"{skill.name} has worked already, so this roll is not the spell: drop skill")
+    if check.get("asks"):
+        raise Rejected(
+            f"asking someone is not {skill.name}'s own roll: drop skill, or cast it to persuade if it can"
+        )
 
 
 def check_tool(check: dict[str, Any]) -> str:
@@ -4299,6 +4347,60 @@ def _settled_action(
     return Action(**{**action.model_dump(mode="json"), "tag": tag})
 
 
+def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] | None:
+    """The check an offer stores, at the odds it will roll (D-242): a skill used for one of its purposes is
+    offered as that cast, and one offered as easier than its cast says what else it does. How a person named
+    in the label sees the character is counted, or the action says that nothing is asked of them."""
+    state, data, check = sim.state, sim.rules.data, action.check
+    if not state.offer_resolved:  # Nothing rolls before the Dual Offer is answered.
+        return None
+    if check is None:
+        if data.purpose_of((action.purpose or "").lower()) is not None:
+            raise Rejected("purpose goes with a check that names the skill, so leave it out here")
+        return None
+    stored = {**check.model_dump(mode="json"), "idea": None}
+    if state.fight is not None:  # No spell is cast for a purpose there: it rides a fight move.
+        return stored
+    skill = skill_data(state, data, check.skill)
+    if action.purpose is not None and action.purpose.lower() != offers.OTHER:
+        if skill is None:
+            raise Rejected("purpose says what a skill does: name the skill in the check")
+        if not action.target:
+            raise Rejected("give target with purpose: what the skill works on")
+        cast = {**stored, "purpose": action.purpose.lower(), "target": action.target}
+        try:
+            args = Cast.model_validate(cast)
+        except ValidationError as exc:
+            raise Rejected(refusal_words(exc)) from exc
+        request, _, purpose = _cast_terms(state, data, args)
+        return {
+            **args.model_dump(mode="json"),
+            "difficulty": purpose.difficulty,
+            "challenge_tier": request.challenge_tier,
+        }
+    if skill is not None and action.purpose is None and not check.trial:
+        order = [*Difficulty]
+        harder = [
+            p.id
+            for p in data.purposes
+            if p.serves(skill) and order.index(Difficulty(p.difficulty)) > order.index(check.difficulty)
+        ]
+        if harder:
+            raise Rejected(
+                f"{skill.name} is cast at its own difficulty for: {', '.join(harder)}. Say in purpose which "
+                f"of these it does here, with target, or {offers.OTHER} if it does none"
+            )
+    _check_own_roll(state, data, stored)
+    if check.asks is None and check.stat == "presence" and not action.asks_nobody and not check.trial:
+        known = [n for n in first_names.spoken_of(state, action.label) if not n.gone]
+        if counted := [n.name for n in known if trust.ASK_BONUS[n.disposition]]:
+            raise Rejected(
+                f"how {counted[0]} sees the character changes these odds: set asks to them in the check, or "
+                "asks_nobody if nothing is asked of them"
+            )
+    return stored
+
+
 def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
     """While a thread is due, exactly one action leads back to it, and none leads anywhere else (D-145)."""
     thread = way_back(sim.state, sim.rules.data)
@@ -4387,6 +4489,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         fight_check = _fight_check_dict(sim, suggested.fight) if moves and suggested.fight else None
         base = suggested.model_copy(update={"fight": None})
         action = _settled_action(base, sim.state, tags, fight_check)
+        if fight_check is None and (offered := _offered_check(sim, suggested)) and action.check is not None:
+            action = action.model_copy(update={"check": offered})
         if (
             suggested.fight
             and suggested.fight.move == "rare"

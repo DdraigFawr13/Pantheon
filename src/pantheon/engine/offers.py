@@ -4,6 +4,7 @@ the player's plan, what they added to such an offer, and that something grave is
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine.checks import Difficulty
@@ -15,6 +16,8 @@ _ORDER = [*Difficulty]  # Easiest first.
 _FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # These set how hard it is.
 SEEN = "seen"  # On a check that waits because its odds are worse: the chance the scene showed (D-240).
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
+_AS_SHOWN = "as_shown"  # On one that kept the difficulty the last scene showed for it (D-242).
+OTHER = "other"  # The `purpose` of an offered skill that does nothing `cast` takes it for (D-242).
 
 
 def plain(text: str) -> str:
@@ -44,6 +47,49 @@ def picked(state: GameState, said: str) -> str | None:
 def says(label: str, said: str) -> bool:
     """Whether the player's move is this approach, as it was offered or with something added."""
     return f"{plain(said)} ".startswith(f"{plain(label)} ")
+
+
+@dataclass(frozen=True, slots=True)
+class Idea:
+    """An approach the last scene printed the odds of (D-242)."""
+
+    n: int
+    label: str
+    check: dict[str, Any]
+    percent: int  # The chance the player read beside it.
+
+
+def weighed(state: GameState) -> list[Idea]:
+    """The approaches the last scene gave odds for, in the order they stand. A fight's moves have their own
+    rules."""
+    if state.fight is not None:
+        return []
+    found = []
+    for n, percent in sorted(state.odds_seen.items()):
+        if n <= len(state.suggested) and (check := (action := state.suggested[n - 1]).check) is not None:
+            found.append(Idea(n, action.label, check, percent))
+    return found
+
+
+def idea_of(state: GameState, check: dict[str, Any], said: str) -> Idea | None:
+    """The approach of the last scene this move is: the one the player's words start with, or else the one the
+    narrator names in the check's `idea`. None when it is neither, so nothing is compared with it (D-242)."""
+    shown = weighed(state)
+    if named := [i for i in shown if says(i.label, said)]:
+        return max(named, key=lambda i: len(plain(i.label)))  # "Climb the wall" before "Climb".
+    words = plain(str(check.get("idea") or ""))
+    return next((i for i in shown if words and plain(i.label) == words), None)
+
+
+def check_idea(state: GameState, check: dict[str, Any], said: str) -> None:
+    """The approach a check names is one the last scene showed the odds of."""
+    if check.get("idea") and idea_of(state, check, said) is None:
+        listed = "; ".join(i.label for i in weighed(state))
+        raise Rejected(
+            f"idea must be one of these, word for word: {listed}; or leave it out"
+            if listed
+            else "the last scene showed no odds, so leave idea out"
+        )
 
 
 def built_on(state: GameState, said: str) -> str | None:
@@ -91,13 +137,26 @@ def keep_terms(check: dict[str, Any], terms: dict[str, Any]) -> dict[str, Any]:
         if kept.get("without_plan") and (
             _ORDER.index(Difficulty(kept["without_plan"])) <= _ORDER.index(Difficulty(kept["difficulty"]))
         ):
-            kept = {k: v for k, v in kept.items() if k not in ("plan", "without_plan")}
+            kept = without_credit(kept)
     return kept
+
+
+def as_shown(check: dict[str, Any], idea: Idea, terms: tuple[str, ...]) -> dict[str, Any]:
+    """The check on the terms the scene showed for this approach, whatever was tried before it (D-242)."""
+    kept = keep_terms(check, {k: idea.check[k] for k in terms if k in idea.check})
+    if kept.pop(_SAME_TRY, None):
+        kept[_AS_SHOWN] = True
+    return kept
+
+
+def without_credit(check: dict[str, Any]) -> dict[str, Any]:
+    """The check with no plan named: one that helped with nothing gets no credit."""
+    return {k: v for k, v in check.items() if k not in ("plan", "without_plan")}
 
 
 def by_purpose(check: dict[str, Any], difficulty: str) -> dict[str, Any]:
     """A cast's difficulty is its purpose's, so no first try ever changed it."""
-    return {**{k: v for k, v in check.items() if k != _SAME_TRY}, "difficulty": difficulty}
+    return {**{k: v for k, v in check.items() if k not in (_SAME_TRY, _AS_SHOWN)}, "difficulty": difficulty}
 
 
 def asks_first(check: dict[str, Any]) -> bool:
@@ -127,7 +186,10 @@ def card_words(check: dict[str, Any]) -> str:
 
 
 def same_try(check: dict[str, Any]) -> str:
-    """Why a new plan did not change the difficulty: the turn's first preview fixed it (D-050)."""
+    """Why a new plan did not change the difficulty: the turn's first preview fixed it (D-050), or the scene
+    had shown this approach's own (D-242)."""
+    if check.get(_AS_SHOWN):
+        return "Same difficulty as the scene showed."
     return "Same difficulty as your first try this turn." if check.get(_SAME_TRY) else ""
 
 
