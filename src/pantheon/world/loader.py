@@ -13,7 +13,7 @@ from typing import Literal, get_args
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from pantheon.world import adapted
+from pantheon.world import adapted, new_affinities
 from pantheon.world.arcs import ArcError, clock_problems, load_arcs
 from pantheon.world.companions import StoryError, load_companions, people_problems
 from pantheon.world.feats import FeatError, load_feats
@@ -282,6 +282,10 @@ def load_data(folder: Path) -> GameData:
         except (OSError, yaml.YAMLError) as exc:
             raise CanonError(f"{path}: {exc}") from exc
     try:
+        raw = new_affinities.merge(raw, new_affinities.read(folder / "affinities"))  # MF15.
+    except new_affinities.NewAffinityError as exc:
+        raise CanonError(str(exc)) from exc
+    try:
         files = adapted.read(folder / "adapted")  # MF7.
         raw = adapted.merge(raw, files)
     except adapted.AdaptedError as exc:
@@ -301,7 +305,8 @@ def load_data(folder: Path) -> GameData:
 
 
 def _martial_problems(data: GameData, affinities: set[str]) -> list[str]:
-    """Every mapped skill is a martial skill with no affinity, naming 1 or 2 named affinities (MA.S3)."""
+    """Every mapped skill is a martial skill with no affinity, naming 1 or 2 named affinities (MA.S3), beside
+    any of MF15's that open it too."""
     skills = {s.id: s for s in data.skills}
     problems: list[str] = []
     for skill_id, names in data.martial_affinities.items():
@@ -309,7 +314,8 @@ def _martial_problems(data: GameData, affinities: set[str]) -> list[str]:
         if skill is None or skill.affinity is not None or skill.form not in _MARTIAL_FORMS or skill.cut:
             problems.append(f"martial_affinities: {skill_id} is not a martial skill with no affinity")
             continue
-        if not 1 <= len(names) <= 2 or len(set(names)) != len(names):
+        first = [a for a in names if a not in data.affinities.later]
+        if not names or len(first) > 2 or len(set(names)) != len(names):
             problems.append(f"martial_affinities: {skill_id} must name 1 or 2 different affinities")
         problems += [f"martial_affinities: {skill_id} names unknown affinity {a}" for a in names if a not in affinities]
     return problems
@@ -708,8 +714,8 @@ def _effect_problems(data: GameData, affinities: set[str]) -> list[str]:
             if k not in EFFECT_WHEN
         ]
         does = effect.params.get("does")
-        if effect.kind == "own" and (does not in OWN_DOES or (does != "spend_all" and "says" not in effect.params)):
-            problems.append(f"effect {effect.id}: an own effect does one of {OWN_DOES}, and says what in words")
+        if effect.kind == "own" and (does not in (*OWN_DOES, *data.own_does) or (does != "spend_all" and "says" not in effect.params)):
+            problems.append(f"effect {effect.id}: an own effect does one of {(*OWN_DOES, *data.own_does)}, and says what in words")
         counted = effect.kind in ("charge", "release") or (effect.kind == "own" and does == "spend_all")
         if counted and effect.params.get("count") not in data.counts:
             problems.append(f"effect {effect.id}: unknown count {effect.params.get('count')}")
@@ -1127,7 +1133,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems.append(f"weeks: unknown XP kind {data.weeks.xp}")
     if data.vows is not None:  # Every reward a vow names is a real one (MF.S9).
         problems += [f"vows: unknown XP kind {k}" for k in data.vows.xp.values() if k not in data.rewards.xp]
-    if set(data.affinity_rules.stat_of) != affinities:  # The 19 named affinities, no more (MA.S1).
+    if set(data.affinity_rules.stat_of) != affinities:  # The named affinities, no more (MA.S1).
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     problems += _martial_problems(data, affinities)
     problems += _kit_problems(data, affinities)

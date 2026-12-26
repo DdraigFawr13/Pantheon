@@ -1,0 +1,33 @@
+# Summoning (MF15.S8, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: summoning
+place: 7
+kind: rare
+open: false
+adds: Monsters   # In a longer mix name: "Fog Mage of Monsters" (D-215).
+mixes:   # With each affinity before it.
+  flame: Drake Rider
+  frost: Yeti
+  tide: Kraken Caller
+  storm: Thunderbird Caller
+  wind: Pegasus Rider
+  stone: Troll Caller
+  iron: Cavalry Knight
+  growth: Treant Caller
+  beast: Menagerie Mage
+  light: Guardian Angel
+  shadow: Black Cat Mage
+  life: White Stag Rider
+  death: Raven Caller
+  mind: Chess Master
+  song: Hunting Horn Mage
+  binding: Pact Maker
+  space: Constellation Mage
+  blood: Bat Caller
+  spirit: Spirit Caller
+  force: Bull Rider
+  arcane: Magic Circle Mage
+  poison: Hydra
+  sand: Scarab Caller
+  illusion: White Rabbit Mage
+  conjuring: Toy Soldier Mage

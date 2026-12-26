@@ -1,0 +1,30 @@
+# Sand (MF15.S5, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: sand
+place: 4
+kind: basic
+open: false
+adds: Dunes   # In a longer mix name: "Fog Mage of Dunes" (D-215).
+mixes:   # With each affinity before it.
+  flame: Glassblower
+  frost: Cold Desert Mage
+  tide: Shoreline Mage
+  storm: Dust Storm Mage
+  wind: Dune Rider
+  stone: Sandstone Mage
+  iron: Dust Knight
+  growth: Cactus Mage
+  beast: Scorpion
+  light: Golden Dune Mage
+  shadow: Desert Night Mage
+  life: Desert Bloom Mage
+  death: Pyramid Mage
+  mind: Desert Sage
+  song: Singing Sands Mage
+  binding: Quicksand Mage
+  space: Endless Desert Mage
+  blood: Red Desert Mage
+  spirit: Dust Spirit
+  force: Sandblast Mage
+  arcane: Desert Wizard
+  poison: Rattlesnake Mage

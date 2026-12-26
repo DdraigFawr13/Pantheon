@@ -71,8 +71,8 @@ def test_mas1_rite_wakes_two_affinities() -> None:
     sim = made()
     state, rules = sim.state, DATA.affinity_rules
     assert state.ruleset == "affinity" and affinity.on(state)
-    assert set(state.affinity_values) == NAMED  # 19 named affinities; never the sealed slot.
-    assert len(state.affinity_values) == 19 and state.affinity_start == state.affinity_values
+    assert set(state.affinity_values) == NAMED  # Every named affinity; never the sealed slot.
+    assert len(NAMED - set(DATA.affinities.later)) == 19 and state.affinity_start == state.affinity_values
     low, high = rules.rite.innate
     assert low <= state.affinity_values["tide"] <= high  # Saltborn: Water is innate.
     others = {a: v for a, v in state.affinity_values.items() if a != "tide" and v >= rules.awake_at}
@@ -261,7 +261,8 @@ CHOOSABLE = ("spirit", "blood", "space", "binding")  # First or second (D-247); 
 
 
 def test_every_rare_affinity_may_be_chosen() -> None:
-    assert DATA.affinity_rules.choosable_rare == CHOOSABLE and set(CHOOSABLE) == set(DATA.affinities.rare)
+    rare, later = set(DATA.affinities.rare), set(DATA.affinities.later)  # MF15's join as each opens (D-247).
+    assert set(DATA.affinity_rules.choosable_rare) == rare and set(CHOOSABLE) == rare - later
 
 
 @pytest.mark.parametrize("chosen", CHOOSABLE)

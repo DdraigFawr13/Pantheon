@@ -179,7 +179,7 @@ class Colours(Path):
         if colour == HEALS:
             healed = heal(sim, row.params["heal"], name)
             return [f"{name} heals {healed} HP."] if healed else []
-        condition, turns = LEAVES[colour]
+        condition, turns = LEAVES.get(colour) or sim.rules.data.affinities.colours[colour]
         said = f"{name}: {condition} ({turns})"
         return [put(sim, f, condition, turns, said) for f in foes if f.hp]
 

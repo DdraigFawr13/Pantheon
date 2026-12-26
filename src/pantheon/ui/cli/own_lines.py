@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from pantheon.engine import own, own_paths
 from pantheon.engine.effects import Active
+from pantheon.ui.cli import new_cards
 from pantheon.ui.cli.cards import chances, count, listed
 from pantheon.ui.cli.path_cards import FIRST, NO_LOCK, PATHS
 from pantheon.world.schemas import GameData, Skill
@@ -67,6 +68,11 @@ BY_SKILL: dict[str, list[str]] = {
 }
 # What an `own` effect that may stop a foe is under (`parts.can_stop`).
 STOPS = frozenset({"call", "roll", "push", "plant_thought", "snap", "root", "pin", "nightmare", "hallway"})
+for _words in new_cards.ALL:  # MF15 (D-247); `OWN` and `FOR` take theirs in below.
+    WITHOUT_A_HIT |= _words.without_a_hit
+    MORE_WHEN.update(_words.more_when)
+    BY_SKILL.update(_words.by_skill)
+    STOPS |= _words.stops
 
 
 def known(data: GameData, skill: Skill) -> bool:
@@ -681,6 +687,10 @@ FOR: dict[str, str] = {
     "shine": "get help from all three spirits",
     "hallway": "send it away for a short while",
 }
+
+for _words in new_cards.ALL:
+    OWN.update(_words.own)
+    FOR.update(_words.purpose)
 
 
 def _stops(use: Use, a: Active) -> bool:

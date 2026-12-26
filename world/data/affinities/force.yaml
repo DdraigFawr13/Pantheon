@@ -1,0 +1,27 @@
+# Force (MF15.S2, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: force
+place: 1
+kind: basic
+open: false
+adds: Might   # In a longer mix name: "Fog Mage of Might" (D-215).
+mixes:   # With each affinity before it.
+  flame: Blast Mage
+  frost: Icebreaker
+  tide: Great Wave Mage
+  storm: Thunderclap Mage
+  wind: Cyclone Mage
+  stone: Earthquake Mage
+  iron: Hammer Knight
+  growth: Timber Mage
+  beast: Charging Bull
+  light: Flash Mage
+  shadow: Unseen Hand
+  life: Pulse Mage
+  death: Grave Breaker
+  mind: Telekinetic
+  song: War Drummer
+  binding: Catapult Mage
+  space: Orbit Mage
+  blood: Berserker
+  spirit: Poltergeist

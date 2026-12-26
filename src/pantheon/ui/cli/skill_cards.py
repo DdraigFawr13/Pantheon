@@ -21,7 +21,7 @@ from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_len
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import skill_cost, skill_data
-from pantheon.ui.cli import own_lines
+from pantheon.ui.cli import new_cards, own_lines
 from pantheon.ui.cli.cards import (
     ATTACKER,
     LIMIT,
@@ -62,7 +62,8 @@ def whole_cards() -> dict[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import promise_cards
 
     mine = (s1, s2, s3, s4, s6, s7, s8, s9, s11, s12, promise_cards)
-    return {skill: write for part in mine for skill, write in part.WRITTEN.items()}
+    cards = {skill: write for part in mine for skill, write in part.WRITTEN.items()}
+    return cards | {skill: write for words in new_cards.ALL for skill, write in words.written.items()}
 
 
 def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:

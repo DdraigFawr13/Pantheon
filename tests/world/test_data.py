@@ -26,8 +26,9 @@ def test_data_tables_load(world: World) -> None:
     data = world.data
     assert data is not None
     assert len(data.gods) == 7
-    assert len(data.affinities.basic) == 15
-    assert len(data.affinities.rare) + data.affinities.sealed_rare_slots == 5
+    later = set(data.affinities.later)  # Those of MF15 (D-247) that are built.
+    assert len(set(data.affinities.basic) - later) == 15
+    assert len(set(data.affinities.rare) - later) + data.affinities.sealed_rare_slots == 5
     assert len(data.classes) == 25  # D-042
     assert len(data.peoples) == 5
     assert len(data.professions.all()) == 15

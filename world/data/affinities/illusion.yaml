@@ -1,0 +1,31 @@
+# Illusion (MF15.S6, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: illusion
+place: 5
+kind: rare
+open: false
+adds: Masks   # In a longer mix name: "Fog Mage of Masks" (D-215).
+mixes:   # With each affinity before it.
+  flame: Heat Haze Mage
+  frost: Snowblind Mage
+  tide: Reflection Mage
+  storm: Flicker Mage
+  wind: Veil Dancer
+  stone: Opal Mage
+  iron: Fool's Gold Mage
+  growth: Orchid Mage
+  beast: Chameleon
+  light: Prism Mage
+  shadow: Masked Mage
+  life: Butterfly Mage
+  death: Waxwork Mage
+  mind: Dream Weaver
+  song: Stage Magician
+  binding: Marionette Mage
+  space: Labyrinth Mage
+  blood: Red Mask Mage
+  spirit: Will-o'-the-Wisp
+  force: Phantom Fist
+  arcane: Grand Illusionist
+  poison: Toadstool Mage
+  sand: Mirage Mage

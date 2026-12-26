@@ -88,7 +88,7 @@ def _strengthen(sim: Simulation, innate: str, others: tuple[str, ...], kind: Rit
 
 
 def rite(sim: Simulation, innate: str, chosen: str | None = None, kind: Rite = "usual") -> tuple[str, ...]:
-    """Roll a value for each of the 19 named affinities on the `world` stream, in `affinities.yaml` order:
+    """Roll a value for each named affinity on the `world` stream, in `affinities.yaml` order:
     the innate one awake, one other basic awake, the rest hidden. The sealed slot gets no value. A `chosen`
     second, common or rare (D-247), wakes in place of the rolled one, which stays hidden; the dice fall the
     same (MP.S2). Any beyond those wake last, as faint as the second (D-194); then some come out strong
@@ -226,7 +226,7 @@ def cap_refusal(state: GameState, data: GameData, name: str) -> str | None:
     """Why an affinity's value cannot rise now, or None."""
     rules = data.affinity_rules
     cap = value_cap(state, rules)
-    if state.affinity_values.get(name, 0) >= cap:
+    if value_of(state, name) >= cap:
         return f"{data.affinities.label(name)} is at its Tier {max(1, state.tier)} cap of {cap}"
     return None
 
@@ -238,7 +238,7 @@ def raise_value(sim: Simulation, name: str, tenths: int, reason: str) -> None:
     state, rules = sim.state, sim.rules.data.affinity_rules
     cap = value_cap(state, rules)
     points, rest = divmod(state.affinity_tenths.get(name, 0) + tenths, 10)
-    value = min(cap, state.affinity_values.get(name, 0) + points)
+    value = min(cap, value_of(state, name) + points)
     if value == cap:
         rest = 0
     grown = grown_today(state, name)
@@ -290,7 +290,7 @@ def raise_daily(sim: Simulation, name: str, tenths: int, reason: str) -> None:
     once the cap is reached or the value is at its tier cap; a gain the tier cap clips still counts."""
     state, rules = sim.state, sim.rules.data.affinity_rules
     tenths = min(tenths, rules.growth.daily_cap_tenths - grown_today(state, name))
-    if tenths <= 0 or state.affinity_values.get(name, 0) >= value_cap(state, rules):
+    if tenths <= 0 or value_of(state, name) >= value_cap(state, rules):
         return
     raise_value(sim, name, tenths, reason)
 
@@ -302,18 +302,25 @@ def aptitude_tenths(state: GameState, rules: AffinityRules, name: str) -> int:
     return base * (100 + start * rules.aptitude_percent_per_start_point) // 100
 
 
+def value_of(state: GameState, name: str) -> int:
+    """An affinity's value, hidden or not. One that opened after the rite (MF15) has no roll: it counts as 0,
+    and grows and wakes from there as any hidden one does."""
+    return state.affinity_values.get(name, 0)
+
+
 def growth_affinity(state: GameState, data: GameData, skill: Skill) -> str | None:
     """The affinity a clean use grows: the skill's own, the lower of a joined skill's two (MP3), or a mapped
     martial skill's highest awake mapped value (ties: lower id); None when it has neither."""
+    listed = data.affinities.all_named()
     if skill.joins is not None:
-        pair = [a for a in skill.affinities if a in state.affinity_values]
-        return min(pair, key=lambda a: (state.affinity_values[a], a), default=None)
+        pair = [a for a in skill.affinities if a in listed]
+        return min(pair, key=lambda a: (value_of(state, a), a), default=None)
     if skill.affinity is not None:
-        return skill.affinity if skill.affinity in state.affinity_values else None
+        return skill.affinity if skill.affinity in listed else None
     mapped = [a for a in data.martial_affinities.get(skill.id, ()) if a in state.affinities]
     if not mapped:
         return None
-    return min(mapped, key=lambda a: (-state.affinity_values.get(a, 0), a))
+    return min(mapped, key=lambda a: (-value_of(state, a), a))
 
 
 def grow(sim: Simulation, skill: Skill) -> None:
@@ -328,7 +335,7 @@ def grow(sim: Simulation, skill: Skill) -> None:
 
 def rift_floor(sim: Simulation, rift_affinity: str | None) -> None:
     """A cleared rift floor raises the rift's affinity, within the same daily cap as use (MA.S5)."""
-    if not on(sim.state) or rift_affinity is None or rift_affinity not in sim.state.affinity_values:
+    if not on(sim.state) or rift_affinity not in sim.rules.data.affinities.all_named():
         return
     raise_daily(sim, rift_affinity, sim.rules.data.affinity_rules.rift_floor_points * 10, "rift")
 
