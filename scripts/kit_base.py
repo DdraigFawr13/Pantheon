@@ -71,7 +71,7 @@ def step(sim: Simulation, stat: str, skill: str) -> Move:
 
 def once(sim: Simulation, moves: list[Move]) -> list[Move]:
     """The moves, with a plain guard for Iron Skin while it is on: used again it would end (MF16.S7b). And
-    with what a skill of MF16.S13b asks for or allows."""
+    with what a skill of MF16.S11b or S13b asks for or allows."""
     fight = sim.state.fight
     if fight is None:
         return moves
@@ -82,7 +82,8 @@ def once(sim: Simulation, moves: list[Move]) -> list[Move]:
 
 def _said(sim: Simulation, moves: list[Move]) -> list[Move]:
     """Tear the Wound's answer; Ghost Form's foe and what it takes; an image sent along with an attack when no
-    heavy one is coming, and a Clean Cut opened as soon as it can be (MF16.S13b)."""
+    heavy one is coming, and a Clean Cut opened as soon as it can be (MF16.S13b). Burst Armour bursts the
+    shell, and what Rebound holds is thrown at once (MF16.S11b)."""
     fight, waits = sim.state.fight, answers.asked(sim.state)
     assert fight is not None
     if waits is not None and waits.skill == "pull_the_thread":
@@ -92,11 +93,14 @@ def _said(sim: Simulation, moves: list[Move]) -> list[Move]:
         {**m, "target": first(sim).id, "choice": "its strength"} if m.get("skill") == "thin" else m
         for m in moves
     ]
+    moves = [{"choice": "your shell", **m} if m.get("skill") == "burst_the_buckles" else m for m in moves]
     order = None
     if any("one_clean_cut" in f.own for f in fight.reachable):
         order = "open the cut"
     elif fight.own.get("three_of_me") and not heavy(sim):
         order = "send an image"
+    elif fight.own.get("return_post") and fight.reachable:
+        order = f"throw back {first(sim).id}"
     if order is None:
         return moves
     return [

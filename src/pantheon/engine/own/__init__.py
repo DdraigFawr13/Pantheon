@@ -67,6 +67,7 @@ from pantheon.engine.own import (
     varied_s8,
     varied_s9,
     varied_s10,
+    varied_s11,
     varied_s12,
     varied_s13,
     varied_s14,
@@ -156,6 +157,7 @@ joined.RULES.update(varied_s7.RULES)
 joined.RULES.update(varied_s8.RULES)
 joined.RULES.update(varied_s9.RULES)
 joined.RULES.update(varied_s10.RULES)
+joined.RULES.update(varied_s11.RULES)
 joined.RULES.update(varied_s12.RULES)
 joined.RULES.update(varied_s13.RULES)
 joined.RULES.update(varied_s14.RULES)
@@ -858,6 +860,11 @@ def blow(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
     for p, row in _paths(state, data) if percent > 0 else ():
         percent = max(0, p.blow(state, data, row, foe, percent))
     return percent
+
+
+def unarmoured(state: GameState, data: GameData) -> bool:
+    """Whether the armour the character wears protects them from nothing now (MF16)."""
+    return any(p.unarmoured(state, row) for p, row in _paths(state, data))
 
 
 def weak(state: GameState, data: GameData) -> int:

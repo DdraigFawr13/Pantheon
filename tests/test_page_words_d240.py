@@ -114,7 +114,7 @@ def test_d240_odds_name_their_foe_and_the_others_where_they_differ() -> None:
 def test_d240_a_named_second_foe_is_in_the_card_and_keeps_its_odds() -> None:
     two = next(
         s.id
-        for s in DATA.skills
+        for s in DATA.skills_on(True)
         if s.affinity and s.form == "bolt" and combat.further_targets(facing(s.id).state, DATA, s)
     )
     sim = stored(two, foe(), foe(2), foe(3).model_copy(update={"tier": 3}))

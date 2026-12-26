@@ -38,7 +38,7 @@ Each skill here either has the rule of at least one other skill apart from its n
 - Weapon moves (16): Iron Guard, Duck and Weave, Brace, Light Foot, Take Cover, Turn the Blade, Disengage, Bound Away, Grapple Line, Steal, Back Way, Pressure Point, Weapon Master, Edgecast, Spell Parry, First Shot
 - No affinity (3): Quick Fix, Rally Cry, Taunt
 
-## S11: 26 skills, Uncommon and Rare
+## S11: 26 skills, Uncommon and Rare (built 2026-12-26, `varied-skills/s11.md`)
 
 - Flame (6): Flame Curtain, Firepot, Mirage, Leather Apron, Melt Armour, Ring of Fire
 - Storm (10): Chain Lightning, Stormfence, Lockbolt, Live Wire, Skyfall, Stormcrown, Ball Lightning, Discharge, Bolas, Lightning Speed

@@ -274,7 +274,7 @@ def test_d216_set_them_off_counts_affinities_not_marks(force: Any) -> None:
     with sim.done_by("ember_brand"):
         apply_condition(sim, the(sim).foes[0], "burning", 3)
     assert set(by(sim)) >= {"sundered", "burning"}
-    assert struck(use(sim, "set_them_off")) == 1 + 1
+    assert struck(use(sim, "set_them_off")) == 1 + 1 + 1  # Its soft metal costs it 1 more (MF16.S11b).
 
 
 def test_d216_set_them_off_leaves_what_no_skill_put_there(force: Any) -> None:

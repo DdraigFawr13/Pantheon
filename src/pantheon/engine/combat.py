@@ -326,7 +326,7 @@ def blow_percent(state: GameState, data: GameData, foe: Foe) -> int:
     if trait and fight and fight.cursed == foe.id:
         percent = max(0, percent - trait.curse_damage_percent)  # Malediction: the cursed foe's blows weaken.
     armour = data.item_of(state.equipped.get("armour", ""))
-    if armour is not None:
+    if armour is not None and not own.unarmoured(state, data):
         block = armour.block_percent + boon_growth(state, data, armour.id)
         percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
     if fight and fight.wall:

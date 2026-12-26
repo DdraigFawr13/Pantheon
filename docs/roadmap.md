@@ -364,7 +364,7 @@ Approved 2026-12-26 (D-251, round `questions-varied-skills-1`; the report with e
 | S8 | 40 | Common: Life, Death, Blood, Light, Spirit. **Built 2026-12-26** (D-251 "S8b as built") |
 | S9 | 34 | Common: Mind, Song, Shadow, Binding, Space. **Built 2026-12-26** (D-251 "S9b as built") |
 | S10 | 19 | Common: weapon moves, and three with no affinity. **Built 2026-12-26** (D-251 "S10b as built"); Back Way in S10c |
-| S11 | 26 | Uncommon and Rare: Flame, Storm, Wind, Iron |
+| S11 | 26 | Uncommon and Rare: Flame, Storm, Wind, Iron. **Built 2026-12-26** (D-251 "S11b as built") |
 | S12 | 30 | Uncommon and Rare: Stone, Growth, Beast, Life, Death, Light. **Built 2026-12-26** (D-251 "S12b as built") |
 | S13 | 20 | Uncommon and Rare: Blood, Mind, Song, Shadow, Binding, Space, Spirit, and two joined skills. **Built 2026-12-26** (D-251 "S13b as built") |
 | S14 | 23 | Uncommon and Rare: weapon moves. **Built 2026-12-26** (D-251 "S14b as built") |

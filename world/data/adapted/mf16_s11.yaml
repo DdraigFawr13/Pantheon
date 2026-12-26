@@ -1,0 +1,97 @@
+# MF16.S11b (D-251): a rule of its own for 26 rarer copied skills of Flame, Storm, Wind and Iron. The rules are in
+# `engine/own/varied_s11.py`, the cards in `ui/cli/varied_cards_s11.py`; why, the clever uses and the test fights:
+# docs/specs/varied-skills/s11.md.
+slice: mf16_s11
+
+effects:
+  # Flame
+  - {id: own_mf7_flame_curtain, affinity: flame, name: Flame Curtain, kind: own, params: {does: rule, turns: 2, left: 1, says: "this turn and the next, a foe with 1 hit or less left can't attack you, and any other foe that attacks you burns that turn"}, grows: {}}
+  - {id: own_mf7_firepot, affinity: flame, name: Firepot, kind: own, params: {does: rule, one_foe: 1, turns: 2, says: "lit, it burns two foes; unlit, it covers every foe in oil that your next Flame hit sets alight"}, grows: {}}
+  - {id: own_mf7_t2_spellblade_heat_shimmer, affinity: flame, name: Mirage, kind: own, params: {does: rule, turns: 1, each: 1, most: 2, says: "attacks miss you this turn, and 1 turn longer for each burning foe, 2 at most"}, grows: {}}
+  - {id: own_mf7_t2_hearthwright_leather_apron, affinity: flame, name: Leather Apron, kind: own, params: {does: rule, defence: 5, flame_percent: 50, says: "for the rest of the fight attacks do a little less damage, and those of Flame foes half"}, grows: {}}
+  - {id: own_mf7_slagged_plate, affinity: flame, name: Melt Armour, kind: own, params: {does: rule, turns: 2, hits: 1, sets: 1, says: "the foe can't block this turn or the next; attack it next turn for 1 more hit, or leave it alone and it can't attack on the turn after"}, grows: {}}
+  - {id: own_mf7_gutter, affinity: flame, name: Ring of Fire, kind: own, params: {does: rule, turns: 3, burns: 1, says: "for 3 turns, this one included, each foe that falls makes every other foe burn on the next turn"}, grows: {}}
+  # Storm
+  - {id: own_mf7_chain_lightning, affinity: storm, name: Chain Lightning, kind: own, params: {does: rule, one_foe: 1, jumps: 2, turns: 3, says: "the bolt jumps to the next 2 foes in line and stops at one that is blocking, which can't block again for 3 turns"}, grows: {}}
+  - {id: own_mf7_cordon, affinity: storm, name: Stormfence, kind: own, params: {does: rule, turns: 3, mana: 8, heavy: 15, says: "on each of the next 3 turns you can pay 8 mana to stop one attack, or 15 for a heavy one, and you choose which"}, grows: {}}
+  - {id: own_mf7_tripwire_arc, affinity: storm, name: Live Wire, kind: own, params: {does: rule, turns: 3, hits: 1, says: "for 3 turns, this one included, once a turn when one of two wired foes attacks you, the other loses 1 hit"}, grows: {}}
+  - {id: own_mf7_seizing_arc, affinity: storm, name: Lockbolt, kind: own, params: {does: rule, turns: 2, hits: 1, says: "the foe can't attack this turn or next turn, and in that time each hit of yours on it also hits one other foe"}, grows: {}}
+  - {id: own_mf7_t2_elementalist_skyfall, affinity: storm, name: Skyfall, kind: own, params: {does: rule, one_foe: 1, hp_percent: 5, most: 3, says: "each of 1 to 3 bolts costs 5 % of max HP and hits the foe with the most HP left"}, grows: {}}
+  - {id: own_mf7_t2_wildblood_stormcrown, affinity: storm, name: Stormcrown, kind: own, params: {does: rule, turns: 3, hits: 2, hp_percent: 5, says: "on each of the next 3 turns an attack of yours that hits does 2 more, and a turn with no hit costs you 5 % of max HP"}, grows: {}}
+  - {id: own_mf7_t2_wildblood_ball_lightning, affinity: storm, name: Ball Lightning, kind: own, params: {does: rule, one_foe: 1, turns: 3, hits: 1, hp_percent: 5, says: "for 3 turns, this one included, the last foe to attack you each turn loses 1 hit; if none did, it costs you 5 % of max HP"}, grows: {}}
+  - {id: own_mf7_t2_wildblood_discharge, affinity: storm, name: Discharge, kind: own, params: {does: rule, one_foe: 1, hits: 3, turns: 3, says: "3 more hits, and then no Storm skill for 3 turns"}, grows: {}}
+  - {id: own_mf7_t2_gearwright_bolas, affinity: storm, name: Bolas, kind: own, params: {does: rule, one_foe: 1, turns: 2, percent: 25, says: "three weights: all on one foe, two and one, or one each on three foes"}, grows: {}}
+  - {id: own_mf7_eyeblink, affinity: storm, name: Lightning Speed, kind: own, params: {does: rule, says: the second move can be a skill you still have to wait for}, grows: {}}
+  # Wind
+  - {id: own_mf7_return_post, affinity: wind, name: Rebound, kind: own, params: {does: rule, hits: 1, heavy: 2, says: "the first attack on you is caught, and a later move throws it at a foe you choose for 1 hit, or 2 if it was heavy"}, grows: {}}
+  # Iron
+  - {id: own_mf7_iron_bulwark, affinity: iron, name: Iron Bulwark, kind: own, params: {does: rule, attacks: 3, says: "after this turn the wall takes one attack on you each turn, 3 in all, but no heavy one; push it over with a block for 1 hit for each it has left"}, grows: {}}
+  - {id: own_mf7_iron_fetters, affinity: iron, name: Iron Fetters, kind: own, params: {does: rule, turns: 4, elite: 3, says: "for 4 turns, this one included, the foe can attack you only on a turn when you come close to it"}, grows: {}}
+  - {id: own_mf7_nail_rune, affinity: iron, name: Pinning Rune, kind: own, params: {does: rule, attack: 2, block: 4, elite: 1, says: "one thing is forbidden to the foe: attacking for 2 turns, blocking for 4, or heavy attacks for the rest of the fight"}, grows: {}}
+  - {id: own_mf7_t2_sellsword_bind_the_blade, affinity: iron, name: Bind the Blade, kind: own, params: {does: rule, turns: 3, elite: 2, each: 2, says: "the foe can't attack while you hold, 3 turns at most, and is disarmed for 2 turns for each turn you held"}, grows: {}}
+  - {id: own_mf7_t2_marshal_wrench, affinity: iron, name: Wrench, kind: own, params: {does: rule, attacks: 1, says: "a blocking foe can't block for the rest of the fight, and what you took from it stops one attack on you"}, grows: {}}
+  - {id: own_mf7_t2_marshal_cadence, affinity: iron, name: Battle Rhythm, kind: own, params: {does: rule, half: 50, bonus: 10, most: 20, says: a skill you use again on the next turn costs half and is surer}, grows: {}}
+  - {id: own_mf7_t2_runesmith_notch, affinity: iron, name: Notch, kind: own, params: {does: rule, says: "the foe's next heavy attack breaks its weapon: that attack does nothing, and its later ones do half damage"}, grows: {}}
+  - {id: own_mf7_finders_keepers, affinity: iron, name: Scrap Strike, kind: own, params: {does: rule, common: 1, better: 2, says: "break a spare weapon or armour for 1 more hit, or 2 if it is Uncommon or better"}, grows: {}}
+  - {id: own_mf7_burst_the_buckles, affinity: iron, name: Burst Armour, kind: own, params: {does: rule, one_foe: 1, hits: 2, others: 1, says: "burst your shell for 1 hit on every other foe, or the armour you wear for 2 more on this one"}, grows: {}}
+
+changes:
+  # Flame
+  - {id: flame_curtain, to: {cooldown: 4, effects: [own_mf7_flame_curtain], fx: "Block. The curtain stays this turn and next turn. A foe with 1 hit or less left doesn't dare to cross it, so it can't attack you. Any other foe that attacks you comes through the fire and burns that turn. An elite always crosses"}}
+  - {id: firepot, to: {effects: [own_mf7_firepot], fx: "1 hit. Choose before you throw. Lit: that foe and one other foe burn for 2 turns. Unlit: oil covers every foe for the rest of the fight. The next time a Flame attack of yours hits any of them, all of them burn for 2 turns and the oil is gone"}}
+  - {id: t2_spellblade_heat_shimmer, to: {cooldown: 2, effects: [own_mf7_t2_spellblade_heat_shimmer], fx: "Block. No attack hits you this turn, whatever your roll. It lasts 1 turn longer for each foe that is burning when you use it, 2 turns longer at most"}}
+  - {id: t2_hearthwright_leather_apron, to: {limit: fight, effects: [own_mf7_t2_hearthwright_leather_apron], fx: "Block. For the rest of the fight you have 5 more defence, and attacks of foes of the affinity Flame do half damage. Once a fight. Outside a fight, with no roll, hold anything hot in your bare hands for a minute"}}
+  - {id: slagged_plate, to: {effects: [own_mf7_slagged_plate], fx: "2 hits, and the foe's armour is soft: it can't block this turn or next turn. What you do next turn decides the rest. Attack that foe: 1 more hit if you succeed. Don't attack it: the metal sets hard, and it can't attack on the turn after"}}
+  - {id: gutter, to: {effects: [own_mf7_gutter], fx: "1 hit, and 1 hit on one other foe. Fire burns round the foes for 3 turns, this one included. Each foe that falls in that time feeds it: every other foe burns on the next turn"}}
+  # Storm
+  - {id: chain_lightning, to: {effects: [own_mf7_chain_lightning], fx: "1 hit. Then the bolt jumps to the next foe in the list, and from there to the one after it: 1 hit each. After the last foe it goes on from the top, and it hits no foe twice. A blocking foe stops it and loses nothing, but can't block on the next 3 turns"}}
+  - {id: cordon, to: {cooldown: 4, effects: [own_mf7_cordon], fx: "Block, and the fence stands for 3 more turns. On each of them you see what the foes are about to do, and you choose which attacks the fence stops. Each one costs you 8 mana, or 15 if it is a heavy attack. An attack you pay for does nothing. This doesn't use your move"}}
+  - {id: tripwire_arc, to: {cooldown: 3, effects: [own_mf7_tripwire_arc], fx: "Block, and choose two foes. A live wire joins them for 3 turns, this one included. Once each turn, when one of them attacks you, the other loses 1 hit. The wire is gone when one of them falls. If there is only one foe, the wire costs it 1 hit the first time it attacks you, and is gone"}}
+  - {id: seizing_arc, to: {effects: [own_mf7_seizing_arc], fx: "The foe can't attack this turn or next turn. In that time it carries the current: when your attack makes it lose HP, one other foe loses 1 hit too"}}
+  - {id: t2_elementalist_skyfall, to: {effects: [own_mf7_t2_elementalist_skyfall], fx: "Choose 1, 2 or 3 bolts. Each costs you 5 % of your full HP, whatever your roll, but never your last HP. 1 hit on the foe you choose. Then the bolts come down one by one, and each does 1 hit to the foe that has the most HP left at that moment"}}
+  - {id: t2_wildblood_stormcrown, to: {cooldown: 5, effects: [own_mf7_t2_wildblood_stormcrown], fx: "Block. For the next 3 turns the storm on your head wants out. On each of them, if your attack makes a foe lose HP, that foe loses 2 more hits. If you make no foe lose HP that turn, the lightning hits you: you lose 5 % of your full HP, but never your last HP"}}
+  - {id: t2_wildblood_ball_lightning, to: {cooldown: 3, effects: [own_mf7_t2_wildblood_ball_lightning], fx: "1 hit, and a ball of lightning floats in the fight for 3 turns, this one included. It drifts to whoever moved last. At the end of each turn, the last foe that attacked you loses 1 hit. If no foe attacked you, the ball comes to you: you lose 5 % of your full HP, but never your last HP"}}
+  - {id: t2_wildblood_discharge, to: {limit: fight, effects: [own_mf7_t2_wildblood_discharge], fx: "1 hit, and 3 more. Whatever your roll, you are empty after it: you can't use a Storm skill for the next 3 turns. Once a fight"}}
+  - {id: t2_gearwright_bolas, to: {cooldown: 2, effects: [own_mf7_t2_gearwright_bolas], fx: "1 hit. It has three weights, and you choose how they land. All three on that foe: it can't attack this turn or next turn. Two on it and one on the next foe: the first falls and its attacks do half damage for 2 turns, and the other's do a quarter less. One each on three foes: the attacks of each do a quarter less for 2 turns"}}
+  - {id: eyeblink, to: {cooldown: 4, effects: [own_eyeblink, own_mf7_eyeblink], fx: "You make a second move this turn, before the foes attack. That move can be a skill you still have to wait for, as if its wait were over. It costs its normal price, and its wait starts again. A skill with a limit, such as once a fight, keeps it. It always works"}}
+  # Wind
+  - {id: return_post, to: {effects: [own_mf7_return_post], fx: "Block. The wind catches the first attack on you this turn: it does no damage, whatever your roll. You hold it until the fight ends, one at a time. With any later move, throw it at a foe you choose, on top of that move and with no roll: 1 hit, or 2 if it was a heavy attack. A block doesn't stop it"}}
+  # Iron
+  - {id: iron_bulwark, to: {cooldown: 5, effects: [own_mf7_iron_bulwark], fx: "Block, and the wall stays. On each later turn it takes the first attack on you that isn't heavy, 3 attacks in all. A heavy attack goes over it. Before it is used up, you can push it over on a foe you choose, on a turn in which you block: 1 hit for each attack it could still take, with no roll. Then it is gone"}}
+  - {id: iron_fetters, to: {cooldown: 4, effects: [own_mf7_iron_fetters], fx: "The foe is chained to the spot for 4 turns, this one included, or 3 for an elite. It can attack you only on a turn when you come close: when you attack it with your weapon or with a Strike skill. A Bolt skill reaches it from outside its chain"}}
+  - {id: nail_rune, to: {effects: [own_mf7_nail_rune], fx: "The rune forbids the foe one thing, and you choose which. Attacking: this turn and next turn, or only this turn for an elite. Blocking: this turn and the next 3. Heavy attacks: for the rest of the fight, and it makes plain ones instead. One rune on a foe at a time"}}
+  - {id: t2_sellsword_bind_the_blade, to: {cooldown: 4, effects: [own_mf7_t2_sellsword_bind_the_blade], fx: "Your blades lock, and the foe can't attack this turn. On each turn after it you can hold on by blocking without a skill: it still can't attack. The lock lasts 3 turns at most, or 2 with an elite. When it ends, you twist: the foe's attacks do half damage for 2 turns for each turn you held it"}}
+  - {id: t2_marshal_wrench, to: {effects: [own_mf7_t2_marshal_wrench], fx: "2 hits, and a block doesn't stop them. If the foe is blocking, you tear its guard out of its hands and keep it: the foe can't block for the rest of the fight, and the next attack that gets past your own block does nothing to you"}}
+  - {id: t2_marshal_cadence, to: {limit: fight, effects: [own_mf7_t2_marshal_cadence], fx: "Block. For the rest of the fight, using the same skill as on the turn before pays: it costs half as much, and it has 10 more chances in 100 to succeed, or 20 from the third turn in a row. A turn with another skill or with none starts the count again. Once a fight"}}
+  - {id: t2_runesmith_notch, to: {blurb: "One cut in the right place, and the next big swing does the rest.", effects: [own_mf7_t2_runesmith_notch], fx: "2 hits, and a notch in the foe's weapon. The next time it makes a heavy attack on you in this fight, the weapon breaks: that attack does nothing, and its attacks do half damage for the rest of the fight"}}
+  - {id: finders_keepers, to: {effects: [own_mf7_finders_keepers], fx: "2 hits. You can break a weapon or a piece of armour from your pack that you aren't using. It is gone for good, whatever your roll. If you succeed: 1 more hit, or 2 more if it was Uncommon or better"}}
+  - {id: burst_the_buckles, to: {effects: [own_mf7_burst_the_buckles], fx: "1 hit. Choose what bursts. Your shell, if a skill gave you one: it is gone, and every other foe loses 1 hit. The armour you wear: the foe you attack loses 2 more hits, and your armour doesn't protect you until the fight ends. Then you put it back on. It needs one of the two"}}
+
+# What each can really do, for its card (MF16.S3; docs/specs/ability-text.md, "What it can do").
+can:
+  flame_curtain: "Keeps a frightened thing on its side of a line: a wolf, a mob with torches, a horse that bolts."
+  firepot: "Covers a floor, a gate or a rope in oil, or sets it alight from a stone's throw away."
+  t2_spellblade_heat_shimmer: "Makes hot air show things where they aren't: a door, a rider on the road, you."
+  t2_hearthwright_leather_apron: "Lets you hold anything hot in your bare hands: a coal, a horseshoe, the handle of a burning door."
+  slagged_plate: "Softens a piece of metal, which then sets in a new shape: a lock, a bar, a buckle."
+  gutter: "Shuts a circle of fire that nobody walks out of unburnt: round a camp, a thief, a nest."
+  chain_lightning: "Passes through things that stand close together: a row of lamps, a fence, wet stones."
+  cordon: "Shuts a gap for as long as you feed it: a door, a bridge, a break in a wall."
+  tripwire_arc: "Joins two things, so that what stirs one shocks the other: two doors, a chest and its keeper."
+  seizing_arc: "Locks a muscle, a hinge or a spring for a moment: a hand on a bow, a trapdoor, a clock."
+  t2_elementalist_skyfall: "Strikes the tallest thing in sight under an open sky: a mast, a tower, a dead tree."
+  t2_wildblood_stormcrown: "Makes hair and loose metal stand on end: coins on a table, nails in a box, a jailer's keys."
+  t2_wildblood_ball_lightning: "Goes to whatever moved last: it finds a rat in the straw or a hand behind a curtain."
+  t2_wildblood_discharge: "Empties all your lightning into one thing: an old machine, a dead heart, a locked vault."
+  t2_gearwright_bolas: "Wraps legs, wheels or a rope from afar: a runner, a cart, a bell pull."
+  eyeblink: "Gives you a moment nobody else has: to catch a falling cup, swap two letters, step off a trapdoor."
+  return_post: "Catches something thrown and sends it elsewhere: a stone, a bottle, a set of keys."
+  iron_bulwark: "Raises a wall of iron that can also fall: to hold a flood, cover a retreat, bridge a ditch."
+  iron_fetters: "Chains something to the spot: a beast, a cart, a boat, a thief."
+  nail_rune: "Forbids one act, on a person or a thing: a door to open, a hand to write, a dog to bark."
+  t2_sellsword_bind_the_blade: "Locks two things together until you let go: blades, wheels, the halves of a gate."
+  t2_marshal_wrench: "Pulls a thing out of a tight grip: a shield, a staff, a rope, a child's kite from a branch."
+  t2_marshal_cadence: "Keeps people in step: rowers, porters with a long beam, a line that wants to run."
+  t2_runesmith_notch: "Leaves a weak spot that gives under strain: in a blade, an axle, a ladder, a bow."
+  finders_keepers: "Turns spare metal into a tool or a weapon: a bent sword, an old helmet, a broken pan."
+  burst_the_buckles: "Throws off what you wear, hard: straps, chains, a grabbing hand."
