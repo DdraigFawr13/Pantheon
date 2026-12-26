@@ -62,6 +62,8 @@ BUILT, WOUND = "standing_ballista", "ballista_wound"  # The turn it was made in;
 FIRE = "fire"  # The order.
 CHAINED = "chained_to"  # On a foe: the turn the thing it is chained to was made in.
 HEART = "spare_heart"
+SAND_SHIELD, SAND_NET = "sand_shield", "sand_net"  # Copies that still wait (`joined_new.SandCopy`).
+KINDS = {SWORD: BLADES, SHIELD: (SHIELD,), NET: (NET,)}  # What a skill that uses one thing up may name.
 
 
 def _now(state: GameState) -> int:
@@ -97,7 +99,7 @@ def _stand(sim: Simulation, row: OwnThing, kind: str) -> list[str]:
     ]
 
 
-def _end(sim: Simulation, thing: Thing) -> None:
+def end_thing(sim: Simulation, thing: Thing) -> None:
     up = things(sim.state)
     up.remove(thing)
     _keep(sim, up)
@@ -105,6 +107,16 @@ def _end(sim: Simulation, thing: Thing) -> None:
 
 def _oldest(state: GameState, kind: str) -> Thing | None:
     return next((t for t in things(state) if t.kind == kind), None)
+
+
+def stands(state: GameState, kind: str) -> Thing | None:
+    """The oldest thing of one of the `KINDS`."""
+    return next((t for t in things(state) if t.kind in KINDS[kind]), None)
+
+
+def kinds_up(state: GameState) -> tuple[str, ...]:
+    """Which of the `KINDS` stand; none outside a fight."""
+    return tuple(k for k in KINDS if state.fight is not None and stands(state, k))
 
 
 def blades(state: GameState) -> int:
@@ -145,25 +157,38 @@ class ThingsThatStand(Path):
         return [Spend(every.effect.name, "", 0, n)] if every is not None and n else []
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
-        """The net falls on a foe about to attack heavily, unless the character has just stopped it."""
-        net = _oldest(sim.state, NET)
-        if not act.last or net is None or stone(sim.state):
+        """The net falls on a foe about to attack heavily, unless the character has just stopped it. A copy
+        of sand falls first, and the net itself may then fall on another one."""
+        net, sand = _oldest(sim.state, NET), fight_of(sim.state).own.get(SAND_NET, 0)
+        ready: list[Thing | None] = [None] if sand else []
+        ready += [net] if net is not None and not stone(sim.state) else []
+        if not act.last:
             return []
-        stopped = act.target if act.kind == "attack" and act.outcome in CLEAN else None
+        stopped, words = act.target if act.kind == "attack" and act.outcome in CLEAN else None, []
         for foe in fight_of(sim.state).reachable:
-            if foe.intent == HEAVY and foe.id != stopped and can_stop(sim, foe):
-                _end(sim, net)
-                return [f"The net falls on {foe.name}.", put(sim, foe, HELD, 1, f"Net: {HELD} (1)")]
-        return []
+            if not ready:
+                break
+            if foe.intent != HEAVY or foe.id == stopped or not can_stop(sim, foe):
+                continue
+            if (falls := ready.pop(0)) is None:
+                note(sim, SAND_NET, sand - 1 or None)
+            else:
+                end_thing(sim, falls)
+            words.append(f"The net{' of sand' if falls is None else ''} falls on {foe.name}.")
+            words.append(put(sim, foe, HELD, 1, f"Net: {HELD} (1)"))
+        return words
 
     def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         up = things(sim.state)
         if stone(sim.state) and up:
-            _end(sim, up[0])
+            end_thing(sim, up[0])
             return f"A {NAMES[up[0].kind]} of stone takes {foe.name}'s attack and breaks."
-        shield = _oldest(sim.state, SHIELD)
-        if shield is not None:  # It takes a part only, so the blow still comes.
-            _end(sim, shield)
+        shield, sand = _oldest(sim.state, SHIELD), fight_of(sim.state).own.get(SAND_SHIELD, 0)
+        if sand:
+            note(sim, SAND_SHIELD, sand - 1 or None)
+        elif shield is not None:
+            end_thing(sim, shield)
+        if sand or shield is not None:  # It takes a part only, so the blow still comes.
             note(sim, SHIELDED, _now(sim.state), foe)
         return None
 

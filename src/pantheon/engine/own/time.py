@@ -64,7 +64,7 @@ def _part(percent: int, off: int) -> int:
     return percent * (100 - off) // 100
 
 
-def _points(state: GameState, data: GameData, foe: Foe) -> int:
+def points_of(state: GameState, data: GameData, foe: Foe) -> int:
     """What this foe's attack does now, once every rule has had its say; 0 if it doesn't attack."""
     from pantheon.engine import combat  # It is built on this package.
 
@@ -348,13 +348,13 @@ class SlowMotion(Mine):
             if self._hangs(state, foe):
                 since = foe.own[SLOWED]
                 note(sim, SLOWED, None, foe)
-                points = _points(state, data, foe)
+                points = points_of(state, data, foe)
                 if not points:  # It blocked, or could not attack: the next one hangs.
                     note(sim, SLOWED, since, foe)
                     continue
                 left = points * row.params["late"] // 100
                 note(sim, LATE, None if stopped else left or None, foe)
-            elif late and (stopped or _points(state, data, foe)):
+            elif late and (stopped or points_of(state, data, foe)):
                 note(sim, LATE, None, foe)
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:
@@ -487,7 +487,7 @@ class NotYet(Mine):
         if not marked(state, NOT_YET):
             return 0, ""
         by = [f for f in fight_of(state).standing if f.own.get(NOT_YET) == _now(state)]
-        points = {f.id: n for f in by if (n := _points(state, sim.rules.data, f))}
+        points = {f.id: n for f in by if (n := points_of(state, sim.rules.data, f))}
         whole, left, shares = sum(points.values()), amount, dict[str, int]()
         for foe, n in points.items():
             shares[foe] = min(left, -(-amount * n // whole))

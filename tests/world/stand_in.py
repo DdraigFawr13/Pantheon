@@ -49,7 +49,9 @@ def rows(name: str) -> dict[str, Any]:
 
 
 def shut(folder: Path, name: str) -> dict[str, Any]:
-    """Close this affinity in a copy of `world/data`, whether or not its build is done: its names alone."""
+    """Close this affinity in a copy of `world/data`, whether or not its build is done: its names alone. The skills
+    that join two of them (MF15.S10) go too, as they need both."""
+    (folder / "adapted" / "mf15_s10.yaml").unlink(missing_ok=True)
     path = folder / "affinities" / f"{name}.yaml"
     listed = ("id", "place", "kind", "name", "adds", "mixes")
     kept = {k: v for k, v in read_yaml(path.read_text(encoding="utf-8")).items() if k in listed}

@@ -46,6 +46,7 @@ from pantheon.engine.own import (
     illusion,
     iron,
     joined,
+    joined_new,
     joined_second,
     life,
     light,
@@ -165,6 +166,7 @@ NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF1
 for _part in NEW:
     RULES.update(_part.RULES)
     joined.RULES.update(_part.SKILLS)
+joined.RULES.update(joined_new.RULES)  # MF15.S10, between two of them.
 
 
 def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:

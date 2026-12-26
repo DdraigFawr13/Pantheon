@@ -174,6 +174,10 @@ MARKS = {
     "forbidden heavy attacks": ("can't make heavy attacks any more", "can make heavy attacks again"),
     "weapon locked with yours": ("has its weapon locked with yours", "has its weapon free again"),
     "notch in its weapon": ("has a notch in its weapon", "has no notch in its weapon any more"),
+    "doses it believes in": (
+        "believes that it has {n} more [[path_dose|doses]] in it",
+        "no longer believes in them",
+    ),
     **{mark: said for words in new_cards.ALL for mark, said in words.marks.items()},
 }
 # For a card written whole, whose damage the results count already.

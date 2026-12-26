@@ -59,6 +59,10 @@ WEAPON, ARMOUR = "weapon", "armour"  # What Rust Eater asks.
 STOPS, ROAR = "open_call", "distant_roar"
 GUARDIAN, MISSED, FALLS = "winged_guardian", "guardian_missed", "guardian_drops"
 LIFT_YOU, LIFT_FOE = "lift you", "lift a foe"  # What Winged Guardian asks.
+STILL = "creature_still"  # The last turn it stands still in time (`joined_new.TakeItsTurn`).
+SPELL, HAS_SWORD, HAS_NET = "creature_spell", "creature_sword", "creature_net"  # What it was taught or given.
+CAUGHT, CASTS = "creature_net_on", "creature_casts"  # On a foe: the turn it protects from it with a net; the
+# turn it attacks it in with a spell.
 TO_YOU, TO_IT = "heal yourself", "heal your creature"  # What Trade Wounds asks.
 
 
@@ -99,29 +103,48 @@ def _name(state: GameState, data: GameData) -> str:
     return str(_called(data, fight_of(state).own_words[CREATURE]).params["who"])
 
 
+def still(state: GameState) -> int:
+    """The turns for which it stands still in time, this one too."""
+    return turns_left(state, fight_of(state).own.get(STILL))
+
+
+def _forgets(sim: Simulation) -> None:
+    """What was done to a creature goes with it."""
+    for key in (STILL, SPELL, HAS_SWORD, HAS_NET):
+        note(sim, key, None)
+
+
 def _goes_home(sim: Simulation) -> None:
     for key in (CREATURE, USES, SINCE, TOLD):
         note(sim, key, None)
+    _forgets(sim)
 
 
 def _strikes(sim: Simulation, foe: Foe, hits: int) -> None:
     """It attacks, and its turns are counted anew."""
-    lose(sim, foe, hits, f"your {_name(sim.state, sim.rules.data)}")
+    fight = fight_of(sim.state)
+    lose(sim, foe, hits + fight.own.get(HAS_SWORD, 0), f"your {_name(sim.state, sim.rules.data)}")
+    note(sim, HAS_SWORD, None)
     note(sim, SINCE, _now(sim.state))
+    if SPELL in fight.own_words and foe.hp:
+        note(sim, CASTS, _now(sim.state), foe)
 
 
 class YourCreature(Path):
     """One creature beside you, told to attack or to protect."""
 
     def refusal(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> str | None:
-        alone = skill.id == "send_it_forward" and creature(state) is None
-        return "you have no creature with you" if alone else None
+        if skill.id != "send_it_forward":
+            return None
+        if creature(state) is None:
+            return "you have no creature with you"
+        return "your creature stands still in time" if still(state) else None
 
     def aims(self, skill: Skill) -> bool:
         return skill.id == "send_it_forward"
 
     def orders(self, state: GameState, row: OwnThing) -> tuple[str, ...]:
-        return (ATTACK, PROTECT) if creature(state) else ()
+        return (ATTACK, PROTECT) if creature(state) and not still(state) else ()
 
     def ordered(self, sim: Simulation, row: OwnThing, choice: str | None) -> list[str]:
         if choice is not None:  # With none, the last one holds.
@@ -138,7 +161,7 @@ class YourCreature(Path):
         acts: list[Active],
     ) -> list[Spend]:
         as_one = doing(acts, "as_one")
-        if as_one is None or not creature(state) or not fight_of(state).own.get(TOLD):
+        if as_one is None or not creature(state) or still(state) or not fight_of(state).own.get(TOLD):
             return []
         return [Spend(as_one.effect.name, "", 0, int(as_one.params["hits"]))]
 
@@ -159,6 +182,7 @@ class YourCreature(Path):
         if (call := doing(acts, "creature")) is None:
             return []
         dismiss_body(sim)
+        _forgets(sim)
         for key, to in ((CREATURE, skill.id), (USES, call.params["uses"]), (SINCE, _now(sim.state))):
             note(sim, key, to)
         note(sim, TOLD, None)
@@ -174,10 +198,12 @@ class YourCreature(Path):
 
     def takes_blow(self, sim: Simulation, row: OwnThing, foe: Foe) -> str | None:
         state, own = sim.state, fight_of(sim.state).own
-        if not creature(state) or own.get(TOLD) or marked(state, TOOK):
+        if not creature(state) or own.get(TOLD) or marked(state, TOOK) or still(state):
             return None
         mark(sim, TOOK)
         note(sim, USES, own[USES] - 1)
+        if own.get(HAS_NET):
+            note(sim, CAUGHT, _now(state), foe)
         if met(state, sim.rules.data, row.affinity):
             _sooner(sim, row.params["sooner"])
         if turns_left(state, own.get(CONTRACT)):
@@ -216,11 +242,13 @@ class YourCreature(Path):
         """The turns before the one it can attack in: 0 is this one."""
         fight = fight_of(state)
         every = _number(_called(data, fight.own_words[CREATURE]), "every")
-        return max(0, fight.own[SINCE] + every - fight.exchange)
+        return max(0, fight.own[SINCE] + every - fight.exchange, still(state))
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         if not creature(state):
             return []
+        if left := still(state):
+            return [f"{_name(state, data).capitalize()}: stands still in time, {turns_word(left)}"]
         own, wait = fight_of(state).own, self._wait(state, data)
         does = "attacks" if own.get(TOLD) else "protects you"
         ready = f"its next attack can come in {turns_word(wait)}" if wait else "it can attack this turn"
