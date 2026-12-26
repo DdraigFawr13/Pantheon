@@ -167,6 +167,7 @@ def test_s1_every_workshop_skill_loaded() -> None:
     later = (
         ADAPTED | MA_S3 | MP | DATA.basic_ids() | {s.id for s in DATA.skills if s.joins is not None}
     )  # MP3.S11.
+    later |= {s.id for s in DATA.skills if s.affinity in DATA.affinities.later}  # MF15.
     loaded = {s.id: s for s in DATA.skills if s.tier == 1 and s.id not in later}
     for row in EXPORT:
         skill = loaded[row["id"]]

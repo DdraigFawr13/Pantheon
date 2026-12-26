@@ -735,7 +735,8 @@ def test_every_common_part_b_skill_is_offered_once() -> None:
     listed = [s for row in SECOND.values() for s in row]
     assert len(listed) == len(set(listed)) and not set(listed) & {s for row in ROWS.values() for s in row}
     assert {i for i in NEW if next(s for s in DATA.skills if s.id == i).rarity == "common"} <= set(listed)
-    assert set(SECOND) == set(ROWS) - {"spirit"}  # Spirit has nothing in Part B.
+    # Spirit has nothing in Part B, and the affinities of MF15 may have no second offer.
+    assert set(ROWS) - set(SECOND) - set(DATA.affinities.later) == {"spirit"}
 
 
 def test_the_loader_checks_the_second_offer() -> None:

@@ -29,7 +29,8 @@ KITS = {
 
 
 def test_mas3b_kits_as_approved() -> None:
-    assert DATA.affinity_kits == KITS
+    later = DATA.affinities.later  # Each of these has its kit in its own file (MF15, D-247).
+    assert {a: kit for a, kit in DATA.affinity_kits.items() if a not in later} == KITS
     assert set(DATA.affinity_kits) == set(NAMED)
 
 

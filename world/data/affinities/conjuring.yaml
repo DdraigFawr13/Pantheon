@@ -1,0 +1,32 @@
+# Conjuring (MF15.S7, D-247). Closed: nothing in the game rolls, offers or shows it until its build sets `open`.
+# What else goes here, and what must be filled first: docs/specs/new-affinities.md.
+id: conjuring
+place: 6
+kind: rare
+open: false
+adds: Inventions   # In a longer mix name: "Fog Mage of Inventions" (D-215).
+mixes:   # With each affinity before it.
+  flame: Lamplighter
+  frost: Ice Sculptor
+  tide: Shipwright
+  storm: Thunder Smith
+  wind: Windmill Mage
+  stone: Castle Builder
+  iron: Arsenal Knight
+  growth: Carpenter
+  beast: Weaverbird
+  light: Lantern Maker
+  shadow: Cloak Maker
+  life: Toy Maker
+  death: Coffin Maker
+  mind: Inventor
+  song: Music Box Mage
+  binding: Tapestry Mage
+  space: Bridge Builder
+  blood: Red Blade Mage
+  spirit: Shrine Builder
+  force: Siege Engineer
+  arcane: Wand Maker
+  poison: Poisoned Dagger Mage
+  sand: Sandcastle Mage
+  illusion: Counterfeiter

@@ -8,6 +8,8 @@ lead leaves out. `HELPS` names the rolls a skill helps with. Nothing here may pr
 
 from __future__ import annotations
 
+from pantheon.ui.cli import new_cards
+
 SAYS: dict[str, tuple[str, ...]] = {
     # Flame
     "kindle": (
@@ -350,3 +352,7 @@ HELPS: dict[str, str] = {
     "x_gravewalker_old_counsel": "do what the advice was about",
     "y_bloom_flowers": "get a person or an animal to like you",
 }
+
+for _words in new_cards.ALL:  # MF15 (D-247).
+    SAYS.update(_words.says)
+    HELPS.update(_words.helps)

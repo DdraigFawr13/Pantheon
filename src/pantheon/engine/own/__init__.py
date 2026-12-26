@@ -32,27 +32,35 @@ from pantheon.engine.own import (
     adapted_s9,
     adapted_s11,
     adapted_s12,
+    arcane,
     beast,
     binding,
     blood,
+    conjuring,
     death,
     flame,
+    force,
     frost,
     growth,
+    illusion,
     iron,
     joined,
     joined_second,
     life,
     light,
     mind,
+    poison,
     promises,
+    sand,
     shadow,
     song,
     space,
     spirit,
     stone,
     storm,
+    summoning,
     tide,
+    time,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -130,6 +138,10 @@ joined.RULES.update(adapted_s9.RULES)
 joined.RULES.update(adapted_s11.RULES)
 joined.RULES.update(adapted_s12.RULES)
 joined.RULES.update(promises.RULES)  # D-218.
+NEW = (force, arcane, poison, sand, illusion, conjuring, summoning, time)  # MF15 (D-247).
+for _part in NEW:
+    RULES.update(_part.RULES)
+    joined.RULES.update(_part.SKILLS)
 
 
 def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:

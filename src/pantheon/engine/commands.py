@@ -49,13 +49,14 @@ def innate_affinity_options(sim: Simulation, people_id: str, ruleset: str = "cla
     if people is None:
         raise Rejected(f"unknown people: {people_id}")
     if people.innate_affinity[0] in ("any_basic", "birth_rift"):
-        rare = data.affinity_rules.choosable_rare if affinity.named(ruleset) else ()
-        return (*data.affinities.basic, *rare)
+        if affinity.named(ruleset):
+            return second_affinity_options(data)
+        return data.affinities.basic_on(affinity_rules=False)
     return people.innate_affinity
 
 
 def second_affinity_options(data: GameData) -> tuple[str, ...]:
-    """What may be chosen as the second affinity to wake, less the first (D-247)."""
+    """What may be chosen as the second affinity, less the first, or as a free people's first (D-247)."""
     return (*data.affinities.basic, *data.affinity_rules.choosable_rare)
 
 

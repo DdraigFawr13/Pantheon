@@ -172,7 +172,7 @@ def test_every_affinity_leaves_its_mark(force: Any, colour: str) -> None:
             e["amount"] for e in of(done["events"], "effect_applied") if e["kind"] == "heal"
         ]
         return
-    condition, turns = light.LEAVES[colour]
+    condition, turns = {**light.LEAVES, **DATA.affinities.colours}[colour]
     assert ("f1", condition, turns) in marks(done) and DATA.condition_of(condition) is not None
 
 
