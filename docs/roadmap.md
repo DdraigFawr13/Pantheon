@@ -296,7 +296,7 @@ Later, not planned: a Trial fight that ends in one blow (seen once; watch it in 
 
 ## MF14: Fixes from the rule bender's and the phone player's playtests
 
-Approved 2026-12-26 (D-242; evidence for each note in `docs/playtests/2026-12-25-blind-rule-bender.md` and `docs/playtests/2026-12-25-blind-phone-player.md`). One PR a slice, each in a fresh thread. The names in brackets are the rows on the two forms.
+Approved 2026-12-26 (D-242; evidence for each note in `docs/playtests/2026-12-25-blind-rule-bender.md` and `docs/playtests/2026-12-25-blind-phone-player.md`). One PR a slice, each in a fresh thread. The names in brackets are the rows on the two forms. **Closed 2026-12-26** (round `milestone-close-mf14-1`: not tedious; audit at phase end; D-242 "MF14 closed").
 
 **Order.** Six can start at once: S1, S2a, S3, S4a, S5 and S6. Then S2 (after S1 and S2a) and S4 (after S1, S3 and the owner's yes to S4a), then S7 (after S2), then S8 (after S4 and S7). Two slices never hold the same file at once: S1, S2 and S7 share `engine/tools.py`, and S3, S4 and S8 share the Table page file. S1 and S6 both move RULES_VERSION, so the later one to merge takes the next number.
 
