@@ -256,6 +256,20 @@ class _Warned(_Args):
         return self
 
 
+class _Paid(_Args):
+    """The other ways a Talent lets the player pay for a skill outside a fight."""
+
+    pay_with_stamina: bool = Field(
+        default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
+    )
+    pay_with_hp: bool = Field(
+        default=False, description="Red Ink Talent only: pay the skill's mana cost in HP."
+    )
+    pay_with_coin: bool = Field(
+        default=False, description="Paid in Silver Talent only: pay the skill's mana cost in coin."
+    )
+
+
 class TrialHelp(_Args):
     """One thing of the character's own that backs a step of a Trial."""
 
@@ -272,7 +286,7 @@ _CHALLENGE = (  # An anchor of its own: narrators gave a town's ordinary gate Ti
 )
 
 
-class RequestCheck(_Warned):
+class RequestCheck(_Warned, _Paid):
     """Roll a check when an action has an uncertain outcome and real stakes, before narrating the result."""
 
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
@@ -283,7 +297,8 @@ class RequestCheck(_Warned):
         default=None,
         description="A skill on the sheet that this very roll uses, if any. Its rank adds to the odds. "
         "For a spell, only when the roll is whether the spell itself works: one that has already worked, or "
-        "that only sets up the talking or the climb this roll is for, is a plan, not the skill.",
+        "that only sets up the talking or the climb this roll is for, is a plan, not the skill. A spell or "
+        "stamina skill named here is paid for at its own price, and refused when too little is left.",
     )
     category: str | None = Field(
         default=None,
@@ -297,10 +312,13 @@ class RequestCheck(_Warned):
     plan: Said = Field(
         default="",
         description="When something the player planned, prepared or brought makes this easier: that thing, "
-        "in a few plain words, such as the rope around the beam. The player reads it beside the odds.",
+        "in a few plain words, such as the rope around the beam. The player reads it beside the odds. "
+        "Only what they really set up, brought or thought of, never a plain try worded well.",
     )
     without_plan: Difficulty | None = Field(
-        default=None, description="With plan: how hard this would be without it, harder than difficulty."
+        default=None,
+        description="With plan: how hard this would be without it. Harder than difficulty when the plan made "
+        "it easier; routine when this was routine already, and the engine adds a little to the odds.",
     )
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
         default=None, description="An Overcome Condition, for an action far above the character's tier."
@@ -371,6 +389,10 @@ class RequestCheck(_Warned):
         description="On a `Lasting:` line in the due material: the spell whose answer, scouting or "
         "disguise this check acts on. The engine adds its bonus, once.",
     )
+
+    def credited(self, odds: CheckOdds) -> bool:
+        """Whether the plan it names did something: it made this easier, or added to these odds (D-242)."""
+        return bool(self.plan) and (self.without_plan is not self.difficulty or odds.plan > 0)
 
     @property
     def flags(self) -> frozenset[str]:
@@ -1242,9 +1264,10 @@ _CHECK_ONLY = (
 
 
 USE = "use"  # The purpose of a skill whose own rule works outside fights with no roll (MF7).
+CHECK = "check"  # On `skill_spent`: a skill paid for by the plain check that named it (D-242).
 
 
-class Cast(_Warned):
+class Cast(_Warned, _Paid):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
     open (a lock, a door, a wall), mend (heal the caster), find (something hidden or far), cross (a gap,
@@ -1263,7 +1286,9 @@ class Cast(_Warned):
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
         "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
-        "top of a move (then call it before fight_move)."
+        "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
+        "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
+        "effect."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend, who is asked and "
@@ -1272,15 +1297,6 @@ class Cast(_Warned):
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
-    pay_with_stamina: bool = Field(
-        default=False, description="Iron Breath Talent only: pay the skill's mana cost from stamina."
-    )
-    pay_with_hp: bool = Field(
-        default=False, description="Red Ink Talent only: pay the skill's mana cost in HP."
-    )
-    pay_with_coin: bool = Field(
-        default=False, description="Paid in Silver Talent only: pay the skill's mana cost in coin."
-    )
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
@@ -1473,6 +1489,7 @@ def _check_request(
         outside=outside,
         sure=sure,
         no_failure=no_failure,
+        planned=outside and offers.adds(args.model_dump(include={"plan", "without_plan", "difficulty"})),
     )
 
 
@@ -1599,12 +1616,16 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     if "purpose" in check and str(check["purpose"]).lower() == USE:
         _use_terms(state, data, Cast.model_validate(check))
         return _never_rolls(Outcome.SUCCESS, None, "this never needs a roll")
+    if "purpose" in check and str(check["purpose"]).lower() == offers.OTHER:
+        _other_terms(state, data, Cast.model_validate(check))
+        return _never_rolls(Outcome.SUCCESS, None, "nothing here could fail")
     if "purpose" in check:
         cast = Cast.model_validate(check)  # The purpose rides as the move, for a purpose_bonus Talent.
         args = _cast_terms(state, data, cast)[0]
         person = cast.target if cast.purpose.lower() == "persuade" else None
         return _rolled_terms(state, data, args, cast.purpose.lower(), extra=_woven(data, cast), person=person)
     plain = RequestCheck.model_validate(check)
+    _named_price(state, data, plain)  # Refused here when it can't be paid.
     rested = _rested(state, data, plain)
     terms = _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
     return replace(terms, open_tier=plain.trial)
@@ -1708,7 +1729,8 @@ def check_said(
 
 def used_already(events: Iterable[tuple[str, dict[str, Any]]]) -> frozenset[str]:
     """The skills these events of a turn used with no roll."""
-    return frozenset(p["skill"] for kind, p in events if kind == "skill_spent" and p.get("purpose") == USE)
+    free = (USE, offers.OTHER)
+    return frozenset(p["skill"] for kind, p in events if kind == "skill_spent" and p.get("purpose") in free)
 
 
 def _check_own_roll(
@@ -1734,9 +1756,53 @@ def check_tool(check: dict[str, Any]) -> str:
     return "cast" if "purpose" in check else "request_check"
 
 
+def _named_price(
+    state: GameState, data: GameData, args: RequestCheck
+) -> tuple[Skill, str | None, int] | None:
+    """The spell or stamina skill a plain check names and what it is paid with (D-242), None when it names
+    none, or Rejected when it can't be paid. In a fight nothing is: skills ride `fight_move` there."""
+    if state.fight is not None:
+        return None
+    skill = skill_data(state, data, args.skill)
+    if skill is None or skill.pool is None:
+        if args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin:
+            raise Rejected("this check names no skill with a cost to pay")
+        return None
+    if skill.id not in state.usable_skills:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    return skill, *_outside_price(state, data, skill, args)
+
+
+def outside_price(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    """What the skill of a plain check or a cast costs outside a fight, in words; empty for no cost, and for a
+    changed spell, whose own text says it."""
+    skill = skill_data(state, data, check.get("skill"))
+    if state.fight is not None or "move" in check or check.get("weave") or skill is None:
+        return ""
+    args = (Cast if "purpose" in check else RequestCheck).model_validate(check)
+    pool, cost = _cast_price(state, data, skill, args)
+    return _price_words(pool, cost) if pool and cost else ""
+
+
 def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if sim.state.fight is not None:
         raise Rejected("in a fight, the player's action is a fight_move")
+    if (named := _named_price(sim.state, sim.rules.data, args)) is None:
+        return _plain_check(sim, args)
+    skill, pool, cost = named
+
+    def act() -> dict[str, Any]:
+        paid = _pay_outside(sim, skill, args, pool, cost, CHECK)
+        result = _plain_check(sim, args)
+        rare_field.wish_over(sim, skill.id)
+        if refunded := _refund(sim, skill, *paid, Outcome(result["outcome"])):
+            result["refund"] = refunded
+        return result
+
+    return _undone_if_refused(sim, act)
+
+
+def _plain_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     offers.check_added(sim.state, sim.said, args.added)
     if args.trial:
         return _trial_step(sim, args)
@@ -1868,8 +1934,9 @@ def roll_check(
         **luck,
         **second,
     }
-    if args.plan and args.without_plan is not None:
+    if args.without_plan is not None and args.credited(odds := check_odds(request)):
         event |= {"plan": args.plan, "without_plan": args.without_plan.value}
+        event |= {"plan_adds": odds.plan} if odds.plan else {}
     if args.grave:
         event["grave"] = True
     if category:
@@ -3334,7 +3401,7 @@ def _swap_pool(state: GameState, data: GameData, skill: Skill) -> str:
 
 
 def _price_swap(
-    state: GameState, data: GameData, args: FightMove | Cast, skill: Skill, cost: int
+    state: GameState, data: GameData, args: FightMove | _Paid, skill: Skill, cost: int
 ) -> tuple[str, int] | None:
     """A `price_swap` Talent (D-197): (`hp` or `coin`, the price) of a mana cost it pays now, None when the
     call pays another way, or Rejected. A Surge pays in HP too, and is left to its own rule."""
@@ -3343,7 +3410,7 @@ def _price_swap(
     pays = talents.pays_in(state, data)
     if args.pay_with_coin and pays != "coin":
         raise Rejected("only a Paid in Silver Talent pays a mana cost in coin")
-    if isinstance(args, Cast) and args.pay_with_hp and pays != "hp":
+    if not isinstance(args, FightMove) and args.pay_with_hp and pays != "hp":
         raise Rejected("only a Red Ink Talent pays for a cast in HP")
     if not (args.pay_with_coin or (args.pay_with_hp and pays == "hp")):
         return None
@@ -3886,9 +3953,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         raise Rejected(f"{skill.name} costs nothing to pay")
     if args.weave:
         _weave_skill(state, data, name, args.weave)
-    pool, cost = _cast_price(state, data, skill, args)
-    if cost > {"mana": state.mana, "stamina": state.stamina}.get(pool or "", cost):
-        raise Rejected(f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight")
+    _outside_price(state, data, skill, args)
     tier = args.challenge_tier
     legend_fights.check_off(state, data, None, skill, purpose.id)
     if purpose.id == "mend":
@@ -3922,24 +3987,49 @@ def outside_uses(state: GameState, data: GameData, skill: Skill) -> list[str]:
 def _serves(state: GameState, data: GameData, skill: Skill) -> str:
     """What a refused cast could be instead (D-225)."""
     if uses := outside_uses(state, data, skill):
-        return f". cast takes {skill.name} for: {', '.join(uses)}; for anything else, request_check with it"
-    return f". cast takes {skill.name} for nothing: request_check with it if the move could fail"
+        return f". cast takes {skill.name} for: {', '.join(uses)}; for anything else, {_ANYTHING_ELSE}"
+    return f". cast takes {skill.name} for nothing of that kind: {_ANYTHING_ELSE}"
 
 
-def _cast_cost(state: GameState, data: GameData, skill: Skill, args: Cast) -> int:
+_ANYTHING_ELSE = "request_check with it if the move could fail, or cast with purpose other if nothing could"
+
+
+def _cast_cost(state: GameState, data: GameData, skill: Skill, args: _Paid) -> int:
     """A cast's cost outside a fight, with a weave's price on top (MA.S4)."""
     if rare_field.wished(state, skill.id):
         return 0
     cost = skill_cost(state, data, skill) if skill.pool else 0
-    return cost + affinity.weave_extra(data.affinity_rules, cost, len(args.weave))
+    changes = len(args.weave) if isinstance(args, Cast) else 0
+    return cost + affinity.weave_extra(data.affinity_rules, cost, changes)
 
 
-def _cast_price(state: GameState, data: GameData, skill: Skill, args: Cast) -> tuple[str | None, int]:
+def _cast_price(state: GameState, data: GameData, skill: Skill, args: _Paid) -> tuple[str | None, int]:
     """What pays for a cast outside a fight, a Talent's other price included, and how much; or Rejected."""
     cost = _cast_cost(state, data, skill, args)
     if swapped := _price_swap(state, data, args, skill, cost):
         return swapped
     return (_swap_pool(state, data, skill) if args.pay_with_stamina else skill.pool), cost
+
+
+def _outside_price(state: GameState, data: GameData, skill: Skill, args: _Paid) -> tuple[str | None, int]:
+    """`_cast_price`, or Rejected when its pool holds too little."""
+    pool, cost = _cast_price(state, data, skill, args)
+    if cost > {"mana": state.mana, "stamina": state.stamina}.get(pool or "", cost):
+        raise Rejected(f"{skill.id} costs more {pool} than is left, and nobody overspends outside a fight")
+    return pool, cost
+
+
+def _pay_outside(
+    sim: Simulation, skill: Skill, args: _Paid, pool: str | None, cost: int, purpose: str, **more: Any
+) -> tuple[str | None, int]:
+    """Pay for a skill used outside a fight, or on top of a move, at the price already worked out. Returns
+    what a pool paid, which a refund gives back: HP or coin (D-197) never comes back."""
+    if pool in PRICES:
+        _pay_price(sim, skill, pool, cost)
+        pool, cost = None, 0
+    paid = {"skill": skill.id, "pool": pool, "cost": cost, "cooldown": 0, "purpose": purpose, **more}
+    sim.emit("skill_spent", paid | ({"swapped": True} if args.pay_with_stamina else {}))
+    return pool, cost
 
 
 def _woven(data: GameData, args: Cast) -> tuple[tuple[str, int], ...]:
@@ -4023,23 +4113,47 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
     limits.check(state, skill, None)
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
-    pool, cost = _cast_price(state, data, skill, args)
-    if cost > {"mana": state.mana, "stamina": state.stamina}.get(pool or "", cost):
-        raise Rejected(f"{args.skill} costs more {pool} than is left, and nobody overspends outside a fight")
-    return skill, pool, cost
+    return skill, *_outside_price(state, data, skill, args)
 
 
 def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
     """A skill whose own rule works with no roll, outside a fight or on top of a move (MF7): pay, then the
     rule does it."""
     skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
-    if pool in PRICES:
-        _pay_price(sim, skill, pool, cost)
-        pool, cost = None, 0
-    paid = {"skill": skill.id, "pool": pool, "cost": cost, "cooldown": 0, "purpose": USE}
-    sim.emit("skill_spent", paid | ({"swapped": True} if args.pay_with_stamina else {}))
+    _pay_outside(sim, skill, args, pool, cost, USE)
     limits.use(sim, skill, None)
     return {"summary": own.use(sim, skill, args.target)}
+
+
+def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str | None, int]:
+    """The skill used with purpose `other` and what it is paid with (D-242), or Rejected."""
+    if state.fight is not None:
+        raise Rejected("in a fight, a skill rides fight_move")
+    if args.skill.lower() not in state.usable_skills:
+        raise Rejected(f"{args.skill} is not on the sheet")
+    skill = skill_data(state, data, args.skill)
+    if skill is None or skill.pool is None:
+        raise Rejected(f"{args.skill} costs nothing, so it needs no call: tell it")
+    if own.has_use(state, data, skill):
+        raise Rejected(f"{skill.name} has a rule of its own with no roll: cast it with purpose {USE}")
+    if why := own.forbidden(state, data, skill):
+        raise Rejected(why)
+    limits.check(state, skill, None)
+    if state.cooldowns.get(skill.id):
+        raise Rejected(f"{args.skill} is cooling down")
+    if args.weave:
+        raise Rejected("a use with no roll takes no weave")
+    return skill, *_outside_price(state, data, skill, args)
+
+
+def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
+    """A skill used outside a fight where nothing could fail and no purpose fits: it is paid for, and what it
+    does is only told (D-242)."""
+    skill, pool, cost = _other_terms(sim.state, sim.rules.data, args)
+    _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
+    limits.use(sim, skill, None)
+    rare_field.wish_over(sim, skill.id)
+    return {"summary": f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."}
 
 
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
@@ -4056,6 +4170,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
         return talent_days.hold(sim, args.skill)
     if args.purpose.lower() == USE:
         return _use(sim, args)
+    if args.purpose.lower() == offers.OTHER:
+        return _other(sim, args)
     state, data = sim.state, sim.rules.data
     if asks_price(state, args):
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
@@ -4066,23 +4182,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     pool, cost = _cast_price(state, data, skill, args)
     if args.weave:
         _weave_cast(sim, skill, args, cost, pool)
-    if pool in PRICES:  # Red Ink or Paid in Silver (D-197): no pool pays, so none is spent or refunded.
-        _pay_price(sim, skill, pool, cost)
-        pool, cost = None, 0
-    sim.emit(
-        "skill_spent",
-        {
-            "skill": skill.id,
-            "pool": pool,
-            "cost": cost,
-            **({"swapped": True} if args.pay_with_stamina else {}),
-            "cooldown": 0,
-            "affinity": skill.affinity,
-            "form": skill.form,
-            "purpose": purpose.id,
-            **({"npc": npc.id} if npc else {}),
-        },
-    )
+    more = {"affinity": skill.affinity, "form": skill.form, **({"npc": npc.id} if npc else {})}
+    pool, cost = _pay_outside(sim, skill, args, pool, cost, purpose.id, **more)
     limits.use(sim, skill, None)
     checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])

@@ -112,7 +112,7 @@ def rolls_of(
     state, found = start or GameState(), []
     for turn, kind, p in events:
         if kind == "check_resolved" and state.fight is None and p["chance"] is not None and turn not in own:
-            chance, stat = p["chance"], p["stat_value"]
+            chance, stat = p["chance"] - p.get("plan_adds", 0), p["stat_value"]  # Without a plan's bonus.
             if version < HIGH_STATS_COUNT:
                 chance += outside_edge(stat, state.tier) - stat_edge(stat, state.tier)
             routine = p["difficulty"] == "routine"

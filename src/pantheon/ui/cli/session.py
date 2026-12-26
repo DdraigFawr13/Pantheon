@@ -879,6 +879,11 @@ class Session:
                 raise SessionError(f"There is no option {option}.")
             action = state.suggested[option - 1]
             chosen = action.check
+            if chosen is not None and state.fight is None:
+                try:
+                    check_preview(state, data, chosen)
+                except Rejected:  # Closed since, as by a price too high now: the referee rolls a fresh one.
+                    chosen = None
             last = self.db.last_turn(tid)
             if (
                 chosen is not None
