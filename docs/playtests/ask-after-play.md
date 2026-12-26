@@ -7,6 +7,7 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 ## Ask the owner
 
 - **MV.S3 the new voice** (D-235), after a sitting or two in run `MainF`: does it read better than today's, was anything unclear the first time, and were the choices easy to find near the end of a scene? Then: every game, a change, or back to today's.
+- **MF15 both paths together** (D-199, D-247): should the 97 % line against one elite cover a character with both paths of an affinity? 8 of the 20 are over it (`kits-2026-12-26-sand.md`). Recommended: no, hold each path to the line and both together to two elites, with 85 % as the most.
 - **S1 titles** (D-163): do titles turn up often enough? The target is one every two or three sessions. A rare one gives +4 to a stat or +10 to a kind of check.
 - **S2 where you left off** (D-164): is a 4 hour break the right moment for the card?
 - **S3 bestiary** (D-165): Mastered takes 10 points, and only two successful studies count for each creature.
