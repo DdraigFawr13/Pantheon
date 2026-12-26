@@ -811,11 +811,23 @@ def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
 
 
 CAN = "What it can do"
+# A reader took "When: In a fight" to forbid the ideas that the line above it gives (D-251, D-254).
+IDEAS = "To try another idea with it, in a fight or outside one, type it."
 
 
 def _with_can(can: str, made: Card) -> Card:
     """The card with what the skill does to the world and what to try it on, if it has a line (D-251)."""
-    return {**made, "facts": [[CAN, can], *made.get("facts", [])]} if can else made
+    if not can:
+        return made
+    facts = [[k, _at_any_time(v) if k == "When" else v] for k, v in made.get("facts", [])]
+    return {**made, "facts": [[CAN, can], *facts]}
+
+
+def _at_any_time(when: str) -> str:
+    """When the rule on the card works, and that an idea is not held to it. A skill nobody uses stays so."""
+    if when.startswith("You don't use"):
+        return when
+    return f"{when.replace('Outside fights only.', 'Outside fights.')} {IDEAS}"
 
 
 def rule_card(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Card:

@@ -124,6 +124,7 @@ from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
+from pantheon.ui.cli.skill_cards import span
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
 from pantheon.world.loader import World, load_world
@@ -1575,7 +1576,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             ):  # A signature's words (D-102): "Burn (1) on the bandit".
                 lines.append(f"{p['tag']} on {p['name']}")
             case "condition_applied":
-                lines.append(f"{p['name']} is {kept(p)} ({_exchanges(p['exchanges'])})")
+                lines.append(f"{p['name']} is {kept(p)} ({span(p['exchanges'])})")
             case "self_effect_applied" | "extra_move_granted" | "effect_fired":
                 lines.append(f"[bold]{p['tag']}[/bold]")
             case "harm_changed" if not p.get("tag"):

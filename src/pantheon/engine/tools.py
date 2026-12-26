@@ -116,7 +116,7 @@ from pantheon.engine.combat import (
     start_fight,
 )
 from pantheon.engine.due import parse_due
-from pantheon.engine.fight_tricks import FightTrick
+from pantheon.engine.fight_tricks import FightTrick, LeftBehind, check_left, take_left
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.leftoff import HERE_MOST, present
 from pantheon.engine.loot import format_cp, pay_kills, roll_loot, scaled, scaled_xp, xp_cap
@@ -1108,6 +1108,11 @@ class StartFight(_Args):
         default=False,
         description="True to spend the `scout` spell on a `Lasting:` line in the due material, when it "
         "looked at this place or these foes: each foe's next moves show.",
+    )
+    left: LeftBehind | None = Field(
+        default=None,
+        description="Only when the due material names a clean cast made here just now, and what it did "
+        "matters in this fight: it holds from the start, with no roll. Not together with a foe's was.",
     )
 
 
@@ -3172,8 +3177,14 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         raise Rejected("one tracked fight a day")
     if args.scouted:
         lasting.check_scouted(sim.state)
+    if args.left is not None:
+        if any(f.was for f in args.foes):
+            raise Rejected("either was or left: what the character did beforehand counts once")
+        check_left(sim.state, args.left, sim.turn)
     done = _open_fight(sim, args)
     rare_field.under_the_sky(sim, args.indoors)
+    if args.left is not None:
+        done["left"] = take_left(sim, args.left)
     if args.scouted:
         scouted(sim)
         lasting.spend(sim, "scout", "fight")
@@ -4441,7 +4452,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
         after = trust.persuade(sim, npc)
         return {**result, "summary": f"{npc.name} turns {after}."}
     target = lasting.settle_target(purpose.id, args.target)
-    sim.emit("spell_worked", {"purpose": purpose.id, "target": target, "outcome": outcome.value})
+    clean = {"skill": skill.id, "turn": sim.turn} if outcome in magic.CLEAN else {}
+    sim.emit("spell_worked", {"purpose": purpose.id, "target": target, "outcome": outcome.value, **clean})
     if not purpose.skills:
         return result
     if outcome is Outcome.FAILURE:

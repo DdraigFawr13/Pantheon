@@ -193,7 +193,7 @@ def test_d078_hits_show_their_reason_on_the_ledger(force: Any) -> None:
     assert "[bold]A fight begins:[/bold] Salamander (Flame), Ash Hound" in lines
     assert (
         "Ash Hound loses 35 HP (burning) and is out of the fight" in lines
-        and "Ash Hound is burning (1 exchange)" in lines
+        and "Ash Hound is burning (this turn)" in lines
     )
     assert "Salamander loses 70 HP (weak to frost), 35 left" in lines
     assert "Ash Hound is no longer burning" not in lines  # It is down.
@@ -231,7 +231,11 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     salamander, hound = json.loads(page.read_text(encoding="utf-8"))["fight"]["foes"]
-    assert salamander["element"] == {"name": "Flame", "weak_to": ["frost", "water"], "resists": ["flame"]}
+    assert salamander["element"] == {
+        "name": "Flame",
+        "weak_to": ["frost", "water", "sand"],
+        "resists": ["flame"],
+    }
     held = salamander["condition_list"][0]
     assert (held["name"], held["left"]) == ("held", 2) and held["line"].startswith(
         "[[held|Held]] (2 turns): "

@@ -1,7 +1,7 @@
 # Rarer abilities about people and the world (MF4.S4, D-208), all used outside a fight.
 id: rare
 about: A market town, a shadow sent on an errand, a lie the whole place believes, a letter kept in ice and a memory taken.
-create: {name: Isolde, people: humans, people_stat: presence, affinity: shadow, origin: ledger_clerk, ruleset: affinity, seed: 1934, violence: moderate}
+create: {name: Isolde, people: humans, people_stat: presence, affinity: shadow, origin: ledger_clerk, ruleset: affinity, seed: 717, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

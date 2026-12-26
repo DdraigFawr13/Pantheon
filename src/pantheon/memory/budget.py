@@ -43,7 +43,7 @@ def chronicle_kept(summaries: list[Summary], cap: int = CHRONICLE_CAP) -> list[S
     kept: list[Summary] = []
     used = 0
     for summary in wanted:
-        cost = estimate(_line(summary)) + 1
+        cost = estimate(summary_line(summary)) + 1
         if used + cost > cap:
             continue
         kept.append(summary)
@@ -54,10 +54,10 @@ def chronicle_kept(summaries: list[Summary], cap: int = CHRONICLE_CAP) -> list[S
 def story_text(kept: list[Summary]) -> str:
     """The kept summaries in story order, chapters before the scenes that follow them."""
     ordered = sorted(kept, key=lambda s: (s.span_start, s.level != "chapter"))
-    return "\n".join(_line(s) for s in ordered)
+    return "\n".join(summary_line(s) for s in ordered)
 
 
-def _line(summary: Summary) -> str:
+def summary_line(summary: Summary) -> str:
     if summary.text.startswith("Turns "):  # The engine's template already says where it falls.
         return f"- {summary.text}"
     where = "Chapter, turns" if summary.level == "chapter" else "Turns"
@@ -90,6 +90,7 @@ class Fit:
     estimate: int
     over: bool  # Still over the cap with nothing left to trim: sent anyway and logged `over_budget`.
     trimmed: list[str]  # What was dropped, one note per kind, for the turn's log.
+    parts: Memory = field(default_factory=Memory)  # `memory` before it became one text.
 
 
 def latest(memory: str, rest: str) -> str:
@@ -130,7 +131,7 @@ def fit(recent: list[tuple[str, str]], memory: Memory, rest: str, cap: int = MAX
         dropped["story summary"] += 1
     used = total()
     notes = [f"trimmed {n} {_plural(kind, n)}" for kind, n in dropped.items() if n]
-    return Fit(recent, mem.text(), used, used > cap, notes)
+    return Fit(recent, mem.text(), used, used > cap, notes, mem)
 
 
 def _plural(kind: str, n: int) -> str:

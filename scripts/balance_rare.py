@@ -60,6 +60,7 @@ APART = {
     "tree_road": "leaves the fight; a flight is no win",
     "false_death": "ends the fight with nobody beaten; no XP and no loot",
     "frozen_sleep": "works outside fights",
+    "uncover_the_past": "works outside fights",
     "ride_the_wind": "works outside fights",
     "send_your_shadow": "works outside fights",
     "move_a_wound": "works outside fights; it moves an Injury and never removes one",

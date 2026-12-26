@@ -2,7 +2,7 @@
 # was played in this scene too; it has a scene of its own now (`trial.yaml`).
 id: trunk
 about: An old man leaves on the ferry without help, and a bell rope mended at last.
-create: {name: Sunniva, people: humans, people_stat: resolve, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 784, violence: moderate}
+create: {name: Sunniva, people: humans, people_stat: resolve, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 2491, violence: moderate}
 choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}

@@ -98,7 +98,7 @@ def test_d206_a_chosen_second_is_kept_and_does_not_count_as_rare() -> None:
     for seed in range(1, 30):
         sim = fated(seed, innate_affinity="mind", second_affinity="space")
         assert list(sim.state.affinities)[:2] == ["mind", "space"] and "space" not in extras(sim)
-    state = made(1, **FLAME, second_affinity="space").state
+    state = made(2, **FLAME, second_affinity="space").state  # Seed 1 wakes a third.
     weaker, first = sorted(state.affinity_values[a] for a in ("flame", "space"))
     assert fate.points(state, DATA, ()) == (
         FLOOR.first[first]

@@ -86,6 +86,7 @@ BASICS = {
     "space": ("waymark", "Waymark", "sense"), "blood": ("bloodread", "Bloodread", "sense"),
     "spirit": ("spiritward", "Quiet Camp", "shape"), "force": ("soft_landing", "Soft Landing", "shape"),
     "poison": ("kill_pests", "Kill Pests", "shape"),
+    "sand": ("hide_tracks", "Hide Tracks", "shape"),
 }  # fmt: skip
 
 
@@ -102,6 +103,7 @@ SECOND = {
     "spirit": ("spirit_offering", "Spirit Offering", "shape"),
     "force": ("stop_the_shaking", "Stop the Shaking", "shape"),
     "poison": ("spoil_food", "Spoil Food", "shape"),
+    "sand": ("smother_flames", "Smother Flames", "shape"),
 }  # fmt: skip
 
 

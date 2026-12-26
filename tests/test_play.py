@@ -797,7 +797,7 @@ def test_mas1_a_new_game_on_the_affinity_rules(tmp_path: Path, capsys: Any, seco
     """MA.S1 end to end: the third road reads the Ledger on the affinity rules (D-136): the rite, two skill
     picks, no class, then a turn. The second affinity is rolled, or Spirit when asked for (MP.S2)."""
     lines = [*OLD_GAME, "3", "ordinary", "usual", second, "1", "1", "1", "1", "", "/sheet", "/quit"]
-    code, state, _ = play(tmp_path, lines, talk())
+    code, state, _ = play(tmp_path, lines, talk(), "--seed", "43")  # A seed that wakes two.
     assert code == 0
     assert state.ruleset == "affinity" and state.class_id is None and state.level == 1
     assert len(state.affinities) == 2 and not state.skill_offers and state.profession is not None

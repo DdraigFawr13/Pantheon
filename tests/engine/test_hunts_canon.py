@@ -126,6 +126,16 @@ SCRIPTS: dict[str, tuple[Script, list[Script]]] = {
             fought("poison", 2, hp=50, turns=4, threat="elite", result="fled"),
         ],
     ),
+    "uncover_the_past": (
+        fought("sand", 4, turns=6, threat="elite"),
+        [
+            fought("sand", 4, turns=6),
+            fought("sand", 3, turns=6, threat="elite"),
+            fought("sand", 4, turns=5, threat="elite"),
+            fought("sand", 4, turns=6, result="fled", threat="elite"),
+            fought("sand", 4, hp=0, turns=6, threat="elite"),
+        ],
+    ),
 }
 
 

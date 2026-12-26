@@ -180,7 +180,7 @@ from pantheon.narrator import foe_moves
 from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
-    due_material,
+    due_lines,
     gods_talk,
     latest_rest,
     length_line,
@@ -199,6 +199,7 @@ from pantheon.narrator.loop import (
     OUTCOME_MEANINGS,
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
+    STEP_RULES,
     moves_note,
     numbers_in,
     referee_prompt,
@@ -208,6 +209,7 @@ from pantheon.narrator.loop import (
     turn_tools,
 )
 from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
+from pantheon.narrator.sitting import RULES, Kept, Sitting, left_line
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.narrator.voice import Voice, VoiceError, load_voice
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
@@ -336,6 +338,7 @@ SCREEN_STEPS = frozenset(
     ]
 )
 _RECENT_SHOWN = 2
+_SPAN_READ = 30  # How far back to look for turns read this sitting; a scene is 8, or a long fight.
 
 
 WEAVE_TAP = re.compile(r"weave (\d+)", re.I)  # The page's WOVEN row: "Pantheon move: weave 2" (MA.S4).
@@ -973,23 +976,78 @@ class Session:
         """Whether a picked move can be made now, tried on a copy of the save."""
         return apply_tool(self.command_sim(), check_tool(chosen), chosen).accepted
 
+    def sitting(self, tid: str) -> Sitting:
+        """What the narrator has read of this run since `session prompt` (MF17.S3)."""
+        return Sitting(self.db_path.with_name("sitting.json"), tid)
+
+    def standing(self, sitting: Sitting, tid: str, fitted: budget.Fit) -> None:
+        """The scenes, the story so far and the lore that this narrator has not read yet, and the names of
+        those they have. With no sitting on, all of it."""
+        out = self.console.print
+        rows = self.db.recent_turn_rows(tid, len(fitted.recent), every=True)
+        scenes_ = [Kept(_scene(said, told), "scenes of turns", str(n)) for n, said, told in rows]
+        shown, left = sitting.tell(scenes_)
+        for line in shown:
+            out(line)
+        parts = fitted.parts
+        story: list[str] = [Kept("[Story so far:", "the story so far")]
+        story += [
+            Kept(budget.summary_line(s), "the story so far", f"{s.level} {s.span_start} to {s.span_end}")
+            for s in sorted(parts.story, key=lambda s: (s.span_start, s.level != "chapter"))
+        ]
+        lore = [Kept(text, "lore", _heading(text)) for text in (*parts.digests, *parts.found)]
+        told, more = sitting.tell(story)
+        if told:
+            out(escape("\n" + "\n".join(told) + "]"))
+        found, known = sitting.tell(lore)
+        if found:
+            out(escape("[Lore and dossiers for this turn:\n" + "\n\n".join(found) + "]"))
+        digests = {_heading(text) for text in parts.digests}  # Always the same, so not worth a name.
+        fits = [name for name in known.get("lore", []) if name not in digests]
+        if more:
+            left["the story so far"] = ["every earlier part"]
+        if fits:
+            left["lore and dossiers that fit this turn"] = fits
+        if left:
+            out(escape(left_line(left)))
+
+    def recap(self) -> None:
+        """What lasts in this run and the narrator has not read yet, read between turns so that no brief has
+        to carry it (MF17.S3): after `prompt`, and after a switch to another run."""
+        tid = self.timeline()
+        state, sitting = self.db.load_state(tid), self.sitting(tid)
+        if not state.created:
+            return
+        rows = self.db.recent_turns(tid, self.config.recent_turns)  # As far back as a trick may quote.
+        layers = memory.layers(state, self.world, self.db, tid, "")
+        self.standing(sitting, tid, budget.fit(rows, layers, "", self.config.max_input_tokens_per_turn))
+        lasting = [x for x in due_lines(state, self.world) if isinstance(x, Kept)]
+        told, _ = sitting.tell(lasting, extras=False)  # `prompt` has just listed what each skill can do.
+        if told:
+            self.console.print(escape("[Lasting material: " + "\n".join(told) + "]"))
+        sitting.save()
+
     def brief(self, pending: Pending, run: Replay) -> None:
-        """What the API narrator would see this turn, minus the canon prefix (`session prompt`)."""
+        """What the API narrator would see this turn, minus the canon prefix (`session prompt`), and minus
+        what this narrator has read since that step and has not changed (MF17.S3)."""
         self.show_blows(pending, run)  # First, so the page can go out while the rest is read.
         state = self.db.load_state(pending.timeline)
+        sitting = self.sitting(pending.timeline)
         out = self.console.print
         out(f"[bold]Turn {pending.turn}[/bold] · timeline {pending.timeline[:8]}")
         fitted = self.fit(pending, state)
-        for said, narration in fitted.recent:
-            out(f"\n[dim]Earlier, the player: {escape(said)}[/dim]\n{escape(narration)}")
-        if fitted.memory:
-            out(f"\n{escape(fitted.memory)}")
+        self.standing(sitting, pending.timeline, fitted)
         backlog = len(scenes.owed_spans(self.db, pending.timeline))
         if backlog > 1:
             out(f"[{backlog} earlier scenes have no summary: run `session backfill` before the next turn.]")
         out(f"\n[Character sheet: {json.dumps(state_view(state, self.world.data), separators=(',', ':'))}]")
-        due = due_material(state, self.world, pending.turn)
-        out(f"[Due: {escape(due)}]")
+        lines = due_lines(state, self.world, pending.turn)
+        due = "\n".join(lines)
+        told, left = sitting.tell(lines)
+        out(f"[Due: {escape(chr(10).join(told))}]")
+        if left:
+            out(escape(left_line(left)))
+        sitting.save()
         out(escape(violence_line(state, self.config.violence)))
         if offered := offers_line(state, pending.player_input):
             out(escape(offered))
@@ -1105,13 +1163,15 @@ class Session:
                 out(escape(notes))
             if names:
                 referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
+                referee = self.short(pending, referee)
                 out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
             after = self.offered(pending, run, scribe=True)
             if scribe:
                 owed = run.owed if run.owed is not None and run.owed.tool in after else None
-                out(escape(scribe_prompt(after, owed, pending.turn - _RECENT_SHOWN, run.sim.state)))
+                words = scribe_prompt(after, owed, self.read_from(pending), run.sim.state)
+                out(escape(self.short(pending, words)))
             out(f"Tools with the prose: {', '.join(after)}.")
             out(
                 "Step: write the prose to data/narration.md and the scribe step's calls, suggest_actions "
@@ -1126,10 +1186,29 @@ class Session:
                 out(f"Still owed: {run.owed.tool} for turns {run.owed.span_start} to {run.owed.span_end}.")
             out(f"Options recorded. Other tools now: {', '.join(names) or 'none'}. Then `session commit`.")
             return
-        shown_from = pending.turn - _RECENT_SHOWN
-        out(escape(scribe_prompt(names, run.owed if owing else None, shown_from, run.sim.state)))
+        words = scribe_prompt(names, run.owed if owing else None, self.read_from(pending), run.sim.state)
+        out(escape(self.short(pending, words)))
         out(f"Tools now: {', '.join(names)}. `session tools` shows their fields.")
         out("Step: each call's JSON in data/tool.json, then `session tool <name> --file data/tool.json`.")
+
+    def read_from(self, pending: Pending) -> int:
+        """The first of the turns the narrator has in front of them: those the brief shows, and before them
+        the ones read or written this sitting. A summary the save owes needs only the text of older ones."""
+        first, sitting = pending.turn - _RECENT_SHOWN, self.sitting(pending.timeline)
+        rows = self.db.recent_turn_rows(pending.timeline, _SPAN_READ, every=True) if sitting.on else []
+        for n, said, told in reversed(rows):
+            if not sitting.has("scenes of turns", str(n), _scene(said, told)):
+                break
+            first = min(first, n)
+        return first
+
+    def short(self, pending: Pending, words: str) -> str:
+        """A step's words, with the rules that `session prompt` has printed only pointed at (MF17.S3)."""
+        sitting = self.sitting(pending.timeline)
+        for name, (rules, pointer) in STEP_RULES.items():
+            if rules in words and sitting.has(RULES, name, rules):
+                words = words.replace(rules, pointer)
+        return words
 
     def tool(self, name: str, raw: str, file: str | None = None) -> None:
         if file is not None:
@@ -1435,6 +1514,7 @@ class Session:
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )
+        self.wrote(pending.timeline)
         self.pending_path.unlink()
         self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
         self.console.print(escape(narration))
@@ -1444,6 +1524,13 @@ class Session:
         if any(type_ in ("level_up", "renown_gained") for type_, _ in run.sim.events):
             self.console.print(sheet(run.sim.state, self.world), soft_wrap=False)
         self.menu()
+
+    def wrote(self, tid: str) -> None:
+        """The scene just saved is one the narrator knows: they wrote it."""
+        sitting = self.sitting(tid)
+        for n, said, told in self.db.recent_turn_rows(tid, 1, every=True):
+            sitting.read("scenes of turns", str(n), _scene(said, told))
+        sitting.save()
 
     @staticmethod
     def summaries_to_store(pending: Pending, run: Replay) -> list[Summary]:
@@ -2842,7 +2929,9 @@ class Session:
             shown["skills_help"],
             "[[insight|Insight]]",
         ]  # Words outside a card (D-223).
-        shown["words"] = glossary.meanings(state, data, [*shown_in(shown), {"does": lines}])
+        seen = shown_in({k: v for k, v in shown.items() if k != "lessons"})
+        shown["words"] = glossary.meanings(state, data, [*seen, {"does": lines}])
+        shown = start_picks.with_lessons_packed(shown, state, data)
         if not ahead or not start_picks.unpicked(state, logged):
             return shown
         return start_picks.with_starts(shown, (self.db.seed(tid), state), ahead, data)
@@ -3374,9 +3463,20 @@ class Session:
     # The canon prefix and tool fields, read once per session.
 
     def prompt(self) -> None:
+        """The fixed rules, and then all that lasts in this run. It starts the narrator's sitting: the
+        briefs after it tell only what is new (MF17.S3)."""
         system, _ = assemble(self.state(), self.world, [], "", voice=self.voice)
         for block in system:
             self.console.print(escape(block["text"]), soft_wrap=True)
+        sitting = self.sitting(self.timeline())
+        sitting.begin()
+        self.console.print("\n## The rules of each step\n")
+        for name, (rules, _pointer) in STEP_RULES.items():
+            self.console.print(escape(f"{name.capitalize()}: {rules}\n"), soft_wrap=True)
+            sitting.read(RULES, name, rules)
+        sitting.save()
+        self.console.print("## Where this game stands\n")
+        self.recap()
 
     def tools(self) -> None:
         pending = self.load_pending()
@@ -3388,6 +3488,16 @@ class Session:
             )
         for name in names:
             self.console.print(escape(json.dumps(tool_definition(name, self.world.data))), soft_wrap=True)
+
+
+def _scene(said: str, told: str) -> str:
+    return f"\n[dim]Earlier, the player: {escape(said)}[/dim]\n{escape(told)}"
+
+
+def _heading(text: str) -> str:
+    """What a piece of lore or a dossier goes by: its heading, or the person or place it is about."""
+    first = text.split("\n", 1)[0].removeprefix("## ").removeprefix("# ").removeprefix("Dossier: ")
+    return first if text.startswith("#") else re.split(r"[,:]", first, maxsplit=1)[0][:60]
 
 
 def atone_line(state: GameState, oath: dict[str, Any]) -> str:
@@ -3469,6 +3579,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("stop", help="leave play mode")
     steps.add_parser("status", help="the last scene and what to do next")
     steps.add_parser("prompt", help="the narrator's instructions and public canon, once per session")
+    steps.add_parser("recap", help="what lasts in this run and was not read yet, after a switch (MF17.S3)")
     steps.add_parser("tools", help="the fields of the tools allowed now")
     steps.add_parser("setup", help="the choices for a new character")
     create = steps.add_parser("create", help="create the character")
@@ -3704,6 +3815,8 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
         case "start" | "status":
             session.refresh_offer()
             session.status()
+        case "recap":
+            session.recap()
         case "prompt":
             session.prompt()
         case "tools":

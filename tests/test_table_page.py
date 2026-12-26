@@ -724,7 +724,17 @@ def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> Non
 
 def test_d214_the_lessons_card_draws_what_the_engine_fills_in() -> None:
     drawn = _page_function(TABLE_PAGE.read_text(encoding="utf-8"), "lessonsCard")
-    for field in ("l.says", "l.groups", "g.affinity", "x.name", "x.price", "x.can_pay", "x.blurb", "x.about"):
+    for field in (
+        "l.says",
+        "l.groups",
+        "g.affinity",
+        "g.count",
+        "x.name",
+        "x.price",
+        "x.can_pay",
+        "x.blurb",
+        "x.about",
+    ):
         assert field in drawn
     assert "send(`Pantheon learn: ${x.id}`" in drawn
     skill = (TABLE_PAGE.parents[2] / ".claude/skills/play/SKILL.md").read_text(encoding="utf-8")

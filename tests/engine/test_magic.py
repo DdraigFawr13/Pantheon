@@ -17,6 +17,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
+from pantheon.ui.cli.skill_cards import span
 from pantheon.world.schemas import Skill
 from tests.conftest import WORLD
 
@@ -447,5 +448,5 @@ def test_d056_forms_and_conditions_show_on_the_ledger(force: Any) -> None:
     wall = move(sim, move="guard", skill="cordon")
     lines = ledger_lines(bolt["events"] + wall["events"], sim.rules.data)
     assert "Chain Lightning arcs on to 1 more foe" in lines
-    assert f"Ash Hound is held ({HIT_HELD} exchanges)" in lines and "Ash Hound is no longer held" in lines
+    assert f"Ash Hound is held ({span(HIT_HELD)})" in lines and "Ash Hound is no longer held" in lines
     assert "Cordon blocks 100%; it stands 10% next exchange" in lines
