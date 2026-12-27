@@ -110,7 +110,7 @@ One PR each, each in a fresh session from an up to date `main`.
 | S2 | The engine holds several Talents; no change in play | nothing |
 | S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | nothing |
 | S3b | Its build, with the check at Levels 6 and 9 | S1, S2, S3a's form |
-| S4 | Slower levels | nothing |
+| S4 | Slower levels. **Built 2026-12-27** (D-256 "S4 as built") | nothing |
 | S5 | No skill picks from levels; skills from deeds | S3b and the owner's answer to S8a |
 | S6a, S6b | The level moment: mock-up, then build | S3b for the build |
 | S7a to S7e | Skills grow with use: design with its own round (approved), two builds, then a way for each affinity, designed and built (`skill-growth.md`) | S7b on S1 |

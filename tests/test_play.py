@@ -521,7 +521,7 @@ def test_d033_swearing_and_levelling_show_the_full_sheet_and_prompt_for_the_free
     old_save: None, tmp_path: Path, capsys: Any
 ) -> None:
     """Old save (before D-059): the Dual Offer."""
-    grant = ToolCall("g", "grant_xp", {"kind": "major", "reason": "a great deed"})  # One level (D-047).
+    grant = ToolCall("g", "grant_xp", {"kind": "milestone", "reason": "a great deed"})  # One level (D-256).
     lines = [*OLD_GAME, "1", "1", "1", "1", "1", "", "Do the deed", "2", "/quit"]
     check = ToolCall("c", "request_check", {"stat": "agility", "difficulty": "routine", "challenge_tier": 0})
     _code, state, _ = play(tmp_path, lines, [*talk(), *narration(), *narration(grant, check=check)])

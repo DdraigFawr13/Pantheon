@@ -410,7 +410,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S1 what a spell costs, and what comes back in a fight. **Built 2026-12-27** (D-256 "S1 as built").
 - S2 the engine holds several Talents. **Built 2026-12-27** (D-256 "S2 as built", no change in play).
 - S3a the design of the growth choices and new Talents, with a content form; S3b its build. **Waits on:** S3b on S1, S2 and S3a's form.
-- S4 slower levels. **Waits on:** nothing.
+- S4 slower levels. **Built 2026-12-27** (D-256 "S4 as built").
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b and the owner's answer to S8a, which proposes a visible count for the deeds.
 - S6a the level moment, a mock-up; S6b its build. **Waits on:** S6b on S3b.
 - S7a skills that grow with use, a design with its own round (**approved 2026-12-27**, D-258, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights; S7c the ways for both and outside; S7d the design of one way for each affinity that only its skills can take (the owner's addition); S7e its build, with a list to veto from. **Waits on:** S7b on S1, not beside S3b; S7c on S7b; S7d on nothing; S7e on S7c and S7d.
