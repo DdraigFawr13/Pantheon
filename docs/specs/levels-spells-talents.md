@@ -1,6 +1,6 @@
 # Levels, spells and Talents that feel like a LitRPG (milestone MF18)
 
-- **Status:** Draft, 2026-12-27. Waits for the owner's answers on round `questions-litrpg-1` (form inbox). Nothing is built before them (WS-02).
+- **Status:** Draft, 2026-12-27. Waits for the owner's answers on round `questions-litrpg-1` (form inbox). Nothing is built before them (WS-02). The owner's reading page: https://claude.ai/artifact/PhZqxWKpuE3XEBy4v5mpS8.
 - **Read with it:** D-256 (Proposed), D-014 (pace), D-058 and D-076 (one Talent), D-199 and D-214 (rest offers, lessons), D-222 (what a level gives), D-223 (3) (skill picks at levels), D-251 (varied skills, the 85 % line), `world/power_tiers.md`, `world/data/combat.yaml`.
 - **Asked for** (owner, 2026-12-27): "I just want it to feel more like a litrpg. It also feels like I can really just spam spells with little cost. Also there aren't enough talents to make this interesting and I don't think spells should be rewarded on level up. Also make level ups a little slower".
 
