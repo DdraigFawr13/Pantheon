@@ -10,7 +10,7 @@ from typing import Any
 
 from pantheon.engine import stories
 from pantheon.engine.state import GameState
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import Arc, GameData
 
 
 def under_way(state: GameState, data: GameData) -> dict[str, Any] | None:
@@ -20,10 +20,19 @@ def under_way(state: GameState, data: GameData) -> dict[str, Any] | None:
     arc = data.arc_of(held) if held is not None else None
     if arc is None:
         return None
-    truths = state.story.truths if state.story is not None else state.stories[arc.id].truths
+    return _row(arc, state.story.truths if state.story is not None else state.stories[arc.id].truths)
+
+
+def apart(state: GameState, data: GameData) -> dict[str, Any] | None:
+    """The row after it: a story between two of its meetings (MF11.S8, D-263)."""
+    run = state.story_apart
+    arc = data.arc_of(run.id) if run is not None else None
+    return _row(arc, run.truths) if arc is not None and run is not None else None
+
+
+def _row(arc: Arc, truths: list[str]) -> dict[str, Any]:
     shown = {t.id: t.shown for t in arc.truths}
-    found = [shown[t] for t in truths if t in shown]
-    return {"name": arc.name, "offer": arc.offer, "truths": found}
+    return {"name": arc.name, "offer": arc.offer, "truths": [shown[t] for t in truths if t in shown]}
 
 
 def past(state: GameState, data: GameData) -> list[dict[str, str]]:

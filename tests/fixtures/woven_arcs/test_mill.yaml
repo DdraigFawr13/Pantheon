@@ -1,0 +1,67 @@
+# A made-up woven story for the tests (MF11.S8b; docs/specs/woven-stories.md). Not canon.
+id: test_mill
+name: The Test Mill
+region: ford_reaches
+length: several sittings
+offer: The test miller wants a hand with the wheel.
+start:
+  when: town == "cinder_ford" and steps >= 1
+  asks: The test miller looks for somebody with a strong back.
+sheet: PLANTED the test miller stops the wheel himself.
+people:
+  - {name: Test Miller, role: PLANTED miller and culprit, knows: all of it, wants: quiet, voice: short}
+  - {name: Test Sloe, role: PLANTED cobbler, knows: some, wants: her boots back, voice: dry}
+foes:
+  - id: miller
+    lead: [Test Miller, miller]
+    called: [Test Miller, miller, mill hand]
+    who: the miller and his hand
+    fights: whoever bars his way
+    strength: {1: {elite: 1, minion: 1}}
+    eased:
+      - {when: truth.brake, strength: {1: {standard: 1, minion: 1}}}
+    turn: PLANTED he throws the brake lever.
+truths:
+  - id: brake
+    shown: The test miller holds the brake.
+    clues: [PLANTED flour, PLANTED a glove, PLANTED he says so]
+meetings:
+  - when: town == "cinder_ford"
+    meanwhile:
+      - {when: way.mill_wheel == "tell", effects: {flags: {story.test_mule: true}, rumour: The test miller sold his mule.}}
+      - {effects: {rumour: The test miller was seen buying rope.}}
+  - when: town == "cinder_ford"
+beats:
+  - id: mill_wheel
+    when: ""
+    proof: choice
+    brief: PLANTED the wheel stops.
+    ways:
+      - {id: tell, text: PLANTED tell her, after: You told her.}
+      - {id: hush, text: PLANTED keep quiet, after: You kept quiet.}
+  - {id: mill_talk, when: not beaten.miller, proof: choice, brief: PLANTED he offers a drink.}
+  - {id: mill_grave, when: beaten.miller and not beat.mill_brake, proof: happens, brief: PLANTED they bury him.}
+  - {id: mill_rope, meeting: 2, when: 'way.mill_wheel == "hush" and not beaten.miller', proof: happens, brief: PLANTED a rope.}
+  - {id: mill_brake, meeting: 3, when: not beaten.miller, proof: choice, brief: PLANTED the brake.}
+endings:
+  - id: felled
+    when: beaten.miller and beat.mill_brake
+    shown: The test wheel turns without him.
+    place: {id: cinder_ford, text: The test wheel turns.}
+    pays: {xp: milestone}
+  - id: early
+    when: beaten.miller
+    shown: The test miller is buried.
+    place: {id: cinder_ford, text: A new test grave.}
+    pays: {xp: minor}
+  - id: mule
+    when: flags.story.test_mule
+    shown: The test miller walked away.
+    place: {id: cinder_ford, text: The test mill is for sale.}
+    pays: {xp: major}
+  - id: quiet
+    shown: The test wheel still stops.
+    place: {id: cinder_ford, text: The test wheel stops some nights.}
+    pays: {xp: minor}
+left:
+  effects: {flags: {story.test_mill_left: true}}

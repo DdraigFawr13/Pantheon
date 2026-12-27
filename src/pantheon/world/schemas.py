@@ -7,7 +7,7 @@ from typing import Any, Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantheon.world.lookup import once, once_for, row_of
-from pantheon.world.names import foe_words
+from pantheon.world.names import foe_words, name_words
 
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
@@ -1899,6 +1899,7 @@ class Beat(_Strict):
     id: str = Field(pattern=_ID)
     when: str  # Empty: open from the start. Else the M4 language (`engine/due.py`), checked by `world/arcs.py`.
     expires: int | None = Field(default=None, gt=0)
+    meeting: int = Field(default=1, ge=1)  # Of a woven story: the meeting it belongs to (MF11.S8, D-263).
     brief: str = Field(min_length=1)  # One line for the narrator while the beat is due.
     proof: Literal["choice", "roll", "happens"]  # What closes it as done (D-236, R8).
     on_done: BeatEffects = Field(default_factory=BeatEffects)
@@ -1924,6 +1925,13 @@ class StoryPerson(_Strict):
     voice: str = Field(min_length=1)
 
 
+class StoryEased(_Strict):
+    """Another strength of the lead foe and those with him, for what the character did before (D-263)."""
+
+    when: str = Field(min_length=1)
+    strength: dict[int, FoeGroup] = Field(min_length=1)
+
+
 class StoryFoes(_Strict):
     """Foes of a story's own, and how strong they are for the character's level (MF11.S5d). A foe whose name
     or creature holds the words of one of `called` is one of them, and the engine takes no other strength for
@@ -1934,6 +1942,15 @@ class StoryFoes(_Strict):
     fights: str = Field(min_length=1)  # What makes them fight.
     creature: str | None = None  # What sort of creature; None for people.
     strength: dict[int, FoeGroup] = Field(min_length=1)  # From this level on, the strongest first; all of them.
+    # The story's one lead foe (MF11.S8, D-263): the only row with an id. He is the first of `strength`.
+    id: str | None = Field(default=None, pattern=_ID)
+    lead: tuple[str, ...] = ()  # What he himself may be called; the others in `called` are with him.
+    eased: tuple[StoryEased, ...] = ()  # The first row that holds takes the place of `strength`.
+    turn: str = ""  # What he does once, in the last meeting, when he is down to half his HP.
+
+    def leads(self, name: str) -> bool:
+        """Whether a foe of this name is the lead foe himself: his whole name, articles aside."""
+        return name_words(name) in [name_words(lead) for lead in self.lead]
 
     @property
     def words(self) -> list[list[str]]:
@@ -1976,6 +1993,20 @@ class StoryLeft(_Strict):
     effects: BeatEffects
 
 
+class StoryMeanwhile(_Strict):
+    """What may happen while a woven story is apart (D-263). A row without a condition always holds."""
+
+    when: str = ""
+    effects: BeatEffects
+
+
+class StoryMeeting(_Strict):
+    """A later meeting of a woven story: when it may open, and what happens on the way to it (D-263)."""
+
+    when: str = Field(min_length=1)
+    meanwhile: tuple[StoryMeanwhile, ...] = ()
+
+
 class Arc(_Strict):
     """A written story from `world/arcs/` (M4, D-135, D-236), kept from the owner like sealed canon (WLD-04).
     The player may read only `name`, `length`, `offer`, a truth's `shown`, a way's `after`, an ending's
@@ -1994,6 +2025,15 @@ class Arc(_Strict):
     beats: tuple[Beat, ...] = Field(min_length=1)
     endings: tuple[StoryEnding, ...] = Field(min_length=1)
     left: StoryLeft  # What the player's letting it go does to the world.
+    meetings: tuple[StoryMeeting, ...] = ()  # The second and later ones: with any, the story is woven (D-263).
+
+    @property
+    def last_meeting(self) -> int:
+        return len(self.meetings) + 1
+
+    @property
+    def lead_foe(self) -> StoryFoes | None:
+        return next((f for f in self.foes if f.id is not None), None)
 
 
 class StoryRules(_Strict):
@@ -2004,6 +2044,8 @@ class StoryRules(_Strict):
     again_turns: int = Field(gt=0)  # Before a refused story may come back.
     unasked_turns: int = Field(gt=0)  # Near this long with no card: it becomes the way back.
     quiet_turns: int = Field(gt=0)  # A running story that did not move for this long asks.
+    apart_turns: int = Field(gt=0)  # Between two meetings of a woven story (D-263).
+    back_turns: int = Field(gt=0)  # From another story's end to a meeting, and from a parting to another story.
 
 
 class Region(_Strict):

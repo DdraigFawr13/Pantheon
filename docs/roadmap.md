@@ -246,8 +246,8 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S7 two short stories: **done** 2026-12-27 (D-236 "S7 as built"). A blind playtest of them can come with S6's.
 - S8 the villain, met several times:
   - S8a the design: **done** 2026-12-27, approved (D-263, `docs/specs/woven-stories.md`).
-  - S8b the rules for a story that steps aside between its meetings and comes back. **Waits on:** nothing.
-  - S8c the story itself, its last fight measured. **Waits on:** S8b.
+  - S8b the rules for a story that steps aside between its meetings and comes back: **done** 2026-12-27 (D-263 "S8b as built"), with made-up stories only.
+  - S8c the story itself, its last fight measured. **Waits on:** nothing.
 - S9 the strange rift, in three slices (D-264). Its rules and its story are kept from the owner, in `docs/research/spoilers/2026-12-27-rift-*.md`.
   - S9a the design (docs only). **Approved 2026-12-27** (round `spec-approval-rift-1`).
   - S9b the rules, with made-up stories only; the owner sees nothing new. **Waits on:** S8b, as both change the same files.

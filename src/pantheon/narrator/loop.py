@@ -1119,9 +1119,10 @@ def turn_tools(
         state
     ):  # Offered only while someone from an earlier game is still to be met (MF.S11).
         names = tuple(n for n in names if n != "meet_past_character")
-    if state.story is None and state.story_near is None:  # Only while a written story may be asked (D-236).
+    told = state.story is not None or state.story_apart is not None
+    if not told and state.story_near is None:  # Only while a written story may be asked (D-236).
         names = tuple(n for n in names if n != "offer_story")
-    if state.story is None:
+    if not told:
         names = tuple(n for n in names if n != "find_truth")
     if not stories.may_hold(state):  # Only while the scene tells how a story ended (MF11.S5d).
         names = tuple(n for n in names if n != "hold_end")
@@ -1269,7 +1270,7 @@ def take_turn(
             run.offer_luck(messages, reroll_ask)
         if notes := trial_notes(sim):
             run.add_note(messages, notes)
-        if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events)):
+        if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events), turn):
             run.add_note(messages, longer)
         narration = run.narrate(messages)
         if narration is not None:

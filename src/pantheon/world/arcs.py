@@ -4,7 +4,8 @@ Story files are kept from the owner like sealed canon (WLD-04, D-135 (1)), so no
 word of them: ids and paths only. The loader checks each condition against the M4 precondition language and
 each effect against canon, so a bad story fails at load, never in play. A start may read what the character is
 and where; a step or an ending only what its own story did, a clock or a Standing. Nothing reads the day: a
-story waits for the player, never for a date.
+story waits for the player, never for a date. A woven story (MF11.S8, D-263, `docs/specs/woven-stories.md`) has
+several meetings, and may have one lead foe.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from pydantic import ValidationError
 from pantheon.world.companions import place_of
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.names import name_words, same_name
-from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData, StoryEnding
+from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData, StoryEnding, StoryFoes, StoryMeeting
 from pantheon.world.yamlio import read_yaml
 
 _START_PLAIN = ("tier", "town", "steps", "place", "region")
@@ -63,6 +64,14 @@ def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[st
     problems = [f"beat {i}: id used twice" for i in _twice(beat_ids)]
     problems += [f"beat {i}: id is also a bounty or rival scene" for i in sorted(set(beat_ids) & others)]
     problems += [f"arc {i}: id used twice" for i in _twice(a.id for a in arcs)]
+    truths = Counter(t for a in arcs for t in {t.id for t in a.truths})
+    problems += [  # While it is apart, `find_truth` has only the id to tell two stories' truths apart by.
+        f"arc {a.id}: truth {t.id} is another story's too"
+        for a in arcs
+        if a.meetings
+        for t in a.truths
+        if truths[t.id] > 1
+    ]
     known_beats = set(beat_ids) | others
     with_ways = {b.id for a in arcs for b in a.beats if b.ways}
     taken = _names_in_use(data)
@@ -72,6 +81,10 @@ def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[st
         start = _when_problems(arc.start.when, data, known_beats, with_ways, plain=_START_PLAIN)
         problems += [f"arc {arc.id} start: {p}" for p in start]
         problems += [f"arc {arc.id}: {p}" for p in _own_problems(arc, data, taken)]
+        for n, meeting in enumerate(arc.meetings, 2):
+            opens = _when_problems(meeting.when, data, known_beats, with_ways, plain=_START_PLAIN)
+            opens += _meanwhile_problems(arc, meeting, data, registered_flags)
+            problems += [f"arc {arc.id} meeting {n}: {p}" for p in opens]
         for beat in arc.beats:
             problems += _beat_problems(arc, beat, data, registered_flags)
         problems += [f"arc {arc.id} {p}" for p in _ending_problems(arc, data, registered_flags)]
@@ -88,7 +101,7 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
     """The sheet's length and its people, each told by their place in the list. `taken` gains the new names,
     so no two stories make up the same person."""
     texts = [arc.sheet, *(t for p in arc.people for t in (p.name, p.role, p.knows, p.wants, p.voice))]
-    texts += [t for f in arc.foes for t in (*f.called, f.who, f.fights)]
+    texts += [t for f in arc.foes for t in (*f.called, f.who, f.fights, f.turn)]
     words = sum(len(text.split()) for text in texts)
     problems = [f"sheet, people and foes take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
     if len(arc.people) > MAX_PEOPLE:
@@ -109,7 +122,26 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
 
 
 def _own_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[str]:
-    return [*_sheet_problems(arc, data, taken), *_truth_problems(arc), *_foe_problems(arc, data)]
+    problems = [*_sheet_problems(arc, data, taken), *_truth_problems(arc), *_foe_problems(arc, data)]
+    played = {b.meeting for b in arc.beats}
+    problems += [f"meeting {n} has no step" for n in range(1, arc.last_meeting + 1) if n not in played]
+    return problems
+
+
+def _meanwhile_problems(
+    arc: Arc, meeting: StoryMeeting, data: GameData, registered_flags: set[str]
+) -> list[str]:
+    """What happens on the way to a meeting: any flag, Standing, clock or rumour, but never a hook."""
+    problems = []
+    for n, row in enumerate(meeting.meanwhile, 1):
+        found = _own_when_problems(arc, row.when, data) if row.when else []
+        if not row.when and n < len(meeting.meanwhile):
+            found.append("only the last row has no condition")
+        if row.effects.hook:
+            found.append("no hook may open while the story is apart")
+        found += _effect_problems(row.effects, data, registered_flags)
+        problems += [f"meanwhile {n}: {p}" for p in found]
+    return problems
 
 
 def _foe_problems(arc: Arc, data: GameData) -> list[str]:
@@ -122,10 +154,28 @@ def _foe_problems(arc: Arc, data: GameData) -> list[str]:
         if not all(mine) or any(m <= other or other <= m for m in mine for other in seen):
             problems.append(f"foes {n}: called like others in this story")
         seen += mine
-        if min(foes.strength) != 1:
-            problems.append(f"foes {n}: strength starts at level 1")
-        if any(sum(group.values()) > data.combat.max_foes for group in foes.strength.values()):
-            problems.append(f"foes {n}: a group is over max_foes")
+        for table in (foes.strength, *(row.strength for row in foes.eased)):
+            if min(table) != 1:
+                problems.append(f"foes {n}: strength starts at level 1")
+            if any(sum(group.values()) > data.combat.max_foes for group in table.values()):
+                problems.append(f"foes {n}: a group is over max_foes")
+        problems += [f"foes {n}: {p}" for p in _lead_problems(arc, foes, data)]
+    if sum(foes.id is not None for foes in arc.foes) > 1:
+        problems.append("only one lead foe")
+    return problems
+
+
+def _lead_problems(arc: Arc, foes: StoryFoes, data: GameData) -> list[str]:
+    """The one foe a story is about: his id and his own names go together."""
+    problems = []
+    if foes.id is None and (foes.lead or foes.eased or foes.turn):
+        problems.append("lead, eased and turn need an id")
+    if foes.id is not None and not foes.lead:
+        problems.append("an id needs a lead")
+    if not set(foes.lead) <= set(foes.called):
+        problems.append("a lead name is not in called")
+    for row in foes.eased:
+        problems += [f"eased: {p}" for p in _own_when_problems(arc, row.when, data)]
     return problems
 
 
@@ -142,6 +192,8 @@ def _truth_problems(arc: Arc) -> list[str]:
 
 def _beat_problems(arc: Arc, beat: Beat, data: GameData, registered_flags: set[str]) -> list[str]:
     problems = _own_when_problems(arc, beat.when, data, step=True) if beat.when else []
+    if beat.meeting > arc.last_meeting:
+        problems.append(f"no meeting {beat.meeting}")
     ways = [w.id for w in beat.ways]
     problems += [f"way {i} used twice" for i in _twice(ways)]
     if len(ways) == 1:
@@ -199,7 +251,11 @@ def _own_when_problems(arc: Arc, text: str, data: GameData, *, step: bool = Fals
     beats, with_ways = {b.id for b in arc.beats}, {b.id for b in arc.beats if b.ways}
     truths = {t.id for t in arc.truths}
     since = beats if step else None
-    return _when_problems(text, data, beats, with_ways, truths=truths, flags=_flags_set(arc), since=since)
+    beaten = {f.id for f in arc.foes if f.id is not None}
+    flags = _flags_set(arc)
+    return _when_problems(
+        text, data, beats, with_ways, truths=truths, flags=flags, since=since, beaten=beaten
+    )
 
 
 def _waits(node: Node) -> int:
@@ -219,6 +275,7 @@ def _reads_since(node: Node) -> int:
 
 def _flags_set(arc: Arc) -> set[str]:
     effects = [e.effects for e in arc.endings]
+    effects += [row.effects for meeting in arc.meetings for row in meeting.meanwhile]
     for beat in arc.beats:
         effects += [e for e in (beat.on_done, beat.on_failed, beat.on_missed) if e is not None]
         effects += [w.effects for w in beat.ways]
@@ -235,6 +292,7 @@ def _when_problems(
     truths: set[str] | None = None,
     flags: set[str] | None = None,
     since: set[str] | None = None,
+    beaten: set[str] | None = None,
 ) -> list[str]:
     """What a condition reads that it may not. With `flags` None, any flag may be read."""
     try:
@@ -254,6 +312,7 @@ def _when_problems(
             "way": rest in with_ways,
             "truth": rest in (truths or ()),
             "since": rest in (since or ()),
+            "beaten": rest in (beaten or ()),
         }
         if (path in plain) or known.get(head, False):
             continue

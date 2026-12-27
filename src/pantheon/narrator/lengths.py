@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from typing import NamedTuple
 
 from pantheon.engine.state import Foe, GameState
+from pantheon.engine.story_foes import story_turns
 
 
 class Length(NamedTuple):
@@ -45,15 +46,19 @@ def turned(before: GameState, after: GameState) -> bool:
     return bool(left) and top is not None and all(_strength(f) < top for f in left)
 
 
-def of_turn(before: GameState, after: GameState, types: Iterable[str]) -> Length:
+def of_turn(before: GameState, after: GameState, types: Iterable[str], turn: int | None = None) -> Length:
     """The length asked of a scene, from the state on both sides of it and the types of its events."""
-    if not _BIG.isdisjoint(types) or turned(before, after):
+    if not _BIG.isdisjoint(types) or turned(before, after) or story_turns(before, turn):
         return LONG
     return SHORT if before.fight is not None else EITHER
 
 
-def rule(state: GameState) -> str:
+def rule(state: GameState, turn: int | None = None) -> str:
     """What the brief asks for, before anything of the turn is settled."""
+    if story_turns(state, turn):
+        return (
+            f"{LONG.words}, so aim for about {LONG.aim}: this turn holds a moment of the story's own (D-263)."
+        )
     short = f"{SHORT.words}, so aim for about {SHORT.aim}"
     if state.fight is not None:
         return f"{short}: a turn in the middle of a fight. The game says so if this turn turns or ends it."
@@ -63,9 +68,9 @@ def rule(state: GameState) -> str:
     )
 
 
-def outcome_note(before: GameState, after: GameState, types: Iterable[str]) -> str:
+def outcome_note(before: GameState, after: GameState, types: Iterable[str], turn: int | None = None) -> str:
     """Said before the prose, once the turn's result has made a fight turn a big one."""
-    if before.fight is None or of_turn(before, after, types) is not LONG:
+    if before.fight is None or of_turn(before, after, types, turn) is not LONG:
         return ""
     what = "ends the fight" if after.fight is None else "turns the fight"
     return f"[This turn {what}, so tell it longer: {LONG.words}, aim for about {LONG.aim}.]"

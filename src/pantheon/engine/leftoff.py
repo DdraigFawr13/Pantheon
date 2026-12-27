@@ -145,6 +145,8 @@ def left_off(state: GameState, data: GameData, turn: int | None = None) -> LeftO
             named.add(who)
         shown.append(_waiting(hook, data))
     held = state.story.id if state.story is not None else state.story_closing
+    if held is None and state.story_apart is not None:  # Between two meetings, and no other is there (D-263).
+        held = state.story_apart.id
     arc = data.arc_of(held) if held is not None else None
     story = (Waiting(arc.name, arc.offer, "", ""),) if arc is not None else ()
     threads = tuple(shown[: SHOWN - len(story)])

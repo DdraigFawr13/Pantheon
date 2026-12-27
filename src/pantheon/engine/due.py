@@ -15,7 +15,7 @@ from pantheon.engine import grudges, jobs, rare_story_state, vows
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.clocks import fill_clocks
 from pantheon.engine.reveal import gate_view
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, StoryPast, StoryRun
 from pantheon.engine.timeline import Simulation
 from pantheon.world.gates import GateError, Node, evaluate, parse
 from pantheon.world.schemas import GameData
@@ -37,8 +37,14 @@ def precondition_view(state: GameState, data: GameData) -> dict[str, Any]:
         "beat": dict(state.beats),
         "way": dict(state.beat_ways),
         # The running story's own; a hook may not read them, since it can outlive the story (D-236).
-        "truth": dict.fromkeys(state.story.truths if state.story is not None else (), True),
+        **own_paths(state.story),
     }
+
+
+def own_paths(story: StoryRun | StoryPast | None) -> dict[str, Any]:
+    """What only this story's own conditions read: its truths, and whether its lead foe fell (D-263)."""
+    truths, beaten = (story.truths, story.beaten) if story is not None else ((), ())
+    return {"truth": dict.fromkeys(truths, True), "beaten": dict.fromkeys(beaten, True)}
 
 
 def _path_problem(path: str, state: GameState, data: GameData, own_id: int) -> str | None:

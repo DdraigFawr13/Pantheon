@@ -113,13 +113,17 @@ REMINDER = (
 
 
 def reminder(
-    state: GameState, recent: Sequence[tuple[str, str]], *, scenes: Sequence[str] | None = None
+    state: GameState,
+    recent: Sequence[tuple[str, str]],
+    *,
+    scenes: Sequence[str] | None = None,
+    turn: int | None = None,
 ) -> str:
     """`REMINDER`, with the length to tell this scene at (D-260), the last scene's real one, since a narrator
     cannot count its own words (D-175), and how the last `scenes` closed (D-235). They come from the save,
     since the brief itself shows fewer; without them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
-    length = f"[Length, the closing choices included: {lengths.rule(state)}]"
+    length = f"[Length, the closing choices included: {lengths.rule(state, turn)}]"
     told = "\n".join(filter(None, [REMINDER, habits.endings_line(past), length]))
     if not recent:
         return told
@@ -532,7 +536,8 @@ def can_lines(state: GameState, data: GameData) -> str:
 def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
     """The written story near or under way. What is true behind it stays as it is (D-236)."""
     held = state.story or state.story_near
-    story = held.id if held is not None else state.story_closing
+    apart = state.story_apart.id if state.story_apart is not None else None  # Its sheet stands alone (D-263).
+    story = held.id if held is not None else state.story_closing or apart
     arc = data.arc_of(story) if story is not None else None
     behind = stories.sheet_lines(arc) if arc is not None else []
     return [
@@ -912,6 +917,6 @@ def latest_rest(
     assert world.data is not None
     if people := people_talk(state, world.data, player_input, recent, turn):
         told = f"{told}\n{people}"
-    end = reminder(state, recent, scenes=scenes)
+    end = reminder(state, recent, scenes=scenes, turn=turn)
     asked = f"The player: {player_input}\n\n{end}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

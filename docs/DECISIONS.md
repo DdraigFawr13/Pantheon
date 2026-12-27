@@ -2586,13 +2586,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-263 Woven stories: a villain met several times (MF11.S8)
 
-- **Status:** Accepted (owner, 2026-12-27, round `spec-approval-villain-1`: "Approved, start building", no veto). Not built yet.
+- **Status:** Accepted (owner, 2026-12-27, round `spec-approval-villain-1`: "Approved, start building", no veto). The rules are built (S8b, below); the story is S8c.
 - **Decision:** as in `docs/specs/woven-stories.md`. A story may have several meetings. Between two of them it steps aside, holds nothing back, and comes back by itself after some turns, in the right town. Something he did meanwhile is heard of halfway. He can be fought early for real, and what the character did before makes the last fight easier.
 - **The owner's answers:** attacked early, it is a real fight, and if he falls the story goes another way; he puts only people this story brings in danger; at least 25 turns between two meetings; the last fight is won about 8 times in 10, for about half the HP.
-- **Amends, once built:** D-236 (R5 and R12: a story between its meetings is under way without running) and D-171 (he never holds a grudge).
+- **Amends:** D-236 (R5 and R12: a story between its meetings is under way without running) and D-171 (he never holds a grudge).
 - **Measured:** the timing on six testers' saves (at 25 turns apart the last meeting falls at Level 9 or 10 in the four long ones), and the difficulty from S5d's bench (few fights). Both are in the spec.
 - **Checked:** three fresh readers of the spec and one of the outline against secret and sealed canon, which found no conflict with it. Their findings are worked in, and the changed rules were read once more.
 - **Kept from the owner:** the outline, `docs/research/spoilers/2026-12-27-villain-design.md`.
+- **S8b as built** (2026-12-27, `RULES_VERSION` 2026.12.221): W1 to W15, with made-up stories only, so nothing new shows in play yet. `engine/stories.py` parts a story and brings it back; `engine/story_foes.py` (split off from it) has the strength of a story's foes and the written moment; `engine/lead_foe.py` knows the one person a story may end up fighting: who he is, when he is not there, and whether he fell. One event more than the spec named: `story_meeting_passed`, for a meeting with nothing to open. The apart story is a second row under Threads, after the running one. Tests: `tests/test_woven_stories_d263.py` (J1 to J10), and the walk through every path of every story in `tests/test_stories_d236.py` now parts, returns and takes each story with its lead foe standing and fallen. Old saves load the same on old and new code but for one new empty field.
+- **S8b assumed:** (1) An open step is taken back after his fall only if its `when` reads `beaten`; other steps stay open as they always did. (2) If a meeting is passed over, what was written to happen before the next one does not happen: one gap, one such row. (3) His is one name: two foes with it in one fight are refused. (4) With him among the foes no one takes up a grudge; if he is no longer standing, another may. (5) A story that is only near steps back too when an apart one ends because no meeting is left. (6) A foe of some kind (a creature, say) that bears his name counts as him.
 
 ## D-264 The strange rift (MF11.S9)
 

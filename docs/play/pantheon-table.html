@@ -2770,14 +2770,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       return li;
     }), ""));
     const hooks = card("Threads", "", "Things that are not finished, such as debts, promises and people who may come back.");
-    const now = s.story_now, done = s.stories_done || [], rows = [...(s.hooks || [])];
-    if (now) {
+    const done = s.stories_done || [], rows = [...(s.hooks || [])];
+    [s.story_apart, s.story_now].filter(Boolean).forEach((now) => {
       const li = el("li", "tale-now"), head = el("div");
       head.append(el("span", "tname", now.name), el("span", "pill lvlpill", "Story"));
       li.append(head, el("p", "offerline", now.offer));
       if (now.truths.length) { const ul = el("ul"); now.truths.forEach((t) => ul.append(el("li", null, t))); li.append(el("div", "known", "What you know"), ul); }
       rows.unshift(li);
-    }
+    });
     if (done.length) {
       const li = el("li", "tale-done"), d = el("details");
       d.append(el("summary", null, `Past stories (${done.length})`));
