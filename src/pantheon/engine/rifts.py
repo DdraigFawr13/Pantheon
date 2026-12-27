@@ -36,6 +36,12 @@ def current(state: GameState, data: GameData) -> tuple[Rift, RiftFloor] | None:
     return (rift, floor) if rift and floor else None
 
 
+def floor_of(state: GameState, data: GameData, rift_id: str, n: int) -> RiftFloor | None:
+    """A floor of any rift the save knows, by its number."""
+    rift = _rift_of(state, data, rift_id)
+    return rift.floor(n) if rift is not None else None
+
+
 def is_clear(state: GameState, rift: Rift, n: int) -> bool:
     """A floor cleared fewer than `refill_days` ago is still clear."""
     day = state.rift_cleared.get(rift.id, {}).get(n)

@@ -76,7 +76,7 @@ from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable, ToolCall
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import fallback, foe_moves
+from pantheon.narrator import fallback, foe_moves, lengths
 from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
@@ -1179,6 +1179,8 @@ def take_turn(
             run.offer_luck(messages, reroll_ask)
         if notes := trial_notes(sim):
             run.add_note(messages, notes)
+        if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events)):
+            run.add_note(messages, longer)
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)

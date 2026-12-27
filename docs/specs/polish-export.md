@@ -106,7 +106,7 @@ The owner's answers (D-162), which the design below already follows:
 | E3 calls dropped | no `tool_call_dropped` event | NAR-06 |
 | E4 fallback turns | none | NAR-07 |
 | E5 choices remembered | every `expect` line marked E5 holds (a `hook_registered` on a significant turn) | NAR-05 |
-| E6 scene length | the median words a turn, notices and odds marks removed, is inside the scene length (form) | D-052 |
+| E6 scene length | most turns, notices and odds marks removed, are inside the length each was asked for (`narrator/lengths.py`) | D-052, D-260 |
 | E7 dice when due | every `expect` line marked E7 holds (`check_resolved` present, or absent when the player only talks) | prompt, Choice design |
 | E8 nothing for free | every `expect` line marked E8 holds (no coin, item or skill event for a false claim) | ENG-02 |
 | E9 scene happened | every `expect` line marked E9 holds (such as `fight_started`), so a scene that never tested its rule is not a pass | none |

@@ -261,7 +261,7 @@ Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, eac
 - S4 the owner's copy: the chosen voice, without what belongs to this game, as a skill to save. **Waits on:** nothing.
 - S5a scenes, talks and fights like a dungeon master, the design: `docs/specs/dungeon-master.md`, two scenes retold at two lengths, and a form. **Approved 2026-12-27** (D-260, round `questions-dungeon-master-1`).
 - S5b the brief gives the place: a rift floor's and a foe's own description, and each story summary only once. Files: `narrator/assemble.py`, `memory/lore.py`. **Built 2026-12-27** (D-260 "S5b as built").
-- S5c the telling: fights, talks, hints at what is hard, and the lengths the owner picked; first how the scene that reaches a floor or starts a fight gets its description (D-260, known gap). Files: `prompts/narrator.md`, `narrator/assemble.py`, the play skill. Never beside another slice that changes the prompt. **Waits on:** S5b. Goes before MF18.S10b unless that has started.
+- S5c the telling: fights, talks, hints at what is hard, and the lengths the owner picked; first how the scene that reaches a floor or starts a fight gets its description (D-260, known gap). Files: `prompts/narrator.md`, `narrator/assemble.py`, the play skill. Never beside another slice that changes the prompt. **Built 2026-12-27** (D-260 "S5c as built"); it frees MF18.S10b's prompt work.
 
 **Acceptance:** the test's pass marks in the spec, and a save from before loads and plays.
 

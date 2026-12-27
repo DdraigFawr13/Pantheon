@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine.state import replay
+from pantheon.engine.state import GameState, replay
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import people_talk, reminder
 from pantheon.narrator.habits import endings_line
@@ -27,8 +27,8 @@ def test_d235_the_endings_line_quotes_each_last_sentence_without_its_odds() -> N
 
 def test_d235_the_reminder_says_how_scenes_closed_once_there_are_three() -> None:
     told = [("I wait.", "He tied the rope.")] * 3
-    assert "before the last one closed on: " in reminder(told)
-    assert "closed on" not in reminder(told[:2])
+    assert "before the last one closed on: " in reminder(GameState(), told)
+    assert "closed on" not in reminder(GameState(), told[:2])
 
 
 # People -----------------------------------------------------------------------------------------------------
