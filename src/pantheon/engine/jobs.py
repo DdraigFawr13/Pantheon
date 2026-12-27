@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import bestiary, gear, small_rifts
+from pantheon.engine import bestiary, big_deeds, gear, small_rifts
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, gap_xp, tier_scale
@@ -392,6 +392,7 @@ def _pay(sim: Simulation, rank: JobRank, job: Job) -> dict[str, Any]:
     if amount:
         sim.xp_this_turn += amount  # Counts toward the turn's cap, so grant_xp cannot pay it twice over.
         gain_xp(sim, amount, "job", source)
+    big_deeds.job_paid(sim, job.name, job.rank)
     return {"paid": format_cp(job.pay_cp), "xp": amount, **found}
 
 

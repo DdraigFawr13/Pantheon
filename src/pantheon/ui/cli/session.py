@@ -34,6 +34,7 @@ from pantheon.engine import (
     ally_parts,
     answers,
     beasts,
+    big_deeds,
     casting,
     changes,
     companion,
@@ -220,6 +221,7 @@ from pantheon.ui.cli import (
     foe_lines,
     glossary,
     growth_cards,
+    level_page,
     past_games,
     path_cards,
     phone,
@@ -831,6 +833,8 @@ class Session:
             or changes.due(state, data)
             or prices.due(state)
             or level_pace.due(state)
+            or big_deeds.told_due(state)
+            or big_deeds.offer_due(state, data)
             or skill_growth.due(state, data)
             or talent_growth.offer_due(state, data)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
@@ -2912,6 +2916,7 @@ class Session:
             ],
         }
         shown |= self.blows(self.load_pending())
+        shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
         # What each marked word on those cards means, once for all of them (D-211).
         foes = shown["fight"]["foes"] if shown["fight"] is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.

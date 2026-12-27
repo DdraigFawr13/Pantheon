@@ -217,6 +217,7 @@ def test_mf_s6_solo_fight_unchanged() -> None:
         if kind == "character_created":
             assert p.pop("prices") == 2 and p.pop("bars") == 2  # New prices and slower levels (D-256).
             assert p.pop("growth") == 1  # Skills that grow as they are used (D-258).
+            assert p.pop("deeds") == 1  # New skills for big deeds (D-256).
         if kind == "exchange_ended":  # That the turn was a block, for After a Block (D-258).
             p.pop("blocked", None)
         for foe in p["foes"] if kind == "fight_started" else ():

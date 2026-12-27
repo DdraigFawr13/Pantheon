@@ -11,6 +11,7 @@ from typing import Any
 
 from pantheon.engine import (
     affinity,
+    big_deeds,
     changes,
     foe_hp,
     level_pace,
@@ -85,20 +86,17 @@ def _skill(state: GameState, data: GameData, skill_id: str) -> Skill:
 
 def offer_skills(sim: Simulation) -> None:
     """The class offers 3 skills at levels 1, 3, 5, 7 and 9 of a tier. No content: no offer, no roll. On the
-    affinity ruleset only `ledger_offers` makes one, at levels 3, 5, 7 and 9 of a tier (MA.S2, D-223)."""
-    if affinity.on(sim.state):
-        _offer_affinity_skills(sim)
-        return
+    affinity ruleset there is no class, and big deeds bring skills (`offer_deed_skill`, D-256)."""
     if sim.state.level % 10 not in _OFFER_LEVELS or sim.state.class_id is None:
         return
     _offer_class_skills(sim)
 
 
-def skill_levels(state: GameState, data: GameData) -> list[int]:
-    """The levels of this tier that offer a character on the affinity rules a skill (D-223)."""
-    if not affinity.on(state) or not data.affinity_rules.ledger_offers:
+def class_skill_levels(state: GameState, first: int, last: int) -> list[int]:
+    """The levels from `first` to `last` that offer a character with a class a skill."""
+    if state.class_id is None or affinity.on(state):
         return []
-    return [(state.tier - 1) * 10 + n for n in sorted(_OFFER_LEVELS - {1})]
+    return [n for n in range(first, last + 1) if n % 10 in _OFFER_LEVELS]
 
 
 @once
@@ -138,11 +136,12 @@ def _with_outside(sim: Simulation, options: Sequence[str], pool: Sequence[str]) 
     return made
 
 
-def _offer_affinity_skills(sim: Simulation) -> None:
-    """One of 3 Common skills that a town would teach this character, less the everyday magic, which wins no
-    fights, and what another open offer holds. One of the three is for life outside fights (D-242)."""
+def offer_deed_skill(sim: Simulation) -> None:
+    """Once enough big deeds are done (D-256): one of 3 Common skills that a town would teach this character,
+    less the everyday magic, which wins no fights, and what another open offer holds. One of the three is for
+    life outside fights (D-242). With nothing left to learn the count waits."""
     state, data = sim.state, sim.rules.data
-    if state.level not in skill_levels(state, data):
+    if not big_deeds.offer_due(state, data):
         return
     out = {*data.everyday_magic(), *(s for offer in state.skill_offers for s in offer)}
     rows = _commons(data.skills_on(True))
@@ -150,7 +149,8 @@ def _offer_affinity_skills(sim: Simulation) -> None:
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
         offer = _with_outside(sim, options, _outside_skills(state, data))
-        sim.emit("skill_offered", {"level": state.level, "options": offer})
+        count = data.affinity_rules.skill_deeds.count
+        sim.emit("skill_offered", {"level": 0, "options": offer, "deeds": count})
 
 
 def _class_ids(state: GameState, data: GameData) -> set[str]:
@@ -190,6 +190,8 @@ def offer_missed_picks(sim: Simulation) -> None:
     the character missed, while the class has skills its affinities allow (D-080 (13))."""
     prices.tell(sim)
     level_pace.tell(sim)
+    big_deeds.tell(sim)
+    offer_deed_skill(sim)
     skill_growth.offer(sim)
     talent_growth.offer(sim)
     changes.tell(sim)  # In a fight too: the new rule already runs there.
@@ -446,7 +448,7 @@ def first_pick(state: GameState, data: GameData) -> str | None:
     name = next(iter(of)) if len(of) == 1 else None
     held = {skills[s].affinity for s in state.skills if s in skills}
     if name is None or first_offer_key(name) not in state.style_offered:
-        return None  # It woke since the last full rest, so this is a level's skill and its own is to come.
+        return None  # It woke since the last full rest, so this is another offer and its own is to come.
     owed = name in state.affinities and name not in held and name not in state.first_declined
     return name if owed else None
 
@@ -475,7 +477,7 @@ def start_deals(state: GameState, data: GameData, seed: int) -> list[list[str]]:
 
 def can_decline(state: GameState) -> bool:
     """Whether the offer now open came with a full rest, so that the player may take none of it (D-232). The
-    picks at a start and those of a level can't be (D-214, D-223), unless nothing in one is new."""
+    picks at a start, of a level and for big deeds can't be (D-214, D-223), unless nothing in one is new."""
     return bool(state.skill_offers) and (state.skill_offers[0] in state.rest_offers or not open_offer(state))
 
 
@@ -710,6 +712,18 @@ def _tougher(sim: Simulation, tier: int, gains: Mapping[Any, int] | None = None)
     }
 
 
+def _grown(state: GameState, gains: Mapping[Any, int]) -> dict[str, Any]:
+    """Mana, stamina and each stat a level raises, before and after, for the level's page (MF18.S6b)."""
+    stats = {s: [n, n + gains.get(s, 0)] for s, n in state.stats.items()}
+    after = {"level": state.level + 1, "stats": {s: now for s, (_, now) in stats.items()}}
+    grown = state.model_copy(update=after)
+    return {
+        "max_mana": [state.max_mana, grown.max_mana],
+        "max_stamina": [state.max_stamina, grown.max_stamina],
+        "stats": {str(s): row for s, row in stats.items() if row[0] != row[1]},
+    }
+
+
 def renown_up(sim: Simulation) -> None:
     """An Unwritten step: pools grow as for a level (through `steps`) and a free point, but no class gains
     and no class skills (D-119)."""
@@ -757,6 +771,7 @@ def level_up(sim: Simulation) -> None:
             "gains": gains,
             "free_points": table.level_gains.free_points,
             **_tougher(sim, tier_at(state.level + 1), gains),
+            **_grown(state, gains),
             **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )

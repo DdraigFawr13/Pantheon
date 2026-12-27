@@ -4,11 +4,11 @@ import pytest
 
 from pantheon.engine import affinity, lessons, own_paths, usable
 from pantheon.engine.progression import (
-    _offer_affinity_skills,
     _offer_at_rest,
     _offer_class_skills,
     _offer_row,
     _outside_skills,
+    offer_deed_skill,
     pick_skill,
     rested,
 )
@@ -59,14 +59,19 @@ def test_a_fight_skill_with_a_use_beside_it_is_not(skill: str) -> None:
     assert not usable.outside(DATA, SKILLS[skill])
 
 
-# A level's offer.
+# An offer for big deeds (D-256).
 
 
-def test_eng01_every_levels_offer_holds_one_for_life_outside_fights() -> None:
+def deed_offer(sim: Simulation) -> None:
+    sim.state.big_deeds = DATA.affinity_rules.skill_deeds.count
+    offer_deed_skill(sim)
+
+
+def test_eng01_every_offer_for_deeds_holds_one_for_life_outside_fights() -> None:
     for name in sorted({*DATA.affinities.basic, *DATA.affinity_rules.choosable_rare}):
         sim = only(name)
         for _ in range(12):  # Three at random missed it in Tide and Spirit most of the time.
-            _offer_affinity_skills(sim)
+            deed_offer(sim)
             offer = sim.state.skill_offers.pop()
             assert len(set(offer)) == 3 and outside(offer), (name, offer)
             assert not set(offer) & DATA.everyday_magic()
@@ -79,11 +84,11 @@ def test_everyday_magic_stands_in_only_when_nothing_else_is_left() -> None:
     sim.state.skills = dict.fromkeys(first, 1)
     then = _outside_skills(sim.state, DATA)
     assert then and set(then) <= DATA.everyday_magic()
-    _offer_affinity_skills(sim)
+    deed_offer(sim)
     assert len(outside(sim.state.skill_offers[-1])) == 1
     sim.state.skills |= dict.fromkeys(then, 1)
     sim.state.skill_offers = []
-    _offer_affinity_skills(sim)  # None left to learn: three fight skills, as before.
+    deed_offer(sim)  # None left to learn: three fight skills, as before.
     assert len(sim.state.skill_offers[-1]) == 3 and not outside(sim.state.skill_offers[-1])
 
 

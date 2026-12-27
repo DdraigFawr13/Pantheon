@@ -94,7 +94,7 @@ In the blind playtest (254 turns, Level 1 to 11) Presence went from 33 to 57 and
 ### Gear (S2)
 
 - **The ladder** is one ordered list for weapons and one for armour. S2a writes both, and says which of today's items are steps. A character's place in a list is the best step they own.
-- **When:** a step is due three levels after the last one (Renown steps count as levels for a character with no level), and the first at Level 2 (guess). The next of these pays it: an elite beaten **or settled**, a rift floor cleared, a bounty paid. A fight fled or a foe felled for no experience does not count. Nothing is lost by waiting: it stays due.
+- **When:** a step is due once Level 2, 5, 8 and so on is reached, whenever the last one came (D-256 "S6a"; Renown steps count as levels for a character with no level). For the four trades that improve gear a find is due three levels after the last step (`crafting.md`). The next of these pays it: an elite beaten **or settled**, a rift floor cleared, a bounty paid. A fight fled or a foe felled for no experience does not count. Nothing is lost by waiting: it stays due.
 - **What:** the next step in the list where the character stands lower; a tie goes to armour. Buying or making a step counts as the last one. The new item goes in the pack with a card that compares it with what is worn; it is not put on by itself.
 - **To buy:** there is no shop screen. A trader in a town can sell the steps up to the character's tier through the item and coin tools the narrator has now; S2a sets prices. Today's random drops stay.
 - **State:** the level of the last step. A save from before has one due at once.
