@@ -167,7 +167,8 @@ def test_mem_recall_turn3_at_55(story: Run) -> None:
     lore = latest.split("[Lore and dossiers for this turn:\n", 1)[1]
     dossier = next(line for line in lore.splitlines() if line.startswith("Dossier: Marrow"))
     assert "ferryman" in dossier
-    assert "Marrow owes Wren a crossing" in lore  # The scene summary that names him rides in the dossier.
+    # The scene summary that names him is told once: in the Story so far, else in his dossier (D-260).
+    assert latest.count("Marrow owes Wren a crossing") == 1
 
 
 def _long_prose(turn: int) -> str:

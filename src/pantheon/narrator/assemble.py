@@ -229,6 +229,7 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
             "floor": floor.n,
             "floor_name": floor.name,
             "tier": floor.tier,
+            **({"floor_text": floor.text} if floor.text else {}),  # What it looks like (D-260).
             **({"feature": floor.feature} if floor.feature else {}),
             "clear": rifts.is_clear(state, rift, floor.n),
             "fight_won": rifts.beaten(state, data),
@@ -546,6 +547,16 @@ def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str
     ]
 
 
+def _likeness(state: GameState, data: GameData) -> dict[str, str]:
+    """What the foes in this fight are like (D-260), by foe id: once a kind, on the first still standing."""
+    told: dict[str, str] = {}
+    for foe in state.fight.standing if state.fight is not None else ():
+        kind = data.foe_of(foe.kind)
+        if kind is not None and kind.codex and kind.codex not in told.values():
+            told[foe.id] = kind.codex
+    return told
+
+
 def _hand_over_line(state: GameState, data: GameData) -> list[str]:
     """What the game can give, said before anybody in the story promises more (D-242)."""
     if state.fight is not None or not state.offer_resolved:
@@ -586,7 +597,12 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         )
     lines += trials.due_lines(state, world.data, turn)
     if state.fight is not None:
-        lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
+        likeness = _likeness(state, world.data)
+        lines.append(
+            f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent"
+            + (", and what its kind is like (show only what can be seen)" if likeness else "")
+            + ":"
+        )
         lines += [
             f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, "
             f"shows {intent_label(world.data, f.intent, f.kind)}"
@@ -597,6 +613,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             + ("; fights on the character's side, so it is no target" if f.ours else "")
             + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
+            + (f" What it is like: {likeness[f.id]}" if f.id in likeness else "")
             for f in state.fight.standing
         ]
         if state.fight.caught:
