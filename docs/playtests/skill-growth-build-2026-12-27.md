@@ -41,7 +41,7 @@ The one hand is "A knot that tightens". It is listed, not turned down, as D-258 
 
 **The line of 85 % against two elites** (D-251, Level 1), all 371 kits with an attack and a block to grow, 24 fights each: Split It with Strike Back adds 6.4 on average, and the same three kits stand over 85 % with and without them. A character of Level 1 has no grown skill yet.
 
-## Quick Trick (MF18.S7c, rules 2026.12.208)
+## Quick Trick (MF18.S7c, rules 2026.12.209)
 
 60 of the 371 kits that also hold a skill for a trick, 40 fights a kit, the same seeds with and without. The kit's first skill that is no attack does the trick, at a fair fit and its full price, on the first turn; a cover waits for a heavy turn. "Plain" is the same trick for a whole turn.
 

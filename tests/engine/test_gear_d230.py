@@ -290,7 +290,7 @@ def test_eng09_mf9_a_step_bought_counts_as_the_last_one() -> None:
     assert sim.state.gear_step == 3 and found(sim) == []
     call(sim, "adjust_inventory", item=W1, quantity=-1, reason="sold")
     assert sim.state.gear_step == 3
-    for level, wanted in ((5, False), (6, True)):
+    for level, wanted in ((4, False), (5, True)):  # The next gear level, not three on (D-256).
         sim.state.level = level
         assert gear.due(sim.state, DATA) is wanted
 
