@@ -60,6 +60,13 @@ def end(sim: Simulation) -> Simulation:
     return settle(sim)
 
 
+def tell(sim: Simulation, turns: int = 1) -> Simulation:
+    """The next turn, whose scene tells how a story ended (MF11.S5a)."""
+    sim = later(sim, turns)
+    stories.begin(sim)
+    return settle(sim)
+
+
 def settle(sim: Simulation) -> Simulation:
     stories.settle(sim)
     threads.settle(sim)
@@ -170,10 +177,12 @@ def test_d236_an_ending_pays_once(kind: str) -> None:
     sim = running(ending_with(xp=kind, item=PLAIN_ITEM))
     held, due = sim.state.inventory.get(PLAIN_ITEM, 0), worth(kind, sim.state)
     end(sim)
+    assert paid(sim) == [] and of(sim, "story_ended") and not sim.state.stories["single"].paid
+    sim = tell(sim)
     assert paid(sim) == [due] and of(sim, "xp_gained")[0]["kind"] == "story"
     assert sim.state.inventory[PLAIN_ITEM] == held + 1 and sim.state.stories["single"].paid
-    after = settle(later(sim))
-    settle(later(after))
+    after = tell(sim)
+    tell(after)
     assert paid(after) == [] and len(of(after, "story_paid")) == 0
 
 
@@ -187,16 +196,21 @@ def test_d236_an_ending_pays_on_top_of_a_roll_and_no_thread() -> None:
     alone.ended_threads.append(99)
     threads.settle(alone)
     assert [p["kind"] for p in of(alone, "xp_gained")] == ["thread"]  # With no ending, the thread pays.
-    gain_xp(sim, 5, "minor", "a roll")
     end(sim)
-    assert [p["kind"] for p in of(sim, "xp_gained")] == ["minor", "story"]
+    assert paid(sim) == []  # Nor in the turn it ends: its pay comes with the next scene.
+    told_in = later(sim)
+    stories.begin(told_in)
+    told_in.ended_threads.append(99)
+    gain_xp(told_in, 5, "minor", "a roll")
+    settle(told_in)
+    assert [p["kind"] for p in of(told_in, "xp_gained")] == ["minor", "story"]
 
 
 def test_d236_an_ending_gives_a_title_not_held() -> None:
-    sim = end(running(ending_with(title=TITLE)))
+    sim = tell(end(running(ending_with(title=TITLE))))
     assert [p["title"] for p in of(sim, "title_earned")] == [TITLE]
     assert of(sim, "story_paid")[0]["title"] == TITLE
-    held = end(running(ending_with(title=TITLE), titles=[TITLE]))
+    held = tell(end(running(ending_with(title=TITLE), titles=[TITLE])))
     assert of(held, "title_earned") == [] and of(held, "story_paid")[0]["title"] is None
     assert paid(held)
 
@@ -205,7 +219,7 @@ def test_d236_letting_go_pays_nothing() -> None:
     sim = running(ending_with(item=PLAIN_ITEM))
     stories.offer(sim, "single", leave=True)
     stories.answer(sim, yes=False)
-    settle(later(settle(sim)))
+    tell(settle(sim))
     assert paid(sim) == [] and of(sim, "story_paid") == [] and sim.state.place_changes == {}
 
 
@@ -214,27 +228,27 @@ def test_d236_a_story_that_ended_before(ending: str, pays: bool) -> None:
     """One that ended before endings paid is paid on the next turn, once; one an older save had lived out
     has no ending and never is."""
     past = StoryPast(result="ended", turn=3, ending=ending)
-    sim = settle(sim_of(at=20, stories={"test_ferry": past}))
+    sim = tell(sim_of(at=19, stories={"test_ferry": past}))
     assert paid(sim) == ([worth("minor", sim_of().state)] if pays else [])
     assert (story_cards.end_card(sim.state, DATA, sim.events) is not None) is pays
-    again = settle(later(sim))
-    assert paid(again) == []
+    assert paid(tell(sim)) == []
 
 
 def test_d236_a_trials_turn_keeps_its_own_card() -> None:
     past = StoryPast(result="ended", turn=3, ending="burnt")
     sim = sim_of(at=20, stories={"test_ferry": past})
+    stories.begin(sim)
     sim.events.append(("trial_resolved", {"result": "setback"}))
     settle(sim)
     assert paid(sim) == []
-    assert paid(settle(later(sim)))
+    assert paid(tell(sim))
 
 
 # J12: a place stays changed.
 
 
 def test_d236_a_place_stays_changed() -> None:
-    sim = later(end(running(ending_with())), 5)
+    sim = later(tell(end(running(ending_with()))), 5)
     line = FERRY.endings[-1].place.text
     assert line in told(sim.state, sim)
     away = sim.state.model_copy(update={"place": "open_road"})
@@ -261,15 +275,16 @@ def test_d236_a_paid_story_replays() -> None:
     sim = running(ending_with(item=PLAIN_ITEM, title=TITLE))
     start, sim.events = sim.state.model_copy(deep=True), []
     assert find(sim) == ""
-    end(sim)
-    assert replay(sim.events, start) == sim.state
+    ended = end(sim)
+    paid_for = tell(ended)
+    assert replay([*ended.events, *paid_for.events], start) == paid_for.state
 
 
 # J13: what the player reads.
 
 
 def test_d236_the_end_card() -> None:
-    sim = end(running(ending_with(item=PLAIN_ITEM)))
+    sim = tell(end(running(ending_with(item=PLAIN_ITEM))))
     card = story_cards.end_card(sim.state, sim.rules.data, sim.events)
     assert card == {
         "name": FERRY.name,
@@ -295,6 +310,7 @@ def test_d236_a_failed_step_adds_no_line() -> None:
     ashes = later(sim)
     assert record(ashes, "test_ashes") == ""
     stories.settle(ashes)
+    ashes = tell(ashes)
     card = story_cards.end_card(ashes.state, DATA, ashes.events)
     assert card is not None and card["after"] == []
 
@@ -340,8 +356,6 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     # The fixture's first step is open by now too: it goes wrong, and the story has no step left.
     fails = {"beat_id": "test_toll", "outcome": "failed", "reason": "it went wrong"}
     out += play(ferry, "I walk away from the crew", "They shouted after him.", ("record_beat", fails))
-    near = _screen(ferry, tmp_path)["xp_next"] - 1  # The pay brings a Level.
-    put(ferry, "xp_gained", {"amount": near, "kind": "story", "reason": "test"})
     for step in (  # Its thread is gone once the last step closes, so no approach leads there.
         ("begin", "I look at the ashes"),
         ("tool", "record_beat", json.dumps(ashes)),
@@ -353,16 +367,24 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
         if step[0] == "begin":
             more = ferry.narrate("They were still warm.")[1]
         out += more
+    closing = _screen(ferry, tmp_path)  # The last step has closed, and no scene has told the end yet.
+    assert closing["story_end"] is None and closing["stories_done"] == [] and "Story over" not in out
+    assert closing["story_now"] == known["story_now"]
+    assert closing["left_off"]["waiting"][0]["who"] == FERRY.name
+    put(ferry, "xp_gained", {"amount": closing["xp_next"] - 1, "kind": "story", "reason": "test"})  # A Level.
+    out += play(ferry, "I look back once", "Only the posts still stood.")
+    assert "Story over: Trouble at the test ferry. The test ferry is gone." in " ".join(out.split())
     over = _screen(ferry, tmp_path)
     assert over["story_now"] is None and over["story_end"]["shown"] == "The test ferry is gone."
     assert over["stories_done"] == [{"name": FERRY.name, "line": "The test ferry is gone."}]
     assert over["level"] == known["level"] + 1
+    assert over["level_page"]["ups"] and FERRY.name in over["level_page"]["line"], over["level_page"]["line"]
     assert over["moment"] == "level"  # Its card stands below the story's end (D-240).
     assert over["moment_more"]["grown"] == f"Max HP {known['max_hp']} to {over['max_hp']}."
     play(ferry, "I walk on", "The road was dry.")
     after = _screen(ferry, tmp_path)
     assert after["story_end"] is None and after["moment"] is None
-    assert "PLANTED" not in out + json.dumps([first, known, over])
+    assert "PLANTED" not in out + json.dumps([first, known, closing, over])
 
 
 @pytest.mark.parametrize(

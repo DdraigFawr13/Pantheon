@@ -1093,6 +1093,7 @@ def take_turn(
     sim.said, sim.told = player_input, [*told]
     legend_back.begin(sim)
     wayback.begin(sim)
+    stories.begin(sim)
     fight_tricks.note_told(sim)
     if reroll_ask is not None:
         sim.forget = partial(_give_up, state, rules, reroll_ask)
@@ -1190,6 +1191,8 @@ def take_turn(
     if narration is not None and not sim.suggested:
         sim.emit("actions_suggested", {"actions": []})  # Old actions would no longer fit this scene.
     engine_wrote = narration is None
+    if engine_wrote:
+        sim.story_told = None  # The engine's own scene tells no story's end (MF11.S5a).
     if engine_wrote or not sim.suggested:
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
         trial_fight.ensure(sim)
