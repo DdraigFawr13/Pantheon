@@ -1,0 +1,176 @@
+"""More Talents as a character levels, and how a held one grows (MF18.S3b, D-257, docs/specs/new-talents.md).
+
+Levels 3, 6 and 9 bring one more Talent to pick, Levels 4 and 7 one way for a held Talent to grow
+(`world/data/talent_growth.yaml`). What is owed is counted from the level and from what has been taken, so a
+game that is past those levels gets each choice in turn. Either choice waits as long as the player likes. When
+both are open the new Talent comes first, so that it can be the one that grows.
+
+What a way does stands where its kind's own rule is: `Held.way`, and `talent_ways` for what the player says.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import NamedTuple
+
+from pantheon.engine import talent_draw, talents
+from pantheon.engine.state import GameState
+from pantheon.engine.talents_held import every, of_id
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.lookup import once
+from pantheon.world.schemas import OUTSIDE_KINDS, GameData, Talent, TalentPair, TalentWay
+
+WAYS = (1, 2)
+
+
+class Growth(NamedTuple):
+    """One way a Talent may grow now, as an option of the choice."""
+
+    talent: Talent
+    number: int
+    way: TalentWay
+    held: bool = True  # False: the Talent is still on offer, and must be picked first.
+
+    @property
+    def id(self) -> str:
+        return f"{self.talent.id}:{self.number}"
+
+
+# What is owed -----------------------------------------------------------------------------------------------
+
+
+def _passed(state: GameState, levels: Sequence[int]) -> int:
+    """How many of these levels the character has reached; the Unwritten's Renown steps count as levels."""
+    return sum(state.steps >= level for level in levels)
+
+
+def talents_owed(state: GameState, data: GameData) -> int:
+    """The Talents the levels have brought, less those taken beside the first one. Nobody without a first
+    Talent, or with a swap still open, is owed another."""
+    table = data.talent_growth
+    if table is None or not state.talents:
+        return 0
+    return max(0, _passed(state, table.offers) - (len(state.talents) - 1))
+
+
+def growths_owed(state: GameState, data: GameData) -> int:
+    table = data.talent_growth
+    if table is None:
+        return 0
+    return max(0, _passed(state, table.grows) - sum(len(t.ways) for t in state.talents))
+
+
+def offer_due(state: GameState, data: GameData) -> bool:
+    """Whether a new offer is to be drawn now: one at a time, and never in a fight."""
+    quiet = state.fight is None and not state.talent_offers and not talents.swap_due(state, data)
+    return quiet and talents_owed(state, data) > 0 and bool(talent_draw.eligible(state, data))
+
+
+def offer(sim: Simulation) -> None:
+    if offer_due(sim.state, sim.rules.data):
+        talents.offer_talents(sim, adds=True)
+
+
+# The three of an offer --------------------------------------------------------------------------------------
+
+
+@once
+def _by_kind(pairs: tuple[TalentPair, ...]) -> dict[str, dict[str, str]]:
+    """Each kind's partners, with why they work together."""
+    found: dict[str, dict[str, str]] = {}
+    for pair in pairs:
+        one, other = pair.of
+        found.setdefault(one, {})[other] = pair.why
+        found.setdefault(other, {})[one] = pair.why
+    return found
+
+
+def partner(state: GameState, data: GameData, chosen: Talent) -> tuple[str, str] | None:
+    """The first held Talent this one works with, by what it is called, and why."""
+    if data.talent_growth is None:
+        return None
+    known = _by_kind(data.talent_growth.pairs).get(chosen.rule_key, {})
+    return next(((t.label, known[k]) for t in every(state, data) if (k := t.row.rule_key) in known), None)
+
+
+def draw(sim: Simulation) -> list[str]:
+    """Three Talents that fit, none held and none Legendary: one for fights, one for outside them, and one
+    that works with a Talent already held. A slot that nothing fits takes any that is left (D-257)."""
+    state, data = sim.state, sim.rules.data
+    pool, picks, kinds = talent_draw.eligible(state, data), [], set()
+    slots = (
+        lambda t: t.kind not in OUTSIDE_KINDS,
+        lambda t: t.kind in OUTSIDE_KINDS,
+        lambda t: partner(state, data, t) is not None,
+    )
+    # The third is drawn first, so that the other two never take its only candidate.
+    for place in (2, 0, 1):
+        slot = [t for t in pool if slots[place](t)] or pool
+        slot = [t for t in slot if t.rule_key not in kinds] or slot
+        if not slot:
+            break
+        pick = slot[sim.rng.roll("world", len(slot)) - 1]
+        picks.append((place, pick.id))
+        pool = [t for t in pool if t is not pick]
+        kinds.add(pick.rule_key)
+    return [talent_id for _, talent_id in sorted(picks)]
+
+
+# How one grows ----------------------------------------------------------------------------------------------
+
+
+def ways_of(data: GameData, row: Talent) -> tuple[TalentWay, ...]:
+    """The two ways a Talent grows; none for a Legendary."""
+    if data.talent_growth is None or row.rarity == talent_draw.LEGENDARY:
+        return ()
+    return data.talent_growth.ways.get(row.rule_key, ())
+
+
+def _open(data: GameData, row: Talent, taken: Sequence[int], held: bool) -> list[Growth]:
+    return [
+        Growth(row, n, way, held)
+        for n, way in enumerate(ways_of(data, row), 1)
+        if way.built and n not in taken and _does_something(row, n)
+    ]
+
+
+def _does_something(row: Talent, number: int) -> bool:
+    """Not a second affinity that counts as the first already (`both_ways`): the way would be empty."""
+    return not (row.rule_key == "second_element" and number == 1 and row.params.get("both_ways"))
+
+
+def growths(state: GameState, data: GameData) -> list[Growth]:
+    """The choice of a way to grow, while one is owed: every way that is built and not taken, of each Talent
+    held, then of those on the open offer for one more. Nothing is open in a fight."""
+    if state.fight is not None or not growths_owed(state, data):
+        return []
+    found = [g for t in every(state, data) for g in _open(data, t.row, t.own.ways, True)]
+    if state.talent_adds:
+        offered = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
+        found += [g for t in offered for g in _open(data, t, (), False)]
+    return found
+
+
+def choose(sim: Simulation, choice: str) -> None:
+    """A player command: `<talent id>:<1 or 2>`, for good."""
+    state, data = sim.state, sim.rules.data
+    if state.fight is not None:
+        raise Rejected("a Talent grows between fights")
+    if not growths_owed(state, data):
+        raise Rejected("no Talent is waiting to grow")
+    found = {g.id: g for g in growths(state, data)}
+    wanted = found.get(choice.strip().lower())
+    if wanted is None:
+        raise Rejected(f"choose one of {', '.join(found) or 'none: no Talent held can grow yet'}")
+    if not wanted.held:
+        raise Rejected(f"pick {wanted.talent.name} first, and then it can grow")
+    talents.grow(sim, wanted.talent.id, wanted.number)
+
+
+def taken(state: GameState, data: GameData, talent_id: str) -> list[str]:
+    """The rule of each way a held Talent has grown in, in the order it took them."""
+    held = of_id(state, data, talent_id)
+    if held is None:
+        return []
+    ways = ways_of(data, held.row)
+    return [ways[n - 1].text for n in held.own.ways if n <= len(ways)]

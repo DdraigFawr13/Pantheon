@@ -36,6 +36,10 @@ class Held:
         """What a bonus or a line calls it: the player's name for it, else its own."""
         return self.own.name or self.row.name
 
+    def way(self, number: int) -> bool:
+        """Whether it has grown in this one of its two ways (D-257, `talent_growth.yaml`)."""
+        return number in self.own.ways
+
     def in_fight(self, state: GameState) -> TalentInFight:
         """What the fight keeps for it, to read; nothing outside one."""
         return state.fight.of_talent(self.id) if state.fight is not None else TalentInFight()

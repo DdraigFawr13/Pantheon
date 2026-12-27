@@ -661,7 +661,7 @@ def test_mf_s6_nobody_with_a_grudge_joins_and_no_companion_is_a_foe() -> None:
 
 def test_mf_s6_felling_only_the_one_more_foe_marks_no_windfall(monkeypatch: pytest.MonkeyPatch) -> None:
     felled = []
-    monkeypatch.setattr("pantheon.engine.talents.fight_marks", lambda *a: felled.append(a[-1]))
+    monkeypatch.setattr("pantheon.engine.talents.fight_marks", lambda *a, **_: felled.append(a[-1]))
     for foe in ("f3", "f1"):
         sim = battle("blade", WOLF, WOLF)
         next(f for f in now(sim).foes if f.id == foe).hits_left = 1

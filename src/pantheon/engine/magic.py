@@ -11,7 +11,16 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import affinity, bestiary, foe_hp, own_paths, rare_story, skill_growth, talents
+from pantheon.engine import (
+    affinity,
+    bestiary,
+    foe_hp,
+    own_paths,
+    rare_story,
+    skill_growth,
+    talent_ways,
+    talents,
+)
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -128,8 +137,9 @@ def _ground_bonuses(
     row = data.grounds.get(fight.ground.id) if fight is not None and fight.ground is not None else None
     if row is None or move == "trick":  # What the ground suits is the skill's own use (D-254).
         return []
-    held = state.skill_notes.get("useful_curse", {}).get("curse") == "limp"  # The ground never holds them.
-    limps = held and one(state, data, "useful_curse") is not None
+    from pantheon.engine import adapted_talents  # It imports this module.
+
+    limps = adapted_talents.gives(state, data, "limp")  # The ground never holds them.
     found = [(row.name, row.flee)] if row.flee and move == "flee" and not (limps and row.flee < 0) else []
     if row.skills is None or used is None or used.id not in state.usable_skills:
         return found
@@ -217,7 +227,7 @@ def _talent_bonus(
         "refund": p.get("target") in used.affinities,
         "cure": used.form == "mend",
         "turncoat": fight is not None and bool(fight.stolen_left) and used.pool is not None,
-        "two_rivers": any(a in affinity.strongest(state) for a in used.affinities),
+        "two_rivers": any(a in talent_ways.rivers(state, data) for a in used.affinities),
         "guest": used.id in state.guest_skills and used.id not in state.skills,
         "price_swap": used.pool == "mana",
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
@@ -395,11 +405,13 @@ def apply_condition(
     fight = sim.state.fight
     assert fight is not None
     where = {"foe": foe.id, "name": foe.name, "condition": condition}
-    if condition in (HELD, AWAY) and foe.id in fight.held_last:
+    if condition in (HELD, AWAY) and foe.id in fight.held_last and not _grips(sim):
         sim.emit("condition_resisted", where)
         return f"{foe.name} shakes off the hold."
     ground = sim.rules.data.grounds.get(fight.ground.id) if fight.ground is not None else None
-    if ground is not None and ground.bars == condition:  # Nothing burns on wet ground (MP2.S12).
+    if (
+        ground is not None and ground.bars == condition and not _grips(sim)
+    ):  # Nothing burns on wet ground (MP2.S12).
         sim.emit("condition_resisted", {**where, "ground": ground.name})
         return f"{ground.name} keeps {foe.name} from {condition}."
     if not (tied or exact):
@@ -414,6 +426,15 @@ def apply_condition(
         # So that no path or joined skill stops it again too soon (MP3.S2, MP3.S11).
         sim.emit("own_changed", {"key": "stopped", "to": fight.exchange, "foe": foe.id})
     return f"{foe.name} is {known.name if known else condition}."
+
+
+def _grips(sim: Simulation) -> bool:
+    """Lingers, way 2 (D-257): once a fight, a mark that would be shaken off stays."""
+    held = talent_ways.grew(sim.state, sim.rules.data, "lingering", 2)
+    if held is None or talent_ways.spent(sim.state, held, 2):
+        return False
+    talent_ways.spend(sim, held, 2, "the mark can't be shaken off")
+    return True
 
 
 def attack_affinities(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -437,21 +458,27 @@ def skill_affinities(state: GameState, data: GameData, skill: Skill) -> list[str
     return found + [a for a in _given(state, data, skill) if a not in found]
 
 
+def _keeps_lent(state: GameState, data: GameData) -> bool:
+    """Stolen Weave, way 1 (D-257): the player keeps the borrowed affinity for a later turn."""
+    return any(talent_ways.said(state, t, "keep") for t in working(state, data, "turncoat"))
+
+
 def _own_affinities(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """A skill's own elements, plus a `second_element` Talent's second; in a fight, a lent element
     (`turncoat`) replaces them for a costed skill (D-079)."""
     fight = state.fight
-    if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
-        return [fight.stolen_element]
+    lent = fight.stolen_element if fight is not None and fight.stolen_left else None
+    if lent and skill.pool is not None and not _keeps_lent(state, data):
+        return [lent]
     own = list(skill.affinities)  # Both, for a joined skill (MP3, D-199).
     found = list(own)
     for held in working(state, data, "two_rivers", "second_element"):
         if held.kind == "two_rivers":  # The two strongest count as each other (D-197).
-            pair = affinity.strongest(state)
+            pair = talent_ways.rivers(state, data)
             found += [a for a in pair if a not in found] if set(own) & set(pair) else []
             continue
         first, also = str(held.params["from"]), str(held.params["also"])
-        pairs = [(first, also)] + ([(also, first)] if held.params.get("both_ways") else [])
+        pairs = [(first, also)] + ([(also, first)] if held.params.get("both_ways") or held.way(1) else [])
         found += [new for has, new in pairs if has in own and new not in found]
     return found
 
@@ -463,7 +490,9 @@ def second_marks(state: GameState, data: GameData, skill: Skill) -> list[str]:
     own = [c.id for c in data.conditions if any(a in c.applied_by for a in skill.affinities)]
     lent = {str(t.params[k]) for t in working(state, data, "second_element") for k in ("from", "also")}
     given = {*skill_affinities(state, data, skill)} - {*skill.affinities}
-    given -= lent - {*affinity.strongest(state)}  # What a second element adds is a mark of its own (D-256).
+    given -= lent - {
+        *talent_ways.rivers(state, data)
+    }  # What a second element adds is a mark of its own (D-256).
     theirs = [c.id for c in data.conditions if any(a in c.applied_by for a in given)]
     return [c for c in hit_conditions(state, data, skill) if c not in own and c in theirs]
 
@@ -472,28 +501,45 @@ def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """The conditions a clean Bolt or Strike puts on its target: one per element it counts as, in the order
     of `conditions.yaml`, each once."""
     mine = skill_affinities(state, data, skill)
-    if skill.effects:  # Its signatures replace its own elements' conditions; a borrowed element still counts.
+    if (
+        skill.effects and own_rule_marks(state, data, skill) is None
+    ):  # Its signatures replace its own elements' conditions; a borrowed element still counts.
         mine = [a for a in mine if a not in skill.affinities]
     return [c.id for c in data.conditions if any(a in c.applied_by for a in mine)]
+
+
+def own_rule_marks(state: GameState, data: GameData, skill: Skill) -> Held | None:
+    """Two-Natured, way 2 (D-257): the Talent by which this skill, whose own rule takes the place of its
+    affinity's mark, leaves the marks of both affinities all the same. Once a fight."""
+    if state.fight is None or not skill.effects:
+        return None
+    for held in working(state, data, "second_element"):
+        mine = {held.params["from"], *([held.params["also"]] if held.way(1) else [])}
+        if held.way(2) and mine & set(skill.affinities) and not talent_ways.spent(state, held, 2):
+            return held
+    return None
 
 
 def spend_lent(sim: Simulation, skill: Skill | None) -> None:
     """A costed skill used while an element is lent uses up one of its skills (D-079)."""
     fight = sim.state.fight
-    if fight is not None and fight.stolen_left and skill is not None and skill.pool is not None:
+    kept = _keeps_lent(sim.state, sim.rules.data)
+    if fight is not None and fight.stolen_left and not kept and skill is not None and skill.pool is not None:
         sim.emit("element_spent", {"element": fight.stolen_element, "skill": skill.id})
 
 
-def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) -> int:
+def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int, cost: bool = False) -> int:
     """Each `rider` Talent's added form after a clean use of one of its forms, in a fight (D-079): a Ward
-    lifts this exchange's block, a Sense marks the target. Returns the block."""
+    lifts this exchange's block, a Sense marks the target. `cost`: the roll was a success at a cost, which is
+    enough for one that has grown so (D-257). Returns the block."""
     for held in working(sim.state, sim.rules.data, "rider"):
-        block = _ride(sim, held.params, skill, target, block)
+        if not cost or held.way(2):
+            block = _ride(sim, held, skill, target, block)
     return block
 
 
-def _ride(sim: Simulation, p: dict[str, Any], skill: Skill, target: str | None, block: int) -> int:
-    state, data = sim.state, sim.rules.data
+def _ride(sim: Simulation, held: Held, skill: Skill, target: str | None, block: int) -> int:
+    state, data, p = sim.state, sim.rules.data, held.params
     if state.fight is None:
         return block
     forms = list(p["forms"])
@@ -505,6 +551,9 @@ def _ride(sim: Simulation, p: dict[str, Any], skill: Skill, target: str | None, 
     step = data.sizes.tier_step * max(0, state.tier - 1)
     size = data.sizes.rows[row].model_dump()
     applied = {"form": p["adds"], "rider": True, "size": row}
+    if talent_ways.said(state, held, "companion") and state.fight.ally is not None:
+        _rides_along(sim, held, int(size["sense_bonus"]) + step)
+        return block
     if p["adds"] == "ward":
         ward = min(100, size["ward_bonus"] + step)
         block = max(block, ward) if skill.form in ("ward", "guard", "wall") else min(100, block + ward)
@@ -517,6 +566,18 @@ def _ride(sim: Simulation, p: dict[str, Any], skill: Skill, target: str | None, 
     if foe is not None:
         sim.emit("form_applied", {**applied, "foe": foe.id, "name": foe.name, "sense_bonus": sense})
     return block
+
+
+def _rides_along(sim: Simulation, held: Held, amount: int) -> None:
+    """Second Nature, way 1 (D-257): the companion gets the extra effect."""
+    ally = sim.state.fight.ally if sim.state.fight is not None else None
+    assert ally is not None
+    part: dict[str, Any] = {"part": "steady", "amount": amount, "exchanges": 1}
+    words = f"{ally.name} is likelier to hit this turn"
+    if held.params["adds"] == "ward":
+        part = {"part": "shield", "blows": 1}
+        words = f"the next attack on {ally.name} does less"
+    sim.emit("ally_part", {"skill": held.id, "by": held.label, "name": ally.name, "words": words, **part})
 
 
 def lose_hit_source(data: GameData, foe: Foe) -> str:
@@ -619,7 +680,7 @@ def mend_size(sim: Simulation, skill: Skill, outcome: Outcome, percent: int | No
     elif outcome not in CLEAN:
         return 0
     boost = max(1, strongest(state, data, "mend_boost", "multiplier"))
-    return talents.part_less(state, data, math.ceil(state.max_hp * percent / 100) * boost)
+    return talents.part_less(state, data, math.ceil(state.max_hp * percent / 100) * boost, healing=True)
 
 
 def roll_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, percent: int) -> str:

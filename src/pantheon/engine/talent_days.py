@@ -27,6 +27,8 @@ def after_rest(sim: Simulation) -> None:
     """A full rest is over: another guest comes, and a spell can be held again."""
     state, data = sim.state, sim.rules.data
     limits.after_rest(sim)
+    if sim.state.skill_notes.get("two_rivers", {}).get("chosen"):  # The pair may be chosen again (D-257).
+        sim.emit("skill_noted", {"skill": "two_rivers", "set": {"chosen": None}})
     if state.spells_held and one(state, data, "held_spell") is not None:
         sim.emit("hold_ready", {})
     if (gift := one(state, data, "morning_gift")) is not None:
