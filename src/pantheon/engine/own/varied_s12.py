@@ -7,7 +7,7 @@ attack itself (`blow`), as the cards say, and not points off it. What makes a fo
 
 from __future__ import annotations
 
-from pantheon.engine import own_paths, settle
+from pantheon.engine import settle, skill_growth
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import HELD, apply_condition, guarding
 from pantheon.engine.own.adapted_s3 import UnseenByOne
@@ -702,11 +702,11 @@ class NinthLife(Joined):
         skill: Skill | None,
         acts: list[Active],
     ) -> list[Spend]:
-        up = self._alone(state) and not own_paths.quiet(data, skill)
+        up = self._alone(state) and not skill_growth.quiet(state, data, skill)
         return [Spend("From hiding", "", 0, row.params["hits"])] if up else []
 
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        if blow.hits and not own_paths.quiet(sim.rules.data, blow.skill):
+        if blow.hits and not skill_growth.quiet(sim.state, sim.rules.data, blow.skill):
             note(sim, self.HIDES, None)
         return super().after_hit(sim, row, blow)
 

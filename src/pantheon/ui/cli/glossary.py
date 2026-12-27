@@ -197,8 +197,8 @@ def _growth(state: GameState, data: GameData) -> list[str]:
     assert table is not None
     first, second, third = table.uses
     return [
-        "A skill you use grows. Each time, you choose one of three ways, and it is yours for good. What you "
-        "did with the skill decides two of the three.",
+        "A skill you use grows. Each time, you choose one of up to three ways, and it is yours for good. "
+        "What you did with the skill decides up to two of them.",
         f"It grows after {first} successful uses and again after {second}. From [[tier|Tier]] "
         f"{table.last_from_tier} on, it grows a last time after {third}.",
         f"A Triumph or a Success counts. Outside fights, at most {table.a_day} uses of one skill count each "

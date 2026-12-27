@@ -605,7 +605,16 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
         "sharpen": f"{name}'s attacks do twice as much damage, {turns}",
         "again": f"{name} makes one more move this turn",
     }
-    return [f"{CLEAN}{said[rule.part]}."] if rule.part in said else []
+    when = "Unless you fail, " if ally_parts.at_a_cost(state, data, skill) else CLEAN
+    return [f"{when}{said[rule.part]}."] if rule.part in said else []
+
+
+def _carries(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """A way out that has grown For Two, while the companion is down (D-258)."""
+    ally = state.fight.ally if state.fight is not None else None
+    if ally is None or ally.hits_left or ally_parts.for_two(state, data, skill) is None:
+        return []
+    return [f"If you get out, {ally.name} gets out with you, though they are down."]
 
 
 # An attack --------------------------------------------------------------------------------------------------
@@ -830,7 +839,8 @@ def _block(
     if skill is None:
         return card("", [], (say, block_results(state, data, None)))
     if foe is not None and state.fight is not None and state.fight.used_small(skill.id):
-        return _small_block(state, data, skill, foe)
+        small = _small_block(state, data, skill, foe)
+        return {**small, "does": [*small["does"], *_ally(state, data, skill)]}
     use, made = in_use(state, data, skill, stat), rule_card(state, data, skill, stat)
     none = ["There is no attack to block this turn."] if nothing else []
     return _bare(made, [*none, *_now(state, data, use), *_ally(state, data, skill)])
@@ -856,19 +866,25 @@ def _run(
         use, made = in_use(state, data, skill, stat), rule_card(state, data, skill, stat)
         if written(state, skill) is not None:  # Its own words say which foes still attack.
             when = [t.removeprefix("In a fight.").strip() for name, t in made["facts"] if name == "When"]
-            return _bare(made, [t for t in when if t])
+            return _bare(made, [*(t for t in when if t), *_ally(state, data, skill)])
         safe = use.has("slip") or use.has("extra_move")
-        return _bare(made, [*_now(state, data, use), *([] if safe else [_still(attackers, state)])])
+        still = [] if safe else [_still(attackers, state)]
+        return _bare(made, [*_now(state, data, use), *_ally(state, data, skill), *still])
     whole = skill is not None and written(state, skill) is not None
+    carries = _carries(state, data, skill)
     if skill is not None and whole and how == way_out.OUT:
-        return _bare(rule_card(state, data, skill, stat))
+        return _bare(rule_card(state, data, skill, stat), carries)
     if how == way_out.OUT or grudges.in_fight(state) is not None:
         does = lines(in_use(state, data, skill, stat)) if skill is not None else []
-        return card("", ["You get out of the fight. It always works. You don't roll for it.", *does])
+        return card(
+            "", ["You get out of the fight. It always works. You don't roll for it.", *does, *carries]
+        )
     stay = "You stay in the fight. " + _still(attackers, state)
     gone = "You get out of the fight."
     mine = rule_card(state, data, skill, stat)["does"] if skill is not None and whole else []
-    return card("", mine, (SAY, {o.value: stay if o is Outcome.FAILURE else gone for o in Outcome}))
+    return card(
+        "", [*mine, *carries], (SAY, {o.value: stay if o is Outcome.FAILURE else gone for o in Outcome})
+    )
 
 
 def _cast(

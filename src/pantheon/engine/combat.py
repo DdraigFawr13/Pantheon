@@ -714,7 +714,7 @@ def _land(
     ended = pair_ends(data, pair)
     if landed.hits and ended and foe.conditions.get(ended):
         sim.emit("condition_ended", {"foe": foe.id, "name": foe.name, "condition": ended})
-    if landed.hits and not own_paths.quiet(data, skill):
+    if landed.hits and not skill_growth.quiet(sim.state, data, skill):
         wake(sim, foe)
     said = ", ".join(w for w in why if w)
     return landed, f" ({said})" if said else ""
@@ -1384,6 +1384,7 @@ def resolve_exchange(
     trick: FightTrick | None = None,
     trick_skill: str | None = None,
     heard: tuple[list[str], int] | None = None,
+    quick: bool = False,
 ) -> dict[str, Any]:
     """Apply one exchange after its check has rolled: the player's move and its skill's form, then the foes'
     intents. `act` is the `once` Talent called on, `turned_skill` the skill in its own form (D-197). `choice`
@@ -1392,6 +1393,7 @@ def resolve_exchange(
     spell (`casting.begin`, `land_long`; D-210), which may fell foes and use up an ambush.
     `stat` is the one the move rolled: the size of its hits, until the foes' blows. `trick` is what a trick
     tried to do, and `trick_skill` the one it was done with, which has no part in the exchange (D-254).
+    `quick`: a Quick Trick, which leaves the turn its move (D-258).
     `heard`: the turn's orders have been heard already; their words, and how many foes they felled."""
     state, table = sim.state, sim.rules.data.combat
     assert state.fight is not None
@@ -1433,9 +1435,9 @@ def resolve_exchange(
         if outcome not in _LANDED:
             acting = [f for f in acting if f.id != target]
     elif trick is not None and outcome is not None:
-        said, block = fight_tricks.land(sim, trick, target, trick_skill, outcome)
+        said, block = fight_tricks.land(sim, trick, target, trick_skill, outcome, quick)
         words += said
-        if outcome in CLEAN:  # No blow lands, from any foe.
+        if outcome in CLEAN and not quick:  # No blow lands, from any foe.
             acting = []
     elif done is not None:
         block, ended = int(done.get("block", 0)), done.get("ended")
@@ -1466,6 +1468,8 @@ def resolve_exchange(
                 ended = "fled"
                 words.append("The character gets away.")
                 own.got_away(sim, skill)
+                if ally_parts.for_two(state, sim.rules.data, skill) is not None:
+                    words += companion.carry_out(sim)
         elif move == "guard" and own_paths.no_block(sim.rules.data, skill):
             words += effects.grow_waiting(sim)  # Its own rule says what it does (MF16).
         elif move == "guard" and state.fight.small_block:
@@ -1490,7 +1494,8 @@ def resolve_exchange(
             felled, said_wild = talent_moves.wild(sim, skill, outcome, target)
         dropped += felled
         words.append(said_wild)
-    if skill is not None and outcome in CLEAN and ended is None:
+    helps = outcome in CLEAN or (rides and ally_parts.at_a_cost(state, sim.rules.data, skill))
+    if skill is not None and helps and ended is None:
         words += ally_parts.apply(sim, skill)  # Before a Surge's early return: up at once (D-181).
     spend_lent(sim, skill)  # This skill used up one lent element's use (Stolen Weave, D-079).
     if ended is None:
@@ -1577,6 +1582,12 @@ def resolve_exchange(
         name = called.label
         done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
+        words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
+        return _first_of_two(sim, words, hits, left, opened)
+    if quick and trick_skill is not None and ended is None and state.fight.standing:  # Quick Trick (D-258).
+        name = skill_growth.way_name(sim.rules.data, skill_growth.QUICK)
+        kept = {"kept": True, "attacked": False, "struck": False, "block": block, "walled": False}
+        sim.emit("extra_move_granted", {"tag": name, "quick": trick_skill} | kept | first)
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if (

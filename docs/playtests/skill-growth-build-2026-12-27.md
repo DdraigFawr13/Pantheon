@@ -41,6 +41,27 @@ The one hand is "A knot that tightens". It is listed, not turned down, as D-258 
 
 **The line of 85 % against two elites** (D-251, Level 1), all 371 kits with an attack and a block to grow, 24 fights each: Split It with Strike Back adds 6.4 on average, and the same three kits stand over 85 % with and without them. A character of Level 1 has no grown skill yet.
 
+## Quick Trick (MF18.S7c, rules 2026.12.210)
+
+60 of the 371 kits that also hold a skill for a trick, 40 fights a kit, the same seeds with and without. The kit's first skill that is no attack does the trick, at a fair fit and its full price, on the first turn; a cover waits for a heavy turn. "Plain" is the same trick for a whole turn.
+
+| Trick | Level 6 (71.3 without) | Level 9 (42.5) |
+|---|---|---|
+| Opening, plain | -11.7 | -5.7 |
+| Opening | -0.4 | -0.3 |
+| Cover | -1.0 | -0.6 |
+| Pinned | -3.0 | -1.2 |
+| Down | -2.6 | -3.3 |
+| Blinded | -2.6 | -3.4 |
+| Cut off | +0.1 | -5.7 |
+| Unguarded | -4.2 | -6.0 |
+| Two skills: opening and cover | +0.9 | +1.1 |
+| Two skills: cover and pinned | +0.1 | +1.6 |
+
+- It adds no strength by itself: the mana and the wait of the skill cost about what the trick gives. It makes a trick 5 to 11 points cheaper than a plain one, so it opens a choice.
+- The bench does the trick in every fight, also when it is no use. A player picks the moment, so these are a lower bound.
+- **For Two was not played:** no bench has a companion in it. It takes at most 1 hit off one attack on them for each use.
+
 ## Not measured
 
-Grown skills together with several Talents, since the game does not offer a second Talent before MF18.S3b. The design's bench had 67 % for that at Level 9, with some care. S3b should play it again.
+Grown skills together with several Talents, in this report. MF18.S3b played them (`talent-offers-2026-12-27.md`): 82 % at Level 6 and 59 % at Level 9.

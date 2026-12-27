@@ -118,9 +118,14 @@ def test_eng07_the_third_growth_waits_for_tier_2() -> None:
 
 
 def test_eng07_a_skill_with_too_few_ways_waits_and_its_uses_go_on_counting() -> None:
-    waits = next(s for s in DATA.skills if s.form == "shape" and s.pool)
-    sim = awake(waits.id)
-    assert grows(sim, waits.id, 5) == [] and sim.state.skill_clean_uses[waits.id] == 5
+    waits = with_ways(
+        awake("short_fold"), "short_fold", "two", "quick", "sooner"
+    )  # Unseen alone is left for it.
+    waits.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
+    assert grows(waits, "short_fold", 30) == [] and waits.state.skill_clean_uses["short_fold"] == 30
+    two = with_ways(awake("short_fold"), "short_fold", "quick", "sooner")
+    two.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
+    assert sorted(grows(two, "short_fold", 30)) == ["two", "unseen"]  # Two are enough to choose from.
 
 
 def test_eng07_only_three_uses_a_day_count_outside_a_fight(force: Any) -> None:
