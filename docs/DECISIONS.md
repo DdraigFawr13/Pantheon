@@ -2547,6 +2547,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Until it is built** D-257 stands in play. S3c (PR 476) waits for S11b.
 - **Why:** measured in `docs/playtests/unique-talents-2026-12-27.md`: 10 of 13 sample Talents add 3 to 10 wins in 100 at some Level, and a usual character stays under the 85 % line.
 
+### S11c: the parts of all 27 affinities (2026-12-27)
+
+- **Status:** Proposed; the owner vetoes on round `audit-veto-unique-talents-1`. Nothing is built before the answer.
+- **Decision:** the texts of 54 moments, 54 changes and 54 gifts are in `docs/specs/unique-talent-parts.md`. Six changes the owner had already seen say something stronger now: Echo, Shadow, Spark, Edge, Thorns, Bargain. Seed and Shade work once a fight when the moment comes often.
+- **Assumed:** a pair whose name the game already uses (six of them) is not dealt. S11d plays every pair; one over 10 points is held to once a fight, then cut, and one that still adds less than 3 at every Level is not dealt. Four moments need a small button beside the moves.
+- **Why:** measured in `docs/playtests/unique-talents-parts-2026-12-27.md`: 2,703 pairs add about 3 points on average at Levels 1, 6 and 9, and some pass 10.
+
 ## D-262 Six fixes from the Codex audit
 
 - **Status:** Accepted (owner, 2026-12-27, card "Build the six small fixes the Codex audit got right?": Build all six). D-261 is MF18.S11's (PR 479). The audit is on branch `docs/pantheon-audit-repair-guide`, which stays unmerged and undeleted.
