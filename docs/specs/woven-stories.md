@@ -16,7 +16,7 @@ The narrator rarely makes a villain worth hating, and the one a tester waited fo
 - He acts while the character is elsewhere, and what the character did in one meeting shows in the next.
 - The last meeting can be won with a fight or without one, and is easier by what was done before.
 - Nothing is a cutscene: every meeting holds a choice, and attacking him early is allowed and has its own end.
-- The three stories already written, and saves in the middle of one, play exactly as before.
+- The stories already written, and saves in the middle of one, play exactly as before.
 
 ## Non-goals
 
@@ -157,7 +157,7 @@ With made-up stories in `tests/fixtures/arcs/`, never the real text. Each fails 
 ### MF11.S8c The villain
 - **Does:** the story from its outline, its foes measured on testers' saves to the owner's choice of difficulty (300 fights a row), with the share that ends in fewer than 3 turns. If that is over 1 in 10, the table changes to more HP on his side (company, or a higher threat) within 5 points of the wins the owner chose; if no table does both, the owner's wins count and the PR says so. A reviewer agent checks it against secret and sealed canon. Fresh narrators play each meeting, once helpful and once out for trouble, and the scene that tells an ending.
 - **The owner tries:** a new story, asked for from Level 5 in the Ford Reaches' two towns.
-- **Waits on:** S8b, and S7 for its names and places.
+- **Waits on:** S8b. S7's names and places are on `main`; keep clear of them.
 
 A blind playtest of it joins the next round of playtests.
 

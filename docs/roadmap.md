@@ -243,11 +243,11 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
   - S5c a short blind run of the mystery by a tester who wants to fight, from the same save with new dice. **Played** 2026-12-27 (`docs/playtests/2026-12-27-blind-mystery-fights.md`, D-236 "S5c as played"): the end card holds, the fights are too easy, and a move doesn't name its mana price. The owner answered the same day (round `review-playtest-fights-1`): all seven fixes, as S5d.
   - S5d the fixes from it: **done** 2026-12-27 (D-236 "S5d as built"). What it was (`price`, `first-blow`, `dare`, `foes`, `own-moment`, `road`, `words`): a spell move in a fight says its mana price; a typed first blow lands that turn; a dare can start a fight; a story's own foes have a measured strength; a promised moment waits once before the end; a story doesn't rest on the way to its place; the small words of the page.
 - S6 one grand evening: **done** 2026-12-27 (D-236 "S6 as built"). A blind playtest of it can come with the next round of playtests.
-- S7 two short stories. **Waits on:** nothing.
+- S7 two short stories: **done** 2026-12-27 (D-236 "S7 as built"). A blind playtest of them can come with S6's.
 - S8 the villain, met several times:
   - S8a the design: **written** 2026-12-27, waits for the owner (D-263, `docs/specs/woven-stories.md`, round `spec-approval-villain-1`).
   - S8b the rules for a story that steps aside between its meetings and comes back. **Waits on:** the owner's approval of S8a.
-  - S8c the story itself, its last fight measured. **Waits on:** S8b and S7.
+  - S8c the story itself, its last fight measured. **Waits on:** S8b.
 - S9 the strange rift (design first, then builds). **Waits on:** S8.
 - S10 the heist. **Waits on:** S5, MF2.S5 and MF2.S6; those two wait until the owner has played two sittings (D-185).
 - Later, not scheduled: the race with the rival, the long road, the character's own past, a place made ready for a bad night, a contest. Not planned: a place to mend.
