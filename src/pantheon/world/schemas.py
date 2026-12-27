@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import cached_property
 from typing import Any, Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -755,8 +756,10 @@ TalentKind = Literal[
     "want",
     "friend",
     "leave_spell",
+    "unique",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
+    "unique": frozenset({"moment", "change", "gift", "once", "text"}),
     "discount": frozenset({"target", "percent"}),
     "extra_target": frozenset({"forms", "count"}),
     "lingering": frozenset({"exchanges"}),
@@ -971,6 +974,84 @@ class TalentGrowth(TalentLevels):
     ways: dict[str, tuple[TalentWay, TalentWay]]  # By `Talent.rule_key`.
     marks: dict[str, str]  # By affinity: the condition its mark is, for a skill that leaves none itself.
     pairs: tuple[TalentPair, ...]
+
+
+class TalentPart(_Strict):
+    """A moment or a change of a unique Talent (D-261)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    text: str
+    often: bool = False  # A moment that comes many times in a fight.
+    strong: bool = False  # A change that, with such a moment, works once a fight.
+
+
+class TalentParts(_Strict):
+    """What one affinity brings to a unique Talent."""
+
+    moments: tuple[TalentPart, TalentPart]
+    changes: tuple[TalentPart, TalentPart]
+    gifts: tuple[str, str]
+
+
+class UniqueTalents(_Strict):
+    """The parts of the unique Talents (docs/specs/unique-talents.md, D-261)."""
+
+    dealt: bool  # Whether a new character is dealt one.
+    taken: tuple[str, ...] = ()  # Pairs, "moment change", whose name the game uses already.
+    once: tuple[str, ...] = ()  # Pairs that work once a fight.
+    never: tuple[str, ...] = ()  # Pairs that are not dealt.
+    affinities: dict[str, TalentParts]
+
+    @cached_property
+    def moments(self) -> dict[str, tuple[str, TalentPart]]:
+        """Each moment by its id, with its affinity."""
+        return {p.id: (a, p) for a, row in self.affinities.items() for p in row.moments}
+
+    @cached_property
+    def changes(self) -> dict[str, tuple[str, TalentPart]]:
+        return {p.id: (a, p) for a, row in self.affinities.items() for p in row.changes}
+
+    def works_once(self, moment: str, change: str) -> bool:
+        """Whether this pair works once a fight: a strong change with a moment that comes often does."""
+        both = self.moments[moment][1].often and self.changes[change][1].strong
+        return both or f"{moment} {change}" in self.once
+
+    def gift(self, gift_id: str) -> str | None:
+        """The text of a gift, by its affinity and its place: `flame1`."""
+        row = self.affinities.get(gift_id[:-1])
+        return row.gifts[int(gift_id[-1]) - 1] if row is not None and gift_id[-1] in "12" else None
+
+    @cached_property
+    def rows_made(self) -> dict[str, Talent | None]:
+        return {}
+
+    def talent(self, talent_id: str) -> Talent | None:
+        """The row of the Talent whose id names these three parts: `unique_kind_seed_flame1`."""
+        if talent_id not in self.rows_made:
+            self.rows_made[talent_id] = self._made(talent_id)
+        return self.rows_made[talent_id]
+
+    def _made(self, talent_id: str) -> Talent | None:
+        kind, *parts = talent_id.split("_")
+        if kind != "unique" or len(parts) != 3:
+            return None
+        moment, change, gift = parts
+        named = {"moment": moment, "change": change, "gift": gift}
+        if moment not in self.moments or change not in self.changes or not gift or self.gift(gift) is None:
+            return None
+        when, then = self.moments[moment][1], self.changes[change][1]
+        once = self.works_once(moment, change)
+        said = f"When {when.text}, {then.text}{' This works once a fight.' if once else ''}"
+        outside = f"Once a day, outside a fight, you can {self.gift(gift)}."
+        return Talent(
+            id=talent_id,
+            name=f"{when.name} {then.name}",
+            rarity="rare",
+            kind="unique",
+            params={**named, "once": int(once), "text": f"{said} {outside}"},
+            offered=False,
+        )
 
 
 class RareSkill(_Strict):
@@ -2680,6 +2761,7 @@ class GameData(_Strict):
     sizes: Sizes | None = None
     skill_growth: SkillGrowth | None = None
     talent_growth: TalentGrowth | None = None
+    unique_talents: UniqueTalents | None = None  # D-261; None in canon without them: none are dealt.
     ledger_tasks: LedgerTasks | None = None  # D-256; None in canon without them: none are dealt.
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
@@ -2771,6 +2853,8 @@ class GameData(_Strict):
         return row_of(self.forms, form)
 
     def talent_of(self, talent_id: str | None) -> Talent | None:
+        if self.unique_talents is not None and talent_id is not None and talent_id.startswith("unique_"):
+            return self.unique_talents.talent(talent_id)
         return row_of(self.talents.talents, talent_id) if self.talents else None
 
     def purpose_of(self, purpose_id: str) -> Purpose | None:

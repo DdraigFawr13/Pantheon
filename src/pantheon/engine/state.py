@@ -493,6 +493,8 @@ AWAY = "away"  # The condition of a foe that an Exile has sent out of the world.
 FAR = "far"  # The key in `Foe.own` of one that a path keeps at a distance.
 FOILED = "foiled"  # And of one whose move this exchange fails, as the character foresaw it.
 WALLED = "walled"  # The turns a wall still keeps the foe apart (Split the Field, D-208).
+# A unique Talent has walled a foe off, or it can't block (D-261): the turns left.
+UNIQUE_WALLED, UNIQUE_OPEN = "unique_walled", "unique_open"
 BANK = "bank_side"  # The side of Earthen Rampart's bank that a foe is on, 1 or 2 (MF16).
 APART = "kept_apart"  # A foe that is `WALLED` because the character has dragged another one off (MF16).
 HOLY = "sanctuary"  # On the fight: the last turn in which nobody can be brought down (MF16).
@@ -576,7 +578,12 @@ class Foe(BaseModel):
     @property
     def walled(self) -> bool:
         """Behind the wall that split the fight (D-208): it neither strikes nor can be reached."""
-        return self.own.get(WALLED, 0) > 0
+        return self.wall_left > 0
+
+    @property
+    def wall_left(self) -> int:
+        """The turns it is still kept apart, by whichever wall stands longer."""
+        return max(self.own.get(WALLED, 0), self.own.get(UNIQUE_WALLED, 0))
 
     @property
     def blown(self) -> bool:
@@ -920,8 +927,69 @@ class UsedOutside(BaseModel):
     place: str | None = None
 
 
+class UniqueMove(BaseModel):
+    """One move of a turn, as the unique Talent's moments read it (D-261)."""
+
+    move: str
+    skill: str | None = None
+    target: str | None = None
+    outcome: str | None = None
+
+
+class UniqueTurn(BaseModel):
+    """A turn of the fight, for the moments that look back: as it began, then what came of it."""
+
+    hp: int
+    shown: dict[str, str] = Field(default_factory=dict)  # The move each foe showed.
+    idle: list[str] = Field(default_factory=list)  # The foes that attacked nobody.
+    marks: dict[str, list[str]] = Field(default_factory=dict)  # The conditions on each foe.
+    waits: list[str] = Field(default_factory=list)  # The skills that had to wait.
+    moves: list[UniqueMove] = Field(default_factory=list)
+    came: dict[str, int] = Field(default_factory=dict)  # Foes that attacked, and the HP it was worth.
+    lost: int = 0  # HP their attacks cost.
+    healed: int = 0
+    facts: list[str] = Field(default_factory=list)  # Further things that happened in it.
+
+
+class UniqueCut(BaseModel):
+    """So much less damage from this foe's attacks, or from every foe's, in these turns."""
+
+    foe: str = ""
+    first: int
+    last: int
+    percent: int
+
+
+class UniqueDue(BaseModel):
+    """What goes off by itself in a later turn."""
+
+    turn: int
+    what: str
+    foe: str = ""
+    skill: str = ""
+    amount: int = 0
+
+
+class UniqueFight(BaseModel):
+    """What the unique Talent keeps in a fight (`engine/unique/`, D-261)."""
+
+    now: UniqueTurn | None = None  # The turn under way.
+    turns: list[UniqueTurn] = Field(default_factory=list)  # Those before it.
+    fired: int = 0  # How often the change has come.
+    ready: list[str] = Field(
+        default_factory=list
+    )  # Changes that wait for the player's choice, one move long.
+    nums: dict[str, int] = Field(default_factory=dict)
+    words: dict[str, str] = Field(default_factory=dict)
+    foes: dict[str, dict[str, int]] = Field(default_factory=dict)
+    cuts: list[UniqueCut] = Field(default_factory=list)
+    due: list[UniqueDue] = Field(default_factory=list)
+    burned: list[str] = Field(default_factory=list)  # Skills that are gone until the fight is over.
+
+
 class Fight(BaseModel):
     foes: list[Foe]
+    unique: UniqueFight | None = None  # Only for a character with a unique Talent.
     trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
     exchange: int = 1
     ambush: bool = False  # The character struck first, unseen (Opening, D-045).
@@ -1629,7 +1697,13 @@ class GameState(BaseModel):
         """Every skill the character can use now, with its rank: their own, those a Talent lends and a wished
         one (D-208). What they own, train, trade or lose is `skills`."""
         lent = [*self.lent_skills, *([self.wish] if self.wish else [])]
-        return {**self.skills, **{s: 1 for s in lent if s not in self.skills}}
+        found = {**self.skills, **{s: 1 for s in lent if s not in self.skills}}
+        kept = self.fight.unique if self.fight is not None else None
+        if kept is None:
+            return found
+        if (called := kept.words.get("memory")) and called not in found:  # For one use (D-261).
+            found[called] = 1
+        return {s: n for s, n in found.items() if s not in kept.burned}
 
     @property
     def purse_cp(self) -> int:
@@ -1813,6 +1887,26 @@ def _fold_own(fight: Fight, payload: dict[str, Any]) -> None:
         held.pop(key, None)
     else:
         held[key] = to
+
+
+def _fold_unique(state: GameState, payload: dict[str, Any]) -> None:
+    """What the unique Talent keeps (D-261): `set` takes the place of the fields it names, `closed` puts the
+    turn under way with those before it, `intents` are what foes now show, `rested` skills wait no more."""
+    fight = state.fight
+    assert fight is not None
+    kept = fight.unique or UniqueFight()
+    fight.unique = kept.model_validate({**dict(kept), **payload.get("set", {})})
+    if payload.get("closed") and fight.unique.now is not None:
+        fight.unique.turns.append(fight.unique.now)
+        fight.unique.now = None
+    for foe in fight.foes:
+        foe.intent = payload.get("intents", {}).get(foe.id, foe.intent)
+        for key, left in payload.get("own", {}).get(foe.id, {}).items():
+            foe.own[key] = left
+            if not left:
+                del foe.own[key]
+    for skill in payload.get("rested", []):
+        state.cooldowns.pop(skill, None)
 
 
 def _fold_casting_end(state: GameState, payload: dict[str, Any]) -> None:
@@ -2717,6 +2811,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "own_changed":
             assert state.fight is not None
             _fold_own(state.fight, payload)
+        case "unique_changed":
+            _fold_unique(state, payload)
+        case "unique_came" | "unique_gift_used":
+            pass  # Ledger lines; what they do has events of its own (D-261).
         case "casting_begun":
             assert state.fight is not None
             state.fight.casting = Casting(**payload["casting"])
@@ -3195,6 +3293,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.own_kept = None
                 state.foe_marks, state.foe_weak = {}, {}
                 _streaks_end(state)
+                for own in state.talents:  # A change that waits for a fight, never the embers (D-261).
+                    own.kept.pop("unique_change", None)
         case "meal_eaten":
             state.meals = payload["to"]
         case "pools_restored":

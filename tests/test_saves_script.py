@@ -327,6 +327,25 @@ def test_d179_only_a_new_run_lists_the_others_and_every_pull_drops_the_old_list(
     assert not past.exists()
 
 
+def test_d261_a_pull_lists_the_unique_talents_of_every_run_and_of_deleted_ones(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, _ = setup
+    a = clone("a")
+    row = 'INSERT INTO "events" VALUES(\'t1\',2,\'talent_chosen\',\'{{"talent": "{}", "name": "x"}}\');'
+    offer = "VALUES('t1',1,'talent_offered','{\"options\": [\"unique_grave_bond_life1\"]}');"
+    for run, talent in (
+        ("one", "unique_kind_seed_flame1"),
+        ("two", "unique_late_roots_tide2"),
+        ("main", "salt_luck"),
+    ):
+        a.run("pull", "--run", run)
+        a.save(f"{offer}\n{row.format(talent)}\n")
+        assert a.run("push", "--run", run).returncode == 0
+    assert a.run("delete", "--run", "one").returncode == 0
+    assert a.run("pull", "--run", "fresh").returncode == 0
+    had = a.path / "data" / "had-talents.txt"
+    assert had.read_text().split() == ["unique_kind_seed_flame1", "unique_late_roots_tide2"]
+
+
 def two_runs(clone, first: str = "main"):  # type: ignore[no-untyped-def]
     """A clone with `first` pushed and `ashes` loaded."""
     a = clone("a")

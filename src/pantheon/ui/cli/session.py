@@ -18,7 +18,7 @@ import shutil
 import sqlite3
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -236,6 +236,7 @@ from pantheon.ui.cli import (
     task_page,
     tier_cards,
     tool_list,
+    unique_cards,
 )
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
@@ -454,6 +455,7 @@ class Pending:
     trial_go: bool = False  # The player saw its card and went ahead, so its scene opens.
     trial_fight: bool = False  # That turn is the fight way of the one that is on (MF8.S10b).
     looked: list[str] = field(default_factory=list)  # Floors and foes `look` described (D-260).
+    says: dict[str, str] = field(default_factory=dict)  # The page's words for the unique Talent (D-261).
     trial_out: str = ""  # "leave" or "yield": no turn, only a card that waits for the player's go (D-233).
 
     @property
@@ -500,6 +502,10 @@ class Session:
         self.config = config
         self.console = console
         self.rules = rules_for(world, config.permadeath)
+        table = world.data.unique_talents
+        if table is not None and table.dealt:  # No unique Talent comes twice (D-261).
+            had = past_games.had_talents(db, db_path.with_name(past_games.HAD))
+            self.rules = replace(self.rules, had_talents=had)
 
     # Files beside the database.
 
@@ -921,8 +927,20 @@ class Session:
             raise ChoicesDue("The player must choose first (`session choose <kind> <id>`): " + "; ".join(due))
         return state
 
+    def _talent_words(self, state: GameState, words: str) -> dict[str, str]:
+        """What the page's Talent button sent with this move, for `fight_move`, or a refusal (D-261)."""
+        said = unique_cards.pick(state, self.rules.data, words)
+        if said is None:
+            raise SessionError("Your Talent can't do that now. Look at what the page shows, and try again.")
+        return said
+
     def begin(
-        self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
+        self,
+        player_input: str,
+        option: int | None,
+        order: str | None = None,
+        trait: str | None = None,
+        talent: str | None = None,
     ) -> None:
         self.no_pending()
         if order is not None:  # The page sends an order with the player's next move (MF.S6).
@@ -978,14 +996,20 @@ class Session:
             player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
         if not player_input:
             raise SessionError("Say what the player does, or pass --option N.")
-        if trait is not None and chosen is not None and check_tool(chosen) == "fight_move":
-            chosen = {**chosen, "ally_trait": trait == "on"}  # One move, spent or refused together (MF.S6c).
+        says = self._talent_words(state, talent) if talent is not None else {}
+        rides = chosen is not None and check_tool(chosen) == "fight_move"
+        if chosen is not None and rides and (trait is not None or says):
+            if trait is not None:  # One move, spent or refused together (MF.S6c).
+                chosen = {**chosen, "ally_trait": trait == "on"}
+            if says:
+                chosen, says = {**chosen, "talent_says": says}, {}
             tried = apply_tool(self.command_sim(), "fight_move", chosen)
             if not tried.accepted:
                 raise SessionError(f"Not with this move: {tried.reason}.")
-        elif trait is not None:
+        if trait is not None and not rides:
             self.companion_step("trait" if trait == "on" else "trait-off")
         pending = Pending(tid, self.db.last_turn(tid) + 1, player_input, None if preview_only else chosen)
+        pending.says = says  # For the move that the narrator makes of the player's own words.
         if option is not None and breaks is not None:  # Always the price first, and any roll (Oath S5).
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
@@ -1300,6 +1324,8 @@ class Session:
         ):
             self.weave_tool(pending, run, name, args)  # A new one's price waits for the player's go (MA.S4).
             return
+        if name == "fight_move" and isinstance(args, dict) and pending.says and not run.moves:
+            args = {"talent_says": pending.says} | args  # What the player tapped goes with it.
         if name == "fight_move" and isinstance(args, dict) and args.get("move") == fight_tricks.MOVE:
             self.trick_tool(pending, run, name, args)
             return
@@ -3312,6 +3338,7 @@ class Session:
                 *resting(state, self.world.data),
             ],
             "companion": self.companion_row(state),
+            **({"talent": says} if (says := unique_cards.fight_row(state, self.world.data)) else {}),
             "foes": [
                 {
                     "id": f.id,
@@ -3604,7 +3631,9 @@ class Session:
         """The Talents on offer and their rerolls, until the opening begins (D-246)."""
         if self.begun() or self.pending_path.exists():
             return []
-        return remake.talent_hands(self.db.events(tid), self.rules.data, self.db.seed(tid))
+        return remake.talent_hands(
+            self.db.events(tid), self.rules.data, self.db.seed(tid), self.rules.had_talents
+        )
 
     def rolls_ahead(self, tid: str) -> list[tuple[int, GameState]]:
         """The rerolls of the affinities the page can show, each with its seed."""
@@ -3821,6 +3850,7 @@ def add_parser(sub: Any) -> None:
     begin.add_argument("--option", type=int, help="the number of a suggested action")
     begin.add_argument("--companion", choices=ORDERS, help="an order for the companion, before the move")
     begin.add_argument("--ally-trait", choices=("on", "off"), help="the class trait that helps the companion")
+    begin.add_argument("--talent", help="the words the page sent for the unique Talent, for this move")
     tool = steps.add_parser("tool", help="one narrator tool call")
     tool.add_argument("name")
     tool.add_argument("args", nargs="?", default="{}")
@@ -4017,7 +4047,7 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
         case "remake":
             session.remake(args.number, args.of, args.talents)
         case "begin":
-            session.begin(args.text, args.option, args.companion, args.ally_trait)
+            session.begin(args.text, args.option, args.companion, args.ally_trait, args.talent)
         case "tool":
             session.tool(args.name, args.args, args.file)
         case "narrate":
