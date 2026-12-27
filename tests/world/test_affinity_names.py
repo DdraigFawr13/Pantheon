@@ -23,7 +23,7 @@ def test_d088_tide_reads_as_water_and_other_affinities_keep_their_id() -> None:
 
 
 def test_d088_skill_picks_branches_and_the_ledger_say_water() -> None:
-    assert skill_words(GameState(), DATA, "mending_tide").startswith("Mend · Water · 5 mana")
+    assert skill_words(GameState(), DATA, "mending_tide").startswith("Mend · Water · 10 mana")
     current = branch_of(DATA, "current")
     assert current is not None and branch_rule(current, DATA).startswith("Water Mend skills")
     lines = " ".join(ledger_lines([("affinity_raised", {"affinity": "tide", "rank": 1})], DATA))

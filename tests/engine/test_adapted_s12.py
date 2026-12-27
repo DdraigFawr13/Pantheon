@@ -83,7 +83,7 @@ def test_each_joins_a_pair_that_had_none() -> None:
     assert len(pairs) == len(set(pairs)) and all(len(p) == 2 for p in pairs)
     assert sum(not p & set(DATA.affinities.later) for p in pairs) == 76
     for s in SKILLS.values():
-        assert (s.rarity, s.cost, s.cooldown, s.leans) == ("uncommon", 8, 3, None)
+        assert (s.rarity, s.cost, s.cooldown, s.leans) == ("uncommon", 16, 3, None)
 
 
 @pytest.mark.parametrize("skill", SKILLS)

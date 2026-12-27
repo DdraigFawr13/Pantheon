@@ -99,5 +99,5 @@ tricks:
 # What three class traits do for a companion in a fight; an evolved class has its base class's.
 ally_traits:
   warden: {kind: bulwark, name: Bulwark, does: "The first blow meant for them each exchange lands on you. Stays on until you tap it off."}
-  oathknight: {kind: edge, name: Sworn Edge, does: "Your touch gives them back 1 hit, with your next move. 5 mana, once an exchange.", mana: 5, hits: 1}
+  oathknight: {kind: edge, name: Sworn Edge, does: "Your touch gives them back 1 hit, with your next move. 10 mana, once an exchange.", mana: 10, hits: 1}
   marshal: {kind: rally, name: Rally, does: "They act once more. Once a fight.", hit: 5}

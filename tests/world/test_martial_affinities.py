@@ -56,7 +56,7 @@ def test_mas3_new_martial_skills_are_elemental() -> None:
     skills = {s.id: s for s in DATA.skills}
     for skill_id, name in new.items():
         s = skills[skill_id]
-        assert (s.affinity, s.rarity, s.pool, s.cost, s.classes) == (name, "common", "stamina", 5, ())
+        assert (s.affinity, s.rarity, s.pool, s.cost, s.classes) == (name, "common", "stamina", 10, ())
         assert s.form in MARTIAL_FORMS and len(s.effects) == 1
         assert DATA.effect_of(s.effects[0]).affinity == name  # type: ignore[union-attr]
         assert skill_id in DATA.shard_skills(name, "common")

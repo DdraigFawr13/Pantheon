@@ -96,7 +96,7 @@ def test_d210_long_version_lands_on_the_second_turn(force: Any, monkeypatch: pyt
         first = begin(sim)
     state = sim.state
     assert state.fight is not None and state.fight.ground is not None and state.fight.ground.id == "icy"
-    assert hits(sim) == [2, 2] and [p["cost"] for p in of(first["events"], "skill_spent")] == [8]
+    assert hits(sim) == [2, 2] and [p["cost"] for p in of(first["events"], "skill_spent")] == [16]
     assert state.fight.foes[0].intent == "heavy" and "rushes" in first["result"]["summary"]
     assert not of(first["events"], "check_resolved")
     force(S)
@@ -161,7 +161,7 @@ def test_d210_only_a_heavy_blow_that_hurts_breaks_it(force: Any, intent: str, wa
         assert (sim.state.fight.casting is not None) is kept
         if not kept:
             ended = of(done["events"], "casting_ended")[0]
-            assert (ended["why"], ended["refund"]) == ("broken", 4)
+            assert (ended["why"], ended["refund"]) == ("broken", 8)
             assert "rolling_thunder" in sim.state.fight.long_used
             assert "once a fight" in refused(sim, move="attack", skill="rolling_thunder", long="begin")
 
@@ -224,7 +224,7 @@ def test_d210_ways_a_casting_ends(force: Any, how: str) -> None:
         assert sim.state.downed
     ended = of(sim.events[mark:], "casting_ended")
     whys = {"cut": "cut", "story": "over", "left": "over", "falls": "over", "downed": "downed"}
-    assert [(p["why"], p["refund"]) for p in ended] == [(whys.get(how, "dropped"), 0 if how == "cut" else 4)]
+    assert [(p["why"], p["refund"]) for p in ended] == [(whys.get(how, "dropped"), 0 if how == "cut" else 8)]
     if sim.state.fight is not None:
         assert sim.state.fight.casting is None and "rolling_thunder" in sim.state.fight.long_used
 
@@ -255,7 +255,7 @@ def test_d210_an_ambush_lands_it_at_once(force: Any) -> None:
     assert fight_ is not None and fight_.opened and fight_.casting is None
     assert not of(done["events"], "own_changed") and [
         p["cost"] for p in of(done["events"], "skill_spent")
-    ] == [8]
+    ] == [16]
     shows(sim, "guard", "guard")
     begin(sim)  # The ambush is used up: the next one takes its two turns.
     assert fight_.casting is not None
@@ -412,7 +412,7 @@ def test_d210_every_affinity_has_one_long_version() -> None:
     assert set(LANDS) | {"gutter"} == older  # Ring of Fire has its own test below.
     for skill in LONG:
         found: Skill = SKILLS[skill]
-        assert found.long is not None and found.pool == "mana" and found.cost == 8
+        assert found.long is not None and found.pool == "mana" and found.cost == 16
 
 
 @pytest.mark.parametrize("skill", sorted(LANDS))
@@ -594,11 +594,11 @@ def test_d210_a_blood_price_comes_back_as_hp(force: Any) -> None:
     begin(sim, "bloodbind")
     spell = fight_.casting
     assert spell is not None
-    spell.pool, sim.state.wounds = "hp", 8  # As Blood's own thing pays for it.
+    spell.pool, sim.state.wounds = "hp", 16  # As Blood's own thing pays for it.
     shows(sim, "guard", "guard")
     done = move(sim, move="attack", target="f2")
-    assert [(p["pool"], p["refund"]) for p in of(done["events"], "casting_ended")] == [("hp", 4)]
-    assert sim.state.wounds == 4
+    assert [(p["pool"], p["refund"]) for p in of(done["events"], "casting_ended")] == [("hp", 8)]
+    assert sim.state.wounds == 8
 
 
 def test_d210_pierce_and_sunder_go_through_a_guard(force: Any) -> None:

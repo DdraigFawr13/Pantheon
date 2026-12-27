@@ -20,6 +20,7 @@ from pantheon.engine import (
     legend_fights,
     own,
     own_paths,
+    prices,
     rare_foes,
     way_out,
 )
@@ -307,7 +308,7 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
     ]
     if skill.pool:
         paid = "HP" if effects.blood_price(state, data, skill) else skill.pool  # Bloodprice pays in HP.
-        head.append(f"{skill.cost} {paid}")
+        head.append(f"{prices.now(state, skill.cost)} {paid}")
     if skill.cooldown:
         head.append(f"rests {_exchanges(skill.cooldown)} after use")
     if skill.limit:

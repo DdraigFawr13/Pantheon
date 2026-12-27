@@ -129,7 +129,7 @@ def test_eng09_item_prices_and_tonic_heal_match_their_homes() -> None:
         ("form: bolt, rarity: common", "rarity: common", "skill spark_bolt: no form"),
         ("affinity: storm, form: bolt, rarity: common", "affinity: fate, form: bolt, rarity: common", "unknown affinity fate"),
         ("classes: [arcanist, hexer]", "classes: [arcanist, bard]", "unknown class bard"),
-        ("cost: 5, classes: [arcanist, cantor, seer", "cost: 0, classes: [arcanist, cantor, seer", "a pool needs a cost"),
+        ("cost: 10, classes: [arcanist, cantor, seer", "cost: 0, classes: [arcanist, cantor, seer", "a pool needs a cost"),
     ],
 )
 def test_d058_skills_need_known_forms_affinities_and_classes(
