@@ -2557,6 +2557,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Until S11e** the built Talent is not in play.
 - **Why:** measured in `docs/playtests/unique-talents-2026-12-27.md`: 10 of 13 sample Talents add 3 to 10 wins in 100 at some Level, and a usual character stays under the 85 % line.
 
+### S11c: the parts of all 27 affinities (2026-12-27)
+
+- **Status:** Accepted (owner, 2026-12-27, round `audit-veto-unique-talents-1`: no veto, all three findings agreed; in chat: "Everything looks good as recommended. Continue working").
+- **Decision:** the texts of 54 moments, 54 changes and 54 gifts are in `docs/specs/unique-talent-parts.md`. Six changes the owner had already seen say something stronger now: Echo, Shadow, Spark, Edge, Thorns, Bargain. Seed and Shade work once a fight when the moment comes often.
+- **Agreed too:** S11d plays every pair, turns down the ones that are too strong, and never deals one that still does almost nothing. Foreseen, Promised, Loud and Feigned get one small extra button beside the moves, which takes no turn and which only the holder sees.
+- **Assumed:** a pair whose name the game already uses (six of them) is not dealt. "Too strong" is over 10 points at a Level: it is first held to once a fight, then cut. "Almost nothing" is under 3 at every Level.
+- **Why:** measured in `docs/playtests/unique-talents-parts-2026-12-27.md`: 2,703 pairs add about 3 points on average at Levels 1, 6 and 9, and some pass 10.
+
 ## D-262 Six fixes from the Codex audit
 
 - **Status:** Accepted (owner, 2026-12-27, card "Build the six small fixes the Codex audit got right?": Build all six). D-261 is MF18.S11's (PR 479). The audit is on branch `docs/pantheon-audit-repair-guide`, which stays unmerged and undeleted.
