@@ -3,11 +3,12 @@
 from pantheon.engine import affinity, mixes, rifts
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import count_use
-from pantheon.engine.state import replay
+from pantheon.engine.progression import level_up
+from pantheon.engine.state import replay, xp_to_next
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
 from tests.conftest import WORLD
-from tests.engine.test_affinity_learning import _set, _to_level, _wake
+from tests.engine.test_affinity_learning import _set, _wake
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_rest_skills_regions import make
 
@@ -15,6 +16,12 @@ assert WORLD.data is not None
 DATA = WORLD.data
 SKILLS = {s.id: s for s in DATA.skills}
 COMMON_FLAME = "ember_brand"
+
+
+def _to_level(sim: Simulation, level: int) -> None:
+    while sim.state.level < level:
+        sim.emit("xp_gained", {"amount": xp_to_next(sim.state.level), "kind": "milestone", "reason": "setup"})
+        level_up(sim)
 
 
 def _flame_from_start(value: int) -> Simulation:

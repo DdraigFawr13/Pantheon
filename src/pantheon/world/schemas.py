@@ -1117,6 +1117,14 @@ class AffinityGrowth(_Strict):
     daily_cap_tenths: int = Field(ge=0)
 
 
+class SkillDeeds(_Strict):
+    """The big deeds that pay a new Common skill (MF18.S5, D-256, `engine/big_deeds.py`)."""
+
+    count: int = Field(ge=1)
+    thread_turns: int = Field(ge=1)  # A Thread counts once it was open this long.
+    job_rank: str  # The lowest rank of a job that counts.
+
+
 class WeaveTerms(_Strict):
     cost_percent_per_change: int = Field(ge=0)
     risk_percent_per_change: int = Field(ge=0, le=100)
@@ -1159,7 +1167,7 @@ class AffinityRules(_Strict):
     growth: AffinityGrowth
     shard_points: int = Field(ge=0)
     rift_floor_points: int = Field(ge=0)
-    ledger_offers: bool = False
+    skill_deeds: SkillDeeds
     stat_of: dict[str, Stat]
     choosable_rare: tuple[str, ...] = ()  # Rare affinities a new character may choose, first or second (D-247).
     lasting: LastingTerms

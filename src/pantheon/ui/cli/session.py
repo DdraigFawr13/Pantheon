@@ -34,6 +34,7 @@ from pantheon.engine import (
     ally_parts,
     answers,
     beasts,
+    big_deeds,
     casting,
     changes,
     companion,
@@ -832,6 +833,8 @@ class Session:
             or changes.due(state, data)
             or prices.due(state)
             or level_pace.due(state)
+            or big_deeds.told_due(state)
+            or big_deeds.offer_due(state, data)
             or skill_growth.due(state, data)
             or talent_growth.offer_due(state, data)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).

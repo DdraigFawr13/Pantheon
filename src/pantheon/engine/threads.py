@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from textwrap import shorten
 
-from pantheon.engine import legend_people
+from pantheon.engine import big_deeds, legend_people
 from pantheon.engine.loot import scaled_xp
-from pantheon.engine.progression import gain_xp
+from pantheon.engine.progression import gain_xp, offer_deed_skill
 from pantheon.engine.state import Hook
 from pantheon.engine.timeline import Simulation
 
@@ -37,9 +37,11 @@ def settle(sim: Simulation) -> None:
     state, data = sim.state, sim.rules.data
     if state.dead or (state.level == 0 and not state.unwritten) or not sim.ended_threads:
         return
+    hook = min((h for h in state.hooks if h.id in sim.ended_threads), key=lambda h: (h.turn, h.id))
+    big_deeds.thread_ended(sim, sim.turn - hook.turn, _name(hook))  # Whatever else paid XP this turn.
+    offer_deed_skill(sim)
     if any(t == "xp_gained" for t, _ in sim.events):  # A roll, a fight or a vow already paid for this turn.
         return
-    hook = min((h for h in state.hooks if h.id in sim.ended_threads), key=lambda h: (h.turn, h.id))
     kind = pay_kind(sim, hook)
     if kind is not None:
         gain_xp(sim, scaled_xp(data.rewards.xp[kind], state, data), "thread", f"thread ended: {_name(hook)}")

@@ -405,12 +405,29 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
 
 
 def skill_offer_title(state: GameState, data: GameData) -> str:
-    """Who offers a skill: the class, or on the affinity rules the awake affinities (MA.S1)."""
+    """Who offers a skill: big deeds, the class, or on the affinity rules the awake affinities (MA.S1)."""
+    if state.skill_offers and state.skill_offers[0] in state.deed_offers:  # D-256.
+        return "Your big deeds earned a new skill"
     if not affinity.on(state):
         return "Your class offers a skill"
     if (name := first_pick(state, data)) is not None:
         return f"Pick your one starting skill for {data.affinities.label(name)}"
     return "Your affinities offer a skill"
+
+
+_DEEDS = {  # By the kind `engine/big_deeds.py` gives a deed (D-256).
+    "beaten": "you beat {}",
+    "settled": "you talked down {}",
+    "floor": "you cleared {}",
+    "bounty": "you were paid for {}",
+    "job": "you were paid for {}",
+    "thread": "you ended a Thread: {}",
+}
+
+
+def _big_deed(p: Mapping[str, Any]) -> str:
+    did = escape(_DEEDS[p["kind"]].format(p["name"].rstrip(".")))
+    return f"[bold]Big deed:[/bold] {did}. {p['done']} of {p['of']} toward a new skill"
 
 
 def pick_place(state: GameState, logged: Sequence[Mapping[str, Any]]) -> str:
@@ -1248,6 +1265,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "prices_changed":
                 lines.append(f"[bold]New prices:[/bold] {escape(p['text'])}")
+            case "deeds_told":
+                lines.append(f"[bold]New skills:[/bold] {escape(p['text'])}")
+            case "big_deed":
+                lines.append(_big_deed(p))
+            case "skill_offered" if p.get("deeds"):
+                lines.append("[bold]Big deeds:[/bold] you earned a new skill to choose. It can wait")
             case "bars_changed":
                 lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
             case "speciality_gained":
