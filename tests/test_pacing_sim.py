@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine.state import plain_xp, xp_to_next
 from pantheon.world.loader import load_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,8 @@ def test_d134_pacing_sim_tier_two_takes_one_and_a_half_times_tier_one_with_no_ea
     rng, later = random.Random(args.seed), random.Random(args.seed + 2)
     runs = [sim.play(data, args, rng, later=later) for _ in range(args.runs)]
     ratio = sum(r.turns_to_tier_three for r in runs) / sum(r.turns_to_gate for r in runs)
-    assert 1.3 < ratio < 1.7  # D-014: each tier about 1.5 times the last.
+    before = sum(plain_xp(n) for n in range(1, 11)) / sum(xp_to_next(n) for n in range(1, 11))
+    assert 1.3 < ratio / before < 1.7  # D-014: 1.5 times Tier 1 as it was before D-256 slowed it alone.
     late = sum(r.level_turns[-1] - r.level_turns[-4] for r in runs) / 3
     first = sum(r.tier_two_level_turns[0] for r in runs)
     assert first > 0.8 * late  # Level 11 no longer comes about twice as fast as Levels 8 to 10 (D-134).

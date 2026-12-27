@@ -84,8 +84,10 @@ def test_d119_renown_steps_add_pools_and_a_free_point_but_no_class_gains() -> No
     )
     result = apply_tool(sim, "grant_xp", {"kind": "milestone", "reason": "held the ford"})
     assert result.accepted, result.reason
-    _xp(sim, xp_to_next(1) + xp_to_next(2) - sim.state.xp)
-    apply_tool(_turn(sim), "grant_xp", {"kind": "minor", "reason": "a little more"})
+    assert sim.state.renown == 1  # A milestone pays the first step and leaves a little.
+    _xp(sim, xp_to_next(2) - sim.state.xp)
+    sim = _turn(sim)
+    apply_tool(sim, "grant_xp", {"kind": "minor", "reason": "a little more"})
     state = sim.state
     assert state.renown == 2 and state.level == 0 and state.tier == 0
     assert state.stats == stats and state.free_points == 2

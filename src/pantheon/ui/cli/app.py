@@ -101,8 +101,6 @@ from pantheon.engine.state import (
     GameState,
     Injury,
     Shard,
-    renown_cost,
-    xp_to_next,
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
@@ -446,20 +444,18 @@ def recovery_line(state: GameState) -> str:
 
 def progress_bar(state: GameState) -> tuple[int, int] | None:
     """XP held and XP to the next level or Renown step; None before the character can earn any."""
-    if state.level:
-        return state.xp, xp_to_next(state.level)
-    if state.unwritten:
-        return state.xp, renown_cost(state.renown)
+    if state.level or state.unwritten:
+        return state.xp, state.xp_bar
     return None
 
 
 def status_line(state: GameState) -> str:
     progress = "Unwritten"
     if state.unwritten:
-        xp = f"XP {state.xp}/{renown_cost(state.renown)}"
+        xp = f"XP {state.xp}/{state.xp_bar}"
         progress = f"Unwritten · Tier {state.tier} · Renown {state.renown} · {xp}"
     if state.level:
-        progress = f"Tier {state.tier} · Level {state.level} · XP {state.xp}/{xp_to_next(state.level)}"
+        progress = f"Tier {state.tier} · Level {state.level} · XP {state.xp}/{state.xp_bar}"
     health = f"HP {state.hp}/{state.max_hp}" + (" [red]DOWNED[/red]" if state.downed else "")
     return f"[dim]{format_date(date_of(state.day))} · {state.name} · {progress} · {health}[/dim]"
 
@@ -1229,6 +1225,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "prices_changed":
                 lines.append(f"[bold]New prices:[/bold] {escape(p['text'])}")
+            case "bars_changed":
+                lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained" if not p.get("quiet"):

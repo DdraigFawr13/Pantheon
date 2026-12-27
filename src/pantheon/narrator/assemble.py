@@ -63,7 +63,7 @@ from pantheon.engine.combat import CAUGHT, intent_label
 from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
-from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
+from pantheon.engine.state import GameState, Hook
 from pantheon.engine.talents_held import Held
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
@@ -356,11 +356,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "stamina": state.stamina,
         "max_stamina": state.max_stamina,
         "xp": state.xp,
-        "xp_to_next": xp_to_next(state.level)
-        if state.level
-        else renown_cost(state.renown)
-        if state.unwritten
-        else 0,
+        "xp_to_next": state.xp_bar if state.level or state.unwritten else 0,
         "downed": state.downed,
         "affinities": state.affinities,
         **({"ruleset": "affinity", "affinity_values": affinity.awake(state)} if affinity.on(state) else {}),

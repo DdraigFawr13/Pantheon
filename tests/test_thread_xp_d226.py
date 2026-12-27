@@ -17,6 +17,7 @@ def test_eng09_the_api_turn_pays_for_a_thread_the_character_ended() -> None:
     state, rng, thread = _due_hook()
     hook = next(h for h in state.hooks if f"hook:{h.id}" == thread)
     hook.turn = -20
+    state.xp = state.xp_bar - 161  # A major reward ends the level.
 
     def xp(**more: Any) -> tuple[GameState, list[dict[str, Any]]]:
         ends = call("resolve_hook", 3, hook_id=hook.id, reason="the ferryman is paid", **more)
