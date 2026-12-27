@@ -34,7 +34,7 @@ from pantheon.engine import (
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.combat import injure_stat, leave_fight, start_fight
 from pantheon.engine.progression import cross, evolution_options, level_up
-from pantheon.engine.state import STATS, GameState, TrialFoe, renown_cost, xp_to_next
+from pantheon.engine.state import STATS, GameState, TrialFoe
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import RARITIES, GameData
 
@@ -422,8 +422,7 @@ def settle(sim: Simulation, args: Any, checked: dict[str, Any]) -> dict[str, Any
 
 def price(state: GameState, data: GameData) -> int:
     """The XP any end but a pass costs: a share of the level's bar, never more than is held."""
-    bar = renown_cost(state.renown) if state.unwritten else xp_to_next(state.level)
-    return min(state.xp, bar * data.trial.xp_percent // 100)
+    return min(state.xp, state.xp_bar * data.trial.xp_percent // 100)
 
 
 def _end(sim: Simulation, result: str, yielded: bool = False) -> str:

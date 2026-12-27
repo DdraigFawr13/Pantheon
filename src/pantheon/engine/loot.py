@@ -12,7 +12,7 @@ from typing import Any
 from pantheon.engine import talents
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.progression import gain_xp, random_skill_shard
-from pantheon.engine.state import Foe, GameState, xp_to_next
+from pantheon.engine.state import Foe, GameState, plain_xp
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
@@ -21,8 +21,9 @@ PAID_AS = {"standard": "a standard foe", "elite": "an elite"}  # What a plan can
 
 
 def _tier_xp(tier: int) -> int:
+    """A tier's XP on the plain curve, without what D-256 adds to the first: that slows Tier 1 alone."""
     first = (tier - 1) * LEVELS_PER_TIER + 1
-    return sum(xp_to_next(level) for level in range(first, first + LEVELS_PER_TIER))
+    return sum(plain_xp(level) for level in range(first, first + LEVELS_PER_TIER))
 
 
 def tier_scale(tier: int, data: GameData) -> float:
@@ -54,7 +55,7 @@ def xp_scale(state: GameState, data: GameData) -> float:
     if tier <= 1 or not first <= level < first + LEVELS_PER_TIER:  # Tier 1, or Renown (D-119): by tier.
         return tier_scale(tier, data)
     per_level = _tier_xp(1) * data.rewards.tier_time_growth ** (tier - 1) / LEVELS_PER_TIER
-    return xp_to_next(level) / per_level
+    return plain_xp(level) / per_level
 
 
 def scaled_xp(amount: int, state: GameState, data: GameData) -> int:

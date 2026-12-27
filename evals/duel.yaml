@@ -8,7 +8,7 @@ setup:
   - {name: introduce_npc, args: {name: Asta Lund, role: Smith who taught him to hold a hammer, tier: 0, disposition: friendly}}
 given:
   - {type: level_up, payload: {level: 10, xp_spent: 0, gains: {}, free_points: 0}}
-  - {type: xp_gained, payload: {amount: 3162, kind: milestone, reason: a long road}}
+  - {type: xp_gained, payload: {amount: 3412, kind: milestone, reason: a long road}}
   - {type: hook_registered, payload: {id: 3, turn: -30, description: "Torvald left Asta Lund's forge after a quarrel, with her best hammer, and swore he would bring it back", due_condition: "when Torvald is near the forge", source_choice: Torvald took the hammer}}
 lines:
   - I sit on the wall by the bridge with a heel of bread and think about how far I have come.

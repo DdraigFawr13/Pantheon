@@ -47,6 +47,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    level_pace,
     limits,
     mixes,
     offers,
@@ -152,8 +153,6 @@ from pantheon.engine.state import (
     Foe,
     GameState,
     PastRecord,
-    renown_cost,
-    xp_to_next,
 )
 from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
 from pantheon.engine.talents_held import every
@@ -827,6 +826,7 @@ class Session:
             or path_missed(state, data)
             or changes.due(state, data)
             or prices.due(state)
+            or level_pace.due(state)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
@@ -2762,11 +2762,7 @@ class Session:
             "unwritten": state.unwritten,
             "renown": state.renown,
             "xp": state.xp,
-            "xp_next": xp_to_next(state.level)
-            if state.level
-            else renown_cost(state.renown)
-            if state.unwritten
-            else 0,
+            "xp_next": state.xp_bar if state.level or state.unwritten else 0,
             "xp_full": tier_cards.past_full(state) or tier_cards.after_fight(state),
             "hp": state.hp,
             "max_hp": state.max_hp,

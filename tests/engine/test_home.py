@@ -66,7 +66,7 @@ def test_no_home_changes_nothing() -> None:
     played = plain_run()
     for kind, p in played:
         if kind == "character_created":
-            assert p.pop("prices") == 2  # Marks the new prices since (D-256).
+            assert p.pop("prices") == 2 and p.pop("bars") == 2  # New prices and slower levels (D-256).
     assert played == json.loads(BASELINE.read_text(encoding="utf-8"))
 
 
