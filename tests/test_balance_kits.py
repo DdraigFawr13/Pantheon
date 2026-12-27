@@ -20,6 +20,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 pytestmark = pytest.mark.usefixtures("uncounted")  # Held by their results, not by the lines they run.
 ONE_MORE = ADAPTED | PROMISED  # Each has a kit that is another kit and this skill.
 SEEDS = 20  # The full report uses 200 (docs/playtests/kits-*.md).
+# In 20 fights two good kits can tie, and 100 fall on either side of a line the kit is close to: so few answer
+# by luck there (D-259).
+CLOSE, LINE = 100, 400
 
 
 @cache
@@ -103,7 +106,7 @@ def test_one_kit_for_each_affinity(kits: Any, affinity: str) -> None:
     (today,) = (k for k in kits.KITS if k.affinity == affinity and k.today)
     assert kit.affinity == affinity
     rules = kits.bench.load_rules()
-    row, before = (kits.measure(rules, k, SEEDS) for k in (kit, today))
+    row, before = (kits.measure(rules, k, CLOSE) for k in (kit, today))
     assert kits.problems(kit, row, before) == [], row
 
 
@@ -224,7 +227,7 @@ CUT = ("Champion", "Furnace", "Wolf with Thick Hide", "Thunder with a rod", "Liv
 @pytest.mark.parametrize("name", CUT)
 def test_what_was_turned_down_stays_under_the_line(kits: Any, name: str) -> None:
     (kit,) = (k for k in kits.KITS if k.name == name)
-    won = kits.pair_wins(kits.bench.load_rules(), kit, 100)
+    won = kits.pair_wins(kits.bench.load_rules(), kit, LINE)
     assert won <= kits.MOST_PAIR, won
 
 

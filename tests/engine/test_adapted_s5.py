@@ -383,7 +383,7 @@ def test_d216_know_the_outcome_shows_the_next_roll_and_uses_it() -> None:
     roll = adapted_talents.next_roll(sim.state)
     assert roll is not None and adapted_talents.worth(roll) in told_sheet(sim)
     lines = " ".join(ledger_lines(sim.events[before:], DATA))  # Its own line: others hold other numbers.
-    assert adapted_talents.worth(roll) in lines and str(roll) not in lines
+    assert adapted_talents.worth(roll) in lines and f" {roll} " not in f"{lines} "
     with pytest.raises(Rejected, match="spent"):
         adapted_talents.command(sim, "look")
     done = move(sim, move="attack", target="f1")

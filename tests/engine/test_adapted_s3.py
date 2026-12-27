@@ -430,14 +430,14 @@ def test_lend_luck_helps_two_rolls(force: Any, outcome: Outcome) -> None:
     assert not own.chips(sim.state, DATA)
 
 
-def test_lend_luck_shows_in_the_odds() -> None:
+def test_lend_luck_says_so_on_the_card() -> None:
     sim = facing("lend_luck")
     check = {"move": "attack", "target": "f1", "stat": "intellect"}
-    before = check_terms(sim.state, DATA, check).odds.shown
+    before = check_terms(sim.state, DATA, check)
     guard(sim, "lend_luck")
     terms = check_terms(sim.state, DATA, check)
-    assert before is not None and terms.odds.shown is not None and terms.odds.shown > before
-    assert terms.found[-1][0] == "Lend Luck"
+    assert before.second is None and terms.second is not None and terms.second[1] == "Lend Luck"
+    assert terms.odds == before.odds  # A second roll is a line, never a number (D-259).
 
 
 # Boil the Blood

@@ -8,7 +8,7 @@ import pytest
 from pantheon.engine import casting, rare_field
 from pantheon.engine.checks import Outcome
 from pantheon.engine.fight_tricks import FightTrick, used_line
-from pantheon.engine.preview import offer_trick, preview_text, reasons
+from pantheon.engine.preview import modifier, offer_trick, preview_text
 from pantheon.engine.state import WALLED, Foe, GameState, Given, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import FightMove, apply_tool, check_preview
@@ -100,11 +100,11 @@ def test_d254_j1_the_odds_come_first() -> None:
     fair = offer(sim, call())
     odds = check_preview(sim.state, DATA, check).percent
     assert odds == check_preview(sim.state, DATA, fair).percent + 10
-    assert preview_text(sim.state, DATA, check) == f"Trick: the iron chandelier. Agility, likely {odds}%."
-    assert "Good fit" in reasons(sim.state, DATA, check).for_you
+    assert preview_text(sim.state, DATA, check) == "Trick: the iron chandelier."
+    assert ("It fits well", 2) in modifier(sim.state, DATA, check).parts
     lines = trick_lines(sim.state, sim.rules, check)
     assert lines == [
-        'Good fit: "rusted through".',
+        '"rusted through" helps.',
         "If it works: Old Boar is knocked down for the next turn, and no attack reaches you this turn.",
         "On a Triumph also: you all fight on dark ground from now on.",
         "At a cost: it works, but Old Boar still attacks you, Old Boar with half the damage.",
@@ -137,12 +137,16 @@ def test_d254_j1_rewording_never_betters_the_fit_in_a_turn() -> None:
     assert offer(sim, call(**CHANDELIER, against="reach"), seen)["trick"]["graded"]["fit"] == "poor"
     again = offer(sim, call(**GOOD), seen)
     assert again["trick"]["graded"]["fit"] == "poor" and again["difficulty"] == "hard"
-    assert "Poor fit, as you were shown first this turn." in trick_lines(sim.state, sim.rules, again)
+    assert "Rewording it doesn't make it easier." in trick_lines(sim.state, sim.rules, again)
     assert offer(sim, call(target="f2", **GOOD), seen)["trick"]["graded"]["fit"] == "good"
     assert offer(sim, call("blinded", **GOOD), seen)["trick"]["graded"]["fit"] == "good"
 
 
 # J2, J3, J10 ------------------------------------------------------------------------------------------------
+
+
+def works(lines: list[str]) -> str:
+    return next(line for line in lines if line.startswith("If it works"))
 
 
 def on(sim: Simulation, result: str) -> bool:
@@ -165,7 +169,7 @@ def on(sim: Simulation, result: str) -> bool:
 def test_d254_j2_each_result_lasts_as_long_as_its_card_says(result: str, elite: bool, force: Any) -> None:
     force(S)
     sim = ready(foes=(ELITE if elite else HOUND,))
-    line = trick_lines(sim.state, sim.rules, offer(sim, call(result)))[1]
+    line = works(trick_lines(sim.state, sim.rules, offer(sim, call(result))))
     assert not on(sim, result)
     play(sim, call(result))
     turns = 0
@@ -197,7 +201,7 @@ def test_d254_j3_j10_the_card_keeps_its_word_at_each_outcome(result: str, force:
     cost = next(line for line in lines if line.startswith("At a cost"))
     full, at_cost = hurt(FAIL), hurt(COST)
     assert full > 0 and hurt(S) == hurt(TRIUMPH) == 0
-    assert "no attack reaches you this turn" in lines[1]
+    assert "no attack reaches you this turn" in works(lines)
     assert lines[3 if len(lines) > 5 else -2].startswith("If it fails: nothing happens, and Ash Hound and")
     one = full / 2  # Both foes are alike.
     if "no attack reaches you" in cost:
@@ -287,9 +291,9 @@ def test_d254_j4_the_fit_adds_up_the_facts() -> None:
     assert fits(sim, **PLACE, helps="chain is rusted through", against="size") == "poor"
     assert fits(sim, uses="ground") == "fair"
     lines = trick_lines(sim.state, sim.rules, offer(sim, call(**GOOD, against="size")))
-    assert lines[0] == 'Fair fit: "rusted through" helps, but it is far too big for this.'
+    assert lines[0] == '"rusted through" helps, but it is far too big for this.'
     lines = trick_lines(sim.state, sim.rules, offer(sim, call(**PLACE)))
-    assert lines[0] == "Poor fit: no scene has mentioned the table itself."
+    assert lines[0] == "No scene has mentioned the table itself."
 
 
 def test_d254_j4_the_ground_and_a_condition_help_by_their_own_names(force: Any) -> None:
@@ -469,7 +473,7 @@ def test_d254_j6_any_skill_is_paid_for_and_does_nothing_else(form: str, outcome:
     args = call("cover", skill=skill, uses="skill")
     check = offer(sim, args)
     row = next(s for s in DATA.skills if s.id == skill)
-    assert preview_text(sim.state, DATA, check).startswith(f"Trick: {row.name}. ")
+    assert preview_text(sim.state, DATA, check).startswith(f"Trick: {row.name}.")
     (price,) = [x for x in trick_lines(sim.state, sim.rules, check) if x.startswith("It costs")]
     cost = int(re.findall(r"\d+", price)[0])
     foes, mana = [f.model_dump() for f in sim.state.fight.foes], sim.state.mana  # type: ignore[union-attr]

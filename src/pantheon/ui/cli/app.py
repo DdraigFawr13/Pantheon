@@ -54,7 +54,15 @@ from pantheon.engine import (
 )
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
-from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds, resolve_check, risk_band
+from pantheon.engine.checks import (
+    Approach,
+    CheckRequest,
+    Difficulty,
+    check_odds,
+    resolve_check,
+    risk_band,
+    sum_words,
+)
 from pantheon.engine.combat import foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -85,7 +93,7 @@ from pantheon.engine.oaths import (
 )
 from pantheon.engine.own_talents import spend_early
 from pantheon.engine.paths import choose_path, path_name, path_style
-from pantheon.engine.preview import chance, new_weave, preview_text, reason_lines
+from pantheon.engine.preview import modifier, new_weave, preview_text
 from pantheon.engine.progression import (
     can_decline,
     choose_evolution,
@@ -189,8 +197,8 @@ _PICK = rf"(?:{'|'.join(weeks.PICKS)})\b[^;]*"
 _BARE_WEEK = re.compile(rf"week(\s+{_PICK};\s*{_PICK})?", re.I)
 _BARE_INSPECT = re.compile(r"inspect(\s+\S+)?", re.I)
 _HELP = (
-    "Describe what you do in your own words; the scene names the odds of what your character weighs, and a "
-    "risky action shows its odds before it rolls. In a fight, type a move's number or your own.\n"
+    "Describe what you do in your own words; the scene shows how hard things are, and "
+    "what you bring to a roll stands beside each idea. In a fight, type a move's number or your own.\n"
     "Commands: sheet (your character) · hooks (what may come back) · inspect 2 (a fight move, free)\n"
     "use <item> · equip <item> · unequip weapon|armour|charm (gear, no turn)\n"
     "home (your place, or one you could buy) · home buy · home name <words> · home build <room> · "
@@ -211,7 +219,7 @@ _HELP = (
 )
 _NO_LIST = "There is no list outside a fight; type what you do."
 _GO_AHEAD = "Go ahead? (y/n) "
-_INSPECT_OUTSIDE = "inspect works on fight moves; outside a fight the scene names the odds."
+_INSPECT_OUTSIDE = "inspect works on fight moves; outside a fight your modifiers stand in the scene."
 _SAVED = "Saved. `pantheon play` resumes here."
 _RETIRED = "This story has ended. `pantheon play` asks whether to pick it up again."
 _FIGHT_ENDS = {
@@ -320,7 +328,7 @@ RITES_HINT = (
 # A fated start, as both creation forms show it (MF3.S1, D-206), and the rites' lines for the fated: two
 # strong affinities and up to two weaker ones (D-221).
 FATES = (
-    ("ordinary", "Ordinary", "The usual odds."),
+    ("ordinary", "Ordinary", "The usual start."),
     (
         "fated",
         "Fated",
@@ -1710,7 +1718,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "tricks_told":
                 lines.append(
                     "[bold]New:[/bold] in a fight you can use the place, an object or a skill in your own "
-                    "way. Say what you do, and you see the odds first."
+                    "way. Say what you do, and you see your modifier first."
                 )
             case "trick_done":
                 lines += _trick_done(p, data)
@@ -2060,15 +2068,31 @@ def _show(outcome: TurnOutcome, console: Console, data: GameData | None = None) 
 
 
 def promised(state: GameState, world: World, action: Action) -> str:
-    """What the action would take from its foe, to go after its odds; empty when nothing or unknown."""
+    """What the action would take from its foe, to go after its modifier; empty when nothing or unknown."""
     short = foe_lines.promise(state, rules_for(world), action.check).short
     return f" · {short}" if short else ""
 
 
 def odds_text(state: GameState, world: World, action: Action) -> str:
-    """The odds on a suggested action, from the same calculation as the roll (D-036)."""
+    """The character's modifier on a suggested action, from the same sum as the roll (D-036, D-259)."""
     assert world.data is not None
-    return "" if action.check is None else f" {chance(state, world.data, action.check)}"
+    return "" if action.check is None else f" {modifier(state, world.data, action.check).mark}"
+
+
+def menu_tag(state: GameState, world: World, action: Action) -> str:
+    """The brackets before a fight choice in a terminal: "[FLAME BOLT · Intellect +6 · 106 damage]"."""
+    odds = (odds_text(state, world, action) + promised(state, world, action)).strip()
+    if not action.tag:
+        return f"[bold]\\[{odds}][/bold] " if odds else ""
+    named = "" if odds.lower().startswith(f"{action.tag.lower()} ") else action.tag.upper()
+    return f"[bold]\\[{' · '.join(filter(None, [named, odds]))}][/bold] "
+
+
+def modifier_lines(state: GameState, world: World, check: dict[str, Any], *, whole: bool = True) -> list[str]:
+    """A roll's modifier for a terminal: the sum unless it stands above already, its parts, and the rest."""
+    assert world.data is not None
+    mine = modifier(state, world.data, check)
+    return [*([mine.sum] if whole else []), *mine.lines()]
 
 
 def show_fight(state: GameState, world: World, console: Console) -> None:
@@ -2121,13 +2145,13 @@ def _show_actions(state: GameState, world: World, console: Console) -> None:
             "Type [bold]trial[/bold] when you choose to face it."
         )
     if state.fight is None:
-        return  # No menu outside a fight: the scene's closing thought carries the odds (D-050).
+        return  # No menu outside a fight: the scene's closing thought carries the choices (D-050).
     for number, action in enumerate(state.suggested, 1):
-        odds = odds_text(state, world, action) + promised(state, world, action)
-        tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
-        console.print(f"  {number}. {tag}{escape(action.label)}{menu_price(world, action)}")
+        console.print(
+            f"  {number}. {menu_tag(state, world, action)}{escape(action.label)}{menu_price(world, action)}"
+        )
         if action.check is not None and world.data is not None:
-            for line in reason_lines(state, world.data, action.check, bare=False):
+            for line in modifier_lines(state, world, action.check, whole=False):
                 console.print(f"     {escape(line)}")
             for line in trick_lines(state, rules_for(world), action.check):
                 console.print(f"     {escape(line)}")
@@ -2153,35 +2177,25 @@ def offer_start(state: GameState) -> int:
     return len(state.suggested) + 1 if state.fight is not None else 1
 
 
-def inspect_option(state: GameState, world: World, rest: str) -> str:
-    """Everything known about one option, without using game time."""
+def inspect_option(state: GameState, world: World, rest: str, page: bool = False) -> str:
+    """Everything known about one option, without using game time. The `page` shows its label and modifier
+    already, so it gets only the rest."""
     if not rest.strip():
         return "Name an option, such as inspect 2."
     number = int(rest) if rest.isdecimal() else 0
     if not 1 <= number <= len(state.suggested):
         return f"There is no option {rest}."
     action = state.suggested[number - 1]
-    lines = [f"[bold]{escape(action.label)}[/bold]"]
+    lines = [] if page else [f"[bold]{escape(action.label)}[/bold]"]
     if action.check is None:
         lines.append("No roll.")
     else:
         assert world.data is not None
         check = own_stat(state, world.data, action.check)
-        stat = str(check["stat"])
-        names = skill_names(state, world.data)
-        skill = f" + {names.get(check['skill'], check['skill'])}" if check.get("skill") else ""
-        odds = odds_text(state, world, action).strip()
-        terms = (
-            f"{check['difficulty']} · challenge Tier {check['challenge_tier']} · "
-            if "difficulty" in check
-            else ""
-        )
-        lines.append(
-            f"{stat.capitalize()} {state.stats[stat]}{skill} · {terms}{odds}"
-        )  # None once it has rolled.
+        if not page:
+            lines += [escape(line) for line in modifier_lines(state, world, check)]
         if full := foe_lines.promise(state, rules_for(world), check).full:
             lines.append(escape(full))
-        lines += [escape(line) for line in reason_lines(state, world.data, check)]
         lines += [escape(line) for line in trick_lines(state, rules_for(world), check)]
         if check.get("stakes"):
             lines.append(f"At stake: {escape(str(check['stakes']))}")
@@ -2503,11 +2517,11 @@ class Game:
             )
 
     def show_preview(self, check: dict[str, Any], state: GameState | None = None) -> None:
-        """A check's odds and the reasons for them, before it rolls (NAR-08, D-188)."""
+        """A check's card before it rolls: what is seen, the modifier, what is at stake (NAR-08, D-259)."""
         assert self.world.data is not None
         state = state or self.state
         self.console.print(f"Preview: {escape(preview_text(state, self.world.data, check))}")
-        for line in reason_lines(state, self.world.data, check):
+        for line in modifier_lines(state, self.world, check):
             self.console.print(f"  {escape(line)}")
         for line in woven_lines(state, self.world.data, check) or trick_lines(state, self.rules, check):
             self.console.print(f"  {escape(line)}")
@@ -2515,7 +2529,7 @@ class Game:
             self.console.print(f"  At stake: {escape(stakes)}.")
 
     def confirm_break(self, action: Action) -> bool:
-        """A breaking action always waits for the player's yes, with its price and any odds (Oath S5)."""
+        """A breaking action always waits for the player's yes, with its price and any roll (Oath S5)."""
         assert self.world.data is not None and action.breaks is not None
         self.console.print(f"[red bold]{escape(breaking_price(self.world.data, action.breaks))}[/red bold]")
         if action.check is not None:
@@ -2527,7 +2541,7 @@ class Game:
 
     def _go_ahead(self, check: dict[str, Any], state: GameState | None = None) -> bool:
         """Show what waits and ask; with no yes, nothing has happened. `state`: the turn so far, for the
-        odds."""
+        modifier."""
         self.show_preview(check, state)
         self.console.print("  Nothing has been rolled yet.")
         if self.ask(_GO_AHEAD).strip().lower() in ("y", "yes"):
@@ -2551,13 +2565,13 @@ class Game:
             if asks and not self._go_ahead(chosen_check):
                 return
             chosen_check = {**chosen_check, "confirmed": True}  # Its price is asked for only once (D-232).
-        if chosen_check is not None and chosen_check.get("trick"):  # Its odds were on the choice (D-254).
+        if chosen_check is not None and chosen_check.get("trick"):  # Its card was on the choice (D-254).
             chosen_check = {**chosen_check, "confirmed": True}
         outcome = self._take(
             player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks, trial=trial
         )
         spent = (0, 0, 0)
-        if outcome.preview is not None:  # A Hard check or harder waits for the player (NAR-08).
+        if outcome.preview is not None:  # The check waits for the player (NAR-08, D-259).
             if not self._go_ahead(outcome.preview, outcome.state):
                 return
             spent = (outcome.tokens_in, outcome.tokens_cached, outcome.tokens_out)
@@ -2803,10 +2817,8 @@ class Game:
             case "/sheet":
                 self.console.print(sheet(self.state, self.world))
             case "/inspect":
-                if self.state.fight is None:  # Odds outside a fight come only from the scene (D-050).
-                    self.console.print(
-                        "inspect works on fight moves; outside a fight the scene names the odds."
-                    )
+                if self.state.fight is None:  # Outside a fight they come only from the scene (D-050).
+                    self.console.print(_INSPECT_OUTSIDE)
                 else:
                     self.console.print(inspect_option(self.state, self.world, rest))
             case "/trial":
@@ -3006,11 +3018,15 @@ def _roll(args: argparse.Namespace, console: Console) -> int:
     except ValueError as exc:
         console.print(f"[red]{exc}[/red]")
         return 1
-    shown = "settled by the tier gap" if odds.shown is None else f"{odds.shown}% shown ({odds.chance} raw)"
-    console.print(f"Tier gap {odds.tier_gap:+d}, chance {shown}, seed {args.seed}")
+    shown = "settled by the tier gap"
+    if odds.modifier is not None:
+        shown = f"modifier {odds.words}, needed {odds.needed} ({odds.percent} in 100)"
+    console.print(f"Tier gap {odds.tier_gap:+d}, {shown}, seed {args.seed}")
     for _ in range(args.count):
         result = resolve_check(rng, request)
-        rolled = "no roll" if result.roll is None else f"rolled {result.roll:02d}"
+        rolled = "no roll"
+        if result.roll is not None and result.modifier is not None and result.needed is not None:
+            rolled = f"{sum_words(result.roll, result.modifier, result.needed)} (d100 {result.roll:02d})"
         extra = " + complication" if result.complication else ""
         console.print(f"  {rolled}: {result.outcome.value.replace('_', ' ')}{extra}")
     return 0

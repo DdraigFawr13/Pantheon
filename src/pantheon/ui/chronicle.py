@@ -19,6 +19,7 @@ from rich.text import Text
 
 from pantheon.engine import own_story, written
 from pantheon.engine.calendar import date_of, format_date
+from pantheon.engine.checks import face, signed
 from pantheon.engine.leftoff import dated
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import WON, GameState
@@ -98,6 +99,13 @@ def build(db: Database, world: World, timeline_id: str) -> Chronicle:
     )
 
 
+def _best(check: dict[str, Any]) -> str:
+    """A roll as the player reads it; one from before D-259 has no modifier."""
+    stat = str(check["stat"]).capitalize()
+    mine = f"{stat} {signed(int(check['modifier']))}" if check.get("modifier") is not None else stat
+    return f"{face(int(check['roll']))} on the die, {mine}"
+
+
 def tally(events: list[dict[str, Any]], turns: int) -> list[tuple[str, str]]:
     """The run in numbers, each one counted from recorded events (GAME-04)."""
     checks = [e["payload"] for e in events if e["type"] == "check_resolved"]
@@ -120,9 +128,7 @@ def tally(events: list[dict[str, Any]], turns: int) -> list[tuple[str, str]]:
         rows.append(("Checks", f"{len(checks)} ({rolled})"))
         luckiest = min((c for c in checks if not c.get("automatic")), key=lambda c: c["roll"], default=None)
         if luckiest is not None:
-            rows.append(
-                ("Best roll", f"{luckiest['roll']} ({luckiest['stat']} check at {luckiest['chance']}%)")
-            )
+            rows.append(("Best roll", _best(luckiest)))
     rows.append(("XP earned", str(xp)))
     if hurt:
         rows.append(("HP lost", str(hurt)))

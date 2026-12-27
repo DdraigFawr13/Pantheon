@@ -1,5 +1,6 @@
 """A foe's HP as the player reads it (MF9.S3, D-222): the lines when it loses some, its row on the fight page,
-and the damage beside a choice's odds. Every number is the engine's: `foe_hp`, or `combat.foretell` on a copy.
+and the damage beside a choice's modifier. Every number is the engine's: `foe_hp`, or `combat.foretell` on
+a copy.
 """
 
 from __future__ import annotations
@@ -83,11 +84,11 @@ def hp_row(state: GameState, data: GameData, foe: Foe, lost: int) -> dict[str, A
     return {**row, "blow": blow_hp(state, data, blow_percent(state, data, foe))}
 
 
-# Beside a choice's odds -------------------------------------------------------------------------------------
+# Beside a choice's modifier ---------------------------------------------------------------------------------
 
 
 class Promise(NamedTuple):
-    """What a choice's roll would take from its foe: beside the odds, and in full behind the `?`."""
+    """What a choice's roll would take from its foe: beside the modifier, and in full behind the `?`."""
 
     short: str = ""
     full: str = ""

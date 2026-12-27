@@ -118,7 +118,8 @@ def test_eng01_power_makes_spells_surer_dearer_and_at_three_stronger(force: Any)
 
     plain, spell = chance(None), chance("arcane_bolt")
     powered(sim, 2)
-    assert (chance(None), chance("arcane_bolt")) == (plain, spell + 2 * p["attack"])
+    assert chance(None) == plain  # The modifier is whole steps of 5, rounded once (D-259).
+    assert chance("arcane_bolt") == pytest.approx(spell + 2 * p["attack"], abs=2)
     done = attack(sim, "arcane_bolt")
     assert cost(done) == 10 + 2 * p["cost"] and struck(done) == 1
     assert struck(attack(sim, "arcane_bolt")) == 1 + p["full"]

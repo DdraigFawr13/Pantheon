@@ -6,9 +6,10 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own, tools
-from pantheon.engine.checks import CheckResult, Outcome, odds_band, second_roll
+from pantheon.engine.checks import CheckResult, Outcome
 from pantheon.engine.own.joined import Joined
 from pantheon.engine.own.parts import AGAIN, TWICE, Check
+from pantheon.engine.preview import modifier
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import check_terms
@@ -98,21 +99,22 @@ def test_the_second_roll(
         assert "Test Skill" not in check_notice(check)
 
 
-@pytest.mark.parametrize("kind", [TWICE, AGAIN])
-def test_the_odds_shown_count_the_second_roll(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
-    """As many wins as the odds say, over every pair of rolls."""
+@pytest.mark.parametrize(
+    ("kind", "said"),
+    [
+        (TWICE, "You roll twice and the better one counts (Test Skill)."),
+        (AGAIN, "If you fail, you roll once more (Test Skill)."),
+    ],
+)
+def test_d259_a_second_roll_is_said_in_words_and_changes_no_number(
+    monkeypatch: pytest.MonkeyPatch, kind: str, said: str
+) -> None:
     sim, _ = ready(monkeypatch, Gives(kind))
     terms = check_terms(sim.state, sim.rules.data, dict(ATTACK))
-    chance = terms.odds.chance
-    assert chance is not None and 5 < chance < 90
-    won = sum(
-        first <= chance or ((kind == TWICE or first > chance + 10) and again <= chance)
-        for first in range(1, 101)
-        for again in range(1, 101)
-    )
-    assert terms.odds.shown == won // 100
-    assert terms.found[-1] == ("Test Skill", second_roll(chance, kind == TWICE))
-    assert odds_band(won // 100) != odds_band(chance) or kind == AGAIN
+    assert terms.second == (kind, "Test Skill")
+    mine = modifier(sim.state, sim.rules.data, dict(ATTACK))
+    assert mine.says == [said] and mine.total == sum(n for _, n in mine.parts) == terms.odds.modifier
+    assert "Test Skill" not in dict(mine.parts)
 
 
 def test_a_sure_move_never_rolls(monkeypatch: pytest.MonkeyPatch) -> None:

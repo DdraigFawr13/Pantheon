@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import offers
-from pantheon.engine.preview import lock, needs_preview, preview_text, reasons, settle
+from pantheon.engine.preview import ask_first, lock, modifier, preview_text, settle
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -90,8 +90,8 @@ def test_nar08_adding_to_a_no_roll_offer_asks_before_it_rolls(game: Game) -> Non
     assert "say in added what the player added" in out and "Engine check" not in out
     code, out = game("tool", "request_check", json.dumps({**TALK, "added": "sitting on Pym's feet."}))
     assert code == 0 and "Engine check" not in out  # Routine, and it still waits.
-    card = "You were offered this with no roll. What you added needs one: sitting on Pym's feet. Presence"
-    assert f"Preview: {card} check, routine:" in " ".join(out.split())
+    card = "You were offered this with no roll. What you added needs one: sitting on Pym's feet."
+    assert f"Preview: {card} Presence " in " ".join(out.split())
     code, out = game("go")
     assert code == 0 and "Engine check" in out
 
@@ -150,15 +150,18 @@ def test_nar08_play_keeps_the_word_too(tmp_path: Path, capsys: Any) -> None:
 def test_nar08_a_plan_that_makes_a_check_easier_is_named_first() -> None:
     state, sim = fresh()
     check = {**TALK, **ROPE}
-    credit = "the rope around the beam (this is routine instead of hard)"
-    assert reasons(state, DATA, check).for_you.startswith(credit)
-    assert not needs_preview(check)
-    assert check_preview(state, DATA, check) == check_preview(state, DATA, TALK)  # The balance is the same.
+    assert modifier(state, DATA, check).parts[1] == ("Your plan: the rope around the beam", 4)
+    assert ask_first(state, DATA, check, "I show him the rope") is None
+    planned, plain = check_preview(state, DATA, check), check_preview(state, DATA, TALK)
+    assert planned.chance == plain.chance  # The balance is the same.
+    assert planned.needed == (plain.needed or 0) + 4  # A plan never changes what is needed (D-259).
     result = apply_tool(sim, "request_check", check)
     assert result.accepted
     rolled = next(p for t, p in sim.events if t == "check_resolved")
     notice = check_notice(rolled)
-    assert f"(for you: {credit}" in notice and NOTICE.fullmatch(notice)  # The novel can still cut it.
+    assert "(Your plan: the rope around the beam +4)" in notice and NOTICE.fullmatch(
+        notice
+    )  # The novel can still cut it.
 
 
 @pytest.mark.parametrize(
@@ -186,8 +189,8 @@ def test_d050_a_better_plan_after_backing_off_keeps_the_difficulty_and_gets_no_c
     lock(seen, {**TALK, "difficulty": "hard"})
     kept = lock(seen, {**TALK, **ROPE})
     assert kept["difficulty"] == "hard" and "plan" not in kept and "without_plan" not in kept
-    assert preview_text(state, DATA, kept).endswith("Same difficulty as your first try this turn.")
-    assert "rope" not in reasons(state, DATA, kept).for_you
+    assert preview_text(state, DATA, kept).endswith("Rewording it doesn't make it easier.")
+    assert "rope" not in str(modifier(state, DATA, kept).parts)
     severe = lock(seen, {**TALK, "plan": "a rope", "without_plan": "severe"})
     assert severe["plan"] == "a rope"  # Hard is still easier than severe.
     cast = settle(DATA, lock(seen, settle(DATA, {**TALK, "purpose": "mend"})))
@@ -203,18 +206,18 @@ def test_nar08_a_routine_check_with_grave_stakes_asks_first(game: Game, tmp_path
     code, out = game("tool", "request_check", json.dumps({**TALK, "stakes": "Her freedom.", "grave": True}))
     assert code == 0 and "Engine check" not in out
     said = " ".join(out.split())
-    assert "Preview: If this fails, it can't be undone. Presence check, routine:" in said
+    assert "Preview: If this fails, it can't be undone. Presence " in said
     assert "At stake: Her freedom. Nothing has been rolled yet." in said
     game("screen", str(tmp_path / "screen.json"))
     screen = json.loads((tmp_path / "screen.json").read_text(encoding="utf-8"))
-    assert screen["preview"]["text"].startswith("If this fails, it can't be undone. Presence check, routine:")
+    assert screen["preview"]["text"].startswith("If this fails, it can't be undone.")
     assert screen["preview"]["stakes"] == "Her freedom"
     code, out = game("go")
     rolled = json.loads(re.search(r"Engine check: (.*)", out)[1])  # type: ignore[index]
     assert rolled["grave"] is True
 
 
-def test_nar08_a_grave_approach_asks_even_when_its_odds_were_shown(game: Game) -> None:
+def test_nar08_a_grave_approach_asks_even_when_its_modifier_was_shown(game: Game) -> None:
     offered(game)
     code, out = game("begin", "--option", "3")
     assert code == 0 and "Engine check" not in out and "Preview: If this fails" in out
@@ -224,6 +227,6 @@ def test_nar08_a_cast_says_what_is_at_stake() -> None:
     state, _ = sworn_state()
     fields = Cast.model_fields
     assert {"stakes", "grave", "added", "plan"} <= set(fields) and "without_plan" not in fields
-    assert needs_preview({"purpose": "mend", "difficulty": "routine", "grave": True})
+    assert offers.asks_first({"purpose": "mend", "difficulty": "routine", "grave": True})
     assert offers.free(state) == []
     assert offers.stakes({"stakes": " her freedom. "}) == "her freedom"

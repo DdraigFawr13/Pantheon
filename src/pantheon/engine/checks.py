@@ -1,4 +1,8 @@
-"""d100 checks (ENG-04, ENG-05). Rules: `world/power_tiers.md` Checks; assumptions: D-028."""
+"""Checks (ENG-04, ENG-05). Rules: `world/power_tiers.md` Checks; assumptions: D-028.
+
+The dice are a d100, and the player reads the same roll as a d20 plus their modifier against a number needed
+(D-259). Everything but the die counts in steps of 5, so the two always agree.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,8 @@ ALWAYS_SUCCEEDS = 5
 OUTSIDE_MOST = 30  # The most a high stat adds outside a fight (D-239).
 PLAN_ADDS = 10  # What a clever plan adds to a Routine check it did not already make easier (D-242).
 PLAN_MOST = 85  # The most it can lift a chance to, so that an ordinary task can still fail.
+STEP = 5  # One point on the d20, in hundredths (D-259).
+TIER_STEPS = 4  # What each Tier adds: the character's to the modifier, the thing's to what is needed.
 
 
 class Difficulty(StrEnum):
@@ -88,6 +94,7 @@ class CheckRequest:
     sure: bool = False  # A basic task for someone good at it: it succeeds with no roll (D-239).
     no_failure: bool = False  # A basic task for anyone else: something it costs, at worst (D-239).
     planned: bool = False  # The player's plan helps with something already Routine (D-242).
+    without: Difficulty | None = None  # How hard it was before the player's plan made it easier (D-224).
 
     @property
     def edge(self) -> int:
@@ -106,6 +113,8 @@ class CheckResult:
     chance: int | None
     roll: int | None
     complication: bool
+    modifier: int | None = None  # As the player reads it, with `needed` (D-259).
+    needed: int | None = None
 
 
 def par(tier: int) -> int:
@@ -157,46 +166,44 @@ def _validate(request: CheckRequest) -> None:
         raise ValueError(f"stat must not be negative, got {request.stat}")
 
 
-def shown_chance(chance: int, second: int = 0) -> int:
-    """A raw chance as a player sees it: low rolls always succeed, and the d100 stops at 100. `second` is
-    what a second roll adds to it (MF7)."""
-    return min(100, max(ALWAYS_SUCCEEDS, min(100, chance)) + second)
+def whole(amount: int) -> int:
+    """An amount in hundredths as the nearest whole steps on the d20 (D-259)."""
+    return (amount + STEP // 2) // STEP
 
 
-# D-080 (18), with "fair" from D-188.
+def face(roll: int) -> int:
+    """A d100 roll as the d20 the player reads: 1 to 5 is a 20, 96 to 100 a 1 (D-259)."""
+    return 21 - (roll + STEP - 1) // STEP
+
+
+MINUS = "\u2212"
+
+
+def signed(n: int) -> str:
+    """A modifier or a part of one, as the player reads it: "+3", or with a true minus sign."""
+    return f"{MINUS}{-n}" if n < 0 else f"+{n}"
+
+
+def sum_words(roll: int, modifier: int, needed: int) -> str:
+    """A roll once it has been made: "14 + 3 = 17, needed 13" (D-259)."""
+    die = face(roll)
+    return f"{die} {MINUS if modifier < 0 else '+'} {abs(modifier)} = {die + modifier}, needed {needed}"
+
+
+def shown_chance(chance: int) -> int:
+    """A raw chance as it plays: low rolls always succeed, and the d100 stops at 100. Never shown (D-259)."""
+    return min(100, max(ALWAYS_SUCCEEDS, chance))
+
+
+NO_ROLL, FAR_BEYOND = "no roll", "far beyond you"
+# The words odds had before D-259. Old scenes hold them, and a risk of something bad still has one.
 ODDS_BANDS = ((95, "certain"), (65, "likely"), (50, "fair"), (35, "possible"), (0, "unlikely"))
 _RISK_BANDS = tuple(band for band in ODDS_BANDS if band[1] != "fair")  # "Fair" would read as good news.
-SMALL_REASON, BIG_REASON = 10, 15  # Below the first a reason is "a little"; from the second, "a lot" (D-188).
-_LEAST_REASON, _MOST_REASONS = 3, 3
-
-
-def odds_band(percent: int) -> str:
-    """The word for a chance (D-080 (18)). The engine rolls d100."""
-    return next(word for floor, word in ODDS_BANDS if percent >= floor)
-
-
-def odds_words(percent: int) -> str:
-    """The odds as a player reads them: the word with its number, "fair 59%" (D-237)."""
-    return f"{odds_band(percent)} {percent}%"
 
 
 def risk_band(percent: int) -> str:
     """The chance of something bad, as a word: a backlash or an Injury."""
     return next(word for floor, word in _RISK_BANDS if percent >= floor)
-
-
-def reason_words(reasons: Iterable[tuple[str, int]], helps: bool) -> str:
-    """The reasons on one side of a check, biggest first, each sized in words and never a number (D-188)."""
-    total: dict[str, int] = {}
-    for label, n in reasons:  # One trait can add twice (Thornhide in beast form): one reason, one size.
-        total[label] = total.get(label, 0) + n
-    side = [(label, abs(n)) for label, n in total.items() if (n > 0) == helps and abs(n) >= _LEAST_REASON]
-    side.sort(key=lambda reason: -reason[1])
-
-    def size(amount: int) -> str:
-        return " (a little)" if amount < SMALL_REASON else " (a lot)" if amount >= BIG_REASON else ""
-
-    return ", ".join(label + size(amount) for label, amount in side[:_MOST_REASONS])
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,44 +214,35 @@ class CheckOdds:
     tier_gap: int
     overcome_applied: bool
     chance: int | None
-    more: int = 0  # Percent that a second roll adds to `shown` (MF7).
     plan: int = 0  # What the player's plan added to `chance` (D-242).
-
-    @property
-    def shown(self) -> int | None:
-        """The chance as a player sees it, with what a second roll adds."""
-        return None if self.chance is None else shown_chance(self.chance, self.more)
+    modifier: int | None = None  # What the player adds to a d20, and what the total must reach (D-259).
+    needed: int | None = None
 
     @property
     def percent(self) -> int:
-        """The chance as one number to compare, also where the tier gap settles it: 0 or 100 there."""
-        if self.shown is not None:
-            return self.shown
+        """The chance as one number to compare, also where the tier gap settles it: 0 or 100 there. For the
+        engine and its tests: no player reads it (D-259)."""
+        if self.chance is not None:
+            return shown_chance(self.chance)
         return 0 if self.outcome is Outcome.FAILURE else 100
 
     @property
     def words(self) -> str:
-        """The odds everywhere the player reads them. What the tier gap settles has no number (D-237)."""
-        if self.shown is not None:
-            return odds_words(self.shown)
-        return "no chance" if self.outcome is Outcome.FAILURE else "certain"
+        """What the player reads beside a choice, after its stat: their modifier (D-259)."""
+        if self.modifier is not None:
+            return signed(self.modifier)
+        return FAR_BEYOND if self.outcome is Outcome.FAILURE else NO_ROLL
 
 
-def second_roll(chance: int, twice: bool) -> int:
-    """What a second roll adds to a chance: always rolled, or (not `twice`) only when the first one fails
-    outright, so not on a success at a cost."""
-    p = shown_chance(chance)
-    left = 100 - p if twice else max(0, 90 - p)
-    return left * p // 100
-
-
-def second_adds(request: CheckRequest, chance: int, twice: bool) -> int:
-    """What a second roll adds to this check. One after a failure adds nothing where nothing can fail."""
-    return second_roll(chance, twice) if twice or not request.no_failure else 0
+def plan_steps(request: CheckRequest, odds: CheckOdds) -> int:
+    """What the player's plan adds to the modifier: the steps of difficulty it saved, or its bonus (D-259)."""
+    saved = DIFFICULTY_VALUES[request.difficulty] - DIFFICULTY_VALUES[request.without or request.difficulty]
+    return (odds.plan + saved) // STEP
 
 
 def check_odds(request: CheckRequest) -> CheckOdds:
-    """The one calculation behind both the odds on screen and the roll (GAME-02)."""
+    """The one calculation behind both the modifier on screen and the roll (GAME-02): `chance` is always what
+    d20 + `modifier` against `needed` gives."""
     _validate(request)
     tier_gap = request.actor_tier - request.challenge_tier
     overcome_applied = False
@@ -259,10 +257,21 @@ def check_odds(request: CheckRequest) -> CheckOdds:
         elif request.approach is Approach.FORCE:
             return CheckOdds(Outcome.FAILURE, tier_gap, False, None)
 
-    chance = DIFFICULTY_VALUES[request.difficulty] + request.edge + 5 * request.skill_rank + 20 * tier_gap
-    chance += request.bonus
+    base = DIFFICULTY_VALUES[request.difficulty]
+    steps = whole(request.edge + 5 * request.skill_rank + request.bonus)  # Rounded once, on the total.
+    chance = base + STEP * steps + 20 * tier_gap
     plan = plan_adds(chance) if request.planned else 0  # Last, since its most is for the whole chance.
-    return CheckOdds(None, tier_gap, overcome_applied, chance + plan, plan=plan)
+    # A plan never changes what is needed: what it saved is a part of the modifier, so it counts once.
+    bare = DIFFICULTY_VALUES[request.without or request.difficulty]
+    return CheckOdds(
+        None,
+        tier_gap,
+        overcome_applied,
+        chance + plan,
+        plan=plan,
+        modifier=steps + (plan + base - bare) // STEP + TIER_STEPS * request.actor_tier,
+        needed=21 - bare // STEP + TIER_STEPS * (request.actor_tier - tier_gap),
+    )
 
 
 def resolve_check(rng: RngStreams, request: CheckRequest, kept: int | None = None) -> CheckResult:
@@ -276,7 +285,17 @@ def resolve_check(rng: RngStreams, request: CheckRequest, kept: int | None = Non
     outcome = outcome_for(odds.chance, roll)
     if request.no_failure and outcome is Outcome.FAILURE:
         outcome = Outcome.SUCCESS_AT_COST
-    return CheckResult(outcome, False, odds.tier_gap, odds.overcome_applied, odds.chance, roll, roll >= 96)
+    return CheckResult(
+        outcome,
+        False,
+        odds.tier_gap,
+        odds.overcome_applied,
+        odds.chance,
+        roll,
+        roll >= 96,
+        odds.modifier,
+        odds.needed,
+    )
 
 
 def final_outcome(events: Iterable[tuple[str, dict[str, Any]]], check_id: str) -> str | None:

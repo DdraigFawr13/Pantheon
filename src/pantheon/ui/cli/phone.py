@@ -6,16 +6,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine.checks import odds_words, shown_chance
+from pantheon.engine.checks import MINUS, NO_ROLL, face
 from pantheon.engine.leftoff import LeftOff
-from pantheon.engine.preview import preview_text, reasons
+from pantheon.engine.preview import Modifier, modifier, preview_text
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.timeline import Rejected
 from pantheon.narrator.notices import ODDS_MARK
 from pantheon.storage.db import Summary
 from pantheon.world.schemas import GameData
 
-NO_ROLL = "(no roll)"
+_FREE = f"({NO_ROLL})"
 EARLIER_SHOWN = 3  # Turns shown folded above the current one (D-069 (2)).
 # In this order.
 MOMENTS = (("level_up", "level"), ("crossed", "tier"), ("class_chosen", "class"), ("oath_sworn", "oath"))
@@ -44,15 +44,15 @@ def _in_fight(events: list[tuple[str, dict[str, Any]]], at: int, fight_on: bool)
 
 
 def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dict[str, Any] | None:
-    """The turn's first check at Hard or harder that is no fight move, for the page's result card (D-069 (2)).
-    It shows the odds and the outcome, never the roll (D-080 (18)). A fight move's check is followed by its
-    `exchange_ended`, or by the second move it leaves, before any other check, and gets no card: the move
-    list already showed its odds.
+    """The turn's first check that is no fight move, for the page's result card (D-069 (2)): the die, the
+    modifier, what was needed and the outcome. Every such roll has one, or its card would mean "hard". A
+    fight move's check is followed by its `exchange_ended`, or by the second move it leaves, before any other
+    check, and gets no card: the move list already showed its modifier.
     A Fair Wager reroll's outcome is the one that binds (D-059). `in_fight` keeps the card above the scene;
     any other stands below it, also when the roll started a fight (D-237)."""
     rerolls = {p.get("check_id"): p for t, p in events if t == "check_rerolled"}
     for i, (type_, payload) in enumerate(events):
-        if type_ != "check_resolved" or payload.get("difficulty") == "routine" or payload.get("automatic"):
+        if type_ != "check_resolved" or payload.get("automatic") or payload.get("modifier") is None:
             continue
         ends = ("exchange_ended", "extra_move_granted")
         after = [t for t, _ in events[i + 1 :] if t in ("check_resolved", *ends)]
@@ -63,8 +63,8 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dic
             " + complication" if final.get("complication") else ""
         )
         return {
-            "label": f"{str(payload['difficulty']).capitalize()} {str(payload['stat']).capitalize()} check",
-            "chance": odds_words(shown_chance(int(payload["chance"]), int(payload.get("second_adds", 0)))),
+            "label": f"{str(payload['stat']).capitalize()} check",
+            "chance": _rolled(payload, final),
             "result": outcome,
             "rerolled": "yes" if final is not payload else "",
             "in_fight": _in_fight(events, i, fight_on),
@@ -72,20 +72,30 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dic
     return None
 
 
+def _rolled(payload: dict[str, Any], final: dict[str, Any]) -> str:
+    """The sum in words, from the roll that binds: "You rolled 14, plus your 3 = 17. You needed 13." A
+    success bought with a Talent had no second roll, so the first one's sum stands."""
+    p = final if final.get("roll") is not None and final.get("modifier") is not None else payload
+    die, mine = face(int(p["roll"])), int(p["modifier"])
+    how = f"minus {-mine}" if mine < 0 else f"plus your {mine}"
+    total = die + mine
+    return f"You rolled {die}, {how} = {MINUS if total < 0 else ''}{abs(total)}. You needed {p['needed']}."
+
+
 def _marked(narration: str, state: GameState) -> list[tuple[str, int, Action]]:
     """Each mark in the scene with the number and the approach it was printed for. Where the narrator wrote
-    a "(no roll)" of its own, nobody can tell which are the engine's, so only the odds count."""
+    a "(no roll)" of its own, nobody can tell which are the engine's, so only the modifiers count."""
     marks = ODDS_MARK.findall(narration)
     ideas = [(n, state.suggested[n - 1]) for n in state.odds_shown]
-    if [m == NO_ROLL for m in marks] != [a.check is None for _, a in ideas]:
-        marks = [m for m in marks if m != NO_ROLL]
+    if [m == _FREE for m in marks] != [a.check is None for _, a in ideas]:
+        marks = [m for m in marks if m != _FREE]
         ideas = [(n, a) for n, a in ideas if a.check is not None]
     return [(m, n, a) for m, (n, a) in zip(marks, ideas, strict=True)] if len(marks) == len(ideas) else []
 
 
 def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[str, Any]]:
-    """The approaches marked in a scene, in order, each with what it would roll now and why (D-188). `n` is
-    the number that `session begin --option` takes; one that is no longer open has none (D-240).
+    """The approaches marked in a scene, in order, each with the modifier it would roll with now and its parts
+    (D-259). `n` is the number that `session begin --option` takes; one that is no longer open has none.
 
     Empty when the scene's marks are not the ones its `odds_shown` event recorded: an engine-written turn
     keeps the older suggestions, and an older save has no such event.
@@ -94,27 +104,28 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
     for mark, n, action in _marked(narration, state):
         if action.check is None:
             free = {"n": n, "mark": mark[1:-1], "label": action.label, "text": "No roll needed"}
-            rows.append({**free, "for": "", "against": ""})
+            rows.append({**free, "sum": "", "parts": [], "says": []})
             continue
         row: dict[str, Any] = {
             "mark": mark[1:-1],
             "label": action.label,
             "text": "No longer open to you",
-            "for": "",
-            "against": "",
+            "sum": "",
+            "parts": [],
+            "says": [],
         }
         try:
-            why = reasons(state, data, action.check)
-            row |= {
-                "n": n,
-                "text": preview_text(state, data, action.check),
-                "for": why.for_you,
-                "against": why.against,
-            }
+            text = preview_text(state, data, action.check, asks=False)
+            row |= {"n": n, "text": text, **modifier_rows(modifier(state, data, action.check))}
         except (Rejected, ValueError):
             pass  # Something since the scene closed it: a skill used up, or a person gone.
         rows.append(row)
     return rows
+
+
+def modifier_rows(mine: Modifier) -> dict[str, Any]:
+    """The modifier as every card of the page draws it: the sum, its parts, and what else decides."""
+    return {"sum": mine.sum, "parts": [list(p) for p in mine.parts], "says": mine.says}
 
 
 def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:

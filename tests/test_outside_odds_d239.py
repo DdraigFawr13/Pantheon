@@ -18,10 +18,10 @@ from pantheon.engine.checks import (
     outside_edge,
     par,
     resolve_check,
-    second_adds,
     stat_edge,
+    whole,
 )
-from pantheon.engine.preview import parts, reasons
+from pantheon.engine.preview import modifier, parts
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import RequestCheck, _basic, apply_tool, check_terms, roll_check, work_check
 from pantheon.narrator import loop
@@ -65,29 +65,31 @@ def test_eng04_a_new_tier_still_makes_the_same_thing_easier(tier: int) -> None:
     assert min(chance(s, tier) - chance(s, tier - 1) for s in range(300)) >= 12
 
 
-# J2 and J3: what counts it, and the reasons beside it -------------------------------------------------------
+# J2 and J3: what counts it, and the parts beside it -------------------------------------------------------
 
 
 def of_stat(sim: Simulation, check: dict[str, Any]) -> int:
-    """What the stat adds, read from the reasons, which must sum to the chance."""
+    """What the stat adds, read from the parts, which must sum to the chance once it is rounded."""
     terms = check_terms(sim.state, sim.rules.data, check)
     assert terms.request is not None
     named = parts(sim.state, sim.rules.data, terms)
-    assert DIFFICULTY_VALUES[terms.request.difficulty] + sum(n for _, n in named) == terms.odds.chance
-    return dict(named).get(f"high {check['stat'].capitalize()}", 0)
+    base = DIFFICULTY_VALUES[terms.request.difficulty] + 20 * terms.odds.tier_gap
+    assert base + 5 * whole(sum(n for _, n in named)) == terms.odds.chance
+    stat = str(check["stat"])
+    return dict(named).get(f"{stat.capitalize()} {terms.request.stat}", 0)
 
 
 def test_eng04_a_plain_check_shows_and_rolls_the_new_number() -> None:
     sim = strong()
     assert of_stat(sim, HARD) == 16
-    assert check_terms(sim.state, DATA, HARD).odds.shown == 56
+    assert check_terms(sim.state, DATA, HARD).odds.percent == 55  # 16 is 3 whole steps.
     call(sim, "request_check", **HARD)
-    assert sim.events[-1][1]["chance"] == 56
+    assert sim.events[-1][1]["chance"] == 55
 
 
 def test_eng04_a_smiths_ordinary_task_at_level_10_is_about_76() -> None:
     """The acceptance number: Vigor 67 is the smith's own at Level 10."""
-    assert check_terms(strong().state, DATA, {**HARD, "difficulty": "routine"}).odds.shown == 76
+    assert check_terms(strong().state, DATA, {**HARD, "difficulty": "routine"}).odds.percent == 75
 
 
 def test_eng04_a_fight_move_keeps_its_number_and_a_plain_approach_seen_mid_fight_does_not() -> None:
@@ -125,7 +127,7 @@ def test_eng04_a_cast_and_a_craft_count_it_too() -> None:
     smith.state.stats[trade.stat] = 67
     work_check(smith, trade, "routine", 1, "work", "craft")
     event = next(p for t, p in smith.events if t == "check_resolved")
-    assert event["chance"] == 60 + 16 + sum(n for _, n in event.get("bonuses", []))
+    assert event["chance"] == 60 + 5 * whole(16 + sum(n for _, n in event.get("bonuses", [])))
 
 
 # J9: basic tasks --------------------------------------------------------------------------------------------
@@ -151,8 +153,8 @@ def test_eng05_a_basic_task_never_rolls_for_someone_good_at_it(why: str) -> None
         sim.state.specialities[row.id] = 1
         more = {"category": row.category, "speciality": row.id}
     check = {**EASY, **more}
-    assert check_terms(sim.state, DATA, check).odds.words == "certain"
-    assert reasons(sim.state, DATA, check).for_you == "easier than it looks (a lot)"
+    assert check_terms(sim.state, DATA, check).odds.words == "no roll"
+    assert modifier(sim.state, DATA, check).says == ["You are good at this."]
     dice = sim.rng.state()
     event = plain(sim, **more)
     assert event["automatic"] and event["roll"] is None and event["outcome"] == "success"
@@ -163,7 +165,7 @@ def test_eng05_someone_not_good_at_it_pays_at_worst() -> None:
     sim = strong(agility=22)
     sim.rng = FixedRolls(99)
     event = plain(sim)
-    assert event["chance"] == 77 and event["roll"] == 99
+    assert event["chance"] == 75 and event["roll"] == 99
     assert event["outcome"] == "success_at_cost" and event["complication"]
 
 
@@ -216,11 +218,9 @@ def test_eng05_in_a_fight_an_easy_foe_can_still_be_missed() -> None:
     assert roll_check(sim, RequestCheck.model_validate(EASY), "flee", in_fight=True)["outcome"] == "failure"
 
 
-def test_eng05_a_second_roll_after_a_failure_adds_nothing_where_nothing_fails() -> None:
+def test_eng05_nobody_fails_a_basic_task_outright() -> None:
     request = CheckRequest(Difficulty.ROUTINE, 22, 0, 1, 0, Approach.OTHER, outside=True, no_failure=True)
     assert resolve_check(FixedRolls(99), request).outcome is Outcome.SUCCESS_AT_COST
-    assert second_adds(request, 60, twice=False) == 0 and second_adds(request, 60, twice=True) > 0
-    assert second_adds(CheckRequest(Difficulty.ROUTINE, 22, 0, 1, 0, Approach.OTHER), 60, twice=False) > 0
 
 
 def test_eng05_a_night_at_home_is_not_spent_on_what_never_rolls() -> None:
@@ -234,7 +234,7 @@ def test_eng05_a_night_at_home_is_not_spent_on_what_never_rolls() -> None:
 
 def test_eng05_an_old_request_is_unchanged() -> None:
     odds = check_odds(CheckRequest(Difficulty.ROUTINE, 67, 0, 1, 0, Approach.OTHER))
-    assert odds.chance == 60 + 6 + 20
+    assert odds.chance == 60 + 5 + 20  # 6 is 1 whole step (D-259).
 
 
 # J4: what the player reads ----------------------------------------------------------------------------------
@@ -248,39 +248,41 @@ def said(vigor: int) -> str:
 @pytest.mark.parametrize(
     ("vigor", "words"),
     [
-        (67, "Outside fights your 67 Vigor adds 16 chances in 100 to those rolls. Every 2 more points add 1"),
-        (37, "Outside fights your 37 Vigor adds 1 chance in 100 to those rolls. Every 2 more points add 1"),
-        (36, "Outside fights your 36 Vigor adds nothing to those rolls yet. Every 2 points above 35 add 1"),
-        (95, "adds 30 chances in 100 to those rolls. That is the most a stat can add."),
+        (67, "Outside fights your 67 Vigor adds 3 to your modifier. Every 10 more points add 1 more."),
+        (45, "Outside fights your 45 Vigor adds 1 to your modifier. Every 10 more points add 1 more."),
+        (
+            36,
+            "Outside fights your 36 Vigor adds nothing to your modifier yet. Every 10 points above 35 add 1.",
+        ),
+        (95, "adds 6 to your modifier. That is the most a stat can add."),
         (
             18,
-            "Outside fights your 18 Vigor takes 4 chances in 100 off those rolls. Every 5 more points",
+            "Outside fights your 18 Vigor takes 1 off your modifier. Every 25 more points give 1 back.",
         ),
-        (34, "Outside fights your 34 Vigor takes 1 chance in 100 off those rolls."),
+        (34, "Outside fights your 34 Vigor adds nothing to your modifier yet."),
     ],
 )
 def test_d239_the_stat_card_says_what_the_stat_adds(vigor: int, words: str) -> None:
     text = said(vigor)
-    assert words in text and "In fights and Trials, every 5 points give 1 chance in 100." in text
+    assert words in text and "In fights and Trials, every 25 points add 1 to your modifier." in text
 
 
 def test_d239_the_new_character_form_gives_the_rule() -> None:
     lines = " ".join(sheet_cards.setup_meanings(DATA)["vigor"]["lines"])
-    assert "Outside fights, every 2 points above 35 add 1 chance in 100" in lines
-    assert "In fights and Trials, every 5 points give 1 chance in 100" in lines and par(1) == 35
+    assert "Outside fights, every 10 points above 35 add 1 to your modifier" in lines
+    assert "In fights and Trials, every 25 points add 1 to your modifier" in lines and par(1) == 35
 
 
 def test_d239_what_a_tier_changes_has_a_number_for_each() -> None:
     line = tier_cards.changes(strong().state, DATA, 2)[0]
-    assert "17 more chances in 100" in line and "in fights" in line
-    assert "Outside fights, your Vigor rolls get 12 more." in line
+    assert line.startswith("Your Vigor [[roll|modifier]] goes up by 4 in fights and by 3 outside them.")
 
 
 def test_d239_the_roll_command_counts_it_when_asked(capsys: pytest.CaptureFixture[str]) -> None:
     app.main(["roll", "--stat", "67"])
-    assert "66%" in capsys.readouterr().out
+    assert "modifier +5, needed 13 (65 in 100)" in capsys.readouterr().out
     app.main(["roll", "--stat", "67", "--outside"])
-    assert "76%" in capsys.readouterr().out
+    assert "modifier +7, needed 13 (75 in 100)" in capsys.readouterr().out
 
 
 # J5: the narrator's texts -----------------------------------------------------------------------------------

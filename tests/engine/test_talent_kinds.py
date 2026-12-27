@@ -181,7 +181,7 @@ def test_d079_innate_gift_is_sure_in_the_preview_and_grows_a_use_at_tier_two() -
         "stat": "intellect",
         "challenge_tier": 2,
     }
-    assert chance(sim.state, sim.rules.data, {**check, "difficulty": "hard"}) == "certain"
+    assert chance(sim.state, sim.rules.data, {**check, "difficulty": "hard"}) == "no roll"
     while sim.state.level < 11:
         level_up(sim)
     assert _gift(sim, purpose="find").accepted and _gift(sim, purpose="find").accepted

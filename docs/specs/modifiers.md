@@ -1,6 +1,6 @@
 # Your modifier, not your odds (MF18.S10)
 
-- **Status:** Approved 2026-12-27 (owner, in chat; every recommendation of round `questions-modifier-1` stands, see D-259). Nothing is built yet.
+- **Status:** Approved 2026-12-27 (owner, in chat; every recommendation of round `questions-modifier-1` stands, see D-259). S10b is built (D-259 "S10b as built"); S10c is not.
 - **Decisions:** D-259. It amends D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 and D-254 (a trick's fit), and SPEC NAR-08 and ENG-04.
 - **Mock-up:** https://claude.ai/artifact/KAAdP9a5uAwavuJVB3CtTn, `mockups/modifier.html`; the page in it is `mockups/modifier-table.html`.
 - **Owner's ask (2026-12-27, while playing):** "just show me the modifier for each so I know what I'm good at in this situation even though it might still be the highest difficulty. I wouldn't know that and it helps me read the scene and think before acting on just the highest number". And of "For you: Dagger (a little)": "It's still not perfectly clear."

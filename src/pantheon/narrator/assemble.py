@@ -847,7 +847,7 @@ def violence_line(state: GameState, default: str) -> str:
 
 
 def offers_line(state: GameState, player_input: str) -> str:
-    """What the last scene offered with no roll, so that the word is kept (MF8.S4), and what it gave odds for,
+    """What the last scene offered with no roll, so that the word is kept (MF8.S4), and what it marked,
     so that a move in other words keeps its terms (D-240). Empty when there was neither."""
     if player_input.startswith("["):
         return ""
@@ -860,14 +860,14 @@ def _weighed_line(state: GameState) -> str:
     if state.fight is not None or state.in_trial:
         return ""
     listed = "; ".join(
-        f"{action.label} ({check['stat']}, {check['difficulty']}, Tier {check['challenge_tier']}, {seen}%)"
-        for n, seen in state.odds_seen.items()
+        f"{action.label} ({check['stat']}, {check['difficulty']}, Tier {check['challenge_tier']})"
+        for n in state.odds_seen
         if n <= len(state.suggested) and (check := (action := state.suggested[n - 1]).check) is not None
     )
     if not listed:
         return ""
     return (
-        f"[Offered last scene with these odds: {listed}. If the player's move is one of these in other "
+        f"[Offered last scene as a roll: {listed}. If the player's move is one of these in other "
         "words, its check keeps that stat, difficulty and Tier, unless they changed how it is done.]"
     )
 

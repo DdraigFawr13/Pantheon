@@ -1,7 +1,7 @@
 """`pantheon chronicle --format novel`: a timeline's story as a book in chapters (MEM-05, D-162).
 
 Only the accepted prose is read, never the player's lines, the Ledger or anything unplayed. Dice notices
-and the sentences that offer odds are cut, and no other word is changed (GAME-03).
+and the sentences that mark a choice's roll are cut, and no other word is changed (GAME-03).
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class Novel:
 
 
 def prose(narration: str) -> list[str]:
-    """A turn's paragraphs without the engine's notices or any sentence that holds an odds mark."""
+    """A turn's paragraphs without the engine's notices or any sentence that holds such a mark."""
     kept = []
     for block in _BLANK_LINES.split(_NOTICE_AND_SPACE.sub(" ", narration)):
         if ODDS_MARK.search(block):

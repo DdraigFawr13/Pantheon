@@ -106,11 +106,11 @@ def test_mas4_a_woven_blood_price_is_shown_as_the_hp_it_takes() -> None:
     assert f": {paid[0]['amount']} HP. " in seen.data["preview"]
 
 
-def test_d103_a_sure_flight_is_previewed_as_certain() -> None:
+def test_d103_a_sure_flight_is_previewed_as_no_roll() -> None:
     from dataclasses import replace
 
     sim = fight(character("short_fold", rules=replace(MAGIC_RULES, data=DATA)), "strike")
-    assert chance(sim.state, DATA, {"move": "flee", "stat": "agility", "skill": "short_fold"}) == "certain"
+    assert chance(sim.state, DATA, {"move": "flee", "stat": "agility", "skill": "short_fold"}) == "no roll"
 
 
 def test_d147_an_oath_in_an_open_clash_is_not_breached_by_its_burden() -> None:

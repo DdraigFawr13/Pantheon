@@ -10,7 +10,7 @@ from typing import Any
 
 from pantheon.engine import tools
 from pantheon.engine.checks import Outcome
-from pantheon.engine.preview import needs_preview, settle
+from pantheon.engine.preview import ask_first, settle
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.narrator.assemble import due_material
@@ -178,12 +178,16 @@ def test_d056_cast_outside_fights_refusals() -> None:
 
 
 def test_d056_cast_outside_fights_preview_and_step() -> None:
-    """D-051's preview applies: the purpose sets the shown difficulty; Mend is Routine and rolls at once."""
+    """The purpose sets the difficulty: persuading is Hard, so it waits for its sign; Mend rolls."""
     sim = character("quiet_word", "mending_tide")
     meet(sim)
     shown = settle(DATA, {**PERSUADE_TAM, "difficulty": "routine"})
-    assert shown["difficulty"] == "hard" and needs_preview(shown)
-    assert not needs_preview(settle(DATA, MEND))
+    assert shown["difficulty"] == "hard"
+    assert ask_first(sim.state, DATA, shown, "I calm Tam") is not None
+    shown = {**shown, "sign": "Tam had not sat down once"}
+    assert ask_first(sim.state, DATA, shown, "I calm Tam", "Tam had not sat down once.") is None
+    sim.state.wounds = 5
+    assert ask_first(sim.state, DATA, settle(DATA, MEND), "I mend it") is None
     odds = check_preview(sim.state, DATA, shown)
     assert odds == check_preview(sim.state, DATA, {**shown, "difficulty": "hard", "purpose": "persuade"})
     plain = {"stat": "presence", "difficulty": "hard", "challenge_tier": 1, "skill": "quiet_word"}

@@ -11,12 +11,12 @@ from typing import Any
 
 from pantheon.engine import affinity, big_deeds, progression, rare, talents, trial_fight, trials
 from pantheon.engine.branches import BRANCH_LEVEL
-from pantheon.engine.checks import Difficulty, base_chance, par
+from pantheon.engine.checks import Approach, CheckRequest, Difficulty, check_odds
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.state import STATS, GameState, renown_cost, xp_to_next
 from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rules
-from pantheon.ui.cli.cards import Card, card, chances
+from pantheon.ui.cli.cards import Card, card
 from pantheon.world.schemas import GameData
 
 LEVELS_A_TIER = 10
@@ -117,8 +117,8 @@ def trial(state: GameState, data: GameData) -> list[str]:
         "with no Level faces a Crossing instead.",
         "You choose when to face it, but not during a fight.",
         f"It is a scene in up to {trials.count(rules.steps)} steps. In each step you choose what to do, and "
-        f"you see your odds before you [[roll|roll]]. Pass {trials.count(rules.passes)} steps and you rise "
-        "to the next Tier.",
+        f"you see your modifier before you [[roll|roll]]. Pass {trials.count(rules.passes)} steps and you "
+        "rise to the next Tier.",
         "Or you can fight one strong foe alone. Beat your foe and you rise too. Nobody dies of a Trial.",
         "If you fail, you lose some of the XP in your bar, and you may get an [[injury|Injury]]. You need a "
         "full rest before you try again.",
@@ -169,10 +169,7 @@ def before_trial(state: GameState, data: GameData) -> dict[str, Any]:
     scene = "It waits as you left it." if back else "First comes a scene, and nothing rolls in it."
     return {
         "text": f"{called}. A scene in up to {steps} steps, or one fight. You choose which, and see "
-        "your odds first.",
-        "for": "",
-        "against": "",
-        "why": [],
+        "your modifier first.",
         "stakes": _stakes(state, data),
         "about": card(
             scene,
@@ -210,13 +207,17 @@ def _foe_words(terms: trial_fight.Terms) -> str:
     return f"One strong foe. With {attack}, {times} them down. You can take {plain}."
 
 
+def _to_hit(terms: trial_fight.Terms) -> str:
+    return f"{terms.stat.capitalize()} {terms.odds.words} to hit"
+
+
 def before_fight(state: GameState, rules: Rules) -> dict[str, Any]:
     """The card before the player takes the fight way (D-233, J6)."""
     terms, called = trial_fight.terms(state, rules), trials.long_name(state)
     to = f"Tier {state.tier + 1}"
     does = [
         _foe_words(terms),
-        f"To hit with it is {terms.odds.words}.",
+        f"{_to_hit(terms)}.",
         "You fight alone, and nobody dies of it.",
         f"Beat {terms.foe} and you rise to {to}. The fight itself pays no XP and no loot.",
         f"If you fall, it is over. {_fall(state, rules.data)}",
@@ -226,9 +227,6 @@ def before_fight(state: GameState, rules: Rules) -> dict[str, Any]:
     return {
         "text": f"Fight {terms.foe} to pass the {called}. The scene is then no longer a way to win it.",
         "stakes": _stakes(state, rules.data),
-        "for": "",
-        "against": "",
-        "why": [],
         "about": card(f"A foe of {to}.", does),
     }
 
@@ -238,12 +236,12 @@ def before_step(state: GameState, data: GameData, step: str) -> dict[str, Any]:
     called = trials.long_name(state)
     if step == "leave":
         text = f"Leave the {called}. It costs nothing, and the same one waits for you."
-        return {"text": text, "stakes": "", "for": "", "against": ""}
+        return {"text": text, "stakes": ""}
     text = (
         f"Yield the {called}. {_loss(state, data).replace('you', 'You', 1)}, but you get no Injury. Nothing "
         "you did in it counts next time. You can try again after a full rest, once your bar is full."
     )
-    return {"text": text, "stakes": "", "for": "", "against": ""}
+    return {"text": text, "stakes": ""}
 
 
 def trial_row(state: GameState) -> dict[str, str]:
@@ -260,9 +258,7 @@ def trial_now(state: GameState, rules: Rules) -> dict[str, Any] | None:
     if trials.can_leave(state):
         terms = trial_fight.terms(state, rules)
         rule = _foe_words(terms)
-        ways.append(
-            {"id": "fight", "label": f"Fight {terms.foe}", "odds": f"{terms.odds.words} to hit", "rule": rule}
-        )
+        ways.append({"id": "fight", "label": f"Fight {terms.foe}", "odds": _to_hit(terms), "rule": rule})
         ways.append({"id": "leave", "label": f"Leave the {trials.long_name(state)}", "odds": "free"})
     if trials.can_yield(state, data):
         lost = trials.price(state, data)
@@ -307,17 +303,21 @@ def _at(state: GameState, tier: int) -> GameState:
     return state.model_copy(update={"level": (tier - 1) * LEVELS_A_TIER + 1})
 
 
+def _bare(stat: int, tier: int, outside: bool) -> int:
+    """The modifier that a stat alone gives at a Tier."""
+    odds = check_odds(CheckRequest(Difficulty.ROUTINE, stat, 0, tier, tier, Approach.OTHER, outside=outside))
+    return odds.modifier or 0
+
+
 def changes(state: GameState, data: GameData, tier: int) -> list[str]:
     """What rising to this Tier changes for this character, a line each. Only what the engine does."""
     was, now = _at(state, tier - 1), _at(state, tier)
-    stat, easy = par(tier), Difficulty.ROUTINE
-    more = base_chance(easy, stat, 0, tier, 0) - base_chance(easy, stat, 0, tier - 1, -1)
     top = max(STATS, key=lambda s: state.stats.get(s, 0))  # A tie takes the sheet's order.
     best = state.stats.get(top, 0)
-    out = base_chance(easy, best, 0, tier, 0, True) - base_chance(easy, best, 0, tier - 1, -1, True)
+    fights, outside = (_bare(best, tier, out) - _bare(best, tier - 1, out) for out in (False, True))
     lines = [
-        f"Your rolls in fights, against the same people and dangers, get {chances(more)}. Outside fights, "
-        f"your {top.capitalize()} rolls get {out} more."
+        f"Your {top.capitalize()} [[roll|modifier]] goes up by {fights} in fights and by {outside} outside "
+        "them. The same people and dangers stay as hard as they were."
     ]
     if tier > 1:
         lines.append("Foes of a lower Tier than yours pay less XP.")
@@ -410,13 +410,11 @@ def _new_skills(state: GameState, data: GameData) -> str:
 
 def skills_help(state: GameState, data: GameData) -> str:
     """The Skills help: what a rank gives and how a skill gains one."""
-    easy = Difficulty.ROUTINE
-    more = base_chance(easy, 0, 1, 1, 0) - base_chance(easy, 0, 0, 1, 0)
     days, cap = data.rewards.training.points_per_rank * 2, progression.skill_rank_cap(state, None)
     top = f" At [[tier|Tier]] {state.tier}, the highest is rank {cap}." if state.level else ""
     return (
         "What you have learned to do. A spell is a skill that belongs to an affinity, such as Water. "
-        f"Each rank gives {chances(more)}. To raise a rank, train the skill when you spend a week (rank 2 "
-        f"takes {days} days), or use a skill shard of the same skill and rarity.{top} "
+        "Each rank adds 1 to your [[roll|modifier]] with it. To raise a rank, train the skill when you spend "
+        f"a week (rank 2 takes {days} days), or use a skill shard of the same skill and rarity.{top} "
         f"A spell's rank can't be higher than its affinity's.{_new_skills(state, data)}"
     )

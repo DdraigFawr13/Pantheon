@@ -208,6 +208,13 @@ def solo_fight() -> Simulation:
     return sim
 
 
+def without_modifier(p: dict[str, Any]) -> None:
+    """A roll as the events before D-259 told it. Its chance moved to a whole step of 5, by 2 at most."""
+    assert p["chance"] == 5 * (21 + p.pop("modifier") - p.pop("needed"))
+    for bonus in p.get("bonuses", []):
+        bonus[0] = bonus[0].replace("Your dagger", "Dagger")
+
+
 def test_mf_s6_solo_fight_unchanged() -> None:
     """The event list was recorded at 3c710e2, before companions: with nobody along, nothing may move.
     Only the HP its four blows cost changed since (D-222), and a foe's hits are HP now, 35 for each."""
@@ -225,6 +232,10 @@ def test_mf_s6_solo_fight_unchanged() -> None:
             foe["hits_left"] = foe.pop("hp") / 35
         if kind == "foe_hit":
             assert p.pop("damage") == 35 * p["hits"] and p.pop("left") % 35 == 0
+    for (kind, p), (_, was) in zip(played, recorded, strict=True):
+        if kind == "check_resolved":
+            without_modifier(p)
+            assert abs(p["chance"] - was.pop("chance")) <= 2 and p.pop("chance")
     assert played == recorded
 
 

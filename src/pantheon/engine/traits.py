@@ -10,7 +10,7 @@ from pantheon.engine import affinity, prices, skill_growth, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, row_of
-from pantheon.world.schemas import Evolution, GameData, Skill, Trait
+from pantheon.world.schemas import Evolution, GameData, Item, Skill, Trait
 
 _ATTACK = "attack"
 _DISCOUNT_CAP = 50  # Class and Talent discounts together (docs/specs/magic.md A5).
@@ -118,6 +118,15 @@ def defence_stat(state: GameState, data: GameData, stat: str, move: str) -> str:
     return max((stat, *trait.defence_stats), key=lambda s: state.stats[s])
 
 
+def yours(state: GameState, item: Item) -> str:
+    """A worn item as a part of the modifier (D-259): "Your dagger", or the name alone of one that has its
+    own, such as "Kaul's Blade"."""
+    name = state.own_names.get(item.id, item.name)
+    if item.id in state.own_names or item.rarity != "common" or not name[1:].islower():
+        return name
+    return f"Your {item.name.lower()}"
+
+
 def bonuses(
     state: GameState,
     data: GameData,
@@ -141,7 +150,7 @@ def bonuses(
                 found.append((oath.name, int(gift.params["amount"])))
     weapon = data.item_of(state.equipped.get("weapon", ""))
     if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
-        found.append((weapon.name, weapon.attack_bonus + boon_growth(state, data, weapon.id)))
+        found.append((yours(state, weapon), weapon.attack_bonus + boon_growth(state, data, weapon.id)))
     if category:  # A title's +5 on one kind of check (world/power_tiers.md, Titles; D-118).
         found += [
             (t.name, t.check_bonus) for t in data.titles if t.id in state.titles and t.check_kind == category
@@ -149,7 +158,7 @@ def bonuses(
         charm = data.item_of(state.equipped.get("charm", ""))  # A worn charm (D-123).
         in_reach = charm is not None and not (charm.keepsake and state.fight is not None)  # MF.S11.
         if charm is not None and in_reach and charm.check == category:
-            found.append((charm.name, charm.check_bonus))
+            found.append((yours(state, charm), charm.check_bonus))
         perk = data.crafts.perks.get(state.profession or "")  # The profession's signature perk (D-123).
         if perk is not None and perk.check == category:
             found.append((perk.name, perk.bonus))

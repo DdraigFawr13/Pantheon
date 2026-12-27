@@ -103,7 +103,7 @@ def attack(target: str = "f1", **more: Any) -> dict[str, Any]:
 
 
 def test_d240_odds_name_their_foe_and_the_others_where_they_differ() -> None:
-    sim = facing(None, foe(), foe(2).model_copy(update={"tier": 3}), foe(3))
+    sim = facing(None, foe(), foe(2).model_copy(update={"conditions": {"chilled": 2}}), foe(3))
     odds = {t: check_preview(sim.state, DATA, attack(t)).words for t in ("f1", "f2", "f3")}
     assert odds["f1"] == odds["f3"] != odds["f2"]  # Else this shows nothing.
     assert fight_cards.whose_odds(sim.state, DATA, attack()) == f" against Foe 1; {odds['f2']} against Foe 2"
@@ -128,7 +128,7 @@ def test_d240_a_named_second_foe_is_in_the_card_and_keeps_its_odds() -> None:
         lost = sum(p["damage"] for t, p in sim.events if t == "foe_hit" and p["foe"] == f"f{n}")
         assert (f"Foe {n} loses {lost} HP" in text) is bool(lost), (n, lost, text)
     rolled = facing(two, foe(), foe(2), foe(3).model_copy(update={"tier": 3}))
-    assert " against Foe 3" in fight_cards.whose_odds(rolled.state, DATA, {**check, "talent": False})
+    assert fight_cards.whose_odds(rolled.state, DATA, {**check, "talent": False}) == ""  # The same modifier.
 
 
 def test_d240_after_an_ambush_a_stored_attack_names_nobody_who_can_attack() -> None:
@@ -140,7 +140,7 @@ def test_d240_after_an_ambush_a_stored_attack_names_nobody_who_can_attack() -> N
 
 
 def test_d240_odds_name_no_foe_where_there_is_nothing_to_tell() -> None:
-    assert fight_cards.whose_odds(facing(None).state, DATA, attack()) == " against Foe 1"  # All the same.
+    assert fight_cards.whose_odds(facing(None).state, DATA, attack()) == ""  # All the same.
     assert fight_cards.whose_odds(facing(None, foe()).state, DATA, attack()) == ""
     assert fight_cards.whose_odds(facing(None).state, DATA, {"move": "guard", "stat": "vigor"}) == ""
     assert fight_cards.whose_odds(stored(BOLT).state, DATA, let_go(BOLT)) == ""  # It never rolls.
@@ -204,9 +204,7 @@ def _job(game: Game, missed: int) -> Job:
 
 
 @pytest.mark.parametrize("missed", [1, 2])
-def test_d240_only_a_check_that_could_lose_the_job_waits_for_the_player(
-    game: Game, tmp_path: Path, missed: int
-) -> None:
+def test_d240_only_a_check_that_could_lose_the_job_says_so(game: Game, tmp_path: Path, missed: int) -> None:
     game.started()
     job = _job(game, missed)
     assert any("and you lose this job)" in line for line in _screen(game, tmp_path)["hooks"])
@@ -214,10 +212,8 @@ def test_d240_only_a_check_that_could_lose_the_job_waits_for_the_player(
     code, out = game("tool", "request_check", json.dumps({**terms(job), "stakes": "the job"}))
     assert code == 0, out
     waiting = _screen(game, tmp_path).get("preview")
-    if missed == 2:
-        assert waiting and preview.LAST_CHANCE in waiting["text"], out
-    else:
-        assert not waiting, out  # A Routine check still rolls at once.
+    assert waiting, out  # They are bad at it, so the card shows either way (D-259).
+    assert (preview.LAST_CHANCE in waiting["text"]) is (missed == 2), out
 
 
 @pytest.mark.parametrize("missed", [1, 2])

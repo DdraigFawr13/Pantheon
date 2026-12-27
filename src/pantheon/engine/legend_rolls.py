@@ -11,7 +11,7 @@ from dataclasses import replace
 from typing import Any
 
 from pantheon.engine import affinity, improve, talent_limits, talents
-from pantheon.engine.checks import ODDS_BANDS, CheckResult, Outcome
+from pantheon.engine.checks import CheckResult, Outcome, face
 from pantheon.engine.magic import CLEAN, DECLINE
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.talents_held import Held, one
@@ -82,11 +82,9 @@ def call_luck(sim: Simulation) -> None:
 
 
 def worth(roll: int) -> str:
-    """What a kept roll is good for, in the words the odds use and never the number (D-080 (18))."""
-    if roll <= 5:
-        return "it passes any check the dice decide"
-    word = next(word for floor, word in reversed(ODDS_BANDS) if roll <= floor)
-    return f"it passes any check that is {word}{' or better' if word != ODDS_BANDS[0][1] else ''}"
+    """A roll made before it is used, as the die the player reads: "a 15" (D-259)."""
+    die = face(roll)
+    return f"{'an' if die in (8, 11, 18) else 'a'} {die}"
 
 
 # Always Another Way -----------------------------------------------------------------------------------------

@@ -8,13 +8,13 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import arcs, offers, preview, threads, trust
+from pantheon.engine import arcs, threads, trust
 from pantheon.engine.checks import PLAN_ADDS, Outcome
-from pantheon.engine.preview import ask_first, fix_terms, preview_text, reasons, stamp_odds
+from pantheon.engine.preview import ask_first, fix_terms, modifier, preview_text, stamp_odds
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, Hook
 from pantheon.engine.timeline import Simulation
-from pantheon.engine.tools import apply_tool, check_preview, check_terms
+from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.engine.traits import rolled_stat
 from pantheon.engine.wasted import waits, warning
 from pantheon.llm.client import LLMReply, ToolCall
@@ -106,7 +106,7 @@ def test_d236_an_approach_an_older_save_holds_reads_and_rolls_its_true_stat() ->
     assert "(Presence " in text and "Intellect" not in text
     sim.state.odds_shown, sim.state.odds_seen = [1], {1: check_preview(sim.state, DATA, old).percent}
     fixed = fix_terms(sim.state, DATA, {}, old, "Trick the door open")
-    assert fixed["stat"] == "presence" and preview_text(sim.state, DATA, fixed).startswith("Presence check")
+    assert fixed["stat"] == "presence" and modifier(sim.state, DATA, fixed).stat == "Presence"
 
 
 def test_d236_what_is_offered_stores_the_stat_and_the_plan_it_rolls_with() -> None:
@@ -140,10 +140,9 @@ def test_d236_a_plan_adds_to_a_cast_and_is_credited_once() -> None:
     assert odds.percent == check_preview(sim.state, DATA, bare).percent + PLAN_ADDS
     locked = fix_terms(sim.state, DATA, {}, planned, "I use the rope and the trick")
     assert locked["plan"] == ROPE and locked["difficulty"] == "hard"
-    why = reasons(sim.state, DATA, locked).for_you
-    assert why.startswith(f"{ROPE} (your plan helps)") and why.count("rope") == 1
-    found = check_terms(sim.state, DATA, locked)
-    assert sum(n for _, n in preview.parts(sim.state, DATA, found)) + 40 == found.odds.chance
+    mine = modifier(sim.state, DATA, locked)
+    assert mine.parts[1] == (f"Your plan: {ROPE}", 2) and str(mine.parts).count("rope") == 1
+    assert sum(n for _, n in mine.parts) == mine.total == odds.modifier
     assert apply_tool(sim, "cast", locked).accepted
     rolled = of(sim.events, "check_resolved")[0]
     assert (rolled["chance"], rolled["plan"], rolled["plan_adds"]) == (odds.percent, ROPE, PLAN_ADDS)
@@ -168,7 +167,7 @@ def test_d236_an_offered_spell_keeps_the_plan_it_was_offered_with() -> None:
     kept = fix_terms(sim.state, DATA, {}, cast(), said)
     assert kept["plan"] == ROPE
     asked = ask_first(sim.state, DATA, kept, said)
-    assert asked is not None and offers.SEEN not in asked  # The odds are the ones the scene showed.
+    assert asked is None  # Picked as the scene offered it.
 
 
 def test_d236_a_plan_has_no_digits_for_a_cast_either() -> None:
@@ -192,7 +191,7 @@ def test_d236_a_typed_spell_at_a_blocking_foe_waits_with_its_price() -> None:
     assert held is not None
     text = preview_text(sim.state, DATA, held)
     assert text.startswith("Foe 1 is blocking, so a Success does nothing. Only a Triumph gets through.")
-    assert "It costs 10 mana either way." in text and "Intellect check" in text
+    assert "It costs 10 mana either way." in text and "%" not in text
     assert sim.state == before and len(sim.events) == had
     assert waits(sim, ATTACK, first=False) is None
 

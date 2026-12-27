@@ -1,5 +1,6 @@
 """D-240, MF13.S2: the "Do this" button in the box under an idea, and a level's card below the scene."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -29,21 +30,22 @@ def test_d240_an_idea_is_done_as_it_was_offered_with_a_roll_or_without(game: Gam
         (1, "Ask the voice what it wants"),
     ]
     climb, ask = shown["odds"]
-    assert climb["mark"].startswith("Agility ") and climb["mark"].endswith("%")
+    assert re.fullmatch(r"Agility \+\d+", climb["mark"]) and climb["sum"] == climb["mark"]
     assert ask == {
         "n": 1,
         "mark": "no roll",
         "label": "Ask the voice what it wants",
         "text": "No roll needed",
-        "for": "",
-        "against": "",
+        "sum": "",
+        "parts": [],
+        "says": [],
     }
     code, out = game("begin", "--option", str(ask["n"]))
     assert code == 0 and "The player: Ask the voice what it wants" in out
     asked = _screen(game, tmp_path)
     assert asked["in_progress"] and asked["preview"] is None
     assert game("abandon")[0] == 0
-    code, out = game("begin", "--option", str(climb["n"]))  # Its odds were on the page, so it rolls at once.
+    code, out = game("begin", "--option", str(climb["n"]))  # It was on the page, so it rolls at once.
     assert code == 0 and "Engine check" in out and "Preview" not in out
     assert _screen(game, tmp_path)["preview"] is None
 
