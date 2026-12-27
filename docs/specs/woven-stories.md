@@ -1,6 +1,6 @@
 # Woven stories: a villain you meet several times (MF11.S8)
 
-- **Status:** Draft, waits for the owner (round `spec-approval-villain-1` on the form inbox).
+- **Status:** Approved (owner, 2026-12-27, round `spec-approval-villain-1`), as recommended and with no veto. Not built yet.
 - **Decision:** D-263. **Follows:** D-234 (a villain met several times, approved 2026-12-25). **Extends:** `docs/specs/written-stories.md`, whose rules (R1 to R21) all hold unless a rule here says otherwise.
 - Safe for the owner to read: no story is told here. Its outline is in `docs/research/spoilers/2026-12-27-villain-design.md`, kept from the owner.
 
@@ -44,7 +44,7 @@ The Journal keeps it under Threads all the time, with what the character has fou
 - **W4** A story that is apart is under way but not running. It can't come near or be offered again. It holds nothing back (R6), is never the way back, never rests and never asks whether to go on. It waits as long as it takes. When it comes back it counts as having just moved, and as on the road to its place, so it takes eight menus before it rests.
 - **W5** Other stories may come near, start and run while it is apart, from `back_turns` after the parting. A second woven one may not come near.
 - **W6** The player can let it go while it is apart, on the same card, though it has no open step then. That runs `left`, also while another story runs. No answer means go on, as before. Both answers act on the story that the card names, never on the other one.
-- **W7** Of the stories that were never refused, a woven one comes near first, because it needs the time **(assumed)**. A refused one waits its turn as today (R2).
+- **W7** Of the stories that were never refused, a woven one comes near first, because it needs the time. A refused one waits its turn as today (R2).
 
 ### What he does meanwhile
 - **W8** Each later meeting may list what happens on the way to it. Half of `apart_turns` after the parting, rounded down, the first row whose condition holds takes effect: a rumour, and flags, Standing or a clock if it says so, never a hook. It counts as something the character did not see. It happens with a scene, never between turns. If no row holds then, this gap has none.
@@ -97,7 +97,7 @@ foes:
 
 ## Design
 
-- **Numbers**, in `world/data/stories.yaml`: `apart_turns: 25`, `back_turns: 5` **(assumed)**. The first is the owner's to choose.
+- **Numbers**, in `world/data/stories.yaml`: `apart_turns: 25`, `back_turns: 5` **(assumed)**. The owner chose the first.
 - **State:** `GameState.story_apart: StoryRun | None`. `StoryRun` gains `meeting: int = 1` (the current one; while apart, the one ahead), `apart: int | None` (the turn it parted), `meanwhile: bool` (this gap's row was settled), `beaten: list[str]` and `turned: int | None` (the turn). `StoryPast` keeps `beaten` beside `truths` until the end is told, since the closing scene can hold a fight. All default, so old saves load. The running story stays the only one in `state.story`, so every reader of that field stays as it is but for the ones named below.
 - **Events:** `story_parted {story, name, meeting, turn}` moves `story` to `story_apart`; `story_meanwhile {story, row, turn}` (`row` null when none held); `story_returned {story, name, meeting, turn}` moves it back, with the meeting it opens, sets `moved`, clears `apart`, `meanwhile` and `reached`, and wakes its thread; `story_foe_beaten {story, foe}`; `story_steps_dropped {story, steps}` (W12), which clears them from `opened` and `beats_due`; `story_turned {story, turn}`. `story_ended`, `story_kept` and `truth_found` act on the story they name, running or apart; today they take the running one without looking.
 - **`engine/stories.py`:** `_ready` leaves out steps of meetings after the current one. `_adopt` and `_look_near` skip the apart story: `_adopt` would take it for one from an old save and end it. `offer` and `_lapse` find the story by id, and `offer` asks for no open step when it is apart. In `settle`, only with a scene: where the story would end, W1 decides; then `meanwhile` and the return are settled before `_look_near`. The conditions of an apart story read its own truths and `beaten`, as `_since` lays its turns over the view. `check_foes` covers W11, W12 and W14 for both stories, and looks for the lead foe before it leaves out foes with a `kind`; `come_back` asks it too. A small helper gives the strength table in force, and `_strength`, `_foe_lines` and `check_foes` all use it.
@@ -152,7 +152,7 @@ With made-up stories in `tests/fixtures/arcs/`, never the real text. Each fails 
 - **Does:** W1 to W15, J1 to J10, with made-up stories only.
 - **The owner tries:** nothing new to see yet; the older stories go on as before. Kept apart from S8c so that each fits one session and the story's writer finds the rules settled.
 - **Files:** the ones under Design, `world/data/stories.yaml`, `ui/cli/story_cards.py`, `ui/cli/session.py`, `ui/cli/app.py` (the Ledger lines), `engine/leftoff.py`, the Table page, the play skill (one line on W10), `docs/specs/written-stories.md` (R5, R12 and "Room left" point here).
-- **Waits on:** the owner's approval.
+- **Waits on:** nothing.
 
 ### MF11.S8c The villain
 - **Does:** the story from its outline, its foes measured on testers' saves to the owner's choice of difficulty (300 fights a row), with the share that ends in fewer than 3 turns. If that is over 1 in 10, the table changes to more HP on his side (company, or a higher threat) within 5 points of the wins the owner chose; if no table does both, the owner's wins count and the PR says so. A reviewer agent checks it against secret and sealed canon. Fresh narrators play each meeting, once helpful and once out for trouble, and the scene that tells an ending.
@@ -177,6 +177,8 @@ A blind playtest of it joins the next round of playtests.
 - The gap grows long when other stories run in between → W3 puts him first, and `back_turns` is short. A story the player leaves lying keeps him away until they let it go or finish it, as it keeps every other story away today; the card asks every 40 turns.
 
 ## If the owner chooses otherwise
+
+The owner chose the recommended answer each time, so none of this is built. Kept for a later change of mind.
 
 - **Attacked early.** *He always gets away until the last meeting:* W12 changes to "a won fight before the last meeting ends with him escaping", through the existing `end_fight` with `got_away`, no `beaten`, and XP as `end_fight` pays it. *The game doesn't let the fight start:* `start_fight` refuses him before the last meeting, as it does the rival.
 - **Who may be in danger.** *Somebody the character knows:* the engine names, once, at the second meeting, the most trusted living person of the character's region who is friendly or trusted and is not a companion, a housemate, the rival, or a person canon names. The brief then uses them in place of the story's own person; if there is none, the story's own stays. With *can always be saved*, a lost crew never includes them.

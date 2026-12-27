@@ -245,8 +245,8 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S6 one grand evening: **done** 2026-12-27 (D-236 "S6 as built"). A blind playtest of it can come with the next round of playtests.
 - S7 two short stories: **done** 2026-12-27 (D-236 "S7 as built"). A blind playtest of them can come with S6's.
 - S8 the villain, met several times:
-  - S8a the design: **written** 2026-12-27, waits for the owner (D-263, `docs/specs/woven-stories.md`, round `spec-approval-villain-1`).
-  - S8b the rules for a story that steps aside between its meetings and comes back. **Waits on:** the owner's approval of S8a.
+  - S8a the design: **done** 2026-12-27, approved (D-263, `docs/specs/woven-stories.md`).
+  - S8b the rules for a story that steps aside between its meetings and comes back. **Waits on:** nothing.
   - S8c the story itself, its last fight measured. **Waits on:** S8b.
 - S9 the strange rift (design first, then builds). **Waits on:** S8.
 - S10 the heist. **Waits on:** S5, MF2.S5 and MF2.S6; those two wait until the owner has played two sittings (D-185).
