@@ -35,7 +35,7 @@ from pantheon.world.schemas import (
 
 WAYS = (1, 2)
 TEXT = (
-    "Levels bring feats now, and less often: a new one at {name} 3 and 9, and one of them grows at {name} 6. "
+    "Levels bring feats now, and less often: a new one at {many} 3 and 9, and one of them grows at {one} 6. "
     "You keep all you have, and all you still have to choose. What your levels brought before is called a "
     "feat now."
 )
@@ -70,7 +70,9 @@ def tell(sim: Simulation) -> None:
     """The news, once. A level this fight still brings comes after it, by the new table."""
     state = sim.state
     if told_due(state):
-        text = TEXT.format(name="Renown" if state.unwritten else "Level")
+        text = TEXT.format(
+            **({"many": "Renown", "one": "Renown"} if state.unwritten else {"many": "Levels", "one": "Level"})
+        )
         if held := every(state, sim.rules.data):
             text += f" {held[0].label} is still your Talent."
         sim.emit("feats_told", {"text": text, "steps": state.steps})
