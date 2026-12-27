@@ -682,7 +682,8 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         new = turn is not None and state.story.opened[beat.id] >= turn
         opens = ", opens this turn: it closes on a later one" if new else ""
         lines.append(f"- Step {beat.id} ({_PROOF[beat.proof]}{when}{opens}): {beat.brief.strip()}")
-        if beat.proof == "happens" and under_way and not new:
+        by_itself = story_loop.goes_on(state)  # Closed once the first pass is over (D-264, L16).
+        if beat.proof == "happens" and under_way and not new and not by_itself:
             lines.append(
                 "  The character is already in the middle of this story, so this scene has most likely been "
                 "played. If it has, record this step done this turn: the next one opens only then."

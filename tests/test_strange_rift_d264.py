@@ -198,6 +198,13 @@ def test_d264_a_turn_with_a_fight_is_not_counted() -> None:
     assert count(turn(sim)) == (1, 5)
 
 
+def test_d264_what_happens_by_itself_is_not_asked_for() -> None:
+    """The engine closes such a step when the first time is over, so the brief must not hurry the narrator."""
+    sim = scenes(inside(), 2)
+    assert "yard_noon" in told(sim) and "most likely been played" not in told(sim)
+    assert scenes(sim, 4).state.beats["yard_noon"] == "done"
+
+
 def test_d264_out_and_in_again() -> None:
     sim = scenes(inside(), 2)
     assert call(sim, "leave_rift", **OUT) == ""
