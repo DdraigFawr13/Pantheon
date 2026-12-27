@@ -414,7 +414,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.
 - S6a the level moment, a mock-up. **Drawn** 2026-12-27 (D-256 "S6a", https://claude.ai/artifact/3qTRD9kDSF6LbNC8CahQPi). **Waits on:** the owner, round `mockup-approval-level-moment-1`.
 - S6b its build. **Waits on:** S3b and the owner's yes to S6a.
-- S7a skills that grow with use, a design with its own round; S7b its build. **Waits on:** S7b on S1.
+- S7a skills that grow with use, a design with its own round (**approved 2026-12-27**, D-258, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights; S7c the ways for both and outside; S7d the design of one way for each affinity that only its skills can take (the owner's addition); S7e its build, with a list to veto from. **Waits on:** S7b on S1, not beside S3b; S7c on S7b; S7d on nothing; S7e on S7c and S7d.
 - S8a Ledger tasks, a mock-up; S8b its build. **Waits on:** S8b on S6b.
 - S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
 
