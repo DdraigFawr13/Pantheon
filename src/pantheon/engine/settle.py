@@ -83,8 +83,9 @@ def check(state: GameState, data: GameData, skill: str | None, trait: bool) -> N
 
 
 def last_guardian(state: GameState, data: GameData) -> bool:
-    """The rift's last floor, whose guardian must be beaten (D-189). The foe of a Trial is not it."""
-    if state.in_trial_fight:
+    """The rift's last floor, whose guardian must be beaten (D-189). The foe of a Trial is not it, nor is
+    anybody in a story's own rift (D-264)."""
+    if state.in_trial_fight or state.in_story_rift:
         return False
     here = rifts.current(state, data)
     return here is not None and here[1].n == here[0].floors[-1].n

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from itertools import combinations
 
-from pantheon.engine import adapted_talents, rifts, settle
+from pantheon.engine import adapted_talents, settle
 from pantheon.engine.own.parts import can_stop, fight_of, note
 from pantheon.engine.state import RUSHES, Foe, GameState
 from pantheon.engine.timeline import Simulation
@@ -61,9 +61,7 @@ def stop_until(sim: Simulation, foe: Foe, key: str, last: int) -> bool:
 def can_give_in(state: GameState, data: GameData, foe: Foe) -> bool:
     """Whether a rule may take a foe out of the fight alive: not an elite, nor a rift's last guardian, which
     must be beaten."""
-    here = rifts.current(state, data)
-    guardian = here is not None and here[1].n == here[0].floors[-1].n
-    return bool(foe.hp) and foe.threat != "elite" and not guardian
+    return bool(foe.hp) and foe.threat != "elite" and not settle.last_guardian(state, data)
 
 
 def gives_in(sim: Simulation, foe: Foe) -> bool:

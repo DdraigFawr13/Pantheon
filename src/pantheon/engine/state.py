@@ -195,6 +195,16 @@ class Npc(BaseModel):
     dead: bool = False  # Known to have died: One More Day gives them a day, and only one.
     ailments: list[str] = Field(default_factory=list)  # What Move a Wound put into them.
     taken: list[str] = Field(default_factory=list)  # What Take a Memory made them forget.
+    # MF11.S9b (D-264), all absent from older saves: `engine/story_loop.py`.
+    from_story: str = ""  # The story whose sheet they are in, and their place there, counted from 0: what
+    story_person: int | None = None  # the rules know them by, never their name.
+    kept_in: str = ""  # The story whose rift holds them, as they were first met or heard of there.
+    shut_in: bool = False  # Held, while the character is outside.
+
+    @property
+    def away(self) -> bool:
+        """Whether nobody can reach them now: for good, or while the character is outside."""
+        return self.gone or self.shut_in
 
     @property
     def fate(self) -> Literal["", "lost", "goes", "dies"]:
@@ -264,6 +274,50 @@ class StoryOffer(BaseModel):
     leave: bool = False
 
 
+LAST_STRETCH = 2  # Scenes: the evening of a pass.
+
+
+class LoopRun(BaseModel):
+    """Where a loop story stands (MF11.S9b, D-264, `engine/story_loop.py`)."""
+
+    n: int = 0  # The current or latest pass; 0 before the first.
+    left: int = 0  # Scenes of it still to play. Only the end of a turn changes it.
+    turns: int = 0  # Scenes in a whole pass.
+    running: bool = False  # The character is inside, in a pass, since before this turn.
+    doors: list[Literal["in", "out"]] = Field(default_factory=list)  # Gone through since the last count.
+    done: bool = False  # No pass begins any more.
+    shut: bool = False  # The last one went by: the rift takes nobody in, and no step opens.
+    last: int | None = None  # The number of the last pass, where the story brought that forward.
+    warned: bool = False  # A scene of the last pass has been told.
+    found: bool = False  # This pass showed a truth or closed a step.
+    stuck: bool = False  # The pass before did neither.
+    nudge: int | None = None  # The nudge that this pass's first scene carries.
+    nudged: list[int] = Field(default_factory=list)  # Those given.
+    skip: Literal["", "evening", "again"] = ""  # What the player asked to skip to, at the end of this turn.
+    felled: list[str] = Field(default_factory=list)  # The story's own foes that died in this pass, by key.
+    fallen: list[str] = Field(default_factory=list)  # Its foes that have paid, as `Foe.own_foe`.
+    guests: dict[str, dict[str, Any]] = Field(default_factory=dict)  # By id, as they were introduced.
+
+    def last_pass(self, passes: int) -> int:
+        """The number of the last pass, of the `passes` the story allows."""
+        return min(passes, self.last or passes)
+
+    def used_up(self, passes: int) -> bool:
+        """Whether, for a character outside, there is none left to begin."""
+        begun = self.n + self.doors.count("in")
+        return self.shut if self.done else begun >= self.last_pass(passes)
+
+    @property
+    def late(self) -> bool:
+        """Whether it is the evening in there, or after it."""
+        return self.n > 0 and self.left <= LAST_STRETCH and (self.running or self.done)
+
+    def at(self, when: str) -> bool:
+        """Whether this turn began `inside`, or in the `evening`: the last two scenes of a pass. Any turn
+        will do for an empty `when`."""
+        return not when or (self.running and (when == "inside" or self.left <= LAST_STRETCH))
+
+
 class StoryRun(BaseModel):
     """The written story under way: when it began, last moved, and opened each of its steps."""
 
@@ -281,6 +335,7 @@ class StoryRun(BaseModel):
     meanwhile: bool = False  # What happens on the way to the next meeting is settled.
     beaten: list[str] = Field(default_factory=list)  # Its lead foe, by id, once he fell.
     turned: int | None = None  # The turn that brought the lead foe down to half his HP in the last meeting.
+    loop: LoopRun | None = None  # Of a loop story (MF11.S9b, D-264).
 
 
 class StoryPast(BaseModel):
@@ -293,6 +348,7 @@ class StoryPast(BaseModel):
     truths: list[str] = Field(default_factory=list)  # Kept for the Journal until then.
     beaten: list[str] = Field(default_factory=list)  # Kept as long: the closing scene can hold a fight.
     held: str = ""  # The promised moment its closing scene stopped at, once (MF11.S5d).
+    loop: LoopRun | None = None  # Kept until then too: the closing scene can still play inside.
 
 
 class Beast(BaseModel):
@@ -473,6 +529,8 @@ class Foe(BaseModel):
     grudge: int | None = None  # It came back over this grudge (MF.S7).
     sore: int | None = None  # The grudge it took as the character left a fight they are back in (MF16.S10c).
     before: bool = False  # It was down already when the character left that fight, and has been counted.
+    own_foe: str = ""  # Which of a loop story's own foes it is, as "<key>:<n>", 0 the strongest (D-264).
+    unpaid: bool = False  # Met in such a story's rift, where nobody pays twice: it counts for nothing.
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
     spared: bool = False  # Brought down and left alive (Stop Short, D-258): beaten all the same.
     swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
@@ -499,6 +557,11 @@ class Foe(BaseModel):
     def worth(self) -> str:
         """The threat it pays and counts as, from before a clever plan (D-232). It fights by `threat`."""
         return self.was or self.threat
+
+    @property
+    def for_nothing(self) -> bool:
+        """Whether it pays nothing and counts for nothing: a companion's extra foe, or an `unpaid` one."""
+        return self.extra or self.unpaid
 
     @property
     def away(self) -> bool:
@@ -693,6 +756,7 @@ class RiftRun(BaseModel):
     floor: int = 1
     won: bool = False
     won_day: int | None = None  # The day of the last win here; None in older saves and before one.
+    story: bool = False  # It is a loop story's own, whose id it has (MF11.S9b, D-264).
 
 
 class Job(BaseModel):
@@ -1679,6 +1743,25 @@ class GameState(BaseModel):
         )
 
     @property
+    def in_story_rift(self) -> bool:
+        """Inside the rift of a loop story (MF11.S9b, D-264)."""
+        return self.rift is not None and self.rift.story
+
+    @property
+    def nothing_lasts(self) -> bool:
+        """In there, and its hours still come again: nothing goes home (D-264)."""
+        return self.in_story_rift and self.loop_now is not None and not self.loop_now[1].done
+
+    @property
+    def loop_now(self) -> tuple[str, LoopRun] | None:
+        """The loop story under way, or whose end no scene has told yet, with where it stands."""
+        if self.story is not None:
+            return (self.story.id, self.story.loop) if self.story.loop is not None else None
+        closing = self.story_closing
+        loop = self.stories[closing].loop if closing is not None else None
+        return (closing, loop) if closing is not None and loop is not None else None
+
+    @property
     def in_trial(self) -> bool:
         """A Trial is on: opened, and not left."""
         return self.trial is not None and not self.trial.away
@@ -1755,6 +1838,103 @@ def _fold_form(state: GameState, payload: dict[str, Any]) -> None:
         foe.sense_bonus = max(foe.sense_bonus, payload["sense_bonus"])
     elif payload["form"] == "wall" and payload.get("standing"):
         fight.wall = payload["standing"]
+
+
+# The events of a loop story (MF11.S9b, D-264, `engine/story_loop.py`).
+_LOOP_EVENTS = (
+    *("pass_begun", "pass_counted", "pass_skipped", "pass_last", "pass_over", "passes_done"),
+    *("guests_settled", "person_renamed", "story_foes_fell"),
+)
+
+
+def _story_door(state: GameState, story: str, way: Literal["in", "out"]) -> None:
+    """The character goes into a loop story's rift, or out of it: who is held there is out of reach
+    outside, until its passes are done."""
+    run = state.story_run(story)
+    loop = run.loop if run is not None else None
+    if loop is not None and not loop.done:
+        loop.doors.append(way)
+    held = way == "out" and not (loop is not None and loop.done and not loop.shut)
+    for person in state.npcs:
+        if person.kept_in == story:
+            person.shut_in = held
+
+
+def _guest_met(state: GameState, payload: dict[str, Any]) -> None:
+    run = state.story_run(payload["kept_in"])
+    if run is not None and run.loop is not None and not run.loop.done:
+        run.loop.guests[payload["id"]] = payload
+
+
+def _as_first_met(state: GameState, loop: LoopRun) -> None:
+    """Each guest is again as they were introduced, and nothing remembers what was done with them."""
+    for guest, card in loop.guests.items():
+        at = next((i for i, n in enumerate(state.npcs) if n.id == guest), None)
+        if at is None:
+            continue
+        name = state.npcs[at].name.casefold()
+        talks = state.npcs[at].talks
+        state.npcs[at] = Npc(**{**card, "shut_in": False, "talks": talks})
+        state.persuaded_on.pop(guest, None)
+        state.settled_people = [n for n in state.settled_people if n != name]
+        state.spared = [s for s in state.spared if s.name.casefold() != name]
+        state.wonders.raised = [n for n in state.wonders.raised if n != guest]
+        if state.wonders.risen is not None and state.wonders.risen.npc == guest:
+            state.wonders.risen = None
+        if state.wonders.kin == guest:
+            state.wonders.kin = None
+
+
+def _fold_loop(state: GameState, type_: str, payload: dict[str, Any]) -> None:
+    if type_ == "person_renamed":
+        person = next(n for n in state.npcs if n.id == payload["id"])
+        for card in state.moment.here if state.moment is not None else []:
+            if card.name == person.name:
+                card.name = payload["name"]
+        person.name = payload["name"]
+        return
+    if type_ == "guests_settled":
+        for person in state.npcs:
+            if person.id in payload["fates"]:
+                person.kept_in, person.shut_in = "", False
+                person.gone = person.gone or payload["fates"][person.id] == "lost"
+                person.region = payload["region"]
+        return
+    run = state.story_run(payload["story"]) or state.stories[payload["story"]]
+    loop = run.loop
+    assert loop is not None
+    match type_:
+        case "pass_begun":
+            loop.n, loop.left, loop.running = payload["n"], payload["left"], True
+            loop.found, loop.stuck, loop.warned, loop.skip, loop.felled = False, False, False, "", []
+            loop.nudge = payload.get("nudge")
+            if loop.nudge is not None:
+                loop.nudged.append(loop.nudge)
+            if payload.get("door"):
+                loop.doors.pop(0)
+            if isinstance(run, StoryRun):
+                run.moved, run.reached = payload["turn"], True
+            _wake(state, payload["story"])
+            _as_first_met(state, loop)
+        case "pass_counted":
+            loop.left, loop.skip = payload["left"], ""
+            loop.warned = loop.warned or payload.get("told", False)
+        case "pass_skipped":
+            loop.skip = payload["to"]
+        case "pass_last":
+            loop.last, loop.warned = payload["n"], False
+        case "pass_over":
+            loop.running, loop.skip, loop.stuck = False, "", payload["stuck"]
+            if payload.get("door"):
+                loop.doors.pop(0)
+        case "passes_done":
+            loop.done, loop.shut, loop.running, loop.doors = True, payload["shut"], False, []
+            for person in state.npcs:
+                if person.kept_in == payload["story"] and not loop.shut:
+                    person.shut_in = False
+        case "story_foes_fell":
+            loop.felled += payload["felled"]
+            loop.fallen += payload["fallen"]
 
 
 def settled_before(state: GameState, name: str) -> bool:
@@ -2703,12 +2883,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 rare_story_state.note_beaten(state)
             state.fight = None
             state.cooldowns = {}
-            if state.rift is not None and payload["result"] in WON:
+            if state.rift is not None and not state.rift.story and payload["result"] in WON:
                 state.rift.won = True
                 state.rift.won_day = state.day
         case "rift_entered":
             state.left_fight = None  # Each of these leaves the place of a fight left behind (MF16.S10c).
-            state.rift = RiftRun(rift=payload["rift"])
+            state.rift = RiftRun(rift=payload["rift"], story=payload.get("story", False))
+            if state.rift.story:
+                _story_door(state, payload["rift"], "in")
         case "rift_descended":
             state.left_fight = None
             if state.rift is not None:
@@ -2717,6 +2899,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
         case "rift_left":
             state.left_fight = None
+            if state.in_story_rift:
+                _story_door(state, payload["rift"], "out")
             state.rift = None
         case "rift_closed":
             state.closed_rifts.append(payload["rift"])
@@ -2913,6 +3097,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _wake(state, payload["story"])
         case "story_begun":
             state.story = StoryRun(id=payload["story"], turn=payload["turn"], moved=payload["turn"])
+            state.story.loop = LoopRun(turns=payload["pass_turns"]) if "pass_turns" in payload else None
             state.stories.pop(payload["story"], None)
             state.story_near = state.story_offer = None
             _wake(state, payload["story"])
@@ -2926,6 +3111,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             tale = state.story_run(payload["story"])
             if tale is not None:
                 past.truths, past.beaten = tale.truths, tale.beaten
+                past.loop = tale.loop if payload["ending"] else None
                 if tale is state.story_apart:
                     state.story_apart = None
                 else:
@@ -2938,6 +3124,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             tale = state.story_run(payload["story"])
             assert tale is not None
             tale.truths.append(payload["truth"])
+            if tale.loop is not None:
+                tale.loop.found = True
             tale.reached = True
             tale.moved = payload["turn"]
             _wake(state, payload["story"])
@@ -2976,11 +3164,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "story_reached":
             assert state.story is not None
             state.story.reached = True
+        case str() if type_ in _LOOP_EVENTS:
+            _fold_loop(state, type_, payload)
         case "story_held":
             state.stories[payload["story"]].held = payload["moment"]
         case "story_paid":
             state.stories[payload["story"]].paid = True
             state.stories[payload["story"]].truths = []
+            state.stories[payload["story"]].loop = None
             state.place_changes.setdefault(payload["place"], []).append(
                 f"{payload['story']}.{payload['ending']}"
             )
@@ -3053,6 +3244,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.story.moved = payload.get("turn", state.story.moved)
                 state.story.closed[payload["beat"]] = state.story.moved
                 state.story.reached = True
+                if state.story.loop is not None and not payload.get("happens"):
+                    state.story.loop.found = True
                 _wake(state, state.story.id)
             for hook in state.hooks:
                 if hook.id == payload.get("hook_id"):
@@ -3207,6 +3400,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 next(n for n in state.npcs if n.id == payload["npc"]).gone = True
         case "npc_introduced":
             state.npcs.append(Npc(**payload))
+            if payload.get("kept_in") and not payload.get("remembers"):
+                _guest_met(state, payload)
         case "person_talks":
             next(n for n in state.npcs if n.id == payload["id"]).talks = payload["talks"]
         case "disposition_changed":

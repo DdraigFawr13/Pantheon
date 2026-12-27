@@ -435,7 +435,7 @@ def kin(state: GameState) -> Npc | None:
 def _kin_can(state: GameState) -> Npc | None:
     """The kin, if they can take a share now: alive, whole, and not in the ice."""
     person = kin(state)
-    if person is None or person.gone or in_ice(state, person.id):
+    if person is None or person.away or in_ice(state, person.id):
         return None
     return None if person.hurt_until is not None and state.day < person.hurt_until else person
 
@@ -482,7 +482,7 @@ def one_more_day(sim: Simulation, args: RareUse) -> dict[str, Any]:
         raise Rejected(f"{person.name} has had their one day; nobody has a second")
     if state.wonders.risen is not None:
         raise Rejected("someone is already living their one day")
-    if person.gone and person.fate not in _DEATH_KINDS:
+    if person.away and person.fate not in _DEATH_KINDS:
         raise Rejected(f"{trust.out_of_reach(person)}, not dead")
     tell(
         sim,
@@ -542,7 +542,7 @@ def castle_until_dawn(sim: Simulation, args: RareUse) -> dict[str, Any]:
 def _lie_ends(sim: Simulation, lie: Lie) -> None:
     state = sim.state
     tell(sim, "lie_known", f"Dawn: {lie.place} knows it was a lie, and that you told it")
-    for person in [n for n in state.npcs if n.id in lie.heard and not n.gone]:
+    for person in [n for n in state.npcs if n.id in lie.heard and not n.away]:
         trust.remember(sim, person, "harm", f"You made them believe a lie: {_as_part(lie.words)}.")
     add_engine_hook(
         sim,
@@ -771,7 +771,7 @@ def price_unpaid(sim: Simulation, hook: Hook) -> None:
 
 def light_shut(state: GameState) -> bool:
     """Whether nothing is hidden that could come out."""
-    return not thought_dead(state) and not any(n.taken and not n.gone for n in state.npcs)
+    return not thought_dead(state) and not any(n.taken and not n.away for n in state.npcs)
 
 
 def come_to_light(sim: Simulation, what: str, npc: str) -> dict[str, Any]:
@@ -825,7 +825,7 @@ def settle(sim: Simulation) -> None:
     if brew is not None and brew.turn is not None and brew.turn < sim.turn:
         tell(sim, "poison_told", "")
     person = kin(state)
-    if person is not None and (person.gone or person.disposition in ("wary", "hostile")):
+    if person is not None and (person.away or person.disposition in ("wary", "hostile")):
         tell(sim, "kin_ended", f"Blood Kin: {person.name} is your kin no longer")
 
 
@@ -900,7 +900,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
         f"{n.name} has forgotten, and never brings it up: {'; '.join(n.taken)}. If the story has them learn "
         "it was taken, come_to_light with memory."
         for n in state.npcs
-        if n.taken and not n.gone
+        if n.taken and not n.away
     ]
     found += [
         f"{n.name} carries what was moved into them: {'; '.join(n.ailments)}."

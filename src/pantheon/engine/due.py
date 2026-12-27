@@ -42,9 +42,12 @@ def precondition_view(state: GameState, data: GameData) -> dict[str, Any]:
 
 
 def own_paths(story: StoryRun | StoryPast | None) -> dict[str, Any]:
-    """What only this story's own conditions read: its truths, and whether its lead foe fell (D-263)."""
+    """What only this story's own conditions read: its truths, whether its lead foe fell (D-263), and how
+    far a loop story is (D-264)."""
     truths, beaten = (story.truths, story.beaten) if story is not None else ((), ())
-    return {"truth": dict.fromkeys(truths, True), "beaten": dict.fromkeys(beaten, True)}
+    loop = story.loop if story is not None else None
+    found: dict[str, Any] = {"truth": dict.fromkeys(truths, True), "beaten": dict.fromkeys(beaten, True)}
+    return {**found, "pass": loop.n} if loop is not None else found
 
 
 def _path_problem(path: str, state: GameState, data: GameData, own_id: int) -> str | None:

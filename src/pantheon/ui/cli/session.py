@@ -410,7 +410,8 @@ def god_codex_lines(world: World) -> dict[str, str]:
     return found
 
 
-_FATES = {"goes": "Gone", "dies": "Died"}  # On the People list; anyone else out of reach is Lost.
+# On the People list; anyone else out of reach is Lost.
+_FATES = {"goes": "Gone", "dies": "Died", "in": "Still in there"}
 
 
 def _pill(data: GameData, tag: str | None) -> str:
@@ -2931,8 +2932,12 @@ class Session:
                         "tier": n.tier,
                         "disposition": n.disposition,
                         "turn": n.turn,
-                        **({"gone": True} if n.gone else {}),
-                        **({"fate": _FATES[n.fate]} if n.fate in _FATES else {}),
+                        **({"gone": True} if n.away else {}),
+                        **(
+                            {"fate": _FATES[fate]}
+                            if (fate := "in" if n.shut_in else n.fate) in _FATES
+                            else {}
+                        ),
                         **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
                         **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
                         **(

@@ -773,6 +773,10 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             return [f"{p['name']} goes on later."]
         case "story_returned":
             return [f"[bold]{p['name']} goes on.[/bold]"]
+        case "pass_begun" if (
+            p["n"] > 1 and data is not None and (arc := data.arc_of(p["story"])) and arc.loop
+        ):
+            return [f"[bold]{arc.loop.again}[/bold]"]
         case "story_ended" if p["left"]:
             return [f"You let {p['name']} go"]
         case "story_paid" if data is not None and (arc := data.arc_of(p["story"])):
@@ -1156,7 +1160,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines += _vow_lines(type_, p)
             case str() if type_.startswith("housemate_"):
                 lines += _housemate_lines(type_, p)
-            case str() if type_.startswith("story_"):
+            case str() if type_.startswith("story_") or type_ == "pass_begun":
                 lines += _story_lines(type_, p, data)
             case str() if type_.startswith("beast_"):
                 lines += _beast_lines(type_, p, data)

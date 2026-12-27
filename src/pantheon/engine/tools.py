@@ -51,6 +51,7 @@ from pantheon.engine import (
     legend_rolls,
     lessons,
     limits,
+    loop_foes,
     magic,
     mix_talents,
     new_talents,
@@ -72,6 +73,7 @@ from pantheon.engine import (
     skill_growth,
     stories,
     story_foes,
+    story_loop,
     talent_days,
     talent_growth,
     talent_moves,
@@ -95,7 +97,6 @@ from pantheon.engine.calendar import (
     close_bounty,
     counted_days,
     date_of,
-    hour_of,
     night_minutes,
     pass_time,
 )
@@ -164,6 +165,7 @@ from pantheon.engine.state import (
     Foe,
     GameState,
     Hook,
+    Npc,
     Shard,
     TrialFoe,
 )
@@ -1180,6 +1182,20 @@ class HoldEnd(_Args):
         min_length=1,
         max_length=200,
         description="Where the scene stopped and what the character promised to do there, as they know it.",
+    )
+
+
+class SkipHours(_Args):
+    """In a place where the same hours come again and again, the player says they would rather skip some of
+    them. Only when they ask for it in this turn's move."""
+
+    to: Literal["evening", "again"] = Field(
+        description="evening: to the last two scenes before it ends. again: it begins again after this scene."
+    )
+    chosen: str = Field(
+        min_length=1,
+        max_length=200,
+        description="The piece of the player's own move that asks, word for word.",
     )
 
 
@@ -2429,7 +2445,7 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     else:
         pass_time(sim, minutes_each * args.count, args.span, args.reason)
     date = date_of(state.day)
-    return {"date": date.view(), "hour": hour_of(state.minutes), **more}
+    return {"date": date.view(), "hour": story_loop.hour(state, sim.rules.data), **more}
 
 
 def _send_petition(sim: Simulation, args: SendPetition) -> dict[str, Any]:
@@ -2715,12 +2731,12 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     kind, _, god = args.role.partition(":")
     if kind.strip().lower() == "vessel" and god.strip().lower() not in data.god_ids():
         raise Rejected(f"{args.role} names no god")
+    own = story_loop.own_person(state, data, args.name)
+    if own is not None:  # Somebody of a loop story, whatever they are called now (D-264).
+        return _introduce_own(sim, args, own, talks)
     for npc in state.npcs:
         if same_name(words, name_words(npc.name)):
-            if not talks or npc.talks or npc.written:
-                raise Rejected(f"{npc.name} is already known")
-            sim.emit("person_talks", {"id": npc.id, "talks": talks})
-            return {"npc": npc.name, "talks": talks}
+            return _known_already(sim, npc, talks)
     came = state.past  # MF.S11: part of their name means them; a longer name is someone else's.
     if came is not None and set(words) <= set(name_words(came.name)):
         how = "only meet_past_character brings them in" if came.ended == "retired" else "they died years ago"
@@ -2764,6 +2780,53 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
         **({"deeds": [_past_deed(sim, args.disposition, past)]} if past else {}),
         **({"talks": talks} if talks else {}),
         **heard,
+        **story_loop.marks(state, None, args.heard_of),
+    }
+    sim.emit("npc_introduced", payload)
+    return payload
+
+
+def _known_already(sim: Simulation, npc: Npc, talks: str) -> dict[str, Any]:
+    if not talks or npc.talks or npc.written:
+        raise Rejected(f"{npc.name} is already known")
+    sim.emit("person_talks", {"id": npc.id, "talks": talks})
+    return {"npc": npc.name, "talks": talks}
+
+
+def _introduce_own(
+    sim: Simulation, args: IntroduceNpc, own: story_loop.OwnPerson, talks: str
+) -> dict[str, Any]:
+    """Somebody of a loop story: one entry whichever of their names is used, and never under a name that is
+    still a secret."""
+    state, data = sim.state, sim.rules.data
+    words, true = name_words(args.name), name_words(own.person.name)
+    if own.hidden and not same_name(words, name_words(own.person.as_)):
+        raise Rejected(f"introduce them as {own.shown}; the character doesn't know their name yet")
+    met = own.met or next((n for n in state.npcs if same_name(true, name_words(n.name))), None)
+    if met is not None:
+        if met.name != own.shown and same_name(words, true) and met is own.met:
+            story_loop.rename(sim, met, own.shown)
+            return {"npc": own.shown}
+        return _known_already(sim, met, talks)
+    canon = next((n for n in data.regions.notables if n.name == own.person.name), None)
+    here = data.regions.region_of(state.region)
+    cap = here.tier_cap if here else None
+    if canon is None and here is not None and cap is not None and args.tier > cap:
+        raise Rejected(f"nobody above Tier {cap} lives in {here.name} (regions.yaml cap)")
+    _count(sim, "introduce_npc", MAX_NPCS_PER_TURN, "at most 2 people a turn")
+    slug = "_".join(name_words(own.person.as_ or own.person.name))
+    taken = {n.id for n in state.npcs}
+    payload = {
+        "id": slug if slug not in taken else f"{slug}_{own.arc.id}",
+        "name": own.shown,
+        "role": canon.role if canon else args.role,
+        "tier": canon.tier if canon else args.tier,
+        "disposition": canon.disposition if canon else args.disposition,
+        "turn": sim.turn,
+        "region": state.region,
+        **({"talks": talks} if talks else {}),
+        **({"heard_of": True} if args.heard_of else {}),
+        **story_loop.marks(state, own, args.heard_of),
     }
     sim.emit("npc_introduced", payload)
     return payload
@@ -3410,8 +3473,15 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
 ONE_DOWN = {"elite": "standard", "standard": "minion"}  # What a plan leaves of a foe (D-232).
 
 
+def _leave_rift(sim: Simulation, args: LeaveRift) -> dict[str, Any]:
+    story_loop.check_leave(sim)
+    return rifts.leave(sim, args.reason)
+
+
 def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     data = sim.rules.data
+    if sim.state.in_story_rift and (args.back or args.grudge is not None):  # D-264.
+        raise Rejected("in there the only foes are the story's own and people; name them in foes")
     if args.back:
         if args.foes or args.grudge is not None or args.ambush or args.tracked:
             raise Rejected("back brings the foes that were left; no foes, grudge, ambush or tracked with it")
@@ -3453,14 +3523,12 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if not named and not foe.person:
             raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
         creatures.append(named or None)
-    story_foes.check(
-        sim.state,
-        data,
-        [
-            story_foes.Comer(f.name, c or "", f.tier, f.was or f.threat, bool(f.kind))
-            for f, c in zip(args.foes, creatures, strict=True)
-        ],
-    )
+    comers = [
+        story_foes.Comer(f.name, c or "", f.tier, f.was or f.threat, bool(f.kind))
+        for f, c in zip(args.foes, creatures, strict=True)
+    ]
+    story_loop.check_foes(sim.state, data, comers)
+    story_foes.check(sim.state, data, comers)
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
     rare_story.check_fight(sim, [f.name for f in args.foes])
@@ -3475,6 +3543,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         [f.kind for f in args.foes],
         creatures,
         was=[f.was for f in args.foes],
+        own_foes=story_loop.own_foes(sim.state, data, comers),
     )
 
 
@@ -3502,7 +3571,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     legend_people.fight_ending(sim)
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
-    lead_foe.fight_over(sim, fight)
+    loop_foes.fight_over(sim, fight)
     grudges.fight_over(sim, fight, result)
     rare_story.fight_ending(sim)
     settle_levels(sim)
@@ -5425,7 +5494,7 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
             )
     _check_own_roll(state, data, stored)
     if check.asks is None and check.stat == "presence" and not action.asks_nobody and not check.trial:
-        known = [n for n in first_names.spoken_of(state, action.label) if not n.gone]
+        known = [n for n in first_names.spoken_of(state, action.label) if not n.away]
         if counted := [n.name for n in known if trust.ask_bonus(state, n.name)]:
             raise Rejected(
                 f"how {counted[0]} sees the character changes this roll: set asks to them in the check, or "
@@ -5734,6 +5803,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_story": (OfferStory, _offer_story),
     "find_truth": (FindTruth, _find_truth),
     "hold_end": (HoldEnd, _hold_end),
+    "skip_hours": (SkipHours, lambda sim, a: story_loop.skip_hours(sim, a.to, a.chosen)),
     "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (
@@ -5781,7 +5851,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "enter_rift": (EnterRift, lambda sim, a: rifts.enter(sim, a.rift, a.reason)),
     "descend": (Descend, lambda sim, a: rifts.descend(sim, a.reason)),
     "clear_floor": (ClearFloor, lambda sim, a: rifts.clear_floor(sim, a.reason)),
-    "leave_rift": (LeaveRift, lambda sim, a: rifts.leave(sim, a.reason)),
+    "leave_rift": (LeaveRift, _leave_rift),
     "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
@@ -5861,6 +5931,8 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
             raise Rejected(
                 f"a {trials.name(sim.state)} is on, and only its own {own_moves} go ahead until it ends"
             )
+        if sim.state.nothing_lasts:
+            story_loop.check_lasts(sim.state, name, parsed.model_dump())
         data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))

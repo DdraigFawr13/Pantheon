@@ -236,7 +236,7 @@ def fight_ending(sim: Simulation, result: str = "") -> None:
     """Just before a fight ends: the last foe in it that gave in will stand with the character in the next.
     The one more foe a companion brings counts for nothing here either (D-170)."""
     state = sim.state
-    if state.fight is None or result == "reckoning":
+    if state.fight is None or result == "reckoning" or state.in_story_rift:  # There, nothing lasts (D-264).
         return
     spared = [f for f in state.fight.foes if f.settled and not f.swept and not f.extra]
     if spared:
@@ -328,5 +328,5 @@ def settle(sim: Simulation) -> None:
         sim.emit("truth_closed", {"name": state.truth_owed.name})
     for hook in [h for h in state.hooks if their_side(h) and not h.resolved]:
         person = _partner(state, hook)
-        if person is not None and person.gone:
+        if person is not None and person.away:
             sim.emit("hook_closed", {"hook_id": hook.id, "reason": trust.out_of_reach(person)})

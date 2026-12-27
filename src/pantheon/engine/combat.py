@@ -24,10 +24,10 @@ from pantheon.engine import (
     ground,
     grudges,
     jobs,
-    lead_foe,
     legend_fights,
     legend_people,
     legend_rolls,
+    loop_foes,
     new_talents,
     own,
     own_paths,
@@ -141,12 +141,14 @@ def start_fight(
     grudge: Grudge | None = None,
     was: Sequence[str | None] = (),
     trial: int | None = None,
+    own_foes: Sequence[tuple[str, bool]] = (),
 ) -> dict[str, Any]:
     """`trial`: the fight way of a Trial (D-233), and the percent of its HP its foe starts with. The character
     is alone in it, and its foe counts for nothing else.
     `was` is each foe's threat before the character's plan weakened it (D-232).
     `creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
-    `grudge` marks the one foe as come back, with its extra hits (MF.S7)."""
+    `grudge` marks the one foe as come back, with its extra hits (MF.S7).
+    `own_foes`, in a loop story's rift: which of its own foes each is, and whether it is `unpaid` (D-264)."""
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
     named = sim.rules.data.affinities.all_named()
@@ -201,6 +203,16 @@ def start_fight(
             **(
                 {"extra": True, "xp_paid": True, "learned": True}
                 if trial is not None or (more is not None and number == len(listed))
+                else {}
+            ),
+            **(
+                {"unpaid": True, "xp_paid": True, "learned": True}
+                if number <= len(own_foes) and own_foes[number - 1][1]
+                else {}
+            ),
+            **(
+                {"own_foe": own_foes[number - 1][0]}
+                if number <= len(own_foes) and own_foes[number - 1][0]
                 else {}
             ),
             **({"grudge": grudge.id} if grudge else {}),
@@ -633,7 +645,7 @@ def _end_exchange(
         vows.fight_ending(sim, result)
         comeback.keep(sim, result)
         sim.emit("fight_ended", {"result": result})
-        lead_foe.fight_over(sim, fight)
+        loop_foes.fight_over(sim, fight)
         grudges.fight_over(sim, fight, result)
         rare_foes.fight_over(sim, fight, result)
         rare_story.fight_ending(sim)
@@ -2169,7 +2181,7 @@ def _die(sim: Simulation) -> None:
         legend_people.fight_ending(sim, "reckoning")
         vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
-        lead_foe.fight_over(sim, fight)
+        loop_foes.fight_over(sim, fight)
         grudges.fight_over(sim, fight, "reckoning")
         rare_story.fight_ending(sim)
 
@@ -2190,7 +2202,7 @@ def leave_fight(sim: Simulation, reason: str) -> None:
     fight = sim.state.fight
     sim.emit("fight_ended", {"result": "story", "reason": reason})
     if fight is not None:
-        lead_foe.fight_over(sim, fight)
+        loop_foes.fight_over(sim, fight)
     rare_story.fight_ending(sim)
     settle_levels(sim)
 

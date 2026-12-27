@@ -249,7 +249,7 @@ def fighter(state: GameState, data: GameData) -> dict[str, Any] | None:
     if side is None or held is None or held.search_until is not None or hurt(state, side.hurt_until):
         return None
     style, person = style_of(data, held.style), side.person
-    if person is not None and person.gone:  # Their story took them this very turn (MF.S6d).
+    if person is not None and person.away:  # Their story took them this very turn (MF.S6d).
         return None
     trait = ally_trait(state, data)
     rally = trait.hit if trait is not None else 0
@@ -680,7 +680,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         return
     if side.person is not None and held.since_turn is None:  # A save from before stories counted turns.
         sim.emit("companion_clock_set", {"turn": sim.turn})
-    if side.person is not None and side.person.gone:
+    if side.person is not None and side.person.away:
         _part(sim, side, side.person.fate)
         for hook in [h for h in state.hooks if h.who == side.name and not (h.resolved or h.grudge)]:
             sim.emit("hook_closed", {"hook_id": hook.id, "reason": f"{side.name} is gone for good"})

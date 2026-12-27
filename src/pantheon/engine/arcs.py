@@ -12,7 +12,7 @@ from typing import Any
 from pantheon.engine import offers
 from pantheon.engine.checks import Outcome
 from pantheon.engine.hooks import add_engine_hook
-from pantheon.engine.state import WON, GameState
+from pantheon.engine.state import WON, GameState, LoopRun
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData
 
@@ -48,6 +48,11 @@ def _check_chosen(sim: Simulation, chosen: str) -> None:
     """The words that settled a step are the player's own, this turn (D-236, R8 and R9)."""
     if sim.checks and all(o is Outcome.FAILURE for o in sim.checks.values()):
         raise Rejected("words don't undo a failed roll: leave chosen out, or record the step failed")
+    check_quoted(sim, chosen)
+
+
+def check_quoted(sim: Simulation, chosen: str) -> None:
+    """`chosen` is what the player typed this turn, in their own words and enough of them."""
     said = "" if sim.said.lstrip().startswith("[") else offers.plain(sim.said)  # In brackets: the engine's.
     words = offers.plain(chosen)
     if not words or f" {words} " not in f" {said} ":
@@ -68,6 +73,27 @@ def _check_proof(sim: Simulation, beat: Beat, chosen: str) -> None:
     elif not paid_off(sim):
         ask = ", or with chosen: the player's own words that settled it" if beat.proof == "choice" else ""
         raise Rejected(f"{beat.id} is done only after a check that paid off or a won fight this turn{ask}")
+
+
+def _check_loop(loop: LoopRun, beat: Beat, outcome: str, way: str | None) -> None:
+    """A loop story's step (MF11.S9b, D-264): what goes wrong in one pass is no failed step, and some ways
+    need the character to be there, the evening, or a death."""
+    if outcome == "failed" and not beat.can_fail and not loop.done:
+        raise Rejected(
+            f"{beat.id} is not failed yet: the same hours come again, so record nothing and let the next "
+            "time be the answer"
+        )
+    taken = next((w for w in beat.ways if w.id == way), None)
+    if taken is None:
+        return
+    if not loop.at(taken.at):
+        there = "in there" if taken.at == "inside" else "in there in the last two scenes before it ends"
+        raise Rejected(f"{taken.id} is done only {there}; what is planned before that settles nothing")
+    if taken.fell is not None and taken.fell not in loop.felled:
+        raise Rejected(
+            f"{taken.id} is done only once that foe has died in these hours; driven off, talked down or fled "
+            "doesn't count"
+        )
 
 
 def record(
@@ -100,6 +126,8 @@ def record(
             f"{way} needs {', '.join(unknown)}, which the character has not found out; if a scene has shown "
             "it, call find_truth first"
         )
+    if sim.state.story.loop is not None:
+        _check_loop(sim.state.story.loop, beat, outcome, way)
     if outcome == "done":
         _check_proof(sim, beat, chosen)
         if ways and way is None:
@@ -134,6 +162,8 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str, way:
     }
     if way is not None:
         payload["way"] = way
+    if arc.loop is not None and beat.proof == "happens":  # It got the player nowhere (D-264).
+        payload["happens"] = True
     sim.emit("beat_recorded", payload)
     if outcome == "done":
         effects = beat.on_done

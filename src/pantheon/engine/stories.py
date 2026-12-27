@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import arcs, gear, story_foes
+from pantheon.engine import arcs, gear, story_foes, story_loop
 from pantheon.engine.due import own_paths, precondition_view
 from pantheon.engine.loot import scaled_xp
 from pantheon.engine.progression import gain_xp
@@ -39,6 +39,8 @@ def _ready(state: GameState, arc: Arc, view: dict[str, Any]) -> list[Beat]:
     """The steps not closed that a yes would open: their condition holds, or an old save had them due. Of a
     woven story none from a later meeting; one that an earlier meeting never opened may open yet (D-263)."""
     run = state.story_run(arc.id)
+    if run is not None and run.loop is not None and run.loop.shut:  # Its last hours went by (D-264).
+        return []
     now = run.meeting if run is not None else 1
     return [
         b
@@ -110,7 +112,7 @@ def _here(state: GameState) -> list[str]:
 def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
     """`offer_story`: put the card to the player, for the near story or, with `leave`, the running one or one
     that is between two meetings."""
-    state, data = sim.state, sim.rules.data
+    state = sim.state
     if state.fight is not None or state.downed:
         raise Rejected("not in a fight or while the character is Downed")
     if state.story_offer is not None or _other_offer(state):
@@ -123,11 +125,18 @@ def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
             f"{story} is not a story that is {kind}" + (f"; {' and '.join(known)} is" if known else "")
         )
     running = state.story is not None and state.story.id == story
-    if leave and running and not arcs.due_beats(state, data) and not to_come(state, data, sim.turn):
+    if leave and running and _is_over(sim):
         raise Rejected(f"{story} has no open step, so it ends with this turn anyway")
     sim.count_call("offer_story", 1)
     sim.emit("story_offered", {"story": story, "leave": leave, "turn": sim.turn})
     return {"story": story, "note": "The game asks the player; never answer for them."}
+
+
+def _is_over(sim: Simulation) -> bool:
+    """Whether the running story has nothing left to open, so that it ends with this turn (R12)."""
+    state, data = sim.state, sim.rules.data
+    waits = arcs.due_beats(state, data) or to_come(state, data, sim.turn)
+    return not waits and not story_loop.goes_on(state)
 
 
 def find_truth(sim: Simulation, truth: str, clue: int) -> dict[str, Any]:
@@ -147,6 +156,7 @@ def find_truth(sim: Simulation, truth: str, clue: int) -> dict[str, Any]:
         raise Rejected(f"{truth} is already found")
     sim.count_call("find_truth", _TRUTHS_A_TURN)
     sim.emit("truth_found", {"story": arc.id, "truth": truth, "way": clue, "turn": sim.turn})
+    story_loop.truth_found(sim, arc, truth)
     return {"truth": truth, "note": "It stands in the Journal now."}
 
 
@@ -185,14 +195,26 @@ def answer(sim: Simulation, yes: bool) -> str:
         if yes:
             sim.emit("story_kept", {"story": arc.id, "turn": sim.turn, "reason": "chosen"})
             return ""
-        _end(sim, arc, "", left=True)
-        arcs.run_effects(sim, arc.left.effects, f"story:{arc.id}", arc.name, witnessed=False)
+        if _stands(sim.state):
+            _close(sim, arc, _view(sim, sim.state.story))
+        else:
+            _end(sim, arc, "", left=True)
+            arcs.run_effects(sim, arc.left.effects, f"story:{arc.id}", arc.name, witnessed=False)
+            story_loop.settle_guests(sim, arc, arc.left)
+            story_loop.come_out(sim)
         return f"[I let {arc.name} go. Narrate the moment.]"
     if not yes:
         _refuse(sim, arc.id, "refused")
         return ""
-    sim.emit("story_begun", {"story": arc.id, "name": arc.name, "adopted": False, "turn": sim.turn})
+    begun = {"story": arc.id, "name": arc.name, "adopted": False, "turn": sim.turn}
+    sim.emit("story_begun", {**begun, **story_loop.begun(arc)})
     return f"[I take up {arc.name}. Narrate the moment.]"
+
+
+def _stands(state: GameState) -> bool:
+    """Whether the player has already done what a loop story asks: letting it go then ends it as it stands
+    (D-264)."""
+    return state.story is not None and state.story.loop is not None and state.story.loop.done
 
 
 def offer_choices(state: GameState, data: GameData) -> list[tuple[str, str, str]]:
@@ -207,7 +229,9 @@ def offer_choices(state: GameState, data: GameData) -> list[tuple[str, str, str]
             (
                 "story:no",
                 f"Let {arc.name} go",
-                "The story ends here without you. It pays nothing and does not come back.",
+                "The story ends here, as things stand now."
+                if _stands(state) and state.story is not None and state.story.id == arc.id
+                else "The story ends here without you. It pays nothing and does not come back.",
             ),
         ]
     return [
@@ -247,6 +271,9 @@ def settle(sim: Simulation, story: bool = True) -> None:
         if story:
             _turn(sim)
         return
+    story_loop.come_out(sim)
+    if story:
+        story_loop.settle(sim)
     view = _view(sim, state.story)
     _adopt(sim, view)
     if story:
@@ -257,7 +284,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         _open_steps(sim, running, view)
     if not story:
         return
-    if running is not None and not arcs.due_beats(state, data) and not to_come(state, data, sim.turn):
+    if running is not None and _is_over(sim):
         assert state.story is not None
         if state.story.meeting < running.last_meeting and not state.story.beaten:
             ahead = {"meeting": state.story.meeting + 1, "turn": sim.turn}
@@ -324,6 +351,8 @@ def _meanwhile(sim: Simulation) -> None:
     rules, found = sim.rules.data.stories, _apart(sim.state, sim.rules.data)
     assert rules is not None
     if found is None or found[0].meanwhile or sim.turn - found[2] < rules.apart_turns // 2:
+        return
+    if sim.state.in_story_rift:  # Out there it waits until the character is back (D-264).
         return
     run, arc, _ = found
     rows = arc.meetings[run.meeting - 2].meanwhile if run.meeting <= arc.last_meeting else ()
@@ -425,6 +454,7 @@ def _pay(sim: Simulation) -> None:
     title = pays.title if pays.title not in held else None
     paid = {"story": story, "ending": ending.id, "place": ending.place.id, "xp": xp}
     sim.emit("story_paid", {**paid, "item": pays.item, "title": title, "turn": sim.turn})
+    story_loop.settle_guests(sim, arc, ending)
     gain_xp(sim, xp, "story", f"story over: {arc.name}")
     if item := data.item_of(pays.item or ""):
         told = {"item": item.id, "quantity": 1, "reason": arc.name}
@@ -459,7 +489,8 @@ def _open_steps(sim: Simulation, arc: Arc, view: dict[str, Any]) -> None:
 
 
 def _fits(state: GameState, arc: Arc, view: dict[str, Any]) -> bool:
-    return evaluate(parse(arc.start.when), view) and bool(_ready(state, arc, view))
+    opens = arc.loop is not None or _ready(state, arc, view)  # The first may be opened in there (D-264).
+    return evaluate(parse(arc.start.when), view) and bool(opens)
 
 
 def _look_near(sim: Simulation, view: dict[str, Any]) -> None:
@@ -558,7 +589,7 @@ def _apart_lines(state: GameState, data: GameData) -> list[str]:
     so_far = "; ".join(f"{b.id} {_how(state, b)}" for b in closed)
     return [
         rest,
-        *sheet_lines(arc),
+        *sheet_lines(state, arc),
         *story_foes.lines(state, data, arc),
         *([f"  So far: {so_far}."] if so_far else []),
         *_truth_lines(arc.truths, run.truths),
@@ -587,11 +618,11 @@ def _own_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
             f"and no more; then call offer_story with story {arc.id}. Never answer for the player, and "
             "don't bring it up in a fight."
         ),
-        *sheet_lines(arc),
+        *sheet_lines(state, arc),
     ]
 
 
-def sheet_lines(arc: Arc) -> list[str]:
+def sheet_lines(state: GameState, arc: Arc) -> list[str]:
     """What is true behind a story, and its people: the same for as long as it lasts."""
     lines = [
         "  What is true behind it, for you alone. The player learns it only from what the character sees, "
@@ -600,7 +631,9 @@ def sheet_lines(arc: Arc) -> list[str]:
         f"  {arc.sheet.strip()}",
     ]
     return lines + [
-        f"  - {p.name}, {p.role}; knows {p.knows}; wants {p.wants}; talks {p.voice}" for p in arc.people
+        f"  - {story_loop.sheet_name(state, arc, p)}, {p.role}; knows {p.knows}; wants {p.wants}; "
+        f"talks {p.voice}"
+        for p in arc.people
     ]
 
 
@@ -617,16 +650,17 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
     rests = _RESTS if f"story:{arc.id}" in state.way_rests else ""
     lines = [
         f"The story under way: {arc.name} ({arc.id}){rests}.",
-        *sheet_lines(arc),
+        *sheet_lines(state, arc),
         *story_foes.lines(state, data, arc),
         *story_foes.turn_lines(state, arc, turn),
+        *story_loop.lines(state, arc),
     ]
     closed = [b for b in arc.beats if b.id in state.beats]
     if closed:
         lines.append("  So far: " + "; ".join(f"{b.id} {_how(state, b)}" for b in closed) + ".")
     found = arcs.due_beats(state, data)
     coming = to_come(state, data, turn) if turn is not None else []
-    if not found and not coming:
+    if not found and not coming and not story_loop.goes_on(state):
         note = "  No step is open any more. The scene after this one tells how it ends, so don't tell it yet."
         return [*lines, note]
     lines += _truth_lines(arc.truths, state.story.truths)
@@ -728,7 +762,8 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
         "player's move, then show how it came to this; if that takes some days, let them pass. Nobody has "
         f"told the player yet.{given} Name no XP, and open nothing new in that story: the game's own card "
         "stands below this scene.",
-        *sheet_lines(arc),
+        *story_loop.end_lines(state),
+        *sheet_lines(state, arc),
         *story_foes.lines(state, data, arc),
     ]
 

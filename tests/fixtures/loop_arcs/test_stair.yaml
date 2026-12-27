@@ -1,0 +1,84 @@
+# A made-up story inside a rift for the tests (MF11.S9b; docs/research/spoilers/2026-12-27-rift-rules.md). Not canon.
+id: test_yard
+name: The Test Yard
+region: ford_reaches
+length: several sittings
+offer: The test porter lost a friend down the steps.
+start:
+  when: town == "cinder_ford" and steps >= 1
+  asks: The test porter asks who dares go down.
+sheet: PLANTED the clock man wound the test clock wrong.
+loop:
+  rift: {name: The Test Steps, text: Steps go down to a yard in the sun., tier: 1}
+  place: rooks_road
+  turns: 6
+  passes: 4
+  hours: [PLANTED noon, PLANTED one, PLANTED two, PLANTED three, PLANTED dusk, PLANTED nightfall]
+  again: The test clock strikes noon again.
+  done_when: beat.yard_dusk == "done"
+  last_when: way.yard_clock == "smash"
+  nudges:
+    - {when: not truth.who, text: PLANTED the baker drops the same tray.}
+    - {text: PLANTED the old man asks about one more noon.}
+people:
+  - {name: Test Oldman, as: the clock man, until: who, remembers: true, role: PLANTED keeper, knows: all of it, wants: rest, voice: slow}
+  - {name: Test Baker, role: PLANTED baker, knows: little, wants: a dry tray, voice: loud}
+foes:
+  - key: shade
+    called: [yard shade, shade]
+    who: the shade and its hound
+    creature: shade
+    fights: whoever stands in the yard
+    strength: {1: {standard: 1, minion: 1}}
+    at: evening
+truths:
+  - id: who
+    shown: The clock man is the test porter's friend.
+    clues: [PLANTED a coat, PLANTED a letter, PLANTED he says so]
+beats:
+  - id: yard_noon
+    when: pass >= 1
+    proof: happens
+    brief: PLANTED the noon goes wrong.
+  - id: yard_clock
+    when: pass >= 1
+    proof: choice
+    can_fail: true
+    brief: PLANTED the clock can be wound or smashed.
+    ways:
+      - {id: smash, text: PLANTED smash it, after: You smashed the test clock.}
+      - {id: wind, text: PLANTED wind it, after: You wound the test clock.}
+  - id: yard_dusk
+    when: pass >= 1
+    proof: choice
+    brief: PLANTED the evening is met.
+    ways:
+      - {id: fight, at: evening, fell: shade, text: PLANTED the shade falls, after: You felled the test shade.}
+      - {id: hide, at: evening, text: PLANTED all hide, after: You hid them all.}
+      - {id: plan, at: inside, needs: [who], text: PLANTED he stops the clock, after: He stopped the clock for you.}
+  - id: yard_after
+    when: beat.yard_dusk == "done"
+    proof: choice
+    brief: PLANTED who goes up the steps.
+endings:
+  - id: out
+    when: beat.yard_dusk == "done" and truth.who
+    shown: They came up the steps.
+    guests: live
+    but: {Test Oldman: lost}
+    place: {id: rooks_road, text: The test steps are quiet.}
+    pays: {xp: major}
+  - id: half
+    when: beat.yard_dusk == "done"
+    shown: Some came up the steps.
+    guests: live
+    place: {id: rooks_road, text: The test steps are half empty.}
+    pays: {xp: minor}
+  - id: gone
+    shown: The test steps are gone.
+    guests: lost
+    place: {id: rooks_road, text: No test steps here.}
+    pays: {xp: minor}
+left:
+  guests: lost
+  effects: {flags: {story.test_yard_left: true}}
