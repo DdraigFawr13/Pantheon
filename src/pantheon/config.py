@@ -32,7 +32,6 @@ class Config:
     max_input_tokens_per_turn: int = 20_000  # MEM-04; S3 trims to it.
     violence: str = "moderate"
     permadeath: bool = False
-    adventure_voice: bool = False  # The narration skill's voice; a run's own choice beats it (D-235).
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -66,9 +65,6 @@ def load_config(path: Path | None = None) -> Config:
         raise ConfigError(
             f"violence in {path.name} is {violence!r}; use one of {', '.join(VIOLENCE_LEVELS)}."
         )
-    adventure_voice = gameplay.get("adventure_voice", False)
-    if not isinstance(adventure_voice, bool):
-        raise ConfigError(f"adventure_voice in {path.name} is {adventure_voice!r}; use true or false.")
     budget = raw.get("budget", {})
     return Config(
         world_dir=ROOT / paths.get("world_dir", "world"),
@@ -84,6 +80,5 @@ def load_config(path: Path | None = None) -> Config:
         max_input_tokens_per_turn=int(budget.get("max_input_tokens_per_turn", 20_000)),
         violence=violence,
         permadeath=bool(gameplay.get("permadeath", False)),
-        adventure_voice=adventure_voice,
         raw=raw,
     )

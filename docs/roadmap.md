@@ -236,7 +236,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
 - S3 the Journal's clues and the paying ending (J10 to J13): **done** (D-236 "S3 as built").
-- S4 the slow mystery. **Waits on:** the new narrator voice (MV.S3).
+- S4 the slow mystery. **Waits on:** nothing. Written in the voice of `prompts/narrator.md` (MV.S3).
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
 - S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.
@@ -254,8 +254,8 @@ Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, eac
 
 - S1 the skill and the prompt: `adventure-narration`, read by the game's narrator, from `docs/research/narrator-voice/voices/mid-4.md`; one way of talking for each god. Off by default. **Built 2026-12-25** (D-235 "S1 as built").
 - S2 the habits check and the choices: worn habits counted after each scene, and another way to bring up the choices named for the next one; shorter fight turns; a line for each person met twice. **Built 2026-12-25** (D-235 "S2 as built"; before and after in `docs/playtests/eval-2026-12-25-k.md`).
-- S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Run 2026-12-25, not passed:** liked better and steady over 100 turns, but less clear than today's (D-235 "S3 as run"; `docs/playtests/eval-2026-12-25-m.md`). Run again 2026-12-26 with the choices together near the end (owner): every mark the readers give is met but clear, 7.57 against 8.08 (`docs/playtests/eval-2026-12-26.md`). The voice stays off by default; the owner tries it in one game, run `MainF` (`session set voice`, D-235 "One game tries it"). **Waits on:** the owner's word after a sitting or two.
-- S4 the owner's copy: the general part as a skill to save. **Waits on:** S3.
+- S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Run 2026-12-25, not passed:** liked better and steady over 100 turns, but less clear than today's (D-235 "S3 as run"; `docs/playtests/eval-2026-12-25-m.md`). Run again 2026-12-26 with the choices together near the end (owner): every mark the readers give is met but clear, 7.57 against 8.08 (`docs/playtests/eval-2026-12-26.md`). The voice stays off by default; the owner tries it in one game, run `MainF` (`session set voice`, D-235 "One game tries it"). **Closed 2026-12-27:** after 12 scenes of play the owner picked today's voice, made plainer, for every game (D-235 "The plainer voice for every game"); the skill's voice is dropped.
+- S4 the owner's copy: the chosen voice, without what belongs to this game, as a skill to save. **Waits on:** nothing.
 
 **Acceptance:** the test's pass marks in the spec, and a save from before loads and plays.
 

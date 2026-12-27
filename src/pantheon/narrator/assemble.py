@@ -71,7 +71,7 @@ from pantheon.memory import budget
 from pantheon.narrator import habits
 from pantheon.narrator.notices import scene_words
 from pantheon.narrator.sitting import BEHIND, Kept
-from pantheon.narrator.voice import Voice, fill, gods_line
+from pantheon.narrator.voice import gods_line
 from pantheon.sealed import trace
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData, Recipe
@@ -86,11 +86,6 @@ SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length 
 SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
 # Told only the range, narrators write past its top, so they are given its middle to aim for (D-175).
 SCENE_AIM = f"{(SCENE_MIN_WORDS + SCENE_MAX_WORDS) // 2} words"
-# With the skill's voice (D-235, MV.S2) a scene should come out at 250 to 300 words, a turn of a fight at 150
-# to 200. Narrators run over what they are told by a third to a half, so the aims they get are lower. Told
-# less than this, they lost the talk and the thinking (docs/playtests/eval-2026-12-25-k.md).
-VOICED_LENGTH, VOICED_AIM = "200 to 300 words", "200 words"
-FIGHT_LENGTH, FIGHT_AIM = "150 to 200 words", "115 words"
 # What each violence level tells the narrator (ENG-14); the fixed content limits are in the prompt.
 VIOLENCE = {
     "low": "People are hurt and die, but a wound is named, never described. No blood beyond a mention.",
@@ -115,73 +110,25 @@ REMINDER = (
 )
 
 
-def _voiced_reminder(voice: Voice, fight: bool) -> str:
-    """`REMINDER` for the skill's voice, which it names in the skill's own one sentence (D-235)."""
-    size = (
-        f"{FIGHT_LENGTH}, so aim for about {FIGHT_AIM}"
-        if fight
-        else f"{VOICED_LENGTH}, the choices included, so aim for about {VOICED_AIM}"
-    )
-    work = (
-        "The game lists the moves and their odds under the scene, so list none, unless this turn ended the "
-        "fight"
-        if fight
-        else "Work in what could be done next and what each choice would cost"
-    )
-    return (
-        f"[Narrator: write the scene once: {size}; {voice.line}. "
-        "Sound like the samples in your instructions, from the first line to the last. Numbers "
-        "only from the sheet or this turn's results; never state dice. Invent no belongings and no injury "
-        "the result did not give. Move the scene forward by one thing, told closely: what the character "
-        "notices, works out and has at stake in it. Give it another shape than the last scene, and never "
-        "reuse an image or phrase from earlier turns. "
-        f"{work}, and end on something that happens or is said. No lists "
-        "or headings. The character does only what the player typed: no other deed, choice, promise or "
-        "answer. When someone asks one of them, leave it open for "
-        "the player.]"
-    )
-
-
-def reminder(
-    recent: Sequence[tuple[str, str]],
-    voice: Voice | None = None,
-    *,
-    state: GameState | None = None,
-    turn: int | None = None,
-    scenes: Sequence[str] | None = None,
-) -> str:
-    """`REMINDER`, with the last scene's real length: a narrator cannot count its own words (D-175).
-
-    With the skill's `voice` it also says how the last `scenes` gave their choices and which habit is worn
-    (MV.S2). They come from the save, since the brief itself shows fewer; without them `recent` serves.
-    """
-    fight = state is not None and state.fight is not None
-    told = REMINDER if voice is None else _voiced_reminder(voice, fight)
+def reminder(recent: Sequence[tuple[str, str]], *, scenes: Sequence[str] | None = None) -> str:
+    """`REMINDER`, with the last scene's real length: a narrator cannot count its own words (D-175), and how
+    the last `scenes` closed (D-235). They come from the save, since the brief itself shows fewer; without
+    them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
-    if voice is None:
-        told = "\n".join(filter(None, [told, habits.endings_line(past)]))
-    else:
-        trial = state is not None and state.in_trial  # Its step says itself how the scene ends.
-        lines = ["" if trial else habits.choices_line(past, turn or 0, fight=fight)]
-        lines.append(habits.habit_line(past, voice.text))
-        told = "\n".join([told, *filter(None, lines)])
+    told = "\n".join(filter(None, [REMINDER, habits.endings_line(past)]))
     if not recent:
         return told
     words = scene_words(recent[-1][1])
-    aim = SCENE_AIM if voice is None else FIGHT_AIM if fight else VOICED_AIM
-    return f"{told}\n[The last scene ran {words} words. Bring this one in near {aim}.]"
+    return f"{told}\n[The last scene ran {words} words. Bring this one in near {SCENE_AIM}.]"
 
 
-def length_line(words: int, *, fight: bool, voiced: bool) -> str:
+def length_line(words: int) -> str:
     """The saved scene's length beside what was asked, so the narrator never counts it (MF17.S1)."""
-    asked = SCENE_LENGTH if not voiced else FIGHT_LENGTH if fight else VOICED_LENGTH
-    low, high = (int(n) for n in re.findall(r"\d+", asked))
-    said = "short" if words < low else "long" if words > high else "right"
-    return f"Scene length: {words} words, {said} ({asked} asked)."
+    said = "short" if words < SCENE_MIN_WORDS else "long" if words > SCENE_MAX_WORDS else "right"
+    return f"Scene length: {words} words, {said} ({SCENE_LENGTH} asked)."
 
 
 def people_talk(
-    voice: Voice | None,
     state: GameState,
     data: GameData,
     player_input: str,
@@ -837,7 +784,6 @@ def assemble(
     *,
     memory: str = "",
     turn: int | None = None,
-    voice: Voice | None = None,
     scenes: Sequence[str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Return (system blocks, messages). The first block is the stable, cached canon prefix (OPS-04).
@@ -845,15 +791,11 @@ def assemble(
     `memory` is layers 4 and 5, the Story so far and the lore and dossiers retrieved for this turn, already
     trimmed to the budget with `recent` (`pantheon.memory.budget.fit`). They change from turn to turn, so
     they go in the latest message, after the recent turns, and the system blocks stay cached (D-086).
-    `violence` is the config's level, for a save that holds none (ENG-14). `voice` is the narration skill's,
-    and None keeps the voice the prompt had before it (D-235). `scenes` are the last scenes before any trim,
-    for the habits check (MV.S2).
+    `violence` is the config's level, for a save that holds none (ENG-14). `scenes` are the last
+    scenes before any trim, to say how they closed (D-235).
     """
-    template = fill(_PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip(), voice)
-    template = template.replace("{{scene_length}}", SCENE_LENGTH if voice is None else VOICED_LENGTH).replace(
-        "{{scene_aim}}", SCENE_AIM if voice is None else VOICED_AIM
-    )
-    template = template.replace("{{fight_length}}", FIGHT_LENGTH).replace("{{fight_aim}}", FIGHT_AIM)
+    template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
+    template = template.replace("{{scene_length}}", SCENE_LENGTH).replace("{{scene_aim}}", SCENE_AIM)
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
@@ -867,7 +809,7 @@ def assemble(
     messages: list[dict[str, Any]] = []
     for said, narration in recent:
         messages += [{"role": "user", "content": said}, {"role": "assistant", "content": narration}]
-    latest = latest_rest(state, world, player_input, violence, recent, turn=turn, voice=voice, scenes=scenes)
+    latest = latest_rest(state, world, player_input, violence, recent, turn=turn, scenes=scenes)
     messages.append({"role": "user", "content": budget.latest(memory, latest)})
     return system, messages
 
@@ -915,9 +857,9 @@ def _free_line(state: GameState) -> str:
     )
 
 
-def gods_talk(voice: Voice | None, due: str, player_input: str, recent: Sequence[tuple[str, str]]) -> str:
+def gods_talk(due: str, player_input: str, recent: Sequence[tuple[str, str]]) -> str:
     """How the gods who may speak this turn talk: those the due material, the move or the last scene names."""
-    return gods_line(voice, (due, player_input, recent[-1][1] if recent else ""))
+    return gods_line((due, player_input, recent[-1][1] if recent else ""))
 
 
 def latest_rest(
@@ -928,7 +870,6 @@ def latest_rest(
     recent: Sequence[tuple[str, str]] = (),
     *,
     turn: int | None = None,
-    voice: Voice | None = None,
     scenes: Sequence[str] | None = None,
 ) -> str:
     """The latest message after layers 4 and 5: the sheet, the due material, the player and the reminder.
@@ -940,11 +881,11 @@ def latest_rest(
     told = violence_line(state, violence)
     if offered := offers_line(state, player_input):
         told = f"{told}\n{offered}"
-    if talk := gods_talk(voice, due, player_input, recent):
+    if talk := gods_talk(due, player_input, recent):
         told = f"{told}\n{talk}"
     assert world.data is not None
-    if people := people_talk(voice, state, world.data, player_input, recent, turn):
+    if people := people_talk(state, world.data, player_input, recent, turn):
         told = f"{told}\n{people}"
-    end = reminder(recent, voice, state=state, turn=turn, scenes=scenes)
+    end = reminder(recent, scenes=scenes)
     asked = f"The player: {player_input}\n\n{end}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

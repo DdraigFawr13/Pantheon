@@ -403,7 +403,7 @@ def test_d209_a_switch_saves_loads_and_writes_the_other_runs_screen(table: Game)
     assert sent[0] < sent[1]  # The page unlocks when `runs` names the run, so that goes last.
     assert "https://example.invalid/page" in out
     code, out = table("tap", "Pantheon run: main")
-    assert code == 0 and feed(table)["name"] == "Wren" and "narrator's voice" in " ".join(out.split())
+    assert code == 0 and feed(table)["name"] == "Wren"
 
 
 def test_d209_a_switch_to_the_run_already_here_only_writes_it_again(table: Game) -> None:
@@ -469,6 +469,5 @@ def test_d252_finish_says_how_long_the_scene_is(game: Game) -> None:
 
 
 def test_d252_the_length_is_measured_against_what_was_asked() -> None:
-    assert "right (200 to 300 words asked)" in length_line(300, fight=True, voiced=False)
-    assert "long (150 to 200 words asked)" in length_line(201, fight=True, voiced=True)
-    assert "right (200 to 300 words asked)" in length_line(200, fight=False, voiced=True)
+    for words, said in ((199, "short"), (200, "right"), (300, "right"), (301, "long")):
+        assert f"{said} (200 to 300 words asked)" in length_line(words)

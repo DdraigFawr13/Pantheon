@@ -6,7 +6,6 @@ Each line names the guess and its home, which holds the reasons and wins if the 
 
 ## Ask the owner
 
-- **MV.S3 the new voice** (D-235), after a sitting or two in run `MainF`: does it read better than today's, was anything unclear the first time, and were the choices easy to find near the end of a scene? Then: every game, a change, or back to today's.
 - **MF15 both paths together** (D-199, D-247, D-251 "S15, measured"): does a character with both paths of an affinity feel too strong? The line is two elites at most 85 % (owner, 2026-12-26); 7 of the 24 win over 97 % against one elite, none over 85 % against two.
 - **MF16 skills and tricks** (D-251, D-254): do the reworked skills feel different from each other and open clever uses, and do tricks come up often enough? Which skills did they never want to use? Simulated fights call these of little help: Witch's Knot, Shadow Snare, Pocket Prison, Rust, Beast's Mending, Suggestion, Command Voice, Lullaby, Lockbolt, Iron Fetters, Pinning Rune, Bind the Blade, Bolas, Rebound, Conviction, Sanctuary, Constrict, Censure.
 - **S1 titles** (D-163): do titles turn up often enough? The target is one every two or three sessions. A rare one gives +4 to a stat or +10 to a kind of check.
