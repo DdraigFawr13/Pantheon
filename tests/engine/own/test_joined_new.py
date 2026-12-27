@@ -229,7 +229,7 @@ def test_eng01_a_creature_casts_the_last_common_spell_when_it_attacks(force: Any
     if not lost(done, "f1"):
         done = wait(sim)
     paid = [e["amount"] for e in of(done["events"], "pool_paid")]
-    assert lost(done, "f1") == 2 and paid == [3] and sim.state.mana < mana + 1
+    assert lost(done, "f1") == 2 and paid == [6] and sim.state.mana < mana + 1
     assert on(sim).get("burning")
 
 
@@ -254,6 +254,7 @@ def test_eng01_a_creature_sent_forward_casts_at_once(force: Any) -> None:
     sim = called(ready(*CALL, "teach_a_spell", "cinder_shot", foes=TWO))
     use(sim, "cinder_shot", "attack", "guard")
     use(sim, "teach_a_spell", intent="guard")
+    sim.state.mana_spent = 0  # Enough for the creature's cast.
     done = use(sim, "send_it_forward", "flee", "guard", target="f2")
     assert lost(done, "f2") == 2  # Its own, and the spell's.
     assert burns(done) == ["f2"]
@@ -296,7 +297,7 @@ def test_eng01_only_a_common_attack_spell_can_be_buried(force: Any) -> None:
     assert "no Common attack spell" in refused(sim, "buried_spell")
     sim.state.skills["cinder_shot"] = 1
     assert "one of ['cinder_shot']" in refused(sim, "buried_spell", choice="arcane_ward")
-    sim.state.mana_spent = sim.state.max_mana - 8
+    sim.state.mana_spent = sim.state.max_mana - 16
     assert "too little is left" in refused(sim, "buried_spell", choice="cinder_shot")
 
 
@@ -309,7 +310,7 @@ def test_eng01_brewed_doses_cost_mana_and_need_no_hit(force: Any, choice: str, n
     sim = ready(*DOSE, "brew_poison", foes=TWO)
     done = use(sim, "brew_poison", intent="guard", choice=choice)
     assert marks(sim) == {"doses": n} and not marks(sim, 1)
-    assert [e["amount"] for e in of(done["events"], "pool_paid")] == [6 * n]
+    assert [e["amount"] for e in of(done["events"], "pool_paid")] == [12 * n]
     use(sim, "brew_poison", choice=choice, target="f2")
     assert marks(sim, 1) == {"doses": n}
 
@@ -600,7 +601,7 @@ def test_ui_every_card_says_its_rule_and_what_it_can_do() -> None:
         ("sand_copy", "guard", "sword", "A sword of sand attacks once, at the end of next turn."),
         ("arm_your_creature", "guard", "net", "the next foe it protects you from can't attack"),
         ("buried_spell", "guard", "cinder_shot", "You bury Cinder Shot."),
-        ("brew_poison", "guard", "2 doses", "This choice costs you 12 mana."),
+        ("brew_poison", "guard", "2 doses", "This choice costs you 24 mana."),
         ("", "attack", "turn it over", "for 1 turn, this one included, your attacks do more damage."),
     ],
 )

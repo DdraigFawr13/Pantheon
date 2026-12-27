@@ -71,7 +71,7 @@ Five stats: **Vigor**, **Agility**, **Intellect**, **Resolve**, **Presence**. Ea
 - `MaxMana = 2 * Intellect + 5 * level`
 - `MaxStamina = 2 * Agility + 5 * level`
 
-Spells cost mana; martial skills cost stamina. Pools refill fully after a rest and by 5 % of their maximum each combat exchange.
+Spells cost mana; martial skills cost stamina. Pools refill fully after a rest. In a fight, a pool gets 10 % of its maximum back in each exchange that spends nothing from it, and nothing in one that does.
 
 **Rest.** A **full rest** is a night's sleep somewhere safe (an inn bed, a guarded camp, a shrine). It ends the next morning, whatever the hour it began. It refills HP, mana and stamina and clears cooldowns. Nobody rests inside a rift or on hostile ground. A **short rest** is about 1 hour anywhere not hostile: it recovers 25 % of maximum mana and stamina and 10 % of maximum HP, at most twice between full rests. Only a full rest counts as "a rest" for anything that lasts until the next rest or is counted between rests; a short rest ends none of them.
 

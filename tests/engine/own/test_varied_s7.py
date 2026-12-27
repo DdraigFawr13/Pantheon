@@ -163,7 +163,7 @@ def test_eng01_iron_skin_costs_mana_and_bars_the_way_out(force: Any) -> None:
     had = sim.state.mana  # Less than all of it, so what a turn gives back shows.
     assert "too heavy to run in" in no(armed(sim), "fight_move", move="flee", stat="agility")
     play(armed(sim), how="guard")
-    assert own.defence_bonus(sim.state, DATA) == 10 and sim.state.mana == had + rested(sim) - 3
+    assert own.defence_bonus(sim.state, DATA) == 10 and sim.state.mana == had + rested(sim) - 6
     play(armed(sim), "iron_skin", "guard")
     assert own.defence_bonus(sim.state, DATA) == 0
 

@@ -67,67 +67,67 @@ own_things:
   meets: "While you carry poison, each foe that attacks you gets 1 dose."
 skills:
 # For a fight
-- {id: poison_dart, name: Poison Dart, affinity: poison, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit; the foe is poisoned, 2 turns",
+- {id: poison_dart, name: Poison Dart, affinity: poison, form: bolt, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Hit; the foe is poisoned, 2 turns",
    can: "Throws a small poisoned dart: at a horse, a rider, a hand on a rope, across a noisy hall.", effects: [own_poison_dart]}
-- {id: toxic_skin, name: Toxic Skin, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block; each foe that attacks you this turn is poisoned, 3 turns",
+- {id: toxic_skin, name: Toxic Skin, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block; each foe that attacks you this turn is poisoned, 3 turns",
    can: "Makes your skin poisonous to touch: against a grabbing hand, a biting dog, leeches in a swamp.", effects: [own_toxic_skin]}
-- {id: delayed_poison, name: Delayed Poison, affinity: poison, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; choose next turn or the one after: the foe can't attack in it",
+- {id: delayed_poison, name: Delayed Poison, affinity: poison, form: strike, rarity: common, pool: stamina, cost: 10, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; choose next turn or the one after: the foe can't attack in it",
    can: "Leaves a poison that works later: in a fencer before a duel, a watchman before his watch ends.", effects: [own_delayed_poison]}
-- {id: acid, name: Acid, affinity: poison, form: bolt, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Hit; the foe can't block, 3 turns. Outside fights: eats through one lock, chain or bar",
+- {id: acid, name: Acid, affinity: poison, form: bolt, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Hit; the foe can't block, 3 turns. Outside fights: eats through one lock, chain or bar",
    can: "Eats metal, wood and leather without a sound: a lock, a chain, a buckle, the hinge of a cage.", effects: [own_acid, own_acid_2]}
-- {id: offer_the_antidote, name: Offer the Antidote, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block, and offer a poisoned foe the cure: talking it into giving up is easier",
+- {id: offer_the_antidote, name: Offer the Antidote, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block, and offer a poisoned foe the cure: talking it into giving up is easier",
    can: "Offers a cure to someone you poisoned: for a name, a key, a way out, a promise in front of others.", effects: [own_offer_the_antidote]}
-- {id: bad_reaction, name: Bad Reaction, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; it reacts with burning, bleeding or cold on the foe",
+- {id: bad_reaction, name: Bad Reaction, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; it reacts with burning, bleeding or cold on the foe",
    can: "Mixes your poison with what is there: with fire for a flash, with a wound for fever, with cold for a stiff body.", effects: [own_bad_reaction]}
-- {id: sleep_dart, name: Sleep Dart, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; the foe sleeps, 3 turns. Outside fights: one person sleeps ten minutes",
+- {id: sleep_dart, name: Sleep Dart, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; the foe sleeps, 3 turns. Outside fights: one person sleeps ten minutes",
    can: "Puts one person to sleep for a short while: a watchman at a gate, a coachman, a dog in a yard.", effects: [own_sleep_dart, own_sleep_dart_2]}
-- {id: poison_fog, name: Poison Fog, affinity: poison, form: wall, rarity: rare, pool: mana, cost: 12, classes: [], affinity_only: true, fx: "Fog for 3 turns: every foe is poisoned again each turn. A Flame hit burns it",
+- {id: poison_fog, name: Poison Fog, affinity: poison, form: wall, rarity: rare, pool: mana, cost: 24, classes: [], affinity_only: true, fx: "Fog for 3 turns: every foe is poisoned again each turn. A Flame hit burns it",
    can: "Fills a place with poison fog that burns: a cellar, a tunnel, a narrow street, the hold of a ship.", effects: [own_poison_fog, own_poison_fog_2]}
-- {id: collect_poison, name: Collect Poison, affinity: poison, form: shape, rarity: rare, pool: mana, cost: 12, classes: [], affinity_only: true, fx: "After a fight: one vial from a foe you beat, 3 at most. In a fight, any attack can use one",
+- {id: collect_poison, name: Collect Poison, affinity: poison, form: shape, rarity: rare, pool: mana, cost: 24, classes: [], affinity_only: true, fx: "After a fight: one vial from a foe you beat, 3 at most. In a fight, any attack can use one",
    can: "Takes the poison out of a dead beast and keeps it: from a fang, a stinger, a gland, a burning heart.", effects: [own_collect_poison]}
-- {id: contact_poison, name: Contact Poison, affinity: poison, form: shape, rarity: rare, pool: mana, cost: 12, classes: [], affinity_only: true, fx: "Outside fights: the first to touch one thing falls asleep or sick for an hour",
+- {id: contact_poison, name: Contact Poison, affinity: poison, form: shape, rarity: rare, pool: mana, cost: 24, classes: [], affinity_only: true, fx: "Outside fights: the first to touch one thing falls asleep or sick for an hour",
    can: "Coats one thing so that whoever touches it sleeps or falls sick: a cup, a door handle, a coin, a glove.", effects: [own_contact_poison]}
 # For outside fights
-- {id: detect_poison, name: Detect Poison, affinity: poison, form: sense, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Know if something is poisoned, with what, and if you have met the one who made it",
+- {id: detect_poison, name: Detect Poison, affinity: poison, form: sense, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Know if something is poisoned, with what, and if you have met the one who made it",
    can: "Tells if a thing is poisoned and with what: a cup at a feast, a well, a blade, a letter."}
-- {id: draw_out_poison, name: Draw Out Poison, affinity: poison, form: shape, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Take a poison out of one person and keep it: your next good hit poisons a foe, 3 turns",
+- {id: draw_out_poison, name: Draw Out Poison, affinity: poison, form: shape, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Take a poison out of one person and keep it: your next good hit poisons a foe, 3 turns",
    can: "Pulls the poison out of one person: out of a bitten child, a rival who will owe you, a dying witness.", effects: [own_draw_out_poison]}
-- {id: upset_stomach, name: Upset Stomach, affinity: poison, form: shape, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "One person you can see feels sick and has to leave for a few minutes",
+- {id: upset_stomach, name: Upset Stomach, affinity: poison, form: shape, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "One person you can see feels sick and has to leave for a few minutes",
    can: "Makes one person feel sick for a few minutes: a watchman, a judge, a singer, the player with the best cards."}
-- {id: fake_a_sickness, name: Fake a Sickness, affinity: poison, form: shape, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "You, or someone willing, look deathly ill until you end it",
+- {id: fake_a_sickness, name: Fake a Sickness, affinity: poison, form: shape, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "You, or someone willing, look deathly ill until you end it",
    can: "Makes you or someone willing look deathly ill: to be let out of a cell, to be left alone, to empty an inn."}
-- {id: kill_pests, name: Kill Pests, affinity: poison, form: shape, rarity: common, pool: mana, cost: 3, classes: [], affinity_only: true, fx: "Rats, insects and mould leave one room for a month",
+- {id: kill_pests, name: Kill Pests, affinity: poison, form: shape, rarity: common, pool: mana, cost: 6, classes: [], affinity_only: true, fx: "Rats, insects and mould leave one room for a month",
    can: "Drives rats, insects and mould out of one room: a granary, a sickroom, an inn that owes you a bed."}
-- {id: spoil_food, name: Spoil Food, affinity: poison, form: shape, rarity: common, pool: mana, cost: 3, classes: [], affinity_only: true, fx: "One meal or drink tastes too foul for anyone",
+- {id: spoil_food, name: Spoil Food, affinity: poison, form: shape, rarity: common, pool: mana, cost: 6, classes: [], affinity_only: true, fx: "One meal or drink tastes too foul for anyone",
    can: "Makes one meal or drink taste foul: a rival cook's dish, a poisoned cup nobody should drink from."}
-- {id: numb_pain, name: Numb Pain, affinity: poison, form: shape, rarity: common, pool: mana, cost: 3, classes: [], affinity_only: true, fx: "One wound stops hurting for an hour. It is not healed",
+- {id: numb_pain, name: Numb Pain, affinity: poison, form: shape, rarity: common, pool: mana, cost: 6, classes: [], affinity_only: true, fx: "One wound stops hurting for an hour. It is not healed",
    can: "Stops the pain of one wound for an hour: for a pulled tooth, a broken leg, a long walk home."}
-- {id: kill_weeds, name: Kill Weeds, affinity: poison, form: shape, rarity: common, pool: mana, cost: 3, classes: [], affinity_only: true, fx: "The plants on a small patch of ground die",
+- {id: kill_weeds, name: Kill Weeds, affinity: poison, form: shape, rarity: common, pool: mana, cost: 6, classes: [], affinity_only: true, fx: "The plants on a small patch of ground die",
    can: "Kills the plants on a small patch of ground: on a hidden path, a grave, a lawn someone is proud of."}
 # Doses That Add Up
-- {id: heavy_dose, name: Heavy Dose, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; 3 doses instead of 1",
+- {id: heavy_dose, name: Heavy Dose, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 2, classes: [], affinity_only: true, fx: "Hit; 3 doses instead of 1",
    can: "Gets a lot of poison in at once: enough for a bull, an ogre, a farm dog the size of a pony.", effects: [own_heavy_dose]}
-- {id: poison_your_weapon, name: Poison Your Weapon, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block; for the rest of the fight each good hit leaves 1 more dose",
+- {id: poison_your_weapon, name: Poison Your Weapon, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block; for the rest of the fight each good hit leaves 1 more dose",
    can: "Puts poison on a blade, an arrow or a spear: your own, or one that somebody else will pick up.", effects: [own_poison_your_weapon]}
-- {id: paralyse, name: Paralyse, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block; a foe loses 2 doses and can't attack, 3 turns",
+- {id: paralyse, name: Paralyse, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block; a foe loses 2 doses and can't attack, 3 turns",
    can: "Wakes the poison in a body so that it can't move: a runner, a hand on a lever, a mouth about to shout.", effects: [own_paralyse]}
 # The Poison in You
-- {id: drink_poison, name: Drink Poison, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block, and take in 2 poison",
+- {id: drink_poison, name: Drink Poison, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block, and take in 2 poison",
    can: "Lets you swallow poison and keep it in you: at a toast, on a dare, to hide what was in the cup.", effects: [own_drink_poison]}
-- {id: pass_it_on, name: Pass It On, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 8, classes: [], affinity_only: true, fx: "Hit; +1 hit for each poison you carry, and it is all used",
+- {id: pass_it_on, name: Pass It On, affinity: poison, form: bolt, rarity: uncommon, pool: mana, cost: 16, classes: [], affinity_only: true, fx: "Hit; +1 hit for each poison you carry, and it is all used",
    can: "Gives the poison in you to someone else: with a kiss, a bite, a handshake, a shared cup.", effects: [own_pass_it_on]}
-- {id: bitter_medicine, name: Bitter Medicine, affinity: poison, form: ward, rarity: common, pool: mana, cost: 5, classes: [], affinity_only: true, fx: "Block; use up all the poison you carry and heal 6 % for each",
+- {id: bitter_medicine, name: Bitter Medicine, affinity: poison, form: ward, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Block; use up all the poison you carry and heal 6 % for each",
    can: "Turns the poison in your own body into medicine: after a bad meal, a snake bite, a night with the wrong people.", effects: [own_bitter_medicine]}
 # With a second affinity
-- {id: venomous_bite, name: Venomous Bite, affinity: poison, joins: beast, leans: dose, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; 2 doses instead of 1 in a foe that has any, and heal 3 %",
+- {id: venomous_bite, name: Venomous Bite, affinity: poison, joins: beast, leans: dose, form: strike, rarity: uncommon, pool: stamina, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; 2 doses instead of 1 in a foe that has any, and heal 3 %",
    can: "Bites like a snake: through a glove, a rope, the hand over your mouth.", effects: [own_venomous_bite, own_venomous_bite_2]}
-- {id: poison_thorns, name: Poison Thorns, affinity: poison, joins: growth, leans: dose, form: guard, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Block; each foe that attacks you this turn gets 2 doses",
+- {id: poison_thorns, name: Poison Thorns, affinity: poison, joins: growth, leans: dose, form: guard, rarity: uncommon, pool: stamina, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Block; each foe that attacks you this turn gets 2 doses",
    can: "Grows poisoned thorns from what you wear or hold: a sleeve, a shield, a garden wall, a saddle.", effects: [own_poison_thorns]}
-- {id: toxic_wind, name: Toxic Wind, affinity: poison, joins: wind, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; every other foe with fewer doses gets as many as this one",
+- {id: toxic_wind, name: Toxic Wind, affinity: poison, joins: wind, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Hit; every other foe with fewer doses gets as many as this one",
    can: "Lets the wind carry a poison on: from one to a whole room, down a street, up into a tower.", effects: [own_toxic_wind]}
-- {id: kill_or_cure, name: Kill or Cure, affinity: poison, joins: life, leans: dose, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Block; heal for every dose in all foes",
+- {id: kill_or_cure, name: Kill or Cure, affinity: poison, joins: life, leans: dose, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Block; heal for every dose in all foes",
    can: "Draws health out of a poison that works in others: for a pale face, a cough, a wound that won't close.", effects: [own_kill_or_cure]}
-- {id: bad_blood, name: Bad Blood, affinity: poison, joins: blood, leans: venom, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 3, classes: [], affinity_only: true, fx: "Hit, +1 hit; it costs 8 % HP and gives you 1 poison to carry",
+- {id: bad_blood, name: Bad Blood, affinity: poison, joins: blood, leans: venom, form: strike, rarity: uncommon, pool: stamina, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Hit, +1 hit; it costs 8 % HP and gives you 1 poison to carry",
    can: "Makes your own blood poisonous: to whatever bites you, drinks from you or licks the blade.", effects: [own_bad_blood]}
 effects:
 - {id: own_poison_dart, affinity: poison, name: Poison Dart, kind: condition, params: {condition: poisoned, exchanges: 2}, grows: {}}

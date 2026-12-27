@@ -266,7 +266,7 @@ def test_turn_the_tide_goes_round(force: Any) -> None:
     first = ward(sim, "turn_the_tide")
     assert stance(sim) == "Low Water" and terms(sim, "defence") == [("Low Water", 10)]
     assert terms(sim, "attack") == [("Low Water", -10)] and counts(sim) == {"tide": 1}
-    assert of(first["events"], "skill_spent")[0]["cost"] == 5
+    assert of(first["events"], "skill_spent")[0]["cost"] == 10
     assert any("You turn to Low Water" in line for line in ledger_lines(first["events"], DATA))
     assert "Gathered water: 1 of 3." in first["result"]["summary"]
     for held in (2, 3, 3):
@@ -278,7 +278,7 @@ def test_turn_the_tide_goes_round(force: Any) -> None:
     second = ward(sim, "turn_the_tide")
     assert stance(sim) == "High Water" and counts(sim) == {"tide": 3}  # It stays through the change.
     assert terms(sim, "attack") == [("High Water", 5)] and terms(sim, "defence") == []
-    assert second["result"]["block_percent"] > 0 and of(second["events"], "skill_spent")[0]["cost"] == 5
+    assert second["result"]["block_percent"] > 0 and of(second["events"], "skill_spent")[0]["cost"] == 10
     for left in (2, 1):
         struck = hit(sim)  # A plain attack spends it too.
         assert of(struck["events"], "foe_hit")[0]["hits"] == 2 and counts(sim) == {"tide": left}
@@ -414,7 +414,7 @@ def test_a_second_use_ends_a_one_sided_stance(force: Any, skill: str, name: str,
     assert f"the {name} leaves you when cast" in move_rule(sim.state, DATA, {"move": "guard", "skill": skill})
     done = ward(sim, skill)
     assert stance(sim) is None and done["result"]["block_percent"] > 0  # It still guards, and costs its mana.
-    assert of(done["events"], "skill_spent")[0]["cost"] == 5
+    assert of(done["events"], "skill_spent")[0]["cost"] == 10
     (line,) = [s for s in ledger_lines(done["events"], DATA) if "leaves you" in s]
     assert f"The {name} leaves you" in line and "spent" not in line
 

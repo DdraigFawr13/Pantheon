@@ -460,5 +460,10 @@ def test_with_the_other_rules_of_part_b(force: Any) -> None:
     owed = math.ceil(sim.state.max_hp * 0.1)
     done = still(sim)
     late = [(p["source"], p["kind"], p["amount"]) for p in of(done["events"], "effect_applied")]
-    assert late == [(effects.LATER, "damage", owed), (effects.HARM, "damage", 5)]
-    assert done["result"]["hp"] == sim.state.max_hp - 30 - owed - 5
+    seed = math.ceil(sim.state.max_hp * 0.15)  # It opens after 2 turns (D-256), as the debt falls due.
+    assert late == [
+        (effects.LATER, "damage", owed),
+        (effects.LATER, "heal", seed),
+        (effects.HARM, "damage", 5),
+    ]
+    assert done["result"]["hp"] == sim.state.max_hp - 30 - owed + seed - 5

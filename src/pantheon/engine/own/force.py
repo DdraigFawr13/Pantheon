@@ -6,7 +6,7 @@ docs/specs/varied-skills/s5.md). What lasts is kept as the last exchange it work
 
 from __future__ import annotations
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import guarding
@@ -388,7 +388,11 @@ class CrushingGrip(Mine):
     def order_price(
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
-        return ("mana", row.params["mana"]) if choice == HOLD_ON and self.orders(state, row) else None
+        return (
+            ("mana", prices.now(state, row.params["mana"]))
+            if choice == HOLD_ON and self.orders(state, row)
+            else None
+        )
 
     def _may_hold(self, state: GameState, row: OwnThing, foe: Foe) -> bool:
         """The rule against locking a foe; the second hold in a row goes on with the first."""
@@ -444,7 +448,7 @@ class CrushingGrip(Mine):
         up = [f.name for f in self._in_grip(state) if not self._told(state, f)]
         if not up:
             return []
-        price = f"{HOLD_ON} ({row.params['mana']} mana)"
+        price = f"{HOLD_ON} ({prices.now(state, row.params['mana'])} mana)"
         return [f"{row.name} on {up[0]}: choose with any move, {price} or {CRUSH}"]
 
 

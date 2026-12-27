@@ -63,7 +63,11 @@ def plain_run() -> list[list[Any]]:
 
 
 def test_no_home_changes_nothing() -> None:
-    assert plain_run() == json.loads(BASELINE.read_text(encoding="utf-8"))
+    played = plain_run()
+    for kind, p in played:
+        if kind == "character_created":
+            assert p.pop("prices") == 2  # Marks the new prices since (D-256).
+    assert played == json.loads(BASELINE.read_text(encoding="utf-8"))
 
 
 def of(sim: Simulation, kind: str) -> list[dict[str, Any]]:

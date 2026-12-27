@@ -99,86 +99,86 @@ effects:
   - {id: own_seen_it_before, affinity: time, name: Seen It Before, kind: own, params: {does: rule, moves: 2, cut: 50, says: "you see what every foe does in the next {moves} turns, and attacks on you next turn do {cut} % less"}, grows: {}}
 skills:
   # The skills for fights.
-  - {id: slow_motion, name: Slow Motion, affinity: time, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_slow_motion],
+  - {id: slow_motion, name: Slow Motion, affinity: time, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_slow_motion],
      fx: "1 hit. The foe's next attack hangs in the air and does nothing on its turn. It comes together with the attack after it, at a quarter of its damage. If you stop that one, with a block, a dodge or a good hit, you stop both",
      can: "Slows one moving thing: a falling vase, a thrown knife, a closing gate."}
-  - {id: too_late, name: Too Late, affinity: time, form: strike, rarity: common, pool: stamina, cost: 5, cooldown: 2, affinity_only: true, effects: [own_too_late],
+  - {id: too_late, name: Too Late, affinity: time, form: strike, rarity: common, pool: stamina, cost: 10, cooldown: 2, affinity_only: true, effects: [own_too_late],
      fx: "You let the foe act first. 2 hits, and a block doesn't help it, but your hit doesn't stop its attack this turn unless it falls",
      can: "Lets you move last and still be in time: at a card table, a draw of swords, a closing door."}
-  - {id: skip_ahead, name: Skip Ahead, affinity: time, form: move, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_skip_ahead, own_skip_ahead_2],
+  - {id: skip_ahead, name: Skip Ahead, affinity: time, form: move, rarity: common, pool: mana, cost: 10, cooldown: 3, affinity_only: true, effects: [own_skip_ahead, own_skip_ahead_2],
      fx: "No attack lands on you this turn. Every other skill you are waiting for is ready 1 turn sooner",
      can: "Skips you over a few breaths: past a slamming door, a falling beam, a sleepy watchman."}
-  - {id: days_of_healing, name: Days of Healing, affinity: time, form: mend, rarity: common, pool: mana, cost: 5, cooldown: 4, affinity_only: true, effects: [own_days_of_healing],
+  - {id: days_of_healing, name: Days of Healing, affinity: time, form: mend, rarity: common, pool: mana, cost: 10, cooldown: 4, affinity_only: true, effects: [own_days_of_healing],
      fx: "The days start to gather, and you still make your move this turn. On any later turn, with any move, take them all at once: you heal 4 % of your full HP if you take them on the next turn, 8 % on the one after, and so on up to 16 %. Then they are gone",
      can: "Gives your own body days of rest in minutes: for a sprain, a bruise, a long march."}
-  - {id: slow_air, name: Slow Air, affinity: time, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_slow_air],
+  - {id: slow_air, name: Slow Air, affinity: time, form: ward, rarity: common, pool: mana, cost: 10, cooldown: 3, affinity_only: true, effects: [own_slow_air],
      fx: "Block. For 3 turns, the attacks of every foe do a quarter less damage",
      can: "Makes the air around you thick and slow: rain hangs, dust stays up, a dropped tray falls like a feather."}
-  - {id: not_yet, name: Not Yet, affinity: time, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_not_yet],
+  - {id: not_yet, name: Not Yet, affinity: time, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_not_yet],
      fx: "Block. Damage that gets through reaches you at the end of next turn. If the foe that did it is down by then, you lose nothing",
      can: "Holds off one thing that has just happened to you: a fall, a burn, a sip of bad wine."}
-  - {id: stand_still, name: Stand Still, affinity: time, form: bind, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_stand_still],
+  - {id: stand_still, name: Stand Still, affinity: time, form: bind, rarity: uncommon, pool: mana, cost: 16, cooldown: 4, affinity_only: true, effects: [own_stand_still],
      fx: "The foe stands outside time for this turn and the next 2. It can't attack or block, and hits on it do nothing yet. When time comes back, all of them count at once, and 1 more. If you never hit it, nothing happens then",
      can: "Stops one thing or one person for a few breaths: a rider, a swinging blade, a burning fuse.",
      long: {casting: {says: "Every attack on you costs half as much HP.", eases: 50},
             lands: {says: "Every foe stops where it is and can't attack this turn. The foe you aim at stands outside time 1 turn longer than with the short version.", condition: held, turns: 1}}}
-  - {id: try_again, name: Try Again, affinity: time, form: ward, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_try_again],
+  - {id: try_again, name: Try Again, affinity: time, form: ward, rarity: uncommon, pool: mana, cost: 16, affinity_only: true, effects: [own_try_again],
      fx: "Block. The next time one of your attacks misses in this fight, it rolls once more",
      can: "Gives you one more go at a small thing you just got wrong: a knot, a throw, a word."}
   # Borrowed Turns, then Time Loop.
-  - {id: borrow_a_turn, name: Borrow a Turn, affinity: time, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_borrow_a_turn],
+  - {id: borrow_a_turn, name: Borrow a Turn, affinity: time, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_borrow_a_turn],
      fx: "1 hit. Hit or miss, you make another move this turn, and you owe a turn",
      can: "Lets you do two things in the time of one, and then stand still for as long: catch the cup and the plate."}
-  - {id: buy_time, name: Buy Time, affinity: time, form: ward, rarity: common, pool: mana, cost: 5, cooldown: 3, affinity_only: true, effects: [own_buy_time],
+  - {id: buy_time, name: Buy Time, affinity: time, form: ward, rarity: common, pool: mana, cost: 10, cooldown: 3, affinity_only: true, effects: [own_buy_time],
      fx: "Block. You can pay up to 2 turns later than before",
      can: "Puts off what is due, a little: a fuse, a closing gate, the moment you have to answer."}
-  - {id: steal_time, name: Steal Time, affinity: time, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_steal_time],
+  - {id: steal_time, name: Steal Time, affinity: time, form: bolt, rarity: uncommon, pool: mana, cost: 16, affinity_only: true, effects: [own_steal_time],
      fx: "1 hit, and 1 more for each turn you owe. If the foe falls, you owe nothing. If it doesn't, you still owe them",
      can: "Takes a few breaths from someone else: they blink, and you are already across the room."}
-  - {id: once_more, name: Once More, affinity: time, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_once_more],
+  - {id: once_more, name: Once More, affinity: time, form: ward, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_once_more],
      fx: "Block. The foe you choose does the same thing again next turn, as if you had hit it",
      can: "Makes one small thing happen again: a step, a knock, a turned page, a word you didn't catch."}
-  - {id: break_the_loop, name: Break the Loop, affinity: time, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_break_the_loop],
+  - {id: break_the_loop, name: Break the Loop, affinity: time, form: bolt, rarity: uncommon, pool: mana, cost: 16, affinity_only: true, effects: [own_break_the_loop],
      fx: "1 hit, and 1 more for each turn in a row the foe has repeated itself, up to 3. The loop ends",
      can: "Breaks a thing at the point where it always repeats: a creaking wheel, a swinging bell, a mill."}
   # Outside fights: two that come free, two that are cheap to learn, and four more.
-  - {id: tell_the_time, name: Tell the Time, affinity: time, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: tell_the_time, name: Tell the Time, affinity: time, form: sense, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "You know the exact time, and how long a task will take",
      can: "Tells you the exact time, and how long a thing will take: a climb, a repair, a watchman's round."}
-  - {id: catch_it, name: Catch It, affinity: time, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: catch_it, name: Catch It, affinity: time, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "One small thing in the air, such as a dropped cup, stops for a breath",
      can: "Stops one small thing in the air for a breath: a dropped cup, a coin, a spark, a key thrown to you."}
-  - {id: how_old, name: How Old, affinity: time, form: sense, rarity: common, pool: mana, cost: 3, affinity_only: true,
+  - {id: how_old, name: How Old, affinity: time, form: sense, rarity: common, pool: mana, cost: 6, affinity_only: true,
      fx: "Touch a thing and know how old it is, and when someone last touched it",
      can: "Tells you how old a thing is and when someone last touched it: a door handle, a letter, a grave."}
-  - {id: quick_work, name: Quick Work, affinity: time, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+  - {id: quick_work, name: Quick Work, affinity: time, form: shape, rarity: common, pool: mana, cost: 6, affinity_only: true,
      fx: "A small chore, such as packing a bag or washing a pot, is done in a blink",
      can: "Does a small chore in a blink: a packed bag, a washed pot, a laid table, a coiled rope."}
-  - {id: as_it_was, name: As It Was, affinity: time, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: as_it_was, name: As It Was, affinity: time, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "A broken thing you touch is whole again for an hour. Then it is broken again",
      can: "Makes a broken thing whole for an hour: a bridge plank, a torn map, a cut rope, a smashed lamp."}
-  - {id: let_it_age, name: Let It Age, affinity: time, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: let_it_age, name: Let It Age, affinity: time, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Years pass for one thing you touch: a lock rusts, wood rots, wine matures. It doesn't work on anything alive",
      can: "Ages one lifeless thing by years: a lock rusts, a beam rots, a cheap wine gets better."}
-  - {id: look_back, name: Look Back, affinity: time, form: sense, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+  - {id: look_back, name: Look Back, affinity: time, form: sense, rarity: uncommon, pool: mana, cost: 16, affinity_only: true,
      fx: "See what happened in the place where you stand, up to a day ago. You can't hear it or change it",
      can: "Shows you what happened where you stand, up to a day ago, without a sound: who came, who left, what they hid."}
-  - {id: extra_hour, name: Extra Hour, affinity: time, form: shape, rarity: uncommon, pool: mana, cost: 8, limit: day, affinity_only: true,
+  - {id: extra_hour, name: Extra Hour, affinity: time, form: shape, rarity: uncommon, pool: mana, cost: 16, limit: day, affinity_only: true,
      fx: "You do an hour's work in a minute. It counts as work, not as rest",
      can: "Fits an hour's work into a minute: a barred door, a dug hole, a copied letter, a search of a room."}
   # With a second affinity.
-  - {id: already_there, name: Already There, affinity: time, joins: space, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_already_there],
+  - {id: already_there, name: Already There, affinity: time, joins: space, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_already_there],
      fx: "1 hit that a block can't stop. That foe's attack misses you this turn",
      can: "Puts you on the other side of someone before they look: behind a watchman, past a doorman."}
-  - {id: lightning_twice, name: Lightning Twice, affinity: time, joins: storm, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_lightning_twice],
+  - {id: lightning_twice, name: Lightning Twice, affinity: time, joins: storm, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_lightning_twice],
      fx: "1 hit. At the end of next turn, lightning hits the same foe again for 1 hit",
      can: "Makes lightning hit the same place again a moment later: a tree, a lock, a weathervane."}
-  - {id: heal_ahead, name: Heal Ahead, affinity: time, joins: life, form: mend, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_heal_ahead],
+  - {id: heal_ahead, name: Heal Ahead, affinity: time, joins: life, form: mend, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_heal_ahead],
      fx: "You heal 16% of your full HP now. After that, nothing heals you for 3 turns",
      can: "Takes the healing of the coming days at once: to stand up now, and be tired later."}
-  - {id: early_grave, name: Early Grave, affinity: time, joins: death, leans: hour, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_early_grave, own_early_grave_2],
+  - {id: early_grave, name: Early Grave, affinity: time, joins: death, leans: hour, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_early_grave, own_early_grave_2],
      fx: "1 hit, and the foe is withered for 3 turns. If you have set the hour on it with Death's path, that hour comes 2 turns sooner",
      can: "Brings the end of a thing closer: a dying fire, a rotten post, a candle, a wilting flower."}
-  - {id: seen_it_before, name: Seen It Before, affinity: time, joins: mind, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_seen_it_before],
+  - {id: seen_it_before, name: Seen It Before, affinity: time, joins: mind, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_seen_it_before],
      fx: "Block. For 2 turns you see what every foe will do the turn after. Attacks on you next turn do half damage",
      can: "Shows you the next few breaths before they come: a dealt card, a lie, a tile about to slip."}

@@ -212,7 +212,7 @@ def test_your_path_is_the_first_carried_with_a_step(force: Any) -> None:
 def test_free_combination_pays_for_the_first_joined_skill(force: Any) -> None:
     force(HIT)
     sim = holding("free_combination", "molten_blade", "cinder_shot")
-    costs = [5, 0, 8]
+    costs = [10, 0, 16]
     paid = []
     for skill in ("cinder_shot", "molten_blade", "molten_blade"):  # The first is not joined, and pays.
         sim.state.cooldowns.clear()

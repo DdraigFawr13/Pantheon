@@ -238,6 +238,7 @@ def test_d056_first_cast_free_pays_the_fights_first_skill_and_cannot_overspend(f
         "free": True,
     }
     assert not of(first, "overspend_rolled")
+    sim.state.mana_spent = sim.state.max_mana  # Whatever the free turn gave back.
     second = apply_tool(
         sim, "fight_move", {"stat": "intellect", "move": "attack", "target": "f1", "skill": "spark_bolt"}
     )

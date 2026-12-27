@@ -110,7 +110,7 @@ def test_d080_skill_picks_describe_each_spell(
     # D-102: Static Dart has the Shock signature, which replaces Storm's old "held" hit rule.
     assert bolt["about"]["does"][1] == "The foe is [[held|Held]] this turn."
     facts = dict(mend["about"]["facts"])
-    assert facts["Cost"] == "5 [[mana|mana]]" and facts["Wait"].startswith("2 turns.")
+    assert facts["Cost"] == "10 [[mana|mana]]" and facts["Wait"].startswith("2 turns.")
     assert facts["Also"].startswith("Outside a fight, once a day.")
     state.skill_offers = [["turn_the_tide"]]
     monkeypatch.setattr(own_lines, "known", lambda data, skill: False)  # No card yet: its old line stays.

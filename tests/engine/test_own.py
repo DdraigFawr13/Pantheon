@@ -301,7 +301,7 @@ def test_wind_own_skills(force: Any) -> None:
     sim = facing(*WIND, foes=(BRUTE, {**BRUTE, "name": "Cur"}, HOUND), speed=3)
     done = attack(sim, "crashing_winds")
     assert struck(done) == 2 and of(done["events"], "count_changed")[0]["to"] == 0
-    assert of(done["events"], "skill_spent")[0]["cost"] == 8
+    assert of(done["events"], "skill_spent")[0]["cost"] == 16
     assert sim.state.fight is not None
     assert all(f.conditions["prone"] >= 1 for f in sim.state.fight.standing)
     # With none it is a plain hit, not refused; a miss spends none.

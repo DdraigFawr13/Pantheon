@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from itertools import takewhile
 from typing import Any
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import FIGHT, Active, Spend
 from pantheon.engine.magic import CLEAN, guarding
@@ -319,7 +319,9 @@ class Stormfence(Joined):
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
         foes = named(state, choice, FENCE)
-        return "mana", sum(row.params["heavy" if f.intent == HEAVY else "mana"] for f in foes)
+        return "mana", sum(
+            prices.now(state, row.params["heavy" if f.intent == HEAVY else "mana"]) for f in foes
+        )
 
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         foes = " and ".join(f.name for f in named(state, choice, FENCE))

@@ -1227,6 +1227,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 )
             case "skill_changed":
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
+            case "prices_changed":
+                lines.append(f"[bold]New prices:[/bold] {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained" if not p.get("quiet"):

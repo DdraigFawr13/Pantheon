@@ -74,7 +74,7 @@ def _screen(base: list[str], tmp_path: Path) -> dict[str, Any]:
 def test_a_known_weave_goes_at_once_when_picked(tmp_path: Path, capsys: Any) -> None:
     base, _ = _in_play(tmp_path, known=True)
     row = _screen(base, tmp_path)["options"][0]
-    assert row["label"] == LABEL and row["rule"].startswith("8 mana · backlash unlikely. ")
+    assert row["label"] == LABEL and row["rule"].startswith("15 mana · backlash unlikely. ")
     assert row["tag"] == "DOUSE"  # Not the skill's id, "Y Douse".
     assert "Undertow: the foe is [[prone|Prone]] this turn." in row["about"]["does"]
     capsys.readouterr()
@@ -92,7 +92,7 @@ def test_a_new_weave_picked_from_the_choices_shows_its_price_first(
     capsys.readouterr()
     assert main([*base, "begin", "--option", "1"]) == 0
     said = capsys.readouterr().out
-    assert "Preview: Douse + Undertow: 8 mana" in said and "Engine fight" not in said, said
+    assert "Preview: Douse + Undertow: 15 mana" in said and "Engine fight" not in said, said
     assert "Undertow: the foe is Prone this turn." in said
     shown = _screen(base, tmp_path)["preview"]
     assert "prone" in _screen(base, tmp_path)["words"] and "Undertow" in shown["about"]["does"][0]
@@ -137,9 +137,9 @@ def test_outside_a_fight_only_the_odds_can_still_hold_up_a_known_weave() -> None
 def test_play_in_the_terminal_asks_for_a_new_weave_only(tmp_path: Path, capsys: Any) -> None:
     _in_play(tmp_path, known=False)
     out = _terminal(tmp_path, ["1", "n", "/quit"], capsys)
-    assert "Douse + Undertow: 8 mana" in out and "You back off" in out
+    assert "Douse + Undertow: 15 mana" in out and "You back off" in out
     out = _terminal(tmp_path, ["1", "y", "/quit"], capsys)
-    assert "Douse + Undertow: 8 mana" in out and "Woven: Douse + Undertow" in out
+    assert "Douse + Undertow: 15 mana" in out and "Woven: Douse + Undertow" in out
 
 
 def _terminal(tmp_path: Path, lines: list[str], capsys: Any) -> str:
