@@ -1957,7 +1957,8 @@ def _home_text(state: GameState, data: GameData, step: str) -> list[str]:
     if card is None:
         return ["You have no home. You can buy one in a town with a job board."]
     if "buy" in card:
-        return ["You have no home.", card["pitch"], card["off"] or f"To buy: {step} buy"]
+        could = [f"  You could build: {r['name']}, {r['price']}: {r['gives']}" for r in card["could"]]
+        return ["You have no home.", card["pitch"], *could, card["off"] or f"To buy: {step} buy"]
     lines = [f"{card['name']}. {card['sub']}."]
     for r in card["rooms"]:
         pill = f" ({r['pill']})" if r["pill"] else ""

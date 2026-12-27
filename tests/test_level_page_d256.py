@@ -165,6 +165,7 @@ def test_d256_the_road_promises_no_gear_that_the_tier_does_not_have() -> None:
 def test_d256_a_trade_that_improves_gear_has_rare_parts_on_its_road() -> None:
     sim = at(5, "dagger")
     sim.state.profession, sim.state.gear_step = "smith", 4
+    sim.state.gear_came = {2: "part", 4: "part"}
     rows = dict(level_page.road(sim.state, DATA))
     assert rows[2] == "A rare part for your trade"
     assert [n for n, said in rows.items() if "rare part" in said] == [2, 4, 6, 8, 10]
