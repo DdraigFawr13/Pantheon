@@ -2499,11 +2499,19 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-259 The player sees their own modifier, not the odds (MF18.S10)
 
-- **Status:** Accepted (owner, 2026-12-27, in chat: "Good I approve the baldurs gate idea", to the post that linked the mock-up and the form and offered to go with every recommendation; read as that). Round `questions-modifier-1` closed with nothing saved on it. Nothing is built.
+- **Status:** Accepted (owner, 2026-12-27, in chat: "Good I approve the baldurs gate idea", to the post that linked the mock-up and the form and offered to go with every recommendation; read as that). Round `questions-modifier-1` closed with nothing saved on it. S10b built; S10c is not.
 - **The four answers, as recommended:** built as drawn; after a roll the die, the total and what was needed show; a typed idea stops for a grave stake, a price, a weak side or an unshown difficulty; the modifier in fights too. No default vetoed. Design: `docs/specs/modifiers.md`, mock-up `mockups/modifier.html`.
 - **Decision:** (1) Every choice that rolls shows the stat and the character's own modifier, with its parts as numbers, and no chance. (2) How hard a thing is, the player reads in the scene. (3) The sum is d20 + modifier against a number needed, which is today's d100 rule in steps of 5. (4) Each Tier of the character adds 4 to the modifier, and each Tier of the thing 4 to what is needed. (5) After the roll, the die, the total and what was needed show. (6) The game no longer stops the player because the odds are bad, but when something grave, a price, a weak side or an unshown difficulty calls for it.
 - **Amends, once S10b is built:** D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 (6) and D-254 (a trick's fit); the spec says what each becomes.
 - **Why:** the owner: "it helps me read the scene and think before acting on just the highest number".
+- **S10b as built** (2026-12-27, rules 2026.12.215):
+  - **The sum.** `checks.needed`, `checks.whole` and the modifier with its parts in `engine/checks.py`; the die is still a d100 on the same streams, read as d20 = 21 - ceil(roll / 5). The total is rounded once and the chance uses the rounded total, so the d20 sum and the d100 rule agree on every roll. The parts are rounded so that they add up to what is shown.
+  - **Before a roll:** the stat, the modifier and its parts, on scene marks, option rows, weaves, tricks, Trial steps and the "before you act" card. No chance, odds word or grade. **After it:** "17 + 3 = 20, needed 25: failure".
+  - **`sign`** on every check outside a fight: the scene's own words for why it is easy or hard. A missing one is logged (`unsigned`) and refuses nothing. The card shows first when the modifier is below 4 a Tier, when something harder than Routine was not shown in the last scene, and for the stakes and prices of before.
+  - **Old scenes** keep their marks ("Agility fair 56%"), in the story, the novel and the chronicle. Copies of the 11 live saves load as they replay; six older ones in mid-fight were carried on.
+  - **Measured:** `docs/playtests/eval-2026-12-27-b.md` (narrator) and the fight benches below.
+- **Assumed in S10b:** a roll far above or below the character reads "no roll, success, you are far above this" or "far beyond you, failure"; `sign` holds 30 words at most; the "Damage and stakes" part of a row no longer repeats the modifier.
+- **Known limits:** "10 more chances in 100" stays on cards until S10c. The highest number is still often the best choice (the spec, "The weak point").
 
 ## D-260 Scenes, talks and fights told like a dungeon master (MV.S5)
 
