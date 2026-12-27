@@ -132,7 +132,7 @@ endings:
     effects: {flags: {story.goose_ended_owned_up: true}}
     shown: "Hobart Linney told Haverstoke that he burned down its barn, and that the goose saved his life. The court cleared her of the fire."
     place: {id: haverstoke, text: "Haverstoke has a new barn, and nobody smokes in it, Hobart Linney least of all. A goose called Duchess walks into any house she likes."}
-    pays: {xp: major, item: silver_ring}
+    pays: {xp: major, item: ward_charm}
   - id: named
     when: way.rg_verdict == "name_him"
     effects: {flags: {story.goose_ended_named: true}}
