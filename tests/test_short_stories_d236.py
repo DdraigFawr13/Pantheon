@@ -84,7 +84,8 @@ def test_d236_the_short_stories_come_near_in_town_from_their_level(town: str) ->
     assert _near(town, 2) == GOOSE.id
     assert _near(town, 3) == GOOSE.id
     assert _near(town, 3, (GOOSE.id,)) == ("rooks_toll" if town == "cinder_ford" else None)
-    assert _near(town, 5) == OTHER.id
+    assert _near(town, 5) == "luckiest_man"  # MF11.S8c: a story with several meetings comes first (W7).
+    assert _near(town, 5, ("luckiest_man",)) == OTHER.id
     assert _near("rooks_road", 9) is None
 
 

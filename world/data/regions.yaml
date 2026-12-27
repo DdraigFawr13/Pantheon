@@ -28,6 +28,7 @@ places:
   - {id: two_mills, name: The Two Mills, region: ford_reaches}
   - {id: haverstoke, name: Haverstoke, region: ford_reaches}
   - {id: wrenfold, name: Wrenfold, region: ford_reaches}
+  - {id: harrow_shaft, name: Harrow Shaft, region: ford_reaches}
   # The Long Wall stands on the Hale-Ironmarch border; the owner placed it in the Hale Plains (D-064, G-40).
   - {id: long_wall, name: The Long Wall, region: hale_plains}
   - {id: eldermere, name: Eldermere, region: antler_wilds}

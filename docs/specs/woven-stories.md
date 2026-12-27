@@ -1,6 +1,6 @@
 # Woven stories: a villain you meet several times (MF11.S8)
 
-- **Status:** Approved (owner, 2026-12-27, round `spec-approval-villain-1`), as recommended and with no veto. **S8b, the rules, is built** (D-263 "S8b as built"); S8c, the story, is not.
+- **Status:** Approved (owner, 2026-12-27, round `spec-approval-villain-1`), as recommended and with no veto. **S8b, the rules, is built** (D-263 "S8b as built"), and so is S8c, the story (D-263 "S8c as built").
 - **Decision:** D-263. **Follows:** D-234 (a villain met several times, approved 2026-12-25). **Extends:** `docs/specs/written-stories.md`, whose rules (R1 to R21) all hold unless a rule here says otherwise.
 - Safe for the owner to read: no story is told here. Its outline is in `docs/research/spoilers/2026-12-27-villain-design.md`, kept from the owner.
 
