@@ -8,7 +8,7 @@
 
 **Played on commit 05f30f8, RULES_VERSION 2026.12.203**, on a test save. `main` has since gained MF18.S2, S4 and S7b; no file of the story or of the story engine's `stories.py` and `wayback.py` changed.
 
-**What to fix:** on the form, round `review-playtest-mystery-1`. Nothing is built.
+**What to fix:** everything on round `review-playtest-mystery-1`, approved 2026-12-27 (D-236); the slices are in `docs/roadmap.md` MF11.
 
 **Read with care**
 
