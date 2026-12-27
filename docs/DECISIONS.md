@@ -2583,3 +2583,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** the 11 saves on the `saves` branch load unchanged, and the new wording checks refuse nothing in their 49 turns.
 - **Turned down or later:** E1's fact list, receipts and any schema change, A2, E5 and U4.
 - **Why:** each was reproduced on `main` before it was fixed.
+
+## D-263 Woven stories: a villain met several times (MF11.S8)
+
+- **Status:** Accepted (owner, 2026-12-27, round `spec-approval-villain-1`: "Approved, start building", no veto). Not built yet.
+- **Decision:** as in `docs/specs/woven-stories.md`. A story may have several meetings. Between two of them it steps aside, holds nothing back, and comes back by itself after some turns, in the right town. Something he did meanwhile is heard of halfway. He can be fought early for real, and what the character did before makes the last fight easier.
+- **The owner's answers:** attacked early, it is a real fight, and if he falls the story goes another way; he puts only people this story brings in danger; at least 25 turns between two meetings; the last fight is won about 8 times in 10, for about half the HP.
+- **Amends, once built:** D-236 (R5 and R12: a story between its meetings is under way without running) and D-171 (he never holds a grudge).
+- **Measured:** the timing on six testers' saves (at 25 turns apart the last meeting falls at Level 9 or 10 in the four long ones), and the difficulty from S5d's bench (few fights). Both are in the spec.
+- **Checked:** three fresh readers of the spec and one of the outline against secret and sealed canon, which found no conflict with it. Their findings are worked in, and the changed rules were read once more.
+- **Kept from the owner:** the outline, `docs/research/spoilers/2026-12-27-villain-design.md`.
