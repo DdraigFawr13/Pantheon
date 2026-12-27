@@ -26,6 +26,13 @@ COUNTS = (
     "paid for a bounty or for a job of rank {rank} or better, or bring a Thread to its end after {turns} "
     "turns or more"
 )
+EACH = (  # The same, each on its own.
+    "You beat an elite foe, or talk it down.",
+    "You beat a foe of a higher [[tier|Tier]] than yours, or talk it down.",
+    "You clear a floor of a rift.",
+    "You are paid for a bounty, or for a job of rank {rank} or better.",
+    "You bring one of your Threads to its end after {turns} turns or more.",
+)
 TEXT = (
     "Levels no longer bring a new skill. Every {count} big deeds do. To do one, {how}. Your count starts "
     "now. You keep every skill, and any you still have to pick."
@@ -40,6 +47,11 @@ def counts(state: GameState) -> bool:
 def how(terms: SkillDeeds) -> str:
     """Everything that counts, as the end of a sentence that starts with "To do one," or the like."""
     return COUNTS.format(rank=terms.job_rank, turns=terms.thread_turns)
+
+
+def each(terms: SkillDeeds) -> list[str]:
+    """What counts as one, a sentence for each."""
+    return [line.format(rank=terms.job_rank, turns=terms.thread_turns) for line in EACH]
 
 
 def told_due(state: GameState) -> bool:

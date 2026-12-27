@@ -22,7 +22,7 @@ from pantheon.world.loader import World
 RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
 ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
-SMALL = r"(?:(?:point|skill|ready|talent) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
+SMALL = r"(?:(?:point|skill|ready|talent|swap) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
@@ -196,6 +196,7 @@ def along(items: str) -> Steps:
         "skill": ["choose", "--"],
         "growth": ["choose", "--"],
         "talent": ["choose", "--"],
+        "swap": ["choose", "--"],  # A small task of the Ledger for another (D-256).
         "talent_growth": ["choose", "--"],
         "ready": ["ready", "--"],
         "paths": ["carry", "--"],

@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine import tasks as tasks_
 from pantheon.engine.commands import CharacterChoices, choose_class, choose_profession, create_character
 from pantheon.engine.due import mark_due
 from pantheon.engine.rng import RngStreams
@@ -54,6 +55,7 @@ def sworn_state() -> tuple[GameState, dict[str, Any]]:
     choose_class(sim, "wayfinder")
     choose_profession(sim, "merchant")
     mark_due(sim)  # As the commit of creation does, so the first board is already up (MF.S4).
+    tasks_.settle(sim)  # And the Ledger's first tasks, which a first scene deals (D-256).
     return sim.state, rng.state()
 
 
