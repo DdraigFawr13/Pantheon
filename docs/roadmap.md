@@ -259,6 +259,9 @@ Approved 2026-12-25 (D-235; `docs/specs/narrator-voice.md`). One PR a slice, eac
 - S2 the habits check and the choices: worn habits counted after each scene, and another way to bring up the choices named for the next one; shorter fight turns; a line for each person met twice. **Built 2026-12-25** (D-235 "S2 as built"; before and after in `docs/playtests/eval-2026-12-25-k.md`).
 - S3 the long test, then on: two runs of 100 turns and six blind readers. The owner's game changes only if it passes. **Run 2026-12-25, not passed:** liked better and steady over 100 turns, but less clear than today's (D-235 "S3 as run"; `docs/playtests/eval-2026-12-25-m.md`). Run again 2026-12-26 with the choices together near the end (owner): every mark the readers give is met but clear, 7.57 against 8.08 (`docs/playtests/eval-2026-12-26.md`). The voice stays off by default; the owner tries it in one game, run `MainF` (`session set voice`, D-235 "One game tries it"). **Closed 2026-12-27:** after 12 scenes of play the owner picked today's voice, made plainer, for every game (D-235 "The plainer voice for every game"); the skill's voice is dropped.
 - S4 the owner's copy: the chosen voice, without what belongs to this game, as a skill to save. **Waits on:** nothing.
+- S5a scenes, talks and fights like a dungeon master, the design: `docs/specs/dungeon-master.md`, two scenes retold at two lengths, and a form. **Approved 2026-12-27** (D-260, round `questions-dungeon-master-1`).
+- S5b the brief gives the place: a rift floor's and a foe's own description, and each story summary only once. Files: `narrator/assemble.py`. **Waits on:** nothing.
+- S5c the telling: fights, talks, hints at what is hard, and the lengths the owner picked. Files: `prompts/narrator.md`, `narrator/assemble.py`, the play skill. Never beside another slice that changes the prompt. **Waits on:** S5b. Goes before MF18.S10b unless that has started.
 
 **Acceptance:** the test's pass marks in the spec, and a save from before loads and plays.
 
@@ -419,7 +422,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S7a skills that grow with use, a design with its own round (**approved 2026-12-27**, D-258, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights (**built 2026-12-27**, D-258 "S7b as built"); S7c the ways for both and outside (**built 2026-12-27**, D-258 "S7c as built"); S7d the design of one way for each affinity that only its skills can take (the owner's addition; **approved 2026-12-27**, `docs/specs/affinity-growth.md`, round `audit-veto-affinity-growth-1`); S7e its build, with a list to veto from. **Waits on:** S7b on S1, not beside S3b; S7c on S7b; S7d on nothing; S7e on S7c and S7d.
 - S8a Ledger tasks, a mock-up (**approved 2026-12-27**, https://claude.ai/artifact/R6jmn9yw6j4LsujyoBzLj2, D-256 "S8a"); S8b its build. **Waits on:** S8b on S6b and S5.
 - S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
-- S10a show what you're good at, not the odds: a mock-up and a design (**approved 2026-12-27**, D-259, `docs/specs/modifiers.md`, round `questions-modifier-1`); S10b its build; S10c the same on every card. **Waits on:** S10b on S3c, S8b and MF11.S5b; S10c on S10b. MV.S5c waits for S10b. S9 plays after S10b.
+- S10a show what you're good at, not the odds: a mock-up and a design (**approved 2026-12-27**, D-259, `docs/specs/modifiers.md`, round `questions-modifier-1`); S10b its build; S10c the same on every card. **Waits on:** S10b on S3c, S8b and MF11.S5b; S10c on S10b. MV.S5c goes before S10b unless that has started. S9 plays after S10b.
 
 **Side by side:** S1 with S2, S3a, S6a or S7a. S1, S2 and S4 all raise the rules version, so they merge one after another.
 
