@@ -403,6 +403,24 @@ Approved 2026-12-26 (D-252, round `questions-faster-turns-1`; plan and measureme
 
 **Acceptance:** in the spec, "Slices".
 
+## MF18: Levels, spells and Talents that feel like a LitRPG
+
+Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `docs/specs/levels-spells-talents.md`). S3a, S6a, S7a and S8a come back to the owner with a form or a mock-up before their builds.
+
+- S1 what a spell costs, and what comes back in a fight. **Waits on:** nothing.
+- S2 the engine holds several Talents. **Waits on:** nothing.
+- S3a the design of the growth choices and new Talents, with a content form; S3b its build. **Waits on:** S3b on S1, S2 and S3a's form.
+- S4 slower levels. **Waits on:** nothing.
+- S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.
+- S6a the level moment, a mock-up; S6b its build. **Waits on:** S6b on S3b.
+- S7a skills that grow with use, a design with its own round; S7b its build. **Waits on:** S7b on S1.
+- S8a Ledger tasks, a mock-up; S8b its build. **Waits on:** S8b on S6b.
+- S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
+
+**Side by side:** S1 with S2, S3a, S6a or S7a. S1, S2 and S4 all raise the rules version, so they merge one after another.
+
+**Acceptance:** in the spec, "Slices".
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
