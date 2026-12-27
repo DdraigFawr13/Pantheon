@@ -145,7 +145,7 @@ def test_d256_the_skills_help_tells_of_big_deeds_and_the_count() -> None:
 
     told = said(ruleset="affinity", big_deeds=2)
     assert "Every 4 big deeds, you pick a new Common skill." in told and "You have done 2 of 4." in told
-    assert "a job of rank D or better" in told and "after 20 turns or more" in told and "[[" not in told
+    assert "Your tasks, in the Journal, say what counts." in told and "[[" not in told
     assert "big deeds" not in said(ruleset="classes")
 
 

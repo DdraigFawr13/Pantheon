@@ -269,7 +269,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
-    "stories", "fight_tricks", "talent_growth",
+    "stories", "fight_tricks", "talent_growth", "ledger_tasks",
 )
 
 
@@ -634,6 +634,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         + _talent_problems(data, affinities, classes)
         + _growth_problems(data, affinities)
         + _talent_growth_problems(data, affinities)
+        + _task_problems(data)
         + _rare_problems(data, affinities)
         + _discovery_problems(data, affinities)
         + _branch_problems(data, affinities)
@@ -988,6 +989,32 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"skill growth {way.id}: an affinity's own way says what it does outside fights")
     owners = [w.affinity for w in rows if w.affinity is not None]
     problems += [f"skill growth: {a} has two ways" for a in sorted({a for a in owners if owners.count(a) > 1})]
+    return problems
+
+
+def _task_problems(data: GameData) -> list[str]:
+    """The Ledger's small tasks: ids once each, items that exist, conditions that read an event, texts whose gaps
+    can be filled, and enough that fit anyone to fill every place without the kind just done (D-256)."""
+    table = data.ledger_tasks
+    if table is None:
+        return []
+    ids, items = [r.id for r in table.rows], {i.id for i in data.items}
+    problems = ["ledger tasks: ids must be unique"] if len(set(ids)) != len(ids) else []
+    if sum(r.needs is None for r in table.rows) < table.held:
+        problems.append("ledger tasks: too few fit every character")
+    for row in table.rows:
+        where = f"ledger task {row.id}"
+        problems += [f"{where}: unknown item {i}" for i in row.pays if i not in items]
+        gaps = {name for _, name, _, _ in Formatter().parse(row.how) if name is not None}
+        filled = {"weaves": {"changes", "cost"}, "outside_spell": {"spell"}}.get(row.needs or "", set())
+        problems += [f"{where}: unknown gap {g}" for g in sorted(gaps - filled)]
+        for when in (c.when for c in row.counts if c.when is not None):
+            try:
+                paths = parse(when).paths()
+            except GateError as exc:
+                problems.append(f"{where}: {exc}")
+                continue
+            problems += [f"{where}: {p} is no field of an event" for p in sorted(paths) if not p.startswith("event.")]
     return problems
 
 

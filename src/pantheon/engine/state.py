@@ -1162,6 +1162,15 @@ class TiedSpell(BaseModel):
     words: str  # The event as the player reads it.
 
 
+class Task(BaseModel):
+    """A small task the Ledger has set (D-256, `engine/tasks.py`)."""
+
+    id: str
+    pays: str  # An item id, or "silver".
+    turn: int  # When it was dealt.
+    done: int = 0
+
+
 class WorldMark(BaseModel):
     """What a rarer ability left on the world (D-208, `engine/rare_field.py`)."""
 
@@ -1287,6 +1296,11 @@ class GameState(BaseModel):
     deed_offers: list[list[str]] = Field(default_factory=list)  # And those that big deeds paid (D-256).
     big_deeds: int = 0  # Done toward the next of those (`engine/big_deeds.py`).
     old_deeds: bool = False  # Begun when levels still gave skills, and not told yet.
+    tasks: list[Task] = Field(default_factory=list)  # The Ledger's small ones (`engine/tasks.py`).
+    tasks_begun: bool = False
+    task_swaps: int = 0
+    task_gone: str | None = None  # The last one done or swapped.
+    been: list[str] = Field(default_factory=lambda: [START_SHRINE])  # The places reached, and home.
     first_declined: list[str] = Field(default_factory=list)  # Affinities whose one starting pick was.
     shards: list[Shard] = Field(default_factory=list)
     shard_offer: ShardOffer | None = None  # Fused skill fragments waiting for a pick (D-123).
@@ -2031,6 +2045,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.big_deeds -= deeds
         case "big_deed":
             state.big_deeds += 1
+        case "tasks_begun":
+            state.tasks_begun, state.task_swaps = True, payload["swaps"]
+        case "task_dealt":
+            state.tasks.append(Task(**payload["task"]))
+        case "task_moved":
+            next(t for t in state.tasks if t.id == payload["task"]).done = payload["done"]
+        case "task_done":
+            state.tasks = [t for t in state.tasks if t.id != payload["task"]]
+            state.task_swaps += 1
+            state.task_gone = payload["task"]
+        case "task_swapped":  # In the same place on the page.
+            state.tasks = [Task(**payload["task"]) if t.id == payload["from"] else t for t in state.tasks]
+            state.task_swaps -= 1
+            state.task_gone = payload["from"]
         case "deeds_told":
             state.old_deeds = False
         case "skill_offers_cleared":
@@ -2710,6 +2738,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if "place" in payload:  # Reckonings before G-45 named no place.
                 _enter_region(state, payload["region"])
                 state.place = payload["place"]
+                if state.place not in state.been:
+                    state.been.append(state.place)
             state.wounds = state.mana_spent = state.stamina_spent = state.last_breath = 0
             state.downed = False
         case "died":
@@ -2877,6 +2907,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.left_fight = None
             _enter_region(state, payload["region"])
             state.place = payload["place"]
+            if state.place not in state.been:
+                state.been.append(state.place)
         case "trained":
             if payload["progress"]:
                 state.skill_progress[payload["skill"]] = payload["progress"]
