@@ -1,6 +1,6 @@
 # The parts of the unique Talents (MF18.S11c)
 
-- **Status:** Proposed. Round `audit-veto-unique-talents-1` asks the owner for vetoes; nothing here is built before it is answered (D-261).
+- **Status:** Approved by the owner 2026-12-27 (round `audit-veto-unique-talents-1`: no veto, all three findings agreed). S11d builds it (D-261).
 - **Read with it:** `unique-talents.md` (how the parts go together), `docs/playtests/unique-talents-parts-2026-12-27.md` (the fights).
 - **How to read it:** a Talent is "When *moment*, *change*", and its *gift* works outside fights, once a day. *(often)* is a moment that can come many times in a fight. *(strong)* is a change that then works once a fight. S11d moves these texts to `world/data/`, and this file then points there.
 - **Left out of the deal,** as the game already uses the name: Still Mountain, Grave Step, Grave Bond, Last Spark, Radiant Edge, Vengeful Shield.
