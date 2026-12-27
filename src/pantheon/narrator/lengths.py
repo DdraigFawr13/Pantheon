@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from pantheon.engine.state import GameState
+from pantheon.engine.state import Foe, GameState
 
 
 class Length(NamedTuple):
@@ -25,6 +25,12 @@ SHORT = Length(250, 350, 280)
 LONG = Length(400, 550, 430)
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
 _BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})
+_THREATS = ("minion", "standard", "elite")  # Weakest first.
+
+
+def _strength(foe: Foe) -> tuple[int, int, int]:
+    """How strong a foe is to the player: a plan that weakened it does not make it a lesser one (D-232)."""
+    return foe.tier, _THREATS.index(foe.worth) if foe.worth in _THREATS else len(_THREATS), foe.max_hp
 
 
 def turned(before: GameState, after: GameState) -> bool:
@@ -35,8 +41,8 @@ def turned(before: GameState, after: GameState) -> bool:
     if after.downed and not before.downed:
         return True
     left = after.fight.standing
-    top = max((f.max_hp for f in before.fight.standing), default=0)
-    return bool(left) and all(f.max_hp < top for f in left)
+    top = max(map(_strength, before.fight.standing), default=None)
+    return bool(left) and top is not None and all(_strength(f) < top for f in left)
 
 
 def of_turn(before: GameState, after: GameState, types: Iterable[str]) -> Length:

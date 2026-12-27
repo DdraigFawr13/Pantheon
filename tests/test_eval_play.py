@@ -59,11 +59,11 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_forty_two_scenes_and_those_with_tricks_are_longer() -> None:
+def test_the_suite_is_forty_three_scenes_and_those_with_tricks_are_longer() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     tricks = {"taproom": 7, "mill": 7, "footbridge": 7, "innyard": 8}  # MF16.S4: six typed ideas each.
-    assert set(suite) == older | set(tricks) | {"parley", "spells", "oathbell", "kin"} | {
+    assert set(suite) == older | set(tricks) | {"parley", "spells", "oathbell", "kin", "descent"} | {
         "paths",
         "ice",
         "joined",

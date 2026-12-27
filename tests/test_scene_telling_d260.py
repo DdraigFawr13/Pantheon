@@ -133,6 +133,11 @@ def test_d260_a_fight_turns_when_its_strongest_foe_falls_and_weaker_ones_stay() 
     assert mixed.fight is not None
     mixed.fight.foes[0].max_hp *= 3
     assert lengths.turned(mixed, left(mixed, 0)) and not lengths.turned(mixed, left(mixed, 1))
+    weakened = pack.model_copy(deep=True)  # The eel left stranded by a plan is still the bigger foe.
+    assert weakened.fight is not None
+    foe = weakened.fight.foes[0]
+    foe.was = "standard" if foe.threat == "minion" else "elite"
+    assert lengths.turned(weakened, left(weakened, 0)) and not lengths.turned(weakened, left(weakened, 1))
 
 
 def test_d260_the_brief_asks_for_the_short_length_in_a_fight_and_both_outside() -> None:
