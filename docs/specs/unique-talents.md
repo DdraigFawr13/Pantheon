@@ -1,6 +1,6 @@
 # One unique Talent at the start, feats from levels (MF18.S11)
 
-- **Status:** Proposed 2026-12-27 (D-261, round `questions-unique-talents-1`). Nothing is built.
+- **Status:** Approved by the owner 2026-12-27 (D-261, round `questions-unique-talents-1`: every recommendation, no veto). S11a is this design; the build slices are below.
 - **Asked for** (owner, 2026-12-27): "I thought talents were supposed to be just a single start of game thing. Anything earned on levels should be akin to feats. Talents should be completely unique for everyone and at least moderately useful. Maybe talents should be tied to their affinity combination in some way but have like a bunch of different ones to modify things in unique ways) and feats should be the ones gotten it upgraded semi regularly (less often than in current gameplay at least)".
 - **To try on a phone:** https://claude.ai/artifact/SnNjqANkJqbu3S9XHZMp5h (`mockups/unique-talents.html`, which also holds the draft texts for 8 affinities).
 - **Read with it:** D-256, D-257, `new-talents.md`, D-207 and D-217 (Fated), D-251 (the 85 % line), `docs/names.md`.
@@ -59,9 +59,9 @@ One PR each, each in a fresh session.
 
 | Slice | What | Waits on |
 |---|---|---|
-| S11a | This design | the owner |
-| S11b | Feats: the word on every page, the new rhythm, S3c's 18 as feats (PR 476), owed choices kept | S11a |
-| S11c | The parts of the other 19 affinities, as a list to veto from | S11a |
+| S11a | This design | approved |
+| S11b | Feats: the word on every page, the new rhythm, S3c's 18 as feats (PR 476), owed choices kept | nothing |
+| S11c | The parts of the other 19 affinities, as a list to veto from. Texts only, so it runs beside S11b | nothing |
 | S11d | The Talent in the engine: moments, changes, gifts, the deal, the page; every pair of a moment and a change measured; switched off | S11b, S11c |
 | S11e | Fated and Legendary, characters in play, and switched on for everyone | S11d |
 
