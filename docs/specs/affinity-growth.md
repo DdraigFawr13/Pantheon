@@ -1,6 +1,6 @@
 # One way to grow for each affinity (MF18.S7d)
 
-- **Status:** Approved 2026-12-27 (D-258 "S7d", round `audit-veto-affinity-growth-1`: nothing vetoed, both findings agreed). Not built; the build is MF18.S7e, after S7c.
+- **Status:** Approved 2026-12-27 (D-258 "S7d", round `audit-veto-affinity-growth-1`: nothing vetoed, both findings agreed). **Built 2026-12-27** (MF18.S7e, D-258 "S7e as built"). The words on the cards live in `world/data/skill_growth.yaml`; "Changed in the build" below lists where they differ from the table.
 - **Asked for:** "Some growth should be exclusive to the affinity the spell is from (where applicable)" (owner, 2026-12-27, round `questions-skill-growth-1`).
 - **Read with it:** `skill-growth.md` (the 13 shared ways, the offer, the line for strength), `affinity-own.md` (D-199, the paths), D-251.
 - **Fights behind it:** `docs/playtests/affinity-growth-2026-12-27.md`.
@@ -54,7 +54,21 @@ Each of the 27 affinities gets one way of its own. Each way is one idea with two
 | Summoning | **Ask It to Stay** | Something small comes along and stays through the next turn. In that turn you choose. It bites: one foe loses 35 % of a plain attack's damage. It gets in the way: one foe's attack does 30 % less damage. | Something no bigger than a cat stays for an hour. It can fetch a thing, carry a note or keep watch. | Send it through the gap under the door for the key. |
 | Time | **Already Done** | Once a day, say that you used the skill just before this turn. You pay for it and roll for it now, and you still make your move. | Once a day, say that you used the skill up to an hour ago, in a place where you were then. It can't change what you have already seen. | The guard finds the gate locked. You did that an hour ago, didn't you? |
 
+## Changed in the build
+
+The table above is the approved design. The game differs in these places:
+
+- **Already Done:** an attack used that way does 70 % less damage. Without it, the way added 7 to 9 points at Levels 6 and 9.
+- **Learn Its Blood:** 10 more chances in 100, not 15. With 15 it added 5.4 to 5.8 points at Level 9.
+- **Until It Breaks:** said with the move, before the roll, as a turn has no stop after it. The skill breaks only if the push helped.
+- **Hard or Soft:** a hard block costs only the first foe that attacks into it.
+- **Bear Fruit** and **Give a Little Life:** a companion has hits and no HP, so they get 1 hit back, once a fight.
+- **Give a Little Life** on the foe makes talking easier and gives it no HP.
+- **Show Me:** outside, the same three questions in plainer words.
+
 ## Strength
+
+As designed, in the bench. As built, in the game's own engine: `docs/playtests/affinity-growth-build-2026-12-27.md`.
 
 From `docs/playtests/affinity-growth-2026-12-27.md`; noise is about 3 points.
 

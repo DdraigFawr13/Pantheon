@@ -783,6 +783,14 @@ class GrownSkill(BaseModel):
     mix: str | None = None  # The affinity a Mix In added.
     name: str | None = None  # The player's own name for the skill.
     trades: int = 0  # Insight levels from before D-258 that may still be traded for a way, once each.
+    tied: str | None = None  # The skill that Tie Two Skills ties it to (MF18.S7e).
+    rewritten: str | None = None  # The shared way Rewrite It gives it now, as an offer names it.
+
+    @property
+    def now(self) -> list[str]:
+        """Every way it has at the moment, the rewritten one too."""
+        extra = self.rewritten.partition(":")[0] if self.rewritten else None
+        return [*self.ways, *([extra] if extra is not None and extra not in self.ways else [])]
 
 
 class GrowthOffer(BaseModel):
@@ -793,16 +801,19 @@ class GrowthOffer(BaseModel):
     options: list[str]  # Way ids; Mix In is `mix:<affinity>`, one for each it could be.
     did: dict[str, int] = Field(default_factory=dict)  # The deeds that put a way on offer, and how often.
     trade: bool = False  # It is for a level of Insight that may also stay as it is.
+    ask: str = ""  # No growth, but what a way it has asks: `rewrite` or `forget` (MF18.S7e).
 
 
 class WayUse(BaseModel):
     """What the player said about how a grown skill is used in the move under way (D-258)."""
 
-    skill: str
+    skill: str = ""
     split: str | None = None  # The second foe it is aimed at.
     small: bool = False  # Half the price, for the small version.
     spare: bool = False  # A foe it would bring to 0 HP stays alive.
     counts_as: str | None = None  # The affinity it counts as, for what a foe is weak to or resists.
+    says: dict[str, list[str]] = Field(default_factory=dict)  # For affinities' own ways, by skill (S7e).
+    only_blocks: bool = False  # A block with nothing else to it (Hard or Soft, gone soft).
 
 
 class Spared(BaseModel):
@@ -911,6 +922,11 @@ class Fight(BaseModel):
     def used_small(self, skill: str) -> bool:
         """Whether this skill is being used in its small version now (Half Price, D-258)."""
         return self.way_use is not None and self.way_use.small and self.way_use.skill == skill
+
+    def used_bare(self, skill: str) -> bool:
+        """Whether it leaves its own effects out now: a small version, or a block that only blocks."""
+        bare = self.way_use is not None and self.way_use.only_blocks and self.way_use.skill == skill
+        return bare or self.used_small(skill)
 
     @property
     def standing(self) -> list[Foe]:
@@ -1441,6 +1457,7 @@ class GameState(BaseModel):
     skill_growth: dict[str, GrownSkill] = Field(default_factory=dict)  # By skill id (MF18.S7b, D-258).
     skill_deeds: dict[str, dict[str, int]] = Field(default_factory=dict)  # Skill to way to times done.
     growth_offer: GrowthOffer | None = None
+    way_asks: list[dict[str, str]] = Field(default_factory=list)  # What ways still have to ask (MF18.S7e).
     old_growth: bool = False  # Begun before skills grew this way, and not told of it yet.
     counted_day: int = 0  # The day of `counted_today`: a skill's uses outside fights that counted.
     counted_today: dict[str, int] = Field(default_factory=dict)
@@ -1763,6 +1780,7 @@ def _grow(state: GameState, payload: dict[str, Any]) -> None:
         if way == STRONGER:
             state.insight[skill] = state.insight.get(skill, 0) + 1
     grown.mix = payload.get("affinity", grown.mix)
+    grown.tied = payload.get("tied", grown.tied)
 
 
 def _fight_deeds(state: GameState, fight: Fight) -> None:
@@ -1946,6 +1964,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.skills.pop(payload["skill"])
             state.cooldowns.pop(payload["skill"], None)
             state.forgotten.append(payload["skill"])
+            state.way_asks = [a for a in state.way_asks if a["skill"] != payload["skill"]]
             if state.growth_offer is not None and state.growth_offer.skill == payload["skill"]:
                 state.growth_offer = None
         case "sworn_off":
@@ -2086,6 +2105,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.growth_offer = GrowthOffer(**payload)
         case "growth_chosen":
             _grow(state, payload)
+        case "way_asks":  # An affinity's own way has a question for the player (MF18.S7e).
+            ask = {"skill": payload["skill"], "ask": payload["ask"]}
+            if ask not in state.way_asks:
+                state.way_asks.append(ask)
+        case "way_answered":
+            state.growth_offer = None
+            state.way_asks = [
+                a for a in state.way_asks if (a["skill"], a["ask"]) != (payload["skill"], payload["ask"])
+            ]
+            if payload.get("rewritten"):
+                state.skill_growth[payload["skill"]].rewritten = payload["rewritten"]
         case "skill_named":
             state.skill_growth[payload["skill"]].name = payload["name"]
         case "skill_deeds_noted":

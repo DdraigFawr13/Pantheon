@@ -98,6 +98,35 @@ def test_d258_a_skill_that_grew_twice_is_named_from_the_page(game: Game) -> None
     assert game.state()[0].skill_growth[SHOT].name == "Two Suns Rising" and feed(game)["version"] != before
 
 
+def test_eng07_what_a_way_asks_stands_on_the_page_and_changes_it_each_time(game: Game) -> None:
+    """Rewrite It asks at once which way the skill has now; the answer, a wrong one too, unlocks the page."""
+    grown(game)
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        # As if Cinder Shot had Arcane's way: what is tested is the page.
+        had = [
+            ("growth_chosen", {"skill": SHOT, "way": "rewrite_it"}),
+            ("way_asks", {"skill": SHOT, "ask": "rewrite"}),
+        ]
+        db.commit_events(tid, db.last_turn(tid) + 1, had, db.rng_state(tid))
+        rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
+        sim = Simulation(db.load_state(tid), rng, CANON, db.last_turn(tid) + 1)
+        skill_growth.offer(sim)
+        db.commit_events(tid, sim.turn, sim.events, sim.rng.state())
+    group, before = offered(game), feed(game)["version"]
+    assert "until your next full rest" in str(group) and "keep" in [o["id"] for o in group["options"]]
+    assert game("tap", "Pantheon with: growth burning_ground; run: main")[0] == 1
+    refused = feed(game)
+    assert refused["note"] and refused["version"] != before
+    code, out = game("tap", "Pantheon with: growth spare; run: main")
+    assert code == 0, out
+    state, now = game.state()[0], feed(game)
+    assert state.skill_growth[SHOT].rewritten == "spare" and not state.way_asks
+    assert now["version"] != refused["version"] and not in_progress(game)
+    assert not [g for g in now["choice_groups"] if g["kind"] == "growth"]
+
+
 def test_d258_the_terminal_asks_the_same_choice() -> None:
     sim = awake(SHOT)
     sim.state.skill_clean_uses[SHOT] = 5
@@ -126,7 +155,7 @@ def test_wld02_a_way_names_a_known_affinity_and_gaps_that_are_filled() -> None:
     broken = data.model_copy(
         update={"skill_growth": data.skill_growth.model_copy(update={"rows": (way, way)})}
     )
-    assert len(_growth_problems(broken, set(data.affinities.all_named()))) == 5
+    assert len(_growth_problems(broken, set(data.affinities.all_named()))) == 8  # Two rows alike.
 
 
 def test_d258_a_grown_use_is_offered_picked_and_saved(game: Game, tmp_path: Path) -> None:

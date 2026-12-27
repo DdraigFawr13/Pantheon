@@ -233,6 +233,18 @@ class Path:
         it came with none (MF7)."""
         return []
 
+    def begins(self, sim: Simulation, row: OwnThing) -> list[str]:
+        """A move of the turn is about to be played, after every order: what the player's word on a grown
+        skill does first (MF18.S7e)."""
+        return []
+
+    def size(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None, clean: bool
+    ) -> int:
+        """How big an attack on this foe is, in percent. `clean`: its roll was a Success or a Triumph
+        (MF18.S7e)."""
+        return 100
+
     def idles(self, state: GameState, row: OwnThing, choice: str) -> str:
         """The words, if this one of its orders makes the whole turn one of doing nothing: no roll, no block,
         and the foes attack (MF15.S9)."""

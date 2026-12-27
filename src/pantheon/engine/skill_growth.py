@@ -10,7 +10,8 @@ answers. What a way does in a fight is asked here by the code that prices, sizes
   `Fight.way_use` until the exchange ends, so previews and the commit read the same.
 - `percent` is the size of its attack, and `has` asks for the ways that work by themselves.
 
-Another way, or one for a single affinity (MF18.S7e), is a row there and a rule here or where the fight asks.
+Another way is a row there and a rule here or where the fight asks. A row with an `affinity` is that
+affinity's own way (MF18.S7e), whose rule is in `engine/own/ways.py`.
 """
 
 from __future__ import annotations
@@ -33,7 +34,9 @@ if TYPE_CHECKING:
 SPLIT, AFTER_BLOCK, CARRY, SPARE = "split", "after_block", "carry", "spare"
 HALF, STRIKE_BACK, MIX, SOONER = "half", "strike_back", "mix", "sooner"
 TWO, UNSEEN, QUICK, BIGGER, ALL_DAY = "two", "unseen", "quick", "bigger", "all_day"  # Outside fights too.
-KEEP = "keep"  # The answer that leaves a level of Insight as it is.
+TIE = "tie_two_skills"  # Binding's own way: its offer names the other skill, `tie_two_skills:<id>`.
+REWRITE, FORGET = "rewrite", "forget"  # `GrowthOffer.ask`: what an affinity's own way asks (MF18.S7e).
+KEEP = "keep"  # The answer that leaves things as they are: a level of Insight, or what a way asks.
 ATTACKS, BLOCKS = ("bolt", "strike"), ("ward", "guard", "wall")
 HEAVY = "heavy"
 # What a small attack still does besides its damage: its marks, and what its damage is made of.
@@ -76,6 +79,12 @@ class GrownUse(BaseModel):
         description="Quick Trick: true with move trick, once a fight for each skill: the player still makes "
         "their move this turn, and the foes attack after it.",
     )
+    says: dict[str, str] = Field(
+        default_factory=dict,
+        description="For the skills that `grown_skills` lists with `says`: the skill's id, and one of the "
+        "words listed there. A foe's id may stand after the word, or alone, to say which foe. Words of a "
+        "skill go with the move that uses it; those listed under `any_move` go with any move.",
+    )
 
 
 # What a skill is --------------------------------------------------------------------------------------------
@@ -87,7 +96,7 @@ def grown(state: GameState, skill_id: str) -> GrownSkill:
 
 
 def has(state: GameState, skill: Skill | None, way: str) -> bool:
-    return skill is not None and skill.id in state.skill_growth and way in state.skill_growth[skill.id].ways
+    return skill is not None and skill.id in state.skill_growth and way in state.skill_growth[skill.id].now
 
 
 _ROWS: dict[tuple[str, str | None, int], tuple[Skill, Skill]] = {}
@@ -98,7 +107,7 @@ def row(state: GameState, data: GameData, skill: Skill) -> Skill:
     mine = state.skill_growth.get(skill.id)
     if mine is None or data.skill_growth is None:
         return skill
-    more = data.skill_growth.way(SOONER).percent if SOONER in mine.ways else 100
+    more = data.skill_growth.way(SOONER).percent if SOONER in mine.now else 100
     if mine.name is None and more == 100:
         return skill
     key = (skill.id, mine.name, more)
@@ -211,13 +220,38 @@ def fitting(state: GameState, data: GameData, skill: Skill, trade: bool = False)
     if table is None or skill.pool is None or skill.form is None:
         return []
     mine = grown(state, skill.id).ways
+    own = _own_affinities(state, data, skill, mine)
     return [
         w
         for w in table.rows
         if (not trade if w.again else w.id not in mine)
-        and (w.affinity is None or w.affinity in skill.affinities)
-        and any(FITS[f](state, data, skill) for f in w.fits)
+        and (w.affinity in own if w.affinity is not None else fits(state, data, skill, w))
+        and (w.id != TIE or ties(state, data, skill))
     ]
+
+
+def fits(state: GameState, data: GameData, skill: Skill, way: Way) -> bool:
+    """Whether a shared way does anything for this skill."""
+    return any(FITS[f](state, data, skill) for f in way.fits)
+
+
+def _own_affinities(state: GameState, data: GameData, skill: Skill, mine: list[str]) -> list[str]:
+    """The affinities whose own way the skill may take: none once it has one. For a joined skill it is the one
+    the character is stronger in, or both when they are as strong (MF18.S7e)."""
+    from pantheon.engine import affinity
+
+    assert data.skill_growth is not None
+    if not affinity.on(state) or any(data.skill_growth.way(w).affinity is not None for w in mine):
+        return []
+    values = affinity.awake(state)
+    most = max((values.get(a, 0) for a in skill.affinities), default=0)
+    return [a for a in skill.affinities if values.get(a, 0) == most]
+
+
+def ties(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The other skills it could be tied to: those that are ever rolled for."""
+    others_ = ((s, _canon(state, data, s)) for s in state.skills if s != skill.id)
+    return [s for s, row_ in others_ if row_ is not None and row_.pool is not None and row_.form is not None]
 
 
 # The offer --------------------------------------------------------------------------------------------------
@@ -235,6 +269,8 @@ def _next(state: GameState, data: GameData) -> tuple[Skill, int, list[Way], bool
     table = data.skill_growth
     if table is None or state.fight is not None or state.growth_offer is not None or state.old_growth:
         return None
+    if state.way_asks:  # These come first (MF18.S7e).
+        return None
     for skill_id in state.skills:
         mine = grown(state, skill_id)
         trade = mine.trades > 0
@@ -251,12 +287,14 @@ def _next(state: GameState, data: GameData) -> tuple[Skill, int, list[Way], bool
 def due(state: GameState, data: GameData) -> bool:
     """Whether something is to be said or offered before the next turn."""
     told = state.old_growth and state.fight is None and data.skill_growth is not None
-    return told or _next(state, data) is not None
+    asks = bool(state.way_asks) and state.fight is None and state.growth_offer is None
+    return told or asks or _next(state, data) is not None
 
 
 def offer(sim: Simulation) -> None:
     """The news for a game from before D-258, once, then the next choice: one at a time, never in a fight."""
     _tell(sim)
+    _ask(sim)
     found = _next(sim.state, sim.rules.data)
     if found is None:
         return
@@ -268,13 +306,14 @@ def offer(sim: Simulation) -> None:
     ways = [w for w in ways if not w.again]
     by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[: table.ways - 1]
     picked, left = list(by_deed), [w for w in ways if w not in by_deed]
-    if growth == table.own_way_at:  # The affinity's own way is sure to be seen (D-258).
-        picked += [w for w in left if w.affinity is not None][:1]
-        left = [w for w in left if w not in picked]
+    own = [w for w in left if w.affinity is not None]
+    left = [w for w in left if w.affinity is None]
+    if own and growth >= table.own_way_at:  # The affinity's own way is sure to be seen (D-258).
+        picked.append(own[sim.rng.roll(STREAM, len(own)) - 1] if len(own) > 1 else own[0])
     while left and len(picked) < table.ways:
         picked.append(left.pop(sim.rng.roll(STREAM, len(left)) - 1))
     picked += fillers[: table.ways - len(picked)]
-    options = [o for w in picked for o in _options(sim.state, skill, w)]
+    options = [o for w in picked for o in _options(sim.state, sim.rules.data, skill, w)]
     did = {w.id: done[w.id] for w in by_deed}
     sim.emit(
         "growth_offered",
@@ -288,8 +327,39 @@ def offer(sim: Simulation) -> None:
     )
 
 
-def _options(state: GameState, skill: Skill, way: Way) -> list[str]:
+def _options(state: GameState, data: GameData, skill: Skill, way: Way) -> list[str]:
+    if way.id == TIE:
+        return [f"{TIE}:{s}" for s in ties(state, data, skill)]
     return [f"{MIX}:{a}" for a in others(state, skill)] if way.id == MIX else [way.id]
+
+
+def _ask(sim: Simulation) -> None:
+    """What an affinity's own way asks of the player, once no fight is on (MF18.S7e)."""
+    state, data = sim.state, sim.rules.data
+    while state.way_asks and state.fight is None and state.growth_offer is None and not state.old_growth:
+        skill_id, ask = state.way_asks[0]["skill"], state.way_asks[0]["ask"]
+        options = rewrites(state, data, skill_id) if ask == REWRITE else _forgets(state, data, skill_id)
+        if not options:
+            sim.emit("way_answered", {"skill": skill_id, "ask": ask})
+            continue
+        growth = len(grown(state, skill_id).ways)
+        sim.emit("growth_offered", {"skill": skill_id, "growth": growth, "options": options, "ask": ask})
+
+
+def rewrites(state: GameState, data: GameData, skill_id: str) -> list[str]:
+    """The shared ways Rewrite It can give this skill: those that fit and that it hasn't grown for good."""
+    skill, table = _canon(state, data, skill_id), data.skill_growth
+    if skill is None or table is None or skill_id not in state.skills:
+        return []
+    shared = [w for w in fitting(state, data, skill) if w.affinity is None and not w.again]
+    return [o for w in shared for o in _options(state, data, skill, w)]
+
+
+def _forgets(state: GameState, data: GameData, skill_id: str) -> list[str]:
+    from pantheon.engine.own import ways
+
+    known, waits = ways.blood_kinds(state, data, skill_id)
+    return list(known) if waits else []
 
 
 def _tell(sim: Simulation) -> None:
@@ -320,20 +390,37 @@ def choose(sim: Simulation, choice: str) -> None:
     if sim.state.fight is not None:
         raise Rejected("a skill grows between fights")
     choice = choice.strip().lower()
-    options = [*open_.options, *([KEEP] if open_.trade else [])]
+    options = [*open_.options, *([KEEP] if open_.trade or open_.ask else [])]
     if choice not in options:
         raise Rejected(f"choose one of {', '.join(options)}")
+    if open_.ask:
+        _answer(sim, open_, choice)
+        offer(sim)
+        return
     way, _, affinity = choice.partition(":")
     sim.emit(
         "growth_chosen",
         {
             "skill": open_.skill,
             "way": STRONGER if way == KEEP else way,
-            **({"affinity": affinity} if affinity else {}),
+            **({"tied" if way == TIE else "affinity": affinity} if affinity else {}),
             **({"trade": True} if open_.trade else {}),
         },
     )
+    assert sim.rules.data.skill_growth is not None
+    if way != KEEP and sim.rules.data.skill_growth.way(way).affinity == "arcane":
+        sim.emit("way_asks", {"skill": open_.skill, "ask": REWRITE})  # Its first rewriting comes at once.
     offer(sim)
+
+
+def _answer(sim: Simulation, asked: GrowthOffer, choice: str) -> None:
+    """The player's answer to what an affinity's own way asked."""
+    from pantheon.engine.own import ways
+
+    if asked.ask == FORGET:
+        ways.forget(sim, asked.skill, choice)
+    rewritten = {"rewritten": choice} if asked.ask == REWRITE and choice != KEEP else {}
+    sim.emit("way_answered", {"skill": asked.skill, "ask": asked.ask, **rewritten})
 
 
 # Its name ---------------------------------------------------------------------------------------------------
@@ -376,26 +463,58 @@ def way_name(data: GameData, option: str) -> str:
     assert data.skill_growth is not None
     way, _, affinity = option.partition(":")
     name = data.skill_growth.way(way).name
+    if way == TIE and affinity:
+        other = next((s.name for s in data.skills if s.id == affinity), affinity)
+        return f"{name}: {other}"
     return f"{name}: {data.affinities.label(affinity)}" if affinity else name
 
 
 def way_text(data: GameData, option: str, skill: Skill | None = None) -> str:
-    """What a way does. Some say it differently for each form of skill, so `skill` is the one that grows."""
+    """What a way does. Some say it differently for each form of skill, so `skill` is the one that grows. An
+    affinity's own way has two sides, and says the one for fights only for a skill it does something for."""
     assert data.skill_growth is not None
     way, _, affinity = option.partition(":")
     found = data.skill_growth.way(way)
     text = found.by_form.get(skill.form or "", found.text) if skill is not None else found.text
-    return text.format(
-        percent=found.percent,
-        more=found.percent - 100,
-        affinity=data.affinities.label(affinity) if affinity else "",
-    )
+    if found.affinity is not None:
+        sides = [text] if skill is None or in_fights(data, skill, found) else []
+        text = " ".join([*sides, f"Outside a fight: {found.outside}" if sides else found.outside])
+    gaps = {
+        "percent": found.percent,
+        "more": found.percent - 100,
+        "affinity": data.affinities.label(affinity) if affinity and way != TIE else "",
+    }
+    return text.format(**{**gaps, **found.params})
+
+
+def in_fights(data: GameData, skill: Skill, way: Way) -> bool:
+    """Whether an affinity's own way does anything for this skill in a fight: every skill can be used outside
+    one, so no way is left without a side."""
+    from pantheon.engine.effects import is_step
+
+    fights = skill.form != "shape"  # The one form that works only outside fights.
+    kinds = {
+        "fights": fights,
+        "can_fail": fights and not is_step(data, skill),  # A step always works.
+        "attack": skill.form in ATTACKS and not own_paths.no_hit(data, skill),
+        "block": skill.form in BLOCKS and not own_paths.no_block(data, skill),
+    }
+    return any(kinds[f] for f in way.fits)
 
 
 def ways_of(state: GameState, skill_id: str) -> list[str]:
     """How a skill has grown, as `way_name` and `way_text` read it."""
     mine = grown(state, skill_id)
-    return [f"{MIX}:{mine.mix}" if w == MIX else w for w in mine.ways]
+    more = {MIX: mine.mix, TIE: mine.tied}
+    found = [f"{w}:{more[w]}" if more.get(w) else w for w in mine.ways]
+    return [*found, *([mine.rewritten] if mine.rewritten and mine.now != mine.ways else [])]
+
+
+def mixes(state: GameState, skill_id: str) -> list[str]:
+    """The affinities that Mix In added to it, for good or as Rewrite It has it now."""
+    mine = grown(state, skill_id)
+    way, _, affinity = (mine.rewritten or "").partition(":")
+    return [*([mine.mix] if mine.mix else []), *([affinity] if way == MIX and affinity != mine.mix else [])]
 
 
 def why(data: GameData, offered: GrowthOffer, option: str) -> str:
@@ -429,6 +548,7 @@ def progress(state: GameState, data: GameData, skill: Skill) -> tuple[int, int] 
 
 
 def _asked(args: FightMove) -> WayUse | None:
+    """What is said of the skill in use itself, without the words for affinities' own ways."""
     said = args.grown
     if said is None or not (said.split or said.small or said.spare or said.counts_as):
         return None
@@ -444,9 +564,23 @@ def _asked(args: FightMove) -> WayUse | None:
 
 def check(state: GameState, data: GameData, args: FightMove) -> WayUse | None:
     """What the player says about a grown skill with this move, or Rejected, before anything is paid."""
-    use = _asked(args)
+    from pantheon.engine.own import ways
+
     if is_quick(args):
         _check_quick(state, data, args)
+    says = ways.check(state, data, args)
+    use = _check_use(state, data, args)
+    if not says:
+        return use
+    skill = _canon(state, data, (args.skill or "").lower())
+    use = use or WayUse(skill=skill.id if skill is not None else "")
+    return use.model_copy(
+        update={"says": says, "only_blocks": ways.only_blocks(state, data, skill, says) and not use.small}
+    )
+
+
+def _check_use(state: GameState, data: GameData, args: FightMove) -> WayUse | None:
+    use = _asked(args)
     if use is None:
         return None
     skill = _canon(state, data, use.skill)
@@ -476,9 +610,9 @@ def check(state: GameState, data: GameData, args: FightMove) -> WayUse | None:
 
         if last_guardian(state, data):
             raise Rejected("the rift's last guardian cannot be spared; it must be beaten")
-    mine = [*skill.affinities, grown(state, skill.id).mix]
+    mine = [*skill.affinities, *mixes(state, skill.id)]
     if use.counts_as is not None and use.counts_as not in mine:
-        raise Rejected(f"{skill.name} counts as one of {[a for a in mine if a]}")
+        raise Rejected(f"{skill.name} counts as one of {mine}")
     return use
 
 
@@ -539,6 +673,8 @@ _LINK = re.compile(r"\[\[[^|\]]*\|([^\]]*)\]\]")
 def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     """What the narrator is told of grown skills: the ways that work by the player's word, as `GrownUse` names
     them, `lasts` of a `cast`, the ones that work by themselves, and the player's own name for the skill."""
+    from pantheon.engine.own import ways as own_ways
+
     if data.skill_growth is None:
         return {}
     found: dict[str, dict[str, Any]] = {}
@@ -546,10 +682,11 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
         mine, skill = grown(state, skill_id), _canon(state, data, skill_id)
         if not mine.ways or skill is None:
             continue
-        said = [_SAY[w] for w in mine.ways if w in _SAY]
-        if MIX in mine.ways:
-            said.append(f"counts_as: {' or '.join([*skill.affinities, str(mine.mix)])}")
-        ways = [data.skill_growth.way(w) for w in dict.fromkeys(mine.ways)]
+        said = [_SAY[w] for w in mine.now if w in _SAY]
+        if MIX in mine.now:
+            said.append(f"counts_as: {' or '.join([*skill.affinities, *mixes(state, skill_id)])}")
+        every = [data.skill_growth.way(w) for w in dict.fromkeys(mine.now)]
+        ways = [w for w in every if w.affinity is None]
         itself = [
             f"{w.name}: {_LINK.sub(r'\1', way_text(data, w.id, skill))}" if w.told else w.name
             for w in ways
@@ -558,8 +695,9 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
         found[skill_id] = {
             **({"called": mine.name} if mine.name else {}),
             **({"grown": said} if said else {}),
-            **({"cast": ["lasts"]} if ALL_DAY in mine.ways else {}),
+            **({"cast": ["lasts"]} if ALL_DAY in mine.now else {}),
             **({"by_itself": itself} if itself else {}),
+            **own_ways.told(state, data, skill_id),
         }
     return found
 
@@ -672,6 +810,7 @@ def did_trick(sim: Simulation, skill: Skill | None, on_ground: bool) -> None:
 def did_outside(sim: Simulation, skill: Skill, purpose: str, target: str) -> None:
     """A use outside a fight went well: what it counts as, and where it was, for the next one."""
     from pantheon.engine import companion
+    from pantheon.engine.own import ways
 
     state, data = sim.state, sim.rules.data
     if not _counts(state, data, skill):
@@ -688,6 +827,7 @@ def did_outside(sim: Simulation, skill: Skill, purpose: str, target: str) -> Non
     )
     done = {way: 1 for way, is_so in seen if is_so}
     sim.emit("skill_deeds_noted", {"skill": skill.id, "did": done, "outside": True})
+    ways.used_outside(sim, skill)  # MF18.S7e.
 
 
 def before_fight(sim: Simulation, skill_id: str | None) -> None:
