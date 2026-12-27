@@ -83,6 +83,8 @@ def _open(state: GameState, groups: Sequence[dict[str, Any]]) -> list[str]:
     waiting = {g["kind"] for g in groups if g.get("waits")}
     if affinity.on(state):
         waiting.discard("skill")
+    if state.talent_first:  # The unique Talent of a character in play (D-261).
+        waiting.discard("talent")
     return [k for k in KINDS if k in waiting]
 
 
@@ -102,7 +104,7 @@ def _head(kind: str, state: GameState, data: GameData, levels: Sequence[int]) ->
             more = talent_growth.talents_owed(state, data)
         case "talent_growth":
             title, own = "One feat grows", when.grows if when else ()
-            say = "Tap one way, for a feat or for your Talent."
+            say = "Tap one way, for one of your feats."
             more = talent_growth.growths_owed(state, data)
         case "skill":
             title, own = "Choose a skill", tuple(class_skill_levels(state, 1, state.level))
@@ -121,7 +123,7 @@ def _cannot_grow(state: GameState, data: GameData, kinds: Sequence[str]) -> str:
     """Why a level that lets a feat grow shows no way to."""
     if "talent_growth" in kinds or state.fight is not None or not talent_growth.growths_owed(state, data):
         return ""
-    whose = "nothing you have can grow yet" if len(state.talents) > 1 else "your Talent can't grow yet"
+    whose = "none you have can grow yet" if len(state.talents) > 1 else "you have none yet"
     return f"A feat may grow, but {whose}. The choice waits until one can."
 
 

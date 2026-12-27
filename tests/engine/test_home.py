@@ -63,6 +63,7 @@ def plain_run() -> list[list[Any]]:
     return json.loads(json.dumps(log))
 
 
+@pytest.mark.usefixtures("before_unique")
 def test_no_home_changes_nothing() -> None:
     played = plain_run()
     for kind, p in played:

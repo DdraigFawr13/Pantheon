@@ -1397,6 +1397,11 @@ class HeldTalent(BaseModel):
     used_day: int = 0  # The day an `innate` gift or a `toll` was last used (D-079, D-197).
     used: int = 0  # Its uses that day.
     kept: dict[str, Any] = Field(default_factory=dict)  # What it carries into the next fight (D-257).
+    start: bool = (
+        False  # It was the Talent until a unique one took its place, so no level brought it (D-261).
+    )
+    gift: str | None = None  # The gift a Legendary has, by its affinity and place: `flame1` (D-261).
+    gift_on: int | None = None  # The day a gift from the character's mix was last used.
 
     def used_on(self, day: int) -> int:
         return self.used if self.used_day == day else 0
@@ -1640,6 +1645,9 @@ class GameState(BaseModel):
     )  # Offered and turned down, in that order (D-257).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
     talent_adds: bool = False  # The open offer is for one more Talent, not for a swap (D-256).
+    talent_first: bool = (
+        False  # With `talent_adds`: the pick becomes the Talent of a character in play (D-261).
+    )
     talent_draw: int = 0  # Which draw rules made the open offer (D-197).
     foe_marks: dict[str, dict[str, int]] = Field(default_factory=dict)  # A foe that ran: its marks (D-257).
     foe_weak: dict[str, list[str]] = Field(default_factory=dict)  # A kind of foe: what it was made weak to.
@@ -2676,13 +2684,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_offers = list(payload["options"])
             state.talent_draw = payload.get("draw", 0)
             state.talent_adds = bool(payload.get("adds"))
+            state.talent_first = bool(payload.get("first"))
         case "talent_chosen":
             _turned_down(state, payload["talent"])
-            if payload.get("adds") or not state.talents:
+            if payload.get("first"):  # The one of a character in play: what they had is a feat now (D-261).
+                state.talents[0].start = True
+                state.talents.insert(0, HeldTalent(id=payload["talent"]))
+            elif payload.get("adds") or not state.talents:
                 state.talents.append(HeldTalent(id=payload["talent"]))
             else:  # From when a character held one alone (D-256): the new one takes its place and its name.
                 state.talents = [state.talents[0].model_copy(update={"id": payload["talent"]})]
-            state.talent_offers, state.talent_adds = [], False
+            state.talent_offers, state.talent_adds, state.talent_first = [], False, False
             state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
         case "talent_swapped":
             _turned_down(state, payload["to"])
@@ -2816,8 +2828,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _fold_own(state.fight, payload)
         case "unique_changed":
             _fold_unique(state, payload)
-        case "unique_came" | "unique_gift_used":
-            pass  # Ledger lines; what they do has events of its own (D-261).
+        case "unique_came":
+            pass  # A Ledger line; what it does has events of its own (D-261).
+        case "unique_gift_used":
+            _held(state, payload).gift_on = state.day
+        case "talent_gift_given":
+            _held(state, payload).gift = payload["gift"]
         case "casting_begun":
             assert state.fight is not None
             state.fight.casting = Casting(**payload["casting"])

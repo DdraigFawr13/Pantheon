@@ -955,7 +955,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? "A new feat to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? g.first ? "A Talent of your own to choose. It can wait." : "A new feat to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -1035,7 +1035,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     (from.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
     (from.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
     // D-261: a new feat (kind `talent`) and how it grows may go in one move, the feat first.
-    (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `Feat: ${named(talent, id).name}`, item: `talent ${id}` }));
+    (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `${talent.first ? "Talent" : "Feat"}: ${named(talent, id).name}`, item: `talent ${id}` }));
     (from.talent_growth || []).filter((id) => named(grown, id) && canGrow(named(grown, id), from)).forEach((id) => found.push({ kind: "talent_growth", id, text: `${named(grown, id).name} grows: ${named(grown, id).about.lead}`, item: `talent_growth ${id}` }));
     if (from.paths && p && p.open && !s.fight) {
       const two = from.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
@@ -1325,7 +1325,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   let handAt = {}; // Which hand each skill pick shows, by the offer it is for.
   function handOf(s, g) {
     if (g.kind === "talent_growth") return { ...g, options: g.options.filter(canGrow), later: !(along.talent || []).length && g.options.some((o) => !canGrow(o)) };
-    if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, rollAt.n), more: talentHands(s) };
+    if (g.kind === "talent" && (talentHands(s).length > 1 || (rollAt.n && s.talent_hands.per_roll))) return { ...g, options: talentsAt(s, rollAt.n), more: talentHands(s).length > 1 ? talentHands(s) : null };
     if (!g.more) return g;
     const cards = (startsOf(s) || {}).cards, more = g.more.map((hand) => hand.map((o) => (typeof o === "string" ? cards && cards[o] : o)));
     if (!more.every((hand) => hand.every(Boolean))) return { ...g, more: null }; // Not unpacked, so no reroll here.
@@ -1366,7 +1366,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return [...own.filter((g) => g.kind !== "skill"), ...skills];
   }
   const rolledAt = (s, n) => (n && s.rolled ? { ...s.rolled, ...affRolls(s)[n - 1] } : s.rolled);
-  const remakeMsg = (s, n) => `Pantheon remake: ${n} of ${s.timeline}${talentHands(s).length ? `; talents ${rollAt.t}` : ""}`;
+  const remakeMsg = (s, n) => `Pantheon remake: ${n} of ${s.timeline}${talentHands(s, n).length ? `; talents ${talentAt(s, n)}` : ""}`;
   // The roll, hands and picks in view are this device's own until they are sent, so a reload keeps them.
   const START_KEY = "pantheon-start";
   function keepStart(s) { try { localStorage.setItem(START_KEY, JSON.stringify({ ...rollAt, of: s.timeline, picks, handAt })); } catch {} }
@@ -1374,7 +1374,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     let kept = null;
     try { kept = JSON.parse(localStorage.getItem(START_KEY) || "null"); } catch {}
     const mine = kept && kept.of === s.timeline && s.rolled;
-    rollAt = { of: s.timeline, n: mine ? Math.min(kept.n, affRolls(s).length) : 0, t: mine && kept.t < Math.max(1, talentHands(s).length) ? kept.t : 0 };
+    rollAt = { of: s.timeline, n: mine ? Math.min(kept.n, affRolls(s).length) : 0, t: mine && kept.t < Math.max(1, talentHands(s, 0).length) ? kept.t : 0 };
     handAt = mine ? kept.handAt : {};
     if (mine) picks = { ...kept.picks, ...picks };
   }
@@ -1387,10 +1387,16 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     row.append(el("span", "rsub", `${n + 1} of ${of}`));
     return row;
   }
-  const talentRow = (of) => turnRow("Talents", rollAt.t, of, (t) => { rollAt.t = t; });
-  const talentHands = (s) => (s.talent_hands || {}).hands || [];
+  const talentAt = (s, n = rollAt.n) => (rollAt.t < talentHands(s, n).length ? rollAt.t : 0); // A roll may have fewer hands than the last.
+  const talentRow = (of) => turnRow("Talents", talentAt(screen), of, (t) => { rollAt.t = t; });
+  // D-261: unique Talents are made of the affinities, so each roll has hands of its own, which come with its
+  // skills (`starts`). Until those are unpacked the roll shows none, and taking it brings its first three.
+  const talentRolls = (s, n) => { const found = n && (s.talent_hands || {}).per_roll ? (startsOf(s) || {}).talents : null; return found ? { hands: found.rows[n - 1], cards: found.cards } : null; };
+  const talentHands = (s, n = rollAt.n) => (n && (s.talent_hands || {}).per_roll ? (talentRolls(s, n) || {}).hands : (s.talent_hands || {}).hands) || [];
   // The Talents in view beside affinity roll `n`. The engine says where one of them had to give way (`hands`).
   function talentsAt(s, n) {
+    const own = talentRolls(s, n);
+    if (n && s.talent_hands.per_roll) return own ? own.hands[talentAt(s, n)].map((id) => own.cards[id]) : [];
     const r = n ? s.rerolls[n - 1] : {}, cards = { ...s.talent_hands.cards, ...r.cards };
     return ((r.hands || {})[rollAt.t] || talentHands(s)[rollAt.t] || []).map((id) => cards[id]);
   }
@@ -1442,7 +1448,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const b = el("button", "again", both ? "Reroll both" : "Reroll affinities"); b.type = "button";
     b.addEventListener("click", () => {
       rollsSeen = null; rollAt.n = Math.min(rollAt.n + 1, affRolls(s).length);
-      if (both) rollAt.t = (rollAt.t + 1) % talentHands(s).length;
+      if (both) rollAt.t = (rollAt.t + 1) % (talentHands(s).length || 1);
       render(); $("due").scrollIntoView({ block: "start" });
     });
     return b;

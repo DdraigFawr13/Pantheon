@@ -318,13 +318,17 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
 
     found: dict[str, dict[str, Any]] = {}
     for held in every(state, data):
-        if held.kind == unique_kept.KIND:
-            row: dict[str, Any] = {"gift": parts.gift_text(data, held)}
+        gift = held.kind == unique_kept.KIND or held.own.gift is not None  # A Legendary's (D-261).
+        row: dict[str, Any] = {"gift": parts.gift_text(data, held)} if gift else {}
+        if gift:
             row["gift_ready"] = parts.gift_ready(state, held)
+        if held.kind == unique_kept.KIND:
             able = fights.told(state, data, options(state, data, held)) if state.fight is not None else {}
             found[held.id] = row | ({"talent_says": able} if able else {})
             continue
         ways = _ways(data, held)
+        if row:
+            found[held.id] = row
         if not ways:
             continue
         found[held.id] = {"grown": [w.text for w in ways.values()]}

@@ -23,8 +23,8 @@
 # retired, which the new-character form offers (D-179). It reads text copies of their saves and changes none.
 # Every `pull` drops the old list first, so a stale one is never offered.
 #
-# Every `pull` writes data/had-talents.txt too: the unique Talents that any run's character picked, deleted runs
-# included, so none of them is dealt to a new character (D-261).
+# Every `pull` writes data/had-talents.txt too: the Talents that any run's character picked, deleted runs
+# included, so no unique or Legendary one of them is dealt to a new character (D-261).
 #
 # `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
 # overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
@@ -212,8 +212,8 @@ ended_characters() {
 
 # List every unique Talent a character of any run picked, deleted runs too: none is dealt again (D-261).
 had_talents() {
-  git grep -hoE "'talent_chosen'[^}]*" refs/remotes/origin/saves -- '*.sql' 2>/dev/null |
-    grep -oE '\bunique_[a-z0-9_]+' | sort -u > "$HAD" || true
+  git grep -hoE "'talent_(chosen|swapped)'[^}]*" refs/remotes/origin/saves -- '*.sql' 2>/dev/null |
+    grep -oE '"(talent|to)": "[a-z0-9_]+"' | cut -d '"' -f 4 | sort -u > "$HAD" || true
 }
 
 # The save here as text, hashed; fails when it cannot be read.

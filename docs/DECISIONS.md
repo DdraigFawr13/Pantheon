@@ -2595,6 +2595,20 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Not measured:** gifts, companions, gear, and how it feels to play.
 - **For S11e:** switch `dealt` on, Fated and Legendary, characters in play, and the page's reroll list, which repeats the same three for every affinity roll.
 
+### S11e as built: a unique Talent for every character (2026-12-27)
+
+- **Status:** Accepted for what the spec says, Assumed where marked. Rules 2026.12.227. `dealt: true` in `world/data/unique_talents.yaml`.
+- **New characters** choose one of three unique Talents. Each affinity roll on the new-character pages has its own three, and its own further hands of three, since a Talent is made of the affinities.
+- **Characters in play** keep all they hold, as feats, and choose one of three unique ones once, between turns. The offer waits as long as the player likes. An ordinary choice still owed by a Level comes first. A Legendary stays the Talent and gets a gift.
+- **Legendary Talents** stand in place of the last of the three, at the old odds (1 offer in 20; 1 in 4 for a Fated character), and bring a gift. Each goes to one character only.
+- **The Fated floor** counts affinities and a Legendary only: 275 points at least, a Legendary being worth 47, or 97 for a strong one (`affinity_rules.yaml`). 24.7 % of ordinary starts reach it, as before.
+- **An offer stays as dealt.** The feat offer of the first game was never saved, so each change of the pool dealt it again. The step that deals one now asks for a push at once, and a switch to another run pushes by itself.
+- **The deal** has three different moments, changes and gifts wherever two affinities allow it; a Talent that shares a moment or a change with another comes only after parts of a further affinity were tried.
+- **Checked:** copies of all 11 saves (24 timelines) load with nothing lost; every offer was taken on the copies, and a replay gives the same state. A live narrator played 18 turns with one (`docs/playtests/unique-talent-live-2026-12-27.md`); what it showed is fixed: the narrator is told what the Talent did before the prose, and the turn after too, a gift shows no dice, and what the gift finds is the narrator's to decide and keep to.
+- **Fixed too:** a unique Talent's own notes of a turn hid the warning that a skill does nothing against a foe on guard (`engine/wasted.py`).
+- **Assumed:** (a) A feat that is owed is offered before the unique Talent. (b) A Legendary's gift is fixed by the character's affinities and works while the Legendary itself is silent. (c) An offer dealt to a new character before this version stays as it was; the unique one comes on top once they have chosen. (d) A feat that does the same as the Talent's gift is not offered (`repeats`, three gifts). (e) Starts with many affinities have fewer Talent hands for each roll, as the page takes 250,000 bytes at most. (f) A swap owed to an old Fated character still comes first.
+- **Not measured again:** strength. The parts and pairs are S11d's; only the order of the deal changed.
+
 ## D-262 Six fixes from the Codex audit
 
 - **Status:** Accepted (owner, 2026-12-27, card "Build the six small fixes the Codex audit got right?": Build all six). D-261 is MF18.S11's (PR 479). The audit is on branch `docs/pantheon-audit-repair-guide`, which stays unmerged and undeleted.
@@ -2647,7 +2661,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **Not planned:** letters, practice fights, bookmarks and notes, saved sets of gear, rival teams, prices by region.
   - **Fix now:** four faults, and the rooms of a home shown before it is bought.
 - **Why:** none of the owner's saves is past turn 22 or one game day (measured 2026-12-27), so ideas that need days to pass would hardly be seen yet.
-- **S1 as built** (2026-12-27, `RULES_VERSION` 2026.12.227):
+- **S1 as built** (2026-12-27, `RULES_VERSION` 2026.12.228):
   1. The open visit of someone who is gone for good ends at the next commit, so others may come again. It pays nothing and blames nobody, and it mends a save that was left with one.
   2. A promise in the same words as an earlier one counts again, kept, broken or missed. One promise still counts once.
   3. The level road of who improves gear keeps what came at each level (`GameState.gear_came`, read from the saved events, so old saves have it too), says "better gear" for a find, and foretells the levels ahead by the rules that pay them.

@@ -65,6 +65,7 @@ def _check_offer(sim: Simulation) -> None:
         assert talent_draw.works(DATA, t, skills), t.id
 
 
+@pytest.mark.usefixtures("before_unique")
 def test_d197_every_offer_has_one_for_fights_one_for_outside_and_all_three_work() -> None:
     for seed in range(1, 61):
         sim = made(seed)
@@ -89,6 +90,7 @@ def test_d197_works_reads_skill_forms_not_only_affinities() -> None:
     assert not talent_draw.works(DATA, CANON["steady_mender"], [bolt])
 
 
+@pytest.mark.usefixtures("before_unique")
 def test_d197_an_unpicked_offer_from_an_older_draw_is_drawn_again_once() -> None:
     sim = made(4)
     sim.emit("talent_offered", {"options": ["watchful_step", "second_wind", "steady_mender"]})

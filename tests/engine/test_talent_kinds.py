@@ -193,6 +193,7 @@ def test_d079_innate_gift_is_sure_in_the_preview_and_grows_a_use_at_tier_two() -
 # Offers and the swap ----------------------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("before_unique")
 def test_d079_every_offer_holds_a_fight_talent_and_an_outside_one() -> None:
     """D-197 took the featured first pick away: one slot for fights, one for outside them, one of any sort."""
     data = T_RULES.data

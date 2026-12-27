@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from pantheon.engine import past
 from pantheon.engine.state import GameState, PastRecord
+from pantheon.engine.talent_draw import LEGENDARY
 from pantheon.engine.unique.kept import KIND
 from pantheon.storage.db import Database, SaveError
 from pantheon.world.schemas import GameData
@@ -46,15 +47,18 @@ def characters(db: Database) -> list[GameState]:
     return [state for state in map(db.load_state, newest.values()) if state.created]
 
 
-def had_talents(db: Database, there: Path) -> frozenset[str]:
-    """The unique Talents of every character so far, none of which is dealt again (D-261): those in this save,
-    and those of the other runs, deleted ones too, as `scripts/saves.sh pull` lists them in `there`."""
+def had_talents(db: Database, there: Path, data: GameData) -> frozenset[str]:
+    """The unique and Legendary Talents of every character so far, none of which is dealt again (D-261): those
+    in this save, and those of the other runs, deleted ones too, as `scripts/saves.sh pull` lists them in
+    `there`."""
     here = {t for s in characters(db) for t in s.talent_ids}
     try:
         listed = there.read_text(encoding="utf-8").split()
     except OSError:
         listed = []
-    return frozenset(t for t in (*here, *listed) if t.startswith(f"{KIND}_"))
+    known = data.talents.talents if data.talents is not None else ()
+    legends = {t.id for t in known if t.rarity == LEGENDARY}
+    return frozenset(t for t in (*here, *listed) if t.startswith(f"{KIND}_") or t in legends)
 
 
 def gather(folder: Path, data: GameData) -> Found:

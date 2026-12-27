@@ -176,6 +176,8 @@ from pantheon.engine.tools import (
     weave_move,
 )
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
+from pantheon.engine.unique import parts as unique_parts
+from pantheon.engine.unique.kept import SOURCE as UNIQUE_SOURCE
 from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
@@ -196,6 +198,7 @@ from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.habits import SCENES as HABIT_SCENES
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
+    NARRATE_DONE,
     NARRATE_OUTCOME,
     OPENING_TRIES,
     OUTCOME_MEANINGS,
@@ -477,6 +480,17 @@ class Pending:
         return self.player_input.startswith("[")
 
 
+GIFT_WORKS = (
+    "the gift works, and does exactly what its words say. What it finds, wakes or changes is yours to "
+    "decide: make it true, and keep to it."
+)
+
+
+def _by_unique(type_: str, payload: dict[str, Any]) -> bool:
+    """Whether the unique Talent did this in a fight, as the Ledger tells it (D-261)."""
+    return type_ in ("unique_came", "unique_changed") or payload.get("source") == UNIQUE_SOURCE
+
+
 @dataclass
 class Replay:
     sim: Simulation
@@ -489,6 +503,12 @@ class Replay:
     owed: Owed | None = None  # The summary the save owes this turn's scribe step (M3).
     could_forget: list[str] = field(default_factory=list)  # Skills one of which would have kept them up.
     moves: list[bool] = field(default_factory=list)  # Each fight move made: whether it rolled (D-237 S4).
+
+    @property
+    def gift_only(self) -> bool:
+        """The gift of a Talent was used and nothing else was settled, so no dice are to be shown (D-261)."""
+        types = {t for t, _ in self.sim.events}
+        return "unique_gift_used" in types and not self.moves and len(self.outcomes) == 1
 
 
 class Session:
@@ -505,7 +525,7 @@ class Session:
         self.rules = rules_for(world, config.permadeath)
         table = world.data.unique_talents
         if table is not None and table.dealt:  # No unique Talent comes twice (D-261).
-            had = past_games.had_talents(db, db_path.with_name(past_games.HAD))
+            had = past_games.had_talents(db, db_path.with_name(past_games.HAD), world.data)
             self.rules = replace(self.rules, had_talents=had)
 
     # Files beside the database.
@@ -906,20 +926,29 @@ class Session:
             self.console.print(f"  {line}")
         return sim.state
 
-    def refresh_offer(self) -> None:
+    def refresh_offer(self) -> bool:
         """Before a screen shows it, draw an open Talent offer again when an older draw made it (D-197), and
         make the one swap offer a fated character is owed (D-207) and one more Talent a Level brought (D-257).
-        A character made before D-214 who has not
-        begun starts by its rule."""
+        A character made before D-214 who has not begun starts by its rule. True when an offer was dealt: no
+        turn has pushed it yet, and one that is lost is dealt again, with other cards once the pool has
+        changed (D-261)."""
         tid = self.db.latest_timeline()
         if tid is None or self.pending_path.exists():
-            return
+            return False
         state = self.db.load_state(tid)
         state = self.trim_start(tid, state)
         due = talents.stale(state) or talents.legend_swap_due(state)
         due = due or talent_growth.offer_due(state, self.rules.data)
-        if due and state.created and not state.retired and not state.dead:
-            self.make_offers(state)
+        if not due or not state.created or state.retired or state.dead:
+            return False
+        return self.make_offers(state).talent_offers != state.talent_offers
+
+    def deal_offer(self) -> None:
+        """`refresh_offer`, and what keeps a new offer as it was dealt."""
+        if self.refresh_offer():
+            self.console.print(
+                "A Talent offer was dealt. Run `scripts/saves.sh push` now, so it stays as it is."
+            )
 
     def ready_state(self, tid: str, state: GameState) -> GameState:
         """The state a turn begins from, once every offer owed is made; refused while a choice is open."""
@@ -1142,6 +1171,21 @@ class Session:
         )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
+    def tell_talent(self, pending: Pending, run: Replay) -> None:
+        """What the unique Talent did in the move, which the summary of the blows leaves out, and what it did
+        the turn before, which may still be coming (D-261)."""
+        if not run.fighting:
+            return
+        data, last = self.world.data, pending.turn - 1
+        before = [(e["type"], e["payload"]) for e in self.db.events(pending.timeline) if e["turn"] == last]
+        for words, events in (
+            ("part of that result", run.sim.events),
+            ("the turn before, so it may still be at work", before),
+        ):
+            if done := ledger_lines([e for e in events if _by_unique(*e)], data):
+                told = "; ".join(Text.from_markup(line).plain for line in done)
+                self.console.print(escape(f"[Their Talent, {words}: {told}.]"))
+
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
         """What to do now. `scribe` adds the scribe step's words before the prose, once a turn, so the
         prose and every call can go in together with `finish`."""
@@ -1193,8 +1237,10 @@ class Session:
                     )
                 )
             step = any(t == "trial_step" for t, _ in run.sim.events)
+            what = "Trial" if step else "gift" if run.gift_only else "fight"
             for summary in run.summaries:
-                out(f"Engine {'Trial' if step else 'fight'}: {escape(summary)}")
+                out(f"Engine {what}: {escape(summary)}")
+            self.tell_talent(pending, run)
             if run.sim.state.cooldowns:
                 rest = ", ".join(f"{k} ({n})" for k, n in run.sim.state.cooldowns.items())
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
@@ -1207,6 +1253,8 @@ class Session:
                     out(escape(shown))
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
+            elif run.gift_only:
+                out(escape(NARRATE_DONE.format(outcomes=GIFT_WORKS)))
             elif run.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in run.outcomes)
                 out(escape(NARRATE_OUTCOME.format(outcomes=note)))
@@ -1473,7 +1521,7 @@ class Session:
             problems.append(
                 f"write {CHECK_MARKER} once for each move that rolled dice: {sum(run.moves)} here"
             )
-        elif run.outcomes and any(run.moves or [True]) and CHECK_MARKER not in text:
+        elif run.outcomes and not run.gift_only and any(run.moves or [True]) and CHECK_MARKER not in text:
             problems.append(f"put {CHECK_MARKER} on its own line where the check's result lands")
         if problems:
             self.reject(pending, "prose", "")
@@ -2370,12 +2418,14 @@ class Session:
             swap = talents.swap_open(state)
             held = every(state, data)
             more = "A new feat: one of three, yours for good"
+            if state.talent_first:  # D-261.
+                more = "Your own Talent, made from your affinities: one of three, yours for good"
             group(
                 "talent",
                 "Swap your Talent for one of three, once, or keep it"
                 if swap
                 else (more if held else "Your Talent: one of three, yours for good"),
-                [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))]
+                [(o, t.name, talents.rarity_word(t)) for o in state.talent_offers if (t := data.talent_of(o))]
                 + ([("keep", f"Keep {held[0].label if held else 'it'}", "")] if swap else []),
             )
             for option in groups[-1]["options"]:
@@ -2385,7 +2435,7 @@ class Session:
                     continue
                 option["about"] = talent_card(state, data, offered)
             if state.talent_adds:  # D-257.
-                groups[-1]["waits"] = True
+                groups[-1] |= {"waits": True, **({"first": True} if state.talent_first else {})}
                 talent_growth_cards.say_partners(state, data, groups[-1]["options"])
         if ways := talent_growth_cards.options(state, data):
             group("talent_growth", talent_growth_cards.TITLE, [])
@@ -3146,7 +3196,10 @@ class Session:
         shown = start_picks.with_lessons_packed(shown, state, data)
         if not ahead or not start_picks.unpicked(state, logged):
             return shown
-        return start_picks.with_starts(shown, (self.db.seed(tid), state), ahead, data)
+        # Each roll of the affinities has Talents of its own to go through (D-261).
+        apart = shown["talent_hands"]["per_roll"]
+        rolled = remake.talent_rolls(ahead, data, self.rules.had_talents) if apart else None
+        return start_picks.with_starts(shown, (self.db.seed(tid), state), ahead, data, rolled)
 
     def foresee_options(self, state: GameState) -> list[dict[str, str]]:
         """The Omens button for each standing foe, while the gift is unspent this fight (D-059)."""
@@ -3599,17 +3652,17 @@ class Session:
         came: PastRecord | None,
         *,
         settle: bool = False,
-        keep: list[str] | None = None,
+        keep: Callable[[GameState], list[str]] | None = None,
     ) -> None:
-        """Roll the character into an empty timeline, save it and print its sheet. `keep` is the Talent offer
-        it has in place of its own (D-246)."""
+        """Roll the character into an empty timeline, save it and print its sheet. `keep` finds the Talent
+        offer it has in place of its own, once it is rolled (D-246)."""
         rng = RngStreams.from_state(self.db.rng_state(tid), self.db.seed(tid))
         sim = Simulation(self.db.load_state(tid), rng, self.rules, 0)
         try:
             picked = choices(sim)
             create_character(sim, picked)
             if keep is not None:
-                rerolls.offer(sim, rerolls.keep_talents(sim.state, self.rules.data, [keep])[0])
+                rerolls.offer(sim, keep(sim.state))
             if settle:
                 quick.settle(sim)
         except (Rejected, ValueError, KeyError) as exc:
@@ -3643,9 +3696,14 @@ class Session:
 
     def reroll_view(self, tid: str, state: GameState, made: list[tuple[int, GameState]]) -> dict[str, Any]:
         """What the page needs to look through rerolls by itself: of the affinities, and of the Talents."""
-        shown = remake.talents_shown(state, self.rules.data, self.talent_hands(tid))
-        rows = remake.rows(made, self.rules.data, shown)
-        return {"rerolls": rows, "talent_hands": shown}
+        data = self.rules.data
+        shown = remake.talents_shown(state, data, self.talent_hands(tid))
+        # Unique Talents are made of the affinities, so each roll has its own, in `starts` (D-261).
+        apart = bool(made) and unique_parts.dealt(made[0][1], data)
+        return {
+            "rerolls": remake.rows(made, data, None if apart else shown),
+            "talent_hands": {**shown, "per_roll": apart},
+        }
 
     def remake(self, number: int, of: str, hand: int | None = None) -> None:
         """Take reroll `number` of the character `of`: the same choices, the roll the page showed (D-244).
@@ -3661,9 +3719,10 @@ class Session:
             )
         if not 1 <= number <= remake.BATCH:
             raise SessionError(f"There are rerolls 1 to {remake.BATCH}.")
-        hands = self.talent_hands(tid)
-        if hand is not None and not 0 <= hand < len(hands):
-            raise SessionError(f"There are Talent offers 0 to {len(hands) - 1}.")
+        data, hands = self.rules.data, self.talent_hands(tid)
+        count = remake.BATCH + 1 if unique_parts.on(data) else len(hands)
+        if hand is not None and not 0 <= hand < count:
+            raise SessionError(f"There are Talent offers 0 to {count - 1}.")
         state = self.db.load_state(tid)
         kept = {"permadeath": state.permadeath, "violence": state.violence}
         met = (e["payload"] for e in self.db.events(tid) if e["type"] == "past_character_set")
@@ -3671,7 +3730,14 @@ class Session:
         seed = reroll_seeds(self.db.seed(tid), number)[-1]
         fresh = create_timeline(self.db, self.world, self.config, seed, self.console)
         settings = {k: v for k, v in kept.items() if v is not None}
-        self.make(fresh, lambda sim: choices, settings, came, keep=None if hand is None else hands[hand])
+
+        def kept_hand(sheet: GameState) -> list[str]:
+            assert hand is not None
+            if unique_parts.dealt(sheet, data):  # The page showed those of the roll itself (D-261).
+                return rerolls.hands_of(sheet, data, seed, remake.BATCH, self.rules.had_talents)[hand]
+            return rerolls.keep_talents(sheet, data, [hands[hand]])[0]
+
+        self.make(fresh, lambda sim: choices, settings, came, keep=None if hand is None else kept_hand)
 
     # The canon prefix and tool fields, read once per session.
 
@@ -4033,7 +4099,7 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
         return ""
     match args.step:
         case "start" | "status":
-            session.refresh_offer()
+            session.deal_offer()
             session.status()
         case "recap":
             session.recap()
@@ -4134,7 +4200,7 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
             for line in hook_lines(session.state()):
                 session.console.print(line)
         case "screen":
-            session.refresh_offer()
+            session.deal_offer()
             session.write_screen(Path(args.file))
             session.console.print(f"Screen written to {args.file}.")
         case "inspect":
@@ -4174,7 +4240,7 @@ def _talent_option(data: GameData, talent_id: str) -> str:
     offered = data.talent_of(talent_id)
     assert offered is not None
     rule = talents.rule(offered.kind, dict(offered.params))
-    return f"{talent_id} ({offered.name}, {offered.rarity.capitalize()}: {rule})"
+    return f"{talent_id} ({offered.name}, {talents.rarity_word(offered)}: {rule})"
 
 
 def _offer_command(state: GameState, choice_id: str) -> str:

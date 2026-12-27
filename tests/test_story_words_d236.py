@@ -218,7 +218,16 @@ def test_d236_a_move_picked_as_it_was_listed_was_warned_of_already() -> None:
     assert warning(sim.state, sim.rules, ATTACK, "I drench it") != ""
 
 
+def _first_hound_blocks(table: Table) -> None:
+    """The first hound means to block next."""
+    with Database.open(table.db) as db:
+        tid = db.latest_timeline() or ""
+        block = [("foe_turns", {"foe": "f1", "intent": "guard"})]
+        db.commit_events(tid, db.last_turn(tid), block, db.rng_state(tid))
+
+
 def test_d236_the_session_shows_the_warning_and_rolls_on_go(table: Table) -> None:
+    _first_hound_blocks(table)
     before = table.saved()
     table("begin", "I douse the hound")
     versions = [table.screen()["version"]]
@@ -242,10 +251,7 @@ def test_d236_play_in_the_terminal_asks_too(table: Table, tmp_path: Path) -> Non
     argv = ["play", "--db", str(table.db), "--config", str(tmp_path / "none.toml")]
     client = MockClient([move, move, prose, acts, *narration()])
     table.turn(scene())
-    with Database.open(table.db) as db:  # The first hound means to block next.
-        tid = db.latest_timeline() or ""
-        block = [("foe_turns", {"foe": "f1", "intent": "guard"})]
-        db.commit_events(tid, db.last_turn(tid), block, db.rng_state(tid))
+    _first_hound_blocks(table)
     lines = ["I douse the hound", "n", "I douse the hound", "y", "/quit"]
     table.capsys.readouterr()
     assert main(argv, ask=scripted(lines), client=client) == 0
