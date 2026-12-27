@@ -103,3 +103,24 @@ def test_the_kit_fights_start_when_a_file_they_load_changes() -> None:
     }
     assert "scripts/balance_kits.py" in ours and "src/pantheon/engine/combat.py" in ours
     assert sorted(f for f in ours if not covered(f)) == []
+
+
+def test_d262_a_change_of_the_table_page_alone_starts_ci() -> None:
+    """The page lives in docs/ but is code: a change of it alone once ran no test at all."""
+    starts = _workflow("ci.yml")["on"]
+    listed = starts["pull_request"]["paths"]
+    assert starts["push"] == {"branches": ["main"], "paths": listed}
+
+    def starts_it(path: str) -> bool:
+        """GitHub reads the patterns in order, and the last one that fits decides."""
+        found = False
+        for pattern in listed:
+            wanted = pattern.removeprefix("!")
+            if wanted in ("**", path) or (wanted.endswith("/**") and path.startswith(wanted[:-2])):
+                found = not pattern.startswith("!")
+        return found
+
+    page = "docs/play/pantheon-table.html"
+    assert (ROOT / page).exists() and starts_it(page)
+    assert starts_it("src/pantheon/config.py") and starts_it("world/gods.md") and starts_it("tests/a.py")
+    assert not starts_it("docs/HANDOFF.md") and not starts_it("README.md")

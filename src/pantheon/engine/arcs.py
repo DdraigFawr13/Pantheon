@@ -144,7 +144,14 @@ def close(sim: Simulation, arc: Arc, beat: Beat, outcome: str, reason: str, way:
     run_effects(sim, effects, f"beat:{beat.id}", arc.name, witnessed=outcome != "missed")
     for taken in beat.ways:
         if taken.id == way:
-            run_effects(sim, taken.effects, f"beat:{beat.id}", arc.name, witnessed=True)
+            run_effects(sim, taken.effects, f"beat:{beat.id}", _did(taken.after) or arc.name, witnessed=True)
+
+
+def _did(after: str) -> str:
+    """What the character did, from the words a way is told in: why a god or a faction thinks of them as it
+    does (MF11.S5b, D-236). What came of it is left to the story's end."""
+    act = after.split(", and ")[0].split("; ")[0].rstrip(".")
+    return f"you {act.removeprefix('You ')}" if act.startswith("You ") else act
 
 
 def run_effects(sim: Simulation, effects: BeatEffects, cause: str, reason: str, *, witnessed: bool) -> None:

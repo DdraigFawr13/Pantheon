@@ -72,7 +72,7 @@ from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weav
 from pantheon.engine.traits import can_do, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
-from pantheon.narrator import habits
+from pantheon.narrator import habits, lengths
 from pantheon.narrator.notices import scene_words
 from pantheon.narrator.sitting import BEHIND, Kept
 from pantheon.narrator.voice import gods_line
@@ -86,10 +86,6 @@ _PROMPT = Path(__file__).resolve().parents[3] / "prompts" / "narrator.md"
 _MAX_HOOKS_SHOWN = 12
 _SKILLS = "the character's skills"
 _MAX_PETITIONS_SHOWN = 3  # Templates offered when a god may send a petition (M3.5 item 4).
-SCENE_MIN_WORDS, SCENE_MAX_WORDS = 200, 300  # The one home of the scene length (D-052, amended by D-162).
-SCENE_LENGTH = f"{SCENE_MIN_WORDS} to {SCENE_MAX_WORDS} words"
-# Told only the range, narrators write past its top, so they are given its middle to aim for (D-175).
-SCENE_AIM = f"{(SCENE_MIN_WORDS + SCENE_MAX_WORDS) // 2} words"
 # What each violence level tells the narrator (ENG-14); the fixed content limits are in the prompt.
 VIOLENCE = {
     "low": "People are hurt and die, but a wound is named, never described. No blood beyond a mention.",
@@ -99,37 +95,35 @@ VIOLENCE = {
 }
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
-    f"[Narrator: write the scene once: {SCENE_LENGTH}, the closing choices included, so aim for about "
-    f"{SCENE_AIM}; third person, past tense, close on the character, in plain everyday prose, told like a "
-    "straightforward storyteller: concrete detail, and the scene's actions carry the story. No literary "
-    "flourishes and no italic thoughts, but let the reader feel what the character hopes, fears or enjoys, "
-    "in a plain sentence or two. Numbers only from the sheet or this turn's results; never state dice. "
-    "Invent no belongings and no injury the result did not give. Move the scene "
-    "forward with something new, and never reuse an image or phrase from earlier turns. Say plainly, in one "
-    "or two short sentences, what could be done next and what each choice would cost, then end on "
-    "something that leads on. People answer each other plainly, in whole thoughts, with their reasons; "
-    "nobody, the teller included, tries to be clever, and the reader always knows what is meant and why it "
-    "matters. No lists or headings. The character does only what the player typed: no other deed, choice, "
-    "promise or answer. When someone asks one of them, leave it open for the player.]"
+    "[Narrator: write the scene once: third person, past tense, close on the character, in plain everyday "
+    "prose, told like a straightforward storyteller: concrete detail, and the scene's actions carry the "
+    "story. The player pictures only what you show: where everybody is, what the others do, what has "
+    "changed in the place. Choose the few things that matter now. No literary flourishes and no italic "
+    "thoughts, but let the reader feel what the character hopes, fears or enjoys, in a plain sentence or "
+    "two. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings and no "
+    "injury the result did not give. Move the scene forward with something new, and never reuse an image or "
+    "phrase from earlier turns. Say plainly, near the end, what could be done next, what each choice would "
+    "cost and, for one that could fail, what can be seen that makes it easy or hard; then end on something "
+    "that leads on. People want something and answer each other plainly, in whole thoughts, with their "
+    "reasons; nobody, the teller included, tries to be clever, and the reader always knows what is meant "
+    "and why it matters. No lists or headings. The character does only what the player typed: no other "
+    "deed, choice, promise or answer. When someone asks one of them, stop there and leave it open: the "
+    "choices are then mostly things to say.]"
 )
 
 
-def reminder(recent: Sequence[tuple[str, str]], *, scenes: Sequence[str] | None = None) -> str:
-    """`REMINDER`, with the last scene's real length: a narrator cannot count its own words (D-175), and how
-    the last `scenes` closed (D-235). They come from the save, since the brief itself shows fewer; without
-    them `recent` serves."""
+def reminder(
+    state: GameState, recent: Sequence[tuple[str, str]], *, scenes: Sequence[str] | None = None
+) -> str:
+    """`REMINDER`, with the length to tell this scene at (D-260), the last scene's real one, since a narrator
+    cannot count its own words (D-175), and how the last `scenes` closed (D-235). They come from the save,
+    since the brief itself shows fewer; without them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
-    told = "\n".join(filter(None, [REMINDER, habits.endings_line(past)]))
+    length = f"[Length, the closing choices included: {lengths.rule(state)}]"
+    told = "\n".join(filter(None, [REMINDER, habits.endings_line(past), length]))
     if not recent:
         return told
-    words = scene_words(recent[-1][1])
-    return f"{told}\n[The last scene ran {words} words. Bring this one in near {SCENE_AIM}.]"
-
-
-def length_line(words: int) -> str:
-    """The saved scene's length beside what was asked, so the narrator never counts it (MF17.S1)."""
-    said = "short" if words < SCENE_MIN_WORDS else "long" if words > SCENE_MAX_WORDS else "right"
-    return f"Scene length: {words} words, {said} ({SCENE_LENGTH} asked)."
+    return f"{told}\n[The last scene ran {scene_words(recent[-1][1])} words.]"
 
 
 def people_talk(
@@ -229,6 +223,7 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
             "floor": floor.n,
             "floor_name": floor.name,
             "tier": floor.tier,
+            **({"floor_text": floor.text} if floor.text else {}),  # What it looks like (D-260).
             **({"feature": floor.feature} if floor.feature else {}),
             "clear": rifts.is_clear(state, rift, floor.n),
             "fight_won": rifts.beaten(state, data),
@@ -546,6 +541,16 @@ def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str
     ]
 
 
+def _likeness(state: GameState, data: GameData) -> dict[str, str]:
+    """What the foes in this fight are like (D-260), by foe id: once a kind, on the first still standing."""
+    told: dict[str, str] = {}
+    for foe in state.fight.standing if state.fight is not None else ():
+        kind = data.foe_of(foe.kind)
+        if kind is not None and kind.codex and kind.codex not in told.values():
+            told[foe.id] = kind.codex
+    return told
+
+
 def _hand_over_line(state: GameState, data: GameData) -> list[str]:
     """What the game can give, said before anybody in the story promises more (D-242)."""
     if state.fight is not None or not state.offer_resolved:
@@ -586,7 +591,12 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         )
     lines += trials.due_lines(state, world.data, turn)
     if state.fight is not None:
-        lines.append(f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent:")
+        likeness = _likeness(state, world.data)
+        lines.append(
+            f"A fight is on, exchange {state.fight.exchange}. Each foe's shown intent"
+            + (", and what its kind is like (show only what can be seen)" if likeness else "")
+            + ":"
+        )
         lines += [
             f"- {f.id}: {f.name}, Tier {f.tier}, {f.threat}, "
             f"shows {intent_label(world.data, f.intent, f.kind)}"
@@ -597,6 +607,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             + ("; fights on the character's side, so it is no target" if f.ours else "")
             + ("; study can teach more" if f.creature and not bestiary.studiable(state, f.creature) else "")
             + "."
+            + (f" What it is like: {likeness[f.id]}" if f.id in likeness else "")
             for f in state.fight.standing
         ]
         if state.fight.caught:
@@ -808,7 +819,9 @@ def assemble(
     scenes before any trim, to say how they closed (D-235).
     """
     template = _PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
-    template = template.replace("{{scene_length}}", SCENE_LENGTH).replace("{{scene_aim}}", SCENE_AIM)
+    for name, length in (("short", lengths.SHORT), ("long", lengths.LONG)):
+        template = template.replace(f"{{{{{name}_scene}}}}", length.words)
+        template = template.replace(f"{{{{{name}_aim}}}}", f"{length.aim} words")
     prefix, rest = template.split("{{canon_core}}")
     canon = "\n\n".join(_public_body(world, entry) for entry in _CANON_CORE)
     lore = "\n\n".join(_public_body(world, entry) for entry in prompt_lore_ids(state))
@@ -899,6 +912,6 @@ def latest_rest(
     assert world.data is not None
     if people := people_talk(state, world.data, player_input, recent, turn):
         told = f"{told}\n{people}"
-    end = reminder(recent, scenes=scenes)
+    end = reminder(state, recent, scenes=scenes)
     asked = f"The player: {player_input}\n\n{end}"
     return f"[Character sheet: {sheet}]\n[Due: {due}]\n{told}\n\n{asked}"

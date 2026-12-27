@@ -8,11 +8,11 @@ a_day: 3
 ways: 3
 least: 2
 name_after: 2  # Growths, before the player may give the skill a name.
-own_way_at: 2  # The growth from which a way of the skill's own affinity takes the drawn place (MF18.S7e).
+own_way_at: 1  # The growth from which its affinity's own way takes the third place, until it has that way.
 # Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card, and
 # `percent` is what the build tunes. `by_form` has the text for a skill of that form where it differs, and `told`
-# marks a way that works by itself outside fights too, so the narrator is given its text. A way with an `affinity` is for skills of that affinity alone. The order
-# settles ties.
+# marks a way that works by itself outside fights too, so the narrator is given its text. A way with an `affinity`
+# is for skills of that affinity alone. The order settles ties.
 rows:
   - id: split
     name: Split It
@@ -102,3 +102,234 @@ rows:
     fits: [numbers]
     text: "Each number on its card that can grow goes up one step."
     again: true
+  # One way for each affinity (docs/specs/affinity-growth.md, MF18.S7e): `text` is for fights, `outside` for the rest, and a
+  # card shows what fits the skill. The numbers of a text are its `params`; `says` are the words the player's choice takes.
+  - id: burning_ground
+    name: Burning Ground
+    affinity: flame
+    fits: [fights]
+    text: "Fire stays on the ground through the next turn. You choose one place. In front of you: the first foe that attacks you next turn loses {percent} % of a plain attack's damage. Behind the foes: none of them can run away next turn."
+    outside: "A fire you light with it burns for a day without wood, and stays the size you made it."
+    params: {percent: 35}
+    says:
+      "front": "the first foe that attacks next turn is burnt"
+      "behind": "no foe can run away next turn"
+  - id: leave_ice
+    name: Leave Ice
+    affinity: frost
+    fits: [fights]
+    text: "The foe stands on ice next turn. If it attacks, it slips, and that attack does {less} % less damage. If it blocks, it slides, and the block doesn't help it."
+    outside: "You may leave a patch of ice as big as a cart. Whoever runs onto it falls. It melts after an hour, or when you say so."
+    params: {less: 25}
+  - id: find_a_way
+    name: Find a Way
+    affinity: tide
+    fits: [can_fail]
+    text: "When the skill fails, the water still goes somewhere. You choose: another foe loses {percent} % of a plain attack's damage, or one foe's attack this turn does {less} % less damage."
+    outside: "When the skill fails, you still learn one thing: where water can get into that place, or out of it."
+    params: {percent: 35, less: 25}
+    says:
+      "hit": "if it fails, another foe loses HP"
+      "slow": "if it fails, one foe's attack this turn does less damage"
+  - id: tallest_first
+    name: Tallest First
+    affinity: storm
+    fits: [fights]
+    text: "Lightning looks for the tallest: the foe with the most HP left. Use the skill on that foe, or block while that foe attacks you, and the lightning also jumps to the foe with the least HP. That one loses {percent} % of a plain attack's damage. It needs two foes. If two have the same HP, you choose."
+    outside: "Lightning you make with it goes to the highest thing you can see, up to a bowshot away. You don't have to aim."
+    params: {percent: 50}
+  - id: carried_along
+    name: Carried Along
+    affinity: wind
+    fits: [fights]
+    text: "The wind takes you with it. You choose. Up to the foe: your attack on it next turn does {more} % more damage. Away from it: its attack on you next turn does {less} % less damage."
+    outside: "The wind also carries you up to ten steps, over a gap or up to a ledge."
+    params: {more: 30, less: 40}
+    says:
+      "near": "up to the foe: the attack on it next turn does more damage"
+      "away": "away from it: its attack next turn does less damage"
+  - id: gather_weight
+    name: Gather Weight
+    affinity: stone
+    fits: [fights]
+    text: "The skill gets heavier each turn you don't use it, counted from the start of the fight or from its last use, for 5 turns at most. When you use it, the foe loses {percent} % of a plain attack's damage more for each of those turns."
+    outside: "Take an hour over it, and what it did to stone or earth stays that way for good."
+    params: {percent: 7, turns: 5}
+  - id: until_it_breaks
+    name: Until It Breaks
+    affinity: iron
+    fits: [attack, block]
+    text: "Once a fight, you may push the skill until it breaks. If the attack succeeds, it does {more} % more damage. If the block fails, it still stops half the damage. Then you can't use the skill until the fight is over. If the push wasn't needed or didn't help, the skill doesn't break."
+    outside: "You may break one metal thing you hold to mend another one of about the same size."
+    params: {more: 50, stops: 50}
+    says:
+      "break": "push the skill until it breaks"
+  - id: bear_fruit
+    name: Bear Fruit
+    affinity: growth
+    fits: [fights]
+    text: "Two turns later, you get a fruit. Eating it takes no turn and heals {heal} % of your HP. You can hold {most}, and keep them until your next full rest. Once a fight, you may give one to your companion, who gets 1 hit back."
+    outside: "Once a day, you get a fruit from it. It is a meal for one person."
+    params: {heal: 4, turns: 2, most: 3}
+    says:
+      "eat": "eat one"
+      "give": "give one to the companion"
+  - id: choose_your_prey
+    name: Choose Your Prey
+    affinity: beast
+    fits: [fights]
+    text: "The first foe you use the skill on is your prey until it falls. Each time you use the skill on it, the first time too, it loses {percent} % of a plain attack's damage more. Then the next foe you use it on is your prey."
+    outside: "You can follow the trail of whoever you used it on until the next day, even through water."
+    params: {percent: 30}
+  - id: show_me
+    name: Show Me
+    affinity: light
+    fits: [fights]
+    text: "Ask one thing about the foe, and you get a true answer: what it does next turn, what it is weak to, or what would make it give up."
+    outside: "Ask one thing about the place or object, and you get a yes or a no. You may ask if something is hidden, if it was changed today, or if magic was used on it, once a day each."
+    says:
+      "next": "what it does next turn"
+      "weak": "what it is weak to"
+      "wants": "what would make it give up"
+  - id: take_its_shadow
+    name: Take Its Shadow
+    affinity: shadow
+    fits: [fights]
+    text: "You take the foe's shadow and keep it until you take another. While you have it, that foe's attacks do {less} % less damage and it can't hide from you."
+    outside: "You take a person's shadow until dawn. Once before then, you hear through it what is said around them, for one minute."
+    params: {less: 15}
+  - id: give_a_little_life
+    name: Give a Little Life
+    affinity: life
+    fits: [fights]
+    text: "You choose who gets it. You: you heal {heal} % of your HP. Your companion: they get 1 hit back, once a fight. The foe: talking it into giving up has {chances} more chances in 100 to work, once for each foe."
+    outside: "It also heals one small hurt near you: a cut, a headache, a limping dog, a wilted plant."
+    params: {heal: 4, chances: 10}
+    says:
+      "self": "the character heals"
+      "companion": "the companion gets 1 hit back, once a fight"
+      "foe": "talking the foe into giving up is easier, once for each foe"
+  - id: dead_hands
+    name: Dead Hands
+    affinity: death
+    fits: [fights]
+    text: "For each foe that has fallen in this fight, you may call up a dead hand once, as you use the skill. It holds a foe you choose, and that foe can't attack next turn. One hand each time you use it. An elite still attacks, for half damage."
+    outside: "Where somebody has died, the skill also tells you how, and about how long ago."
+    says:
+      "wait": "call up no hand this time"
+  - id: make_it_forget
+    name: Make It Forget
+    affinity: mind
+    fits: [fights]
+    text: "The foe forgets how to do one thing next turn. You choose: a heavy attack, so it makes a normal one instead, or a block, so its block doesn't help it."
+    outside: "The person you use it on forgets one thing from the last minute, such as your face or a word you said. It works once a day on the same person."
+    says:
+      "heavy": "it can't make a heavy attack next turn"
+      "block": "its block doesn't help it next turn"
+  - id: on_the_beat
+    name: On the Beat
+    affinity: song
+    fits: [fights]
+    text: "Use the skill exactly every second turn. From the second time on, the foe loses {percent} % of a plain attack's damage more each time. Miss the beat, or fail, and you start again."
+    outside: "Everyone who hears it feels what you choose while it lasts: calm, brave, sad or happy. It is a mood, not an order."
+    params: {percent: 60, every: 2}
+  - id: hard_or_soft
+    name: Hard or Soft
+    affinity: force
+    fits: [attack, block]
+    text: "Before you roll, you may go hard or soft. Hard: {fewer} fewer chances in 100 to succeed, but an attack does {more} % more damage, and the first foe that attacks into your block loses {percent} % of a plain attack's damage. Soft: {chances} more chances in 100, but an attack does {less} % less damage, and a block does nothing but block."
+    outside: "Hard breaks what it touches. Soft moves it without a scratch, even an egg."
+    params: {fewer: 5, more: 40, percent: 30, chances: 10, less: 30}
+    says:
+      "hard": "go hard"
+      "soft": "go soft"
+  - id: choose_the_sickness
+    name: Choose the Sickness
+    affinity: poison
+    fits: [fights]
+    text: "You choose what the poison does to the foe next turn. Shaking hands: its attack does {less} % less damage. Weak legs: it can't run away, and a block doesn't help it. Loose tongue: talking it into giving up has {chances} more chances in 100 to work."
+    outside: "Whoever you use it on is sleepy, talkative or sick to the stomach for an hour. You choose which. It works once a day on the same person."
+    params: {less: 30, chances: 10}
+    says:
+      "hands": "shaking hands"
+      "legs": "weak legs"
+      "tongue": "a loose tongue"
+  - id: grain_by_grain
+    name: Grain by Grain
+    affinity: sand
+    fits: [fights]
+    text: "For each time you have already used the skill in this fight, the foe loses {percent} % of a plain attack's damage more, up to {most} %."
+    outside: "Each time you use it on the same thing, it wears away a little more. The third time goes through a lock, a bar, or a wall as thick as your arm."
+    params: {percent: 10, most: 50}
+  - id: tie_two_skills
+    name: Tie Two Skills
+    affinity: binding
+    fits: [can_fail]
+    text: "When you take this way, tie the skill to another one you have. When you use one of the two on the turn after the other, it has {chances} more chances in 100 to succeed."
+    outside: "It works outside fights too, if you use the second one within an hour."
+    params: {chances: 20, minutes: 60}
+  - id: trade_places
+    name: Trade Places
+    affinity: space
+    fits: [fights]
+    text: "Once a fight, you and the foe trade places as you use the skill. This turn, the other foes' attacks hit it instead of you, and each costs it {percent} % of a plain attack's damage. If it stands alone, its attack next turn does half damage instead."
+    outside: "Once a day, you may make two things you can see trade places. Neither may be bigger than a chair, and nobody may be holding them."
+    params: {percent: 35}
+    says:
+      "trade": "trade places with the foe now"
+  - id: learn_its_blood
+    name: Learn Its Blood
+    affinity: blood
+    fits: [can_fail]
+    text: "Win a fight in which you used the skill, and it learns the blood of one kind of foe you beat there. From then on it has {chances} more chances in 100 to succeed against that kind. It can know three kinds. For a fourth, you choose which one it forgets."
+    outside: "From a drop of blood, you know if it comes from a kind the skill has learned, and if two people are related."
+    params: {chances: 10, kinds: 3}
+  - id: leave_a_ghost
+    name: Leave a Ghost
+    affinity: spirit
+    fits: [fights]
+    text: "A ghost stays with the foe and waits for you. On a later turn you choose, it scares the foe, and the foe's attack that turn does half damage. Each foe can be scared once a fight."
+    outside: "A ghost stays in the room until dawn, and tells you once who came by."
+    says:
+      "scare": "the ghost scares its foe now"
+  - id: rewrite_it
+    name: Rewrite It
+    affinity: arcane
+    fits: [fights]
+    text: "At each full rest, choose one of the 13 shared ways that fits the skill. The skill has that way until your next full rest."
+    outside: "The same: some of the shared ways are for outside fights."
+  - id: pretend_it_failed
+    name: Pretend It Failed
+    affinity: illusion
+    fits: [fights]
+    text: "You may make the foe think that nothing happened. It gets careless next turn: your attack on it has {chances} more chances in 100 to succeed, but its own attack does {more} % more damage."
+    outside: "Whoever is watching is sure that nothing happened, for an hour."
+    params: {chances: 10, more: 30}
+    says:
+      "pretend": "the foe thinks that nothing happened"
+  - id: one_small_thing
+    name: One Small Thing
+    affinity: conjuring
+    fits: [fights]
+    text: "A small, ordinary thing that you name falls into your hand, such as a rope, a key or a handful of nails. It is gone after an hour. A trick you do with it in this fight has {chances} more chances in 100 to work."
+    outside: "The same. It can't be money, magic, or anything bigger than your hand could hold."
+    params: {chances: 15}
+  - id: ask_it_to_stay
+    name: Ask It to Stay
+    affinity: summoning
+    fits: [fights]
+    text: "Something small comes along and stays through the next turn. In that turn you choose. It bites: one foe loses {percent} % of a plain attack's damage. It gets in the way: one foe's attack does {less} % less damage."
+    outside: "Something no bigger than a cat stays for an hour. It can fetch a thing, carry a note or keep watch."
+    params: {percent: 35, less: 30}
+    says:
+      "bite": "one foe loses HP"
+      "hinder": "one foe's attack does less damage"
+  - id: already_done
+    name: Already Done
+    affinity: time
+    fits: [fights]
+    text: "Once a day, say that you used the skill just before this turn. You pay for it and roll for it now, and you still make your move. An attack does {less} % less damage that way."
+    outside: "Once a day, say that you used the skill up to an hour ago, in a place where you were then. It can't change what you have already seen."
+    params: {less: 70}
+    says:
+      "already": "the character used this just before the turn, and still makes a move"

@@ -18,6 +18,7 @@ from pantheon.engine import new_talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition, has_effect
 from pantheon.engine.offers import plain
+from pantheon.engine.own import ways
 from pantheon.engine.own.parts import note
 from pantheon.engine.state import WALLED, Fight, Foe, GameState, Ground, LastCast, TrickDone
 from pantheon.engine.timeline import Rejected, Simulation
@@ -132,6 +133,10 @@ def _same_thing(thing: str, other: str) -> bool:
     return bool(mine and theirs) and mine[-1] == theirs[-1]
 
 
+def _small(state: GameState, data: GameData) -> list[str]:
+    return [thing for thing, _ in ways.in_hand(state, data)]
+
+
 def carried(state: GameState, data: GameData, thing: str) -> tuple[str | None, bool]:
     """The thing on the character's sheet that these words mean: its item id, None for one the story gave
     them, and whether it is used up. Rejected when they carry none."""
@@ -139,7 +144,7 @@ def carried(state: GameState, data: GameData, thing: str) -> tuple[str | None, b
     names = [(i, item.name, item.kind == "consumable") for i, item in items]
     names += [(i, state.own_names[i], False) for i, _ in items if i in state.own_names]
     names += [(i, i.replace("_", " "), item.kind == "consumable") for i, item in items]
-    told = [(None, g.name, False) for g in state.given]
+    told = [(None, name, False) for name in (*(g.name for g in state.given), *_small(state, data))]
     rows: list[tuple[str | None, str, bool]] = [*names, *told]
     exact = [r for r in rows if plain(r[1]) == plain(thing)]
     found = exact or [r for r in rows if _same_thing(r[1], thing)]
@@ -343,10 +348,13 @@ def fit_of(trick: FightTrick, data: GameData) -> TrickFit:
     return rules(data).fits[trick.graded.fit]
 
 
-def extra(trick: FightTrick | None, data: GameData) -> tuple[tuple[str, int], ...]:
-    """What the fit adds to the roll, by name."""
+def extra(trick: FightTrick | None, data: GameData, state: GameState) -> tuple[tuple[str, int], ...]:
+    """What the fit adds to the roll, by name, and what a small thing in the hand does (MF18.S7e)."""
     bonus = fit_of(trick, data).bonus if trick is not None else 0
-    return (("Good fit", bonus),) if bonus else ()
+    held: list[tuple[str, int]] = []
+    if trick is not None and trick.uses == "carried":
+        held = [more for thing, more in ways.in_hand(state, data) if _same_thing(thing, called(trick))]
+    return (*((("Good fit", bonus),) if bonus else ()), *held[:1])
 
 
 # Doing it ---------------------------------------------------------------------------------------------------

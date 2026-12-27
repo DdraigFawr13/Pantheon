@@ -100,9 +100,9 @@ def grows(sim: Simulation, skill: str, uses: int, **deeds: int) -> list[str]:
 def test_eng07_two_ways_come_from_the_deeds_and_one_is_drawn() -> None:
     drawn = set()
     for seed in range(12):
-        sim = awake(FIRE)
+        sim = with_ways(awake(FIRE), FIRE, "burning_ground")  # Its affinity's own way had the third place.
         sim.rng = type(sim.rng).from_seed(seed)
-        found = grows(sim, FIRE, 5, half=4, after_block=9, split=1)
+        found = grows(sim, FIRE, 15, half=4, after_block=9, split=1)
         assert found[:2] == ["after_block", "half"]
         drawn.add(found[2].partition(":")[0])
     assert drawn == {"split", "carry", "spare", "mix"} or drawn >= {"split", "carry", "spare"}
@@ -117,15 +117,18 @@ def test_eng07_the_third_growth_waits_for_tier_2() -> None:
     assert len(sim.state.skill_growth[FIRE].ways) == 3 and sim.state.growth_offer is None
 
 
-def test_eng07_a_skill_with_too_few_ways_waits_and_its_uses_go_on_counting() -> None:
-    waits = with_ways(
-        awake("short_fold"), "short_fold", "two", "quick", "sooner"
-    )  # Unseen alone is left for it.
-    waits.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
-    assert grows(waits, "short_fold", 30) == [] and waits.state.skill_clean_uses["short_fold"] == 30
-    two = with_ways(awake("short_fold"), "short_fold", "quick", "sooner")
-    two.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
-    assert sorted(grows(two, "short_fold", 30)) == ["two", "unseen"]  # Two are enough to choose from.
+@pytest.mark.parametrize(("least", "offered"), [(2, ["sooner", "unseen"]), (3, [])])
+def test_eng07_a_skill_with_too_few_ways_waits_and_its_uses_go_on_counting(
+    least: int, offered: list[str]
+) -> None:
+    """Two of the shared ways are left for it: enough to choose from, unless an offer needs three."""
+    shared = tuple(w for w in TABLE.rows if w.affinity is None)
+    table = TABLE.model_copy(update={"rows": shared, "least": least})
+    sim = with_ways(awake("short_fold"), "short_fold", "two", "quick")
+    sim.rules = replace(sim.rules, data=DATA.model_copy(update={"skill_growth": table}))
+    sim.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
+    assert sorted(grows(sim, "short_fold", 30)) == offered
+    assert sim.state.skill_clean_uses["short_fold"] == 30
 
 
 def test_eng07_only_three_uses_a_day_count_outside_a_fight(force: Any) -> None:

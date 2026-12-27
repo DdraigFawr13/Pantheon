@@ -47,6 +47,7 @@ STEPS = frozenset(
         "toll",
         "way",
         "luck",
+        "look",
         "narrate",
         "finish",
         "commit",

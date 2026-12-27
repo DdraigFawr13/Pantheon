@@ -62,6 +62,7 @@ from pantheon.engine import (
     rare_foes,
     rare_story,
     rerolls,
+    rifts,
     skill_growth,
     stories,
     talent_growth,
@@ -177,16 +178,16 @@ from pantheon.engine.tools import (
     weave_move,
 )
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
+from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import foe_moves
+from pantheon.narrator import arrivals, foe_moves, lengths
 from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
     due_lines,
     gods_talk,
     latest_rest,
-    length_line,
     offers_line,
     people_talk,
     reminder,
@@ -296,6 +297,11 @@ from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import GameData
 
 PLAYING = ".playing"
+LOOK_FIRST = (  # Before the prose, near a rift (D-260).
+    "If this scene goes into the rift, down to its next floor or into a fight with its foes, see them first: "
+    "write only the calls that lead there to data/calls.json and run `session look data/calls.json`. It "
+    "records nothing. Then the prose, and those calls again with the others."
+)
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
 ORDERS = ("strike", "cover", "tend", "back")
 COMPANION_WORDS = ("yes", "no", "part", "trait", "trait-off", *ORDERS)
@@ -441,6 +447,7 @@ class Pending:
     trial: bool = False  # The turn is an Ascension Trial or a Crossing (D-223).
     trial_go: bool = False  # The player saw its card and went ahead, so its scene opens.
     trial_fight: bool = False  # That turn is the fight way of the one that is on (MF8.S10b).
+    looked: list[str] = field(default_factory=list)  # Floors and foes `look` described (D-260).
     trial_out: str = ""  # "leave" or "yield": no turn, only a card that waits for the player's go (D-233).
 
     @property
@@ -481,6 +488,7 @@ class Session:
         self.db = db
         self.db_path = db_path
         self.page_doc = ""  # The page's document for this run, once a message has named the run.
+        self.found_saved = False  # `settle_saved` cleared away a turn that was already in the save.
         self.blows_out = False  # This step has written a fight's move for the page (MF17.S4).
         self.world = world
         self.config = config
@@ -578,6 +586,23 @@ class Session:
         if pending is None:
             raise SessionError("No turn is in progress. Start one with `session begin`.")
         return pending
+
+    def settle_saved(self) -> bool:
+        """Finish a commit that was cut off after the save and before its clean-up (OPS-03, D-262). The turn
+        in the file is then the last one in the save, with the same number and words: nothing is played again.
+        Any other file is left as it is."""
+        try:
+            pending = self.load_pending()
+        except SessionError:  # It cannot be read; the step that needs it says so.
+            return self.found_saved
+        if pending is None or pending.timeline != self.db.latest_timeline():
+            return self.found_saved
+        if (pending.turn, pending.player_input) != self.db.last_said(pending.timeline):
+            return self.found_saved
+        self.clean_up(pending, self.db.load_state(pending.timeline).odds_shown)
+        self.console.print(f"Turn {pending.turn} was saved. You can continue.")
+        self.found_saved = True
+        return True
 
     def timeline(self) -> str:
         tid = self.db.latest_timeline()
@@ -1057,7 +1082,7 @@ class Session:
         assert self.world.data is not None
         if people := people_talk(state, self.world.data, pending.player_input, fitted.recent, pending.turn):
             out(escape(people))
-        end = reminder(fitted.recent, scenes=self.last_scenes(pending))
+        end = reminder(state, fitted.recent, scenes=self.last_scenes(pending))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(end)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -1160,6 +1185,9 @@ class Session:
         if pending.narration is None:
             if notes := trial_notes(run.sim):
                 out(escape(notes))
+            types = [t for t, _ in run.sim.events]
+            if longer := lengths.outcome_note(self.db.load_state(pending.timeline), run.sim.state, types):
+                out(escape(longer))
             if names:
                 referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
                 referee = self.short(pending, referee)
@@ -1172,6 +1200,8 @@ class Session:
                 words = scribe_prompt(after, owed, self.read_from(pending), run.sim.state)
                 out(escape(self.short(pending, words)))
             out(f"Tools with the prose: {', '.join(after)}.")
+            if "start_fight" in after and run.sim.state.fight is None and self.near_a_rift(run.sim.state):
+                out(LOOK_FIRST)
             out(
                 "Step: write the prose to data/narration.md and the scribe step's calls, suggest_actions "
                 'last, to data/calls.json as [{"name": ..., "args": {...}}, ...], then `session finish '
@@ -1189,6 +1219,11 @@ class Session:
         out(escape(self.short(pending, words)))
         out(f"Tools now: {', '.join(names)}. `session tools` shows their fields.")
         out("Step: each call's JSON in data/tool.json, then `session tool <name> --file data/tool.json`.")
+
+    def near_a_rift(self, state: GameState) -> bool:
+        """Whether this scene may come upon a floor, or foes of one, that the brief does not describe."""
+        assert self.world.data is not None
+        return bool(rifts.lines(state, self.world.data))
 
     def read_from(self, pending: Pending) -> int:
         """The first of the turns the narrator has in front of them: those the brief shows, and before them
@@ -1245,6 +1280,12 @@ class Session:
             return
         if name == "fight_move" and isinstance(args, dict) and args.get("move") == fight_tricks.MOVE:
             self.trick_tool(pending, run, name, args)
+            return
+        first = not (run.outcomes or run.moves or pending.chosen_check is not None)
+        if name == "fight_move" and isinstance(args, dict) and (held := waits(run.sim, args, first=first)):
+            pending.preview = held  # A spell that a blocking foe would waste (MF11.S5b).
+            self.save_pending(pending)
+            self.next_step(pending, run)
             return
         assert self.world.data is not None
         if (
@@ -1411,17 +1452,7 @@ class Session:
                 "A preview is waiting for the player: `session go` or `session abandon` first."
             )
         self.need_new(calls_file)
-        try:
-            calls = json.loads(calls_file.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            raise SessionError(f"{calls_file.name} is not JSON: {exc}. Nothing was recorded.") from exc
-        if not isinstance(calls, list) or not all(
-            isinstance(c, dict) and isinstance(c.get("name"), str) and isinstance(c.get("args"), dict)
-            for c in calls
-        ):
-            raise SessionError(
-                f'{calls_file.name} must be a list of {{"name": ..., "args": {{...}}}}. Nothing was recorded.'
-            )
+        calls = self.read_calls(calls_file)
         run = self.replay(pending)
         if not self.submit_prose(pending, run, prose):
             raise SessionError("Nothing was committed.")  # Exit 1, so no command after it goes ahead.
@@ -1453,10 +1484,86 @@ class Session:
                 f"Nothing was committed. Fix {calls_file.name} (keep the calls that were not named) and run "
                 "the same `session finish` again."
             )
+        self.seen_first(pending, run)
+        before_turn = self.db.load_state(pending.timeline)
+        asked = lengths.of_turn(before_turn, run.sim.state, [t for t, _ in run.sim.events])
         self.commit(pending)
         self.mark_used(calls_file)
         words = scene_words(self.db.last_scene(pending.timeline))
-        self.console.print(length_line(words))
+        self.console.print(lengths.line(words, asked))
+
+    def read_calls(self, path: Path) -> list[dict[str, Any]]:
+        """The scribe step's calls from their file, in order."""
+        try:
+            calls = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SessionError(f"{path.name} is not JSON: {exc}. Nothing was recorded.") from exc
+        if not isinstance(calls, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("name"), str) and isinstance(c.get("args"), dict)
+            for c in calls
+        ):
+            raise SessionError(
+                f'{path.name} must be a list of {{"name": ..., "args": {{...}}}}. Nothing was recorded.'
+            )
+        return calls
+
+    def look(self, calls_file: Path) -> None:
+        """What the calls that lead somewhere come upon, before the prose (D-260). They are tried on a copy of
+        the turn and nothing is recorded, so no floor is described that the character could not reach now."""
+        pending = self.need_pending()
+        if pending.waiting:
+            raise SessionError(
+                "A preview is waiting for the player: `session go` or `session abandon` first."
+            )
+        run = self.replay(pending)
+        for call in self.read_calls(calls_file):
+            names = self.offered(pending, run, scribe=True)
+            if call["name"] not in names:
+                raise SessionError(f"{call['name']} is not available now. Tools now: {', '.join(names)}.")
+            result = apply_tool(run.sim, call["name"], call["args"])
+            if not result.accepted:
+                raise SessionError(
+                    f"{call['name']} would be refused: {result.reason}. Nothing was recorded or counted."
+                )
+        looks = arrivals.reached(run.sim)
+        if not looks:
+            self.console.print("Nothing there has a description of its own. Write the prose.")
+            return
+        self.show_looks(pending, looks)
+        self.console.print("Now the prose, then `session finish` with these calls among the others.")
+
+    def show_looks(self, pending: Pending, looks: dict[str, str]) -> None:
+        """Describe these, and note that this narrator has read them."""
+        self.console.print(escape(arrivals.words(looks)))
+        pending.looked = list(dict.fromkeys([*pending.looked, *looks]))
+        self.save_pending(pending)
+        sitting = self.sitting(pending.timeline)
+        for key, look in looks.items():
+            sitting.read(arrivals.GROUP, key, look)
+        sitting.save()
+
+    def seen_first(self, pending: Pending, run: Replay) -> None:
+        """A scene that reaches a floor or a kind of foe is told by a narrator who has read what it is like
+        (D-260). The stop costs no retry and comes once; what `look` described is where the scene goes."""
+        looks = arrivals.reached(run.sim)
+        sitting = self.sitting(pending.timeline)
+        new = {
+            key: look
+            for key, look in looks.items()
+            if key not in pending.looked and not sitting.has(arrivals.GROUP, key, look)
+        }
+        if new:
+            self.show_looks(self.need_pending(), new)
+            raise SessionError(
+                "Nothing was committed, and no try was used. Work what can be seen into the prose, then run "
+                "the same `session finish` again."
+            )
+        gone = [key for key in pending.looked if key not in looks]
+        if gone and arrivals.TOOLS.isdisjoint(pending.dropped_names()):
+            raise SessionError(
+                f"Nothing was committed. `session look` described {', '.join(gone)} for this scene, and the "
+                "calls no longer lead there: put back the calls that do."
+            )
 
     def commit(self, pending: Pending | None = None) -> None:
         pending = pending or self.need_pending()
@@ -1514,9 +1621,7 @@ class Session:
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )
-        self.wrote(pending.timeline)
-        self.pending_path.unlink()
-        self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
+        self.clean_up(pending, shown)
         self.console.print(escape(narration))
         for line in ledger_lines(run.sim.events, self.world.data):
             if line not in narration:
@@ -1527,6 +1632,13 @@ class Session:
         if after.created and after.fight is None and not after.retired and not after.dead:
             self.make_offers(after)  # What this turn brought is on its own screen (D-257).
         self.menu()
+
+    def clean_up(self, pending: Pending, shown: list[int]) -> None:
+        """What is left once the turn is in the save. The file goes last: while it stands, `settle_saved` can
+        do all of this again."""
+        self.wrote(pending.timeline)
+        self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
+        self.pending_path.unlink()
 
     def wrote(self, tid: str) -> None:
         """The scene just saved is one the narrator knows: they wrote it."""
@@ -1809,7 +1921,8 @@ class Session:
         text = self.preview_text(state, pending.preview)
         why = reasons(state, self.world.data, pending.preview)
         card = woven_card(state, self.world.data, pending.preview)
-        card = fight_card(state, self.rules, pending.preview) if is_trick(pending.preview) else card
+        if is_trick(pending.preview) or WARNS in pending.preview:
+            card = fight_card(state, self.rules, pending.preview)
         return {
             "text": f"{price}. {text}" if price else text,
             "stakes": offers.stakes(pending.preview),
@@ -3652,6 +3765,8 @@ def add_parser(sub: Any) -> None:
     tool.add_argument("--file", help="read the JSON arguments from this file")
     narrate = steps.add_parser("narrate", help="submit the prose, from a file")
     narrate.add_argument("file")
+    look = steps.add_parser("look", help="what the calls that lead somewhere come upon, before the prose")
+    look.add_argument("calls", help="a JSON list of those calls; nothing is recorded")
     finish = steps.add_parser("finish", help="submit the prose and every scribe call, and save the turn")
     finish.add_argument("file", help="the prose")
     finish.add_argument("calls", help='a JSON list of {"name": ..., "args": {...}}, suggest_actions last')
@@ -3818,6 +3933,9 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
 
 def dispatch(session: Session, args: argparse.Namespace) -> str:
     """Run one step. Returns the words the next turn begins with, when the step leads straight into one."""
+    if session.settle_saved() and args.step in ("commit", "finish", "abandon"):
+        session.menu()  # The turn this step was for is in the save.
+        return ""
     match args.step:
         case "start" | "status":
             session.refresh_offer()
@@ -3840,6 +3958,8 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
             session.tool(args.name, args.args, args.file)
         case "narrate":
             session.narrate(Path(args.file))
+        case "look":
+            session.look(Path(args.calls))
         case "finish":
             session.finish(Path(args.file), Path(args.calls))
         case "commit":

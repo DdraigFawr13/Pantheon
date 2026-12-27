@@ -21,7 +21,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 
 ## What CI runs
 
-- **CI** (`ci.yml`): on every PR update and `main` push, four Linux jobs: `lint` (drift check, ruff, mypy), `tests 1` and `tests 2` (half of the tests each, side by side, D-251 "S20 as built") and `check`, the gate: green only when the others are and both halves together cover 90 %. Changes only to `docs/**` or `README.md` skip it; `world/` changes do not (the loader validates canon). A Windows test job runs only from "Run workflow" (D-023).
+- **CI** (`ci.yml`): on every PR update and `main` push, four Linux jobs: `lint` (drift check, ruff, mypy), `tests 1` and `tests 2` (half of the tests each, side by side, D-251 "S20 as built") and `check`, the gate: green only when the others are and both halves together cover 90 %. Changes only to `docs/**` or `README.md` skip it, but not the Table page (`docs/play/pantheon-table.html`, D-262); `world/` changes do not (the loader validates canon). A Windows test job runs only from "Run workflow" (D-023).
 - **Kit fights** (`kit-fights.yml`): the simulated kit fights, on a ready PR and on `main` when `src/pantheon/engine/`, `src/pantheon/world/`, `world/`, `scripts/` or the kits' tests change. Where it starts, it must be green before the merge, as CI must. At a milestone's end start it with "Run workflow".
 - **Delete merged PR branches** (`prune-merged-branches.yml`): on PR close.
 - No deploys.

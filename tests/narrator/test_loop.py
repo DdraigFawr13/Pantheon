@@ -14,7 +14,8 @@ from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
-from pantheon.narrator.assemble import _PROMPT, SCENE_AIM, SCENE_LENGTH, assemble, history_window
+from pantheon.narrator import lengths
+from pantheon.narrator.assemble import _PROMPT, assemble, history_window
 from pantheon.narrator.loop import TurnOutcome, _give_up, take_turn
 from pantheon.narrator.notices import CHECK_MARKER, check_notice
 from pantheon.narrator.validators import prose_problems, strip_action_list
@@ -308,6 +309,10 @@ def test_nar04_numbers_returned_by_the_engine_are_allowed() -> None:
         "You lose 12 of your strength.",
         "Roll a d20 for it.",
         "You rolled a seven.",
+        "You roll a 12.",
+        "She rolls a seven.",
+        "You gain zero XP.",
+        "You spend two more points of mana.",
         "That is a skill check.",
         "You gain ten points of renown.",
         "She calls request_check.",
@@ -322,6 +327,11 @@ def test_d033_prose_may_use_numbers_the_engine_supplied_in_digits_or_words() -> 
     assert prose_problems(text, {58, 10}) == []
     assert prose_problems(text, {58})
     assert prose_problems(text, {10})
+
+
+def test_nar04_a_roll_is_refused_even_when_the_engine_gave_its_number() -> None:
+    assert prose_problems("You roll a 12.", {12}) == ["it mentions a dice roll"]
+    assert prose_problems("She had two more points of mana.", {2}) == []
 
 
 def test_d033_the_narrator_may_use_the_sheet_but_not_invent_numbers() -> None:
@@ -347,6 +357,9 @@ def test_d033_the_prompt_asks_for_past_tense_in_third_person() -> None:
     [
         "Two voices answer in the dark.",
         "The boulder rolled down the stair.",
+        "You roll a barrel to the door.",
+        "She rolls one shoulder, then the other.",
+        "Two more riders came, and three more behind them.",
         "Seven Hands remain, and one Seat stands empty.",
         "The chance of rain seemed small.",
     ],
@@ -386,21 +399,21 @@ def test_nar01_layers_are_in_fixed_order() -> None:
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
 
 
-def test_d052_the_scene_length_has_one_home_and_reaches_both_prompts() -> None:
-    assert SCENE_LENGTH == "200 to 300 words"  # D-052 as amended by D-162.
-    assert "{{scene_length}}" in _PROMPT.read_text(encoding="utf-8")  # The prompt file holds no number.
+def test_d260_the_scene_lengths_have_one_home_and_reach_both_prompts() -> None:
+    assert (lengths.SHORT.words, lengths.LONG.words) == ("250 to 350 words", "400 to 550 words")
+    raw = _PROMPT.read_text(encoding="utf-8")  # The prompt file holds no number.
+    assert all(f"{{{{{n}}}}}" in raw for n in ("short_scene", "long_scene", "short_aim", "long_aim"))
     state, _ = sworn_state()
     system, messages = assemble(state, WORLD, [], "I hide.")
-    assert SCENE_LENGTH in system[0]["text"] and SCENE_LENGTH in messages[-1]["content"]
+    for length in (lengths.SHORT, lengths.LONG):
+        for text in (system[0]["text"], messages[-1]["content"]):
+            assert length.words in text and str(length.aim) in text
 
 
-def test_d175_both_prompts_give_a_length_to_aim_for_and_leave_the_character_to_the_player() -> None:
-    assert SCENE_AIM == "250 words"  # The middle of the range; the prompt file holds no number.
-    assert "{{scene_aim}}" in _PROMPT.read_text(encoding="utf-8")
+def test_d175_the_prompts_leave_the_character_to_the_player() -> None:
     state, _ = sworn_state()
     system, messages = assemble(state, WORLD, [], "I hide.")
     latest = messages[-1]["content"]
-    assert SCENE_AIM in system[0]["text"] and SCENE_AIM in latest
     assert "The character belongs to the player" in system[0]["text"]
     assert "does only what the player typed" in latest
 
@@ -409,7 +422,7 @@ def test_d175_the_narrator_is_told_how_long_the_last_scene_ran() -> None:
     state, _ = sworn_state()
     long = "word " * 312 + "***Vigor check: likely, success*** (no roll)"
     _, messages = assemble(state, WORLD, [("I look.", "Short."), ("I run.", long)], "I hide.")
-    assert "[The last scene ran 312 words. Bring this one in near 250 words.]" in messages[-1]["content"]
+    assert "[The last scene ran 312 words.]" in messages[-1]["content"]
     _, messages = assemble(state, WORLD, [], "I hide.")
     assert "last scene ran" not in messages[-1]["content"]
 

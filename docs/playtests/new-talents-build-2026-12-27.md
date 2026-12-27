@@ -1,6 +1,6 @@
 # The 18 new Talents of MF18.S3c, in the game's own engine
 
-2026-12-27, for D-257, rules 2026.12.213. The balance kits play real fights with the built rules. No gear, rank 1 skills. A fixed policy calls on each Talent by a simple rule, not by the best plan. "Points" are wins in 100; each line compares the same kits and seeds with and without. ± is one standard error.
+2026-12-27, for D-257, rules 2026.12.215. The balance kits play real fights with the built rules. No gear, rank 1 skills. A fixed policy calls on each Talent by a simple rule, not by the best plan. "Points" are wins in 100; each line compares the same kits and seeds with and without. ± is one standard error.
 
 Fights: Level 9, an elite one tier up, and two standard foes one tier up. Level 6, a standard foe one tier up with two minions, and two minions one tier up.
 

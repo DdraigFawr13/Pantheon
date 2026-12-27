@@ -39,6 +39,7 @@ from pantheon.engine import (
     trial_fight,
     trials,
     vows,
+    wasted,
     wayback,
 )
 from pantheon.engine.combat import downed_exchange
@@ -75,7 +76,7 @@ from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable, ToolCall
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import fallback, foe_moves
+from pantheon.narrator import fallback, foe_moves, lengths
 from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
@@ -106,7 +107,8 @@ REFEREE_PROMPT = (
     "what most grown people manage with a little care is simply done, so reply NONE for it. "
     "Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
     "plan makes it easier, say so in plan and without_plan, and the player reads the credit; when it helps "
-    "with something already routine, without_plan is routine, and the odds rise a little. A spell or stamina "
+    "with something already routine, without_plan is routine, and the odds rise a little. A cast takes plan "
+    "alone, and it raises the odds a little too. A spell or stamina "
     "skill always costs its price: if the player uses one for anything else and nothing could fail, call "
     "cast with purpose other. Set grave only "
     "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
@@ -744,7 +746,7 @@ class _Turn:
         """Run a referee reply, and return it as it ran with its results. Outside a fight, what never rolls
         runs first, and a check beside it is judged by what that left (D-240). None if a check must wait."""
         offered = set(turn_tools(self.sim.state, self.sim.said))
-        if self.sim.state.fight is not None and self.trick_waits(reply):
+        if self.sim.state.fight is not None and (self.trick_waits(reply) or self.wasted_waits(reply)):
             return None
         if self.locks is None or self.sim.state.fight is not None:
             return reply, self.run_tools(reply, offered)
@@ -773,6 +775,15 @@ class _Turn:
         except Rejected:
             return False
         return True
+
+    def wasted_waits(self, reply: LLMReply) -> bool:
+        """Whether the reply pays for a spell that a blocking foe would waste: the player is asked first
+        (MF11.S5b)."""
+        call = next((c for c in reply.tool_calls if c.name == "fight_move"), None)
+        found = wasted.waits(self.sim, call.args, first=not self.moves) if call is not None else None
+        if found is not None:
+            self.preview = found
+        return found is not None
 
     def no_roll(self, call: ToolCall) -> bool:
         cast = call.name == "cast" and never_rolls(self.sim.rules.data, call.args)
@@ -1168,6 +1179,8 @@ def take_turn(
             run.offer_luck(messages, reroll_ask)
         if notes := trial_notes(sim):
             run.add_note(messages, notes)
+        if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events)):
+            run.add_note(messages, longer)
         narration = run.narrate(messages)
         if narration is not None:
             narration = place_notices(narration, sim.events)

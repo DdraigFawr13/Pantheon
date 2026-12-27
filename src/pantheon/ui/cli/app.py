@@ -108,6 +108,7 @@ from pantheon.engine.state import (
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
     equip_item,
+    own_stat,
     resolve_offer,
     unequip_item,
     use_item,
@@ -1090,6 +1091,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 gains = ", ".join(f"{s} +{g}" for s, g in p["gains"].items())
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
                 lines += _tougher(p)
+            case "effect_applied" if p.get("source") == "rest" and not p["amount"]:
+                lines.append("You rested. You had no HP to get back.")
             case "effect_applied":
                 sign = "-" if p["kind"] == "damage" else "+"
                 for_skill = p.get("source") in ("blood_price", "surge", "overdrive")  # The reason is its id.
@@ -1294,10 +1297,24 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Skills grow:[/bold] {escape(p['text'])}")
             case "growth_offered" if p.get("trade"):
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade Stronger for another way")
+            case "growth_offered" if p.get("ask") == skill_growth.FORGET:
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])} knows too many kinds. Choose one to forget"
+                )
+            case "growth_offered" if p.get("ask"):
+                lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} can be rewritten. Choose how")
+            case "way_answered" if data is not None and p.get("rewritten"):
+                way = p["rewritten"]
+                grower = next((s for s in data.skills if s.id == p["skill"]), None)
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])}, until your next full rest: "
+                    f"{skill_growth.way_name(data, way)}. {skill_growth.way_text(data, way, grower)}"
+                )
             case "growth_offered":
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} is ready to grow. Choose how")
             case "growth_chosen" if data is not None:
-                way = p["way"] + (f":{p['affinity']}" if p.get("affinity") else "")
+                more = p.get("affinity") or p.get("tied")
+                way = p["way"] + (f":{more}" if more else "")
                 grower = next((s for s in data.skills if s.id == p["skill"]), None)
                 lines.append(
                     f"[bold]Growth:[/bold] {skill(p['skill'])}: {skill_growth.way_name(data, way)}. "
@@ -2152,9 +2169,9 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
     if action.check is None:
         lines.append("No roll.")
     else:
-        check = action.check
-        stat = str(check["stat"])
         assert world.data is not None
+        check = own_stat(state, world.data, action.check)
+        stat = str(check["stat"])
         names = skill_names(state, world.data)
         skill = f" + {names.get(check['skill'], check['skill'])}" if check.get("skill") else ""
         odds = odds_text(state, world, action).strip()

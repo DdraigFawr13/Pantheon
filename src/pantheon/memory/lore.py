@@ -310,7 +310,9 @@ class LoreIndex:
     ) -> tuple[list[str], list[str]]:
         """`retrieve` in two parts: the core digests, then the matches, best rank first (S3 trims the end).
 
-        `fresh` are secrets released in the open scene: they come first, matched or not (D-094)."""
+        `fresh` are secrets released in the open scene: they come first, matched or not (D-094).
+        A summary is printed once: a dossier leaves out what `skip`, a chapter found or a better match has
+        (D-260)."""
         self.conn.execute("DELETE FROM lore WHERE kind != ?", (_STATIC,))
         self.conn.executemany(
             "INSERT INTO lore (kind, ref, heading, body, tags) VALUES (?, ?, ?, ?, ?)",
@@ -323,7 +325,11 @@ class LoreIndex:
         rows = [("secret", i, i, self.world.by_id(i).body) for i in pinned]
         terms = self.terms(state, player_input, last_scene)
         rows += [r for r in self._search(terms) if not (r[0] == "secret" and r[1] in pinned)]
+        texts = {s.text for s in summaries}
+        told = {t for t in texts if t in skip} | {body for kind, _, _, body in rows if kind == "chapter"}
         for kind, ref, heading, body in rows:
+            if kind in ("person", "place"):  # The search read all of it; what is told already stays out.
+                body = "\n".join(ln for ln in body.split("\n") if ln not in told)
             text = self._render(kind, ref, heading, body)
             cost = estimate(text) + 1
             if kind in ("person", "place"):  # Too long: who they are and the newest scenes, not nothing.
@@ -336,6 +342,7 @@ class LoreIndex:
                 continue
             found.append(text)
             used += cost
+            told |= texts.intersection(text.split("\n"))
         return digests, found
 
     def _search(self, terms: Iterable[str]) -> list[tuple[str, str, str, str]]:

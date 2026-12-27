@@ -831,7 +831,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // (D-232). The same words written again carry a new version.
   const noteKey = (s) => (s && s.note ? `${s.version}|${s.note}` : "");
   const newNote = (s, was) => noteKey(s) !== "" && noteKey(s) !== (was || "");
-  let sentNote = "", noteAnswers = null;
+  let sentNote = "", noteAnswers = null, sentTimer = null;
+  // Never stuck for good. Only the last send has a timer: one left from a send that failed would free a later one.
+  function freeLater(ms) {
+    clearTimeout(sentTimer);
+    sentTimer = setTimeout(() => { if (sentAt !== null) { sentAt = null; status(); } }, ms);
+  }
   function keepSent() {
     try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, note: sentNote, turn: sentTurn, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
   }
@@ -842,7 +847,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (!kept || kept.path !== screenPath || Date.now() - kept.at > SENT_MS || newNote(s, kept.note)) return;
     if (kept.version !== s.version && !(kept.turn === turnOf(s) && s.in_progress && !s.preview)) return;
     sentAt = kept.version; sentNote = kept.note || ""; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true;
-    setTimeout(() => { if (sentAt === kept.version) { sentAt = null; status(); } }, kept.at + SENT_MS - Date.now());
+    freeLater(kept.at + SENT_MS - Date.now());
     moveDone(); // Deleted or brought back while this page was away.
   }
 
@@ -1590,7 +1595,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     (o.why || []).forEach((w) => go.append(el("span", w.startsWith("Against") ? "fwhy down" : "fwhy", w)));
     if (o.rule) go.append(el("span", "rule", o.rule));
     if (o.terms) go.append(el("span", "terms", o.terms));
-    go.addEventListener("click", () => send(message, go));
+    go.addEventListener("click", () => send(message, go, o.label)); // What was sent is said in the choice's own words.
     row.append(go);
     if (o.detail) {
       const info = el("button", "info", "?"); info.type = "button"; info.setAttribute("aria-label", "Odds and stakes");
@@ -2338,15 +2343,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow();
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
+    // What takes a turn says which turn it was sent from, so one that arrives twice is played once (D-262).
+    const fromTurn = screen && screen.created && /^Pantheon (move|week):/.test(message) ? `; turn: ${screen.turn}` : "";
     const extra = message.startsWith("Pantheon move:") ? alongItems(screen) : [];
-    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + forRun;
+    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
     sentNote = noteKey(screen);
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     if (extra.length && !exact) sentLabel += ` (with it: ${extra.map((x) => x.text).join(", ")})`;
     keepUnsent(null);
     status("Sending…");
-    setTimeout(() => { if (sentAt === mine) { sentAt = null; status(); } }, SENT_MS); // Never stuck for good.
+    freeLater(SENT_MS);
     try {
       await post(text);
       if (sentAt === mine) keepSent();
@@ -2356,19 +2363,21 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     } catch (e) {
       const what = sentLabel;
       sentAt = null;
-      keepUnsent({ path: screenPath, version: mine, message, label: what, text, why: notSent(e) });
+      keepUnsent({ path: screenPath, version: mine, message, label: what, text, ...sendFailed(e) });
       if (screen) render(); else renderUnsent(); // Unlock the choices so the player can try again.
       checkLink();
     }
     if (button) button.blur();
   }
 
-  // Why a send failed. Only some errors promise that nothing was posted; after the rest it may have arrived.
-  function notSent(e) {
+  // Why a send failed. Only these errors promise that nothing was posted; after any other it may have arrived,
+  // and then the page must not say "Not sent" (D-262).
+  const NOT_POSTED = ["claude_unavailable", "thread_limit", "reply_limit", "consent_required", "forbidden", "rate_limited", "invalid", "transform_error", "not_found", "not_granted", "capability_disabled", "capability_removed"];
+  function sendFailed(e) {
     const code = (e && e.code) || "error";
     const why = { rate_limited: "Too fast; wait a moment.", claude_unavailable: "The page has no link to the narrator right now.", consent_required: "Allow comments for this page first.", forbidden: "Only the page's owner can send moves." }[code];
-    if (why) return why;
-    return ["unavailable", "upstream_error", "error"].includes(code) ? `The connection failed (${code}), so it may have arrived. Give the page a minute before you send it again.` : `The page could not send it (${code}).`;
+    if (NOT_POSTED.includes(code)) return { lost: false, why: why || `The page could not send it (${code}).` };
+    return { lost: true, why: `The connection was lost (${code}), so it may have arrived. Give the page a minute before you send it again.` };
   }
 
   // D-209: a message that did not go out stays on the page, with why, until it is sent again, put away or a new
@@ -2389,7 +2398,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (box.dataset.key !== key) {
       box.dataset.key = key;
       const again = runButton("Send again", "", () => { const u = unsent; if (u) send(u.message, again, u.label, u.text); }, false);
-      box.replaceChildren(el("strong", null, "Not sent"), document.createTextNode(`${unsent.label}. ${unsent.why} It is kept here.`), again,
+      box.replaceChildren(el("strong", null, unsent.lost ? "It may have arrived" : "Not sent"), document.createTextNode(`${unsent.label}. ${unsent.why} It is kept here.`), again,
         runButton("Put it away", "", () => { keepUnsent(null); status(); }, false));
     }
     box.querySelector("button").disabled = busy();
@@ -3483,7 +3492,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const id = switchId;
     try { sessionStorage.setItem(SWITCH_KEY, JSON.stringify({ name, at, note })); } catch {}
     try { await post(`Pantheon run: ${name}`); }
-    catch (e) { if (id === switchId && switching === name) { endSwitch(); awaySays = notSent(e); status(); } }
+    catch (e) { if (id === switchId && switching === name) { endSwitch(); awaySays = sendFailed(e).why; status(); } }
   }
 
   // Until the narrator answers, listen to the run left behind too: a refusal is a new note on its screen.

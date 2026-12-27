@@ -393,6 +393,14 @@ class Database:
         ).fetchone()
         return int(turn)
 
+    def last_said(self, timeline_id: str) -> tuple[int, str] | None:
+        """The number of the last saved turn, taken back or not, and what the player said in it."""
+        row = self.conn.execute(
+            "SELECT turn, player_input FROM turn WHERE timeline_id = ? ORDER BY turn DESC LIMIT 1",
+            (timeline_id,),
+        ).fetchone()
+        return (int(row[0]), str(row[1])) if row else None
+
     def rng_state(self, timeline_id: str) -> dict[str, Any]:
         row = self.conn.execute("SELECT rng_state FROM timeline WHERE id = ?", (timeline_id,)).fetchone()
         state: dict[str, Any] = json.loads(row[0])

@@ -1,6 +1,6 @@
 # Scenes, talks and fights like a dungeon master (MV.S5)
 
-- **Status:** Approved 2026-12-27 (D-260; round `questions-dungeon-master-1`, closed: every recommendation taken, nothing vetoed). Nothing is built yet.
+- **Status:** Approved 2026-12-27 (D-260; round `questions-dungeon-master-1`, closed: every recommendation taken, nothing vetoed). S5b and S5c are built (2026-12-27).
 - **Evidence:** `docs/research/2026-12-27-dungeon-master.md`. **Samples:** https://claude.ai/artifact/1XLpdeQK1d4LnuD8GJzMCs
 - **Stays:** the plainer voice (D-235). This adds what a scene shows, not how it sounds.
 
@@ -28,8 +28,8 @@ New rules, new odds, new canon, or the choices' numbers (MF18.S10a owns those).
 
 ## Slices
 
-- **S5b the brief:** item 1. Code and tests only: a test reads the brief on a rift floor and in a fight for the two lines, and one that no summary is in it twice. **Waits on:** nothing.
-- **S5c the telling:** items 2 to 7 in the prompt, the reminder and the play skill, with the length pairs. A new talk sample for the prompt is made from the longer telling, with made-up people. **Waits on:** S5b. Never beside MF18.S10b, since both change the prompt: S5c goes first unless S10b has already started (Assumed; S10b still waits on three other builds).
+- **S5b the brief:** item 1. Code and tests only: a test reads the brief on a rift floor and in a fight for the two lines, and one that no summary is in it twice. **Built 2026-12-27** (D-260 "S5b as built").
+- **S5c the telling:** first settles the known gap in D-260: the scene that reaches a floor or starts a fight is written before the brief describes it. Then items 2 to 7 in the prompt, the reminder and the play skill, with the length pairs. A new talk sample for the prompt is made from the longer telling, with made-up people. **Built 2026-12-27** (D-260 "S5c as built").
 
 **Acceptance (S5c):** `MainG` turn 13 and `main` turn 15 are played again by a fresh narrator on copies of the saves; the owner reads those two beside the samples and decides (AI readers misjudged the owner's taste twice, D-235). The `eval` scenes `fight`, `talk`, `hounds` and `parley` keep every rule. Ten story turns are timed before and after.
 

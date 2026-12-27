@@ -744,8 +744,8 @@ def _bolt_extras(
     state = sim.state
     assert state.fight is not None
     ids, words, dropped = [], [], 0
-    percent = skill_growth.percent(state, sim.rules.data, skill)
     data = sim.rules.data
+    outcome = Outcome.SUCCESS_AT_COST if cost else Outcome.SUCCESS
     forks = [t for t in working(state, data, "extra_target") if skill.form in t.params["forms"]]
     if cost:
         count = sum(int(t.params["count"]) for t in forks if t.way(1))
@@ -755,12 +755,27 @@ def _bolt_extras(
     for other in bolt_targets(state.fight, target, count, sim.also):
         ids.append(other.id)
         hits = 0 if _guarded(sim.rules.data, other) else 1
+        percent = _percent(state, data, other, skill, outcome)
         got, why = _land(sim, other, hits, skill, {"source": "bolt"}, percent=percent)
         dropped += 1 if got.hits and not other.hp else 0
         words.append(_taken(other.name, got.damage, other.hp, f" from {skill.name}{why}"))
         words += effects.leave_marks(sim, other, skill) if marked else []  # The first of them (D-257).
         marked = False
     return ids, words, dropped
+
+
+def _percent(
+    state: GameState,
+    data: GameData,
+    foe: Foe,
+    skill: Skill | None,
+    outcome: Outcome = Outcome.SUCCESS,
+    split: bool = False,
+) -> int:
+    """How big each hit of this attack is on this foe, in percent: by how its skill has grown and is used, and
+    by the rules at work (D-258)."""
+    size = skill_growth.percent(state, data, skill, split)
+    return size * own.size(state, data, foe, skill, outcome in CLEAN) // 100
 
 
 def _split(
@@ -776,7 +791,7 @@ def _split(
     if other is None:
         return 0, ""
     hits, _ = _struck_hits(state, data, other, outcome, skill, acts)
-    percent = skill_growth.percent(state, data, skill, split=True)
+    percent = _percent(state, data, other, skill, outcome, split=True)
     got, why = _land(sim, other, hits, skill, {"source": "split"}, percent=percent)
     return int(bool(got.hits) and not other.hp), _taken(other.name, got.damage, other.hp, why)
 
@@ -915,9 +930,7 @@ def would_spend(
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
     hits += _opening(state, data, Outcome.SUCCESS, skill)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
-    size = skill_growth.part(
-        foe_hp.hit(state, data, stat), skill_growth.percent(state, data, skill, split=True)
-    )
+    size = skill_growth.part(foe_hp.hit(state, data, stat), _percent(state, data, foe, skill, split=True))
     return _spends(state, data, foe, skill, acts, hits, plus, size, healing)[1:]
 
 
@@ -995,7 +1008,7 @@ def _attack(
     melted = effects.note_guard_ignored(sim, skill, acts, seen) if skill is not None else []
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     given: effects.Active | None = None
-    percent = skill_growth.percent(state, data, skill, split=True)  # D-258.
+    percent = _percent(state, data, foe, skill, outcome, split=True)  # D-258.
     hit_hp = skill_growth.part(foe_hp.hit(state, data, sim.rolled), percent)
     if outcome in CLEAN:
         base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus, hit_hp, act == "heal")
@@ -1091,7 +1104,7 @@ def _attack(
                 0 if _guarded(data, other) else 1,
                 skill,
                 {"source": "chain", "tag": a.tag},
-                percent=skill_growth.percent(state, data, skill),
+                percent=_percent(state, data, other, skill, outcome),
             )
             dropped += 1 if got.hits and not other.hp else 0
             words.append(_taken(other.name, got.damage, other.hp, f" from {a.effect.name}{why_chain}"))
@@ -1564,7 +1577,9 @@ def resolve_exchange(
         words += said
     if skill is not None and outcome is not None and move != "attack" and ended is None:  # MP3.
         mine = effects.active(state, sim.rules.data, skill)
+        stood = len(state.fight.standing)
         words += own.after_cast(sim, skill, outcome, mine, target, choice)
+        dropped += stood - len(state.fight.standing)
         words += own_talents.shared_cast(sim, skill) if outcome in CLEAN else []
         hitters = [
             f for f in hitters if not (f.far or f.walled or has_effect(sim.rules.data, f, "no_blow"))
@@ -1654,11 +1669,13 @@ def resolve_exchange(
         words.append(f"{said_more}.")
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome, again=by)
         return _first_of_two(sim, words, hits, left, opened)
+    stood = len(state.fight.standing)
     if ended is None and (
         said := own.acted(sim, move, skill, target, choice=choice, outcome=outcome)
     ):  # MP3.
         words += said
         hitters = [f for f in acting if _blow_percent(sim, f) > 0]  # A broken oath guards no longer.
+        dropped += stood - len(state.fight.standing)
     sim.by = None
     if state.fight.way_use is not None:  # The skill's own rule runs again from here on (D-258).
         sim.emit("way_used", {})
@@ -1678,8 +1695,11 @@ def resolve_exchange(
     words += [f"{f.name} is blown aside and misses." for f in blown]
     missed = [*missed, *blown]
     if ended is None:  # MF7: a blow that a skill's own rule makes miss, before a guard or a body meets it.
+        stood = len(state.fight.standing)
         strayed, said = own.astray(sim, [f for f in hitters if f not in missed])
         missed, words = [*missed, *strayed], [*words, *said]
+        dropped += stood - len(state.fight.standing)  # One that another foe's attack hit (Trade Places).
+        missed += [f for f in hitters if not f.hp and f not in missed and act != "open"]
     if missed and ended is None:
         words += own_talents.dodged(sim)
     acting = [f for f in acting if f not in missed]

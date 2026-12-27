@@ -978,14 +978,17 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
         return []
     rows = data.skill_growth.rows
     problems = ["skill growth: way ids must be unique"] if len({w.id for w in rows}) != len(rows) else []
-    for way in rows:
-        if way.affinity is not None and way.affinity not in affinities:
+    for way in rows:  # One for an affinity that is still closed waits with it.
+        if way.affinity is not None and way.affinity not in {*affinities, *data.affinities.closed}:
             problems.append(f"skill growth {way.id}: unknown affinity {way.affinity}")
-        texts = [way.text, *way.by_form.values()]
+        texts = [way.text, way.outside, *way.by_form.values()]
         gaps = {name for text in texts for _, name, _, _ in Formatter().parse(text) if name is not None}
-        problems += [
-            f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - {"percent", "more", "affinity"})
-        ]
+        known = {"percent", "more", "affinity", *way.params}
+        problems += [f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - known)]
+        if way.affinity is not None and not way.outside:
+            problems.append(f"skill growth {way.id}: an affinity's own way says what it does outside fights")
+    owners = [w.affinity for w in rows if w.affinity is not None]
+    problems += [f"skill growth: {a} has two ways" for a in sorted({a for a in owners if owners.count(a) > 1})]
     return problems
 
 

@@ -109,9 +109,7 @@ def test_d257_the_turn_that_brings_a_level_brings_what_it_owes(game: Game) -> No
     word of the new prices and bars, and the old bar, until the next `session start`."""
     game.started()
     assert game("begin", "I look around")[0] == 0
-    with Database.open(
-        game.db
-    ) as db:  # A game from before the new prices and bars (D-256), told after a fight.
+    with Database.open(game.db) as db:  # A game from before the new prices and bars (D-256).
         rows = db.conn.execute(
             "SELECT seq, payload_json FROM event WHERE type = 'character_created'"
         ).fetchall()
