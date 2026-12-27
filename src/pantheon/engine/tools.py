@@ -1163,7 +1163,8 @@ class RecordBeat(_Args):
 
 class OfferStory(_Args):
     """Somebody in the scene has asked the character to take up the story the due material says may start
-    here, or, with leave, the player says they are done with one under way. The game asks the player."""
+    here, or, with leave, the player says they are done with one under way. That counts at any time, in a
+    fight too. The game asks the player, at once or as soon as it can."""
 
     story: str = Field(description="The story's id from the due material.")
     leave: bool = Field(default=False, description="True when the player wants to let the story go.")

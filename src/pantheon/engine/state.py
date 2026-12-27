@@ -1521,6 +1521,7 @@ class GameState(BaseModel):
     story_apart: StoryRun | None = None  # A woven story between two of its meetings (D-263).
     story_near: StoryNear | None = None
     story_offer: StoryOffer | None = None
+    story_quit: str | None = None  # The player is done with it, and could not be asked yet (MF11.S12).
     story_waited: dict[str, int] = Field(default_factory=dict)  # Story id to turns near before it passed.
     stories: dict[str, StoryPast] = Field(default_factory=dict)
     # Place id to what ended stories changed there for good, oldest first, as `<story>.<ending>` (MF11.S3).
@@ -3189,6 +3190,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _wake(state, payload["story"])
         case "story_offered":
             state.story_offer = StoryOffer(**{**payload, "id": payload["story"]})
+            if payload["leave"]:
+                state.story_quit = None
+        case "story_quit":
+            state.story_quit = payload["story"]
         case "story_refused":
             state.stories[payload["story"]] = StoryPast(result="refused", turn=payload["turn"])
             state.story_near = state.story_offer = None
@@ -3217,6 +3222,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stories[payload["story"]] = past
             if state.story_offer is not None and state.story_offer.id == payload["story"]:
                 state.story_offer = None  # Its card goes with it; another story's stays.
+            if state.story_quit == payload["story"]:
+                state.story_quit = None
             _wake(state, payload["story"])
         case "truth_found":
             tale = state.story_run(payload["story"])

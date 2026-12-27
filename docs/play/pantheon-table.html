@@ -990,7 +990,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const box = $("storyend"); box.replaceChildren(); box.hidden = !e;
     if (!e) return;
     holdHeader(box); box.after($("waits"));
-    box.append(el("div", "mlabel", "Story over"), el("div", "mtitle", e.name));
+    box.append(el("div", "mlabel", e.label || "Story over"), el("div", "mtitle", e.name));
     if (e.after.length) { const ul = el("ul"); e.after.forEach((t) => ul.append(el("li", null, t))); box.append(ul); }
     box.append(el("p", "came", e.shown), about({ does: [], facts: e.facts }));
   }
