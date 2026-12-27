@@ -2542,6 +2542,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **The check.** `docs/playtests/eval-2026-12-27.md`: 25 turns, 0 faults in 18 questions, with a new scene `descent`. A turn took 5.3 s longer on average over ten turns (305 to 426 words). The replays of `MainG` turn 13 and `main` turn 15: https://claude.ai/artifact/HF6MAchjcSjEwBqcZyYQNt
 - **Assumed in S5c:** the two ranges, 250 to 350 and 400 to 550 words. The narrator is told to aim at 280 and 430, because it writes past its aim. The test row on length (E6) now asks that most turns stand inside the length they were asked for.
 - **Known limits:** `pantheon play` (the API loop) still gets a new floor's look one turn late. Talks run long, small ones too.
+- **The owner's answer** (2026-12-27, in chat, asked to read the two replays and say if anything feels off): "Everything looks good as recommended. Continue working". Read as: the telling and both lengths stay as built, so S5c's acceptance is met.
 
 ## D-261 One unique Talent at the start, feats from levels (MF18.S11)
 

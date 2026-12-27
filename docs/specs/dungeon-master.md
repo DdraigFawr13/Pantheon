@@ -1,6 +1,6 @@
 # Scenes, talks and fights like a dungeon master (MV.S5)
 
-- **Status:** Approved 2026-12-27 (D-260; round `questions-dungeon-master-1`, closed: every recommendation taken, nothing vetoed). S5b and S5c are built (2026-12-27).
+- **Status:** Approved 2026-12-27 (D-260; round `questions-dungeon-master-1`, closed: every recommendation taken, nothing vetoed). S5b and S5c are built, and the owner keeps the telling as it is after the replays (2026-12-27).
 - **Evidence:** `docs/research/2026-12-27-dungeon-master.md`. **Samples:** https://claude.ai/artifact/1XLpdeQK1d4LnuD8GJzMCs
 - **Stays:** the plainer voice (D-235). This adds what a scene shows, not how it sounds.
 
