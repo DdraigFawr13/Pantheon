@@ -2684,7 +2684,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   5. The offer of a home has a folded list, "What you could build", with every room, what it gives and its price.
 - **Checked:** the new tests fail on the old code; 12 faults planted one at a time are each caught. All 25 timelines from copies of the saves load the same on old and new code but for the new field. The page was looked at 390 px wide.
 - **S1 assumed:** (a) only someone gone for good ends their visit, not one shut in for a while. (b) The visit ends without a line in the Ledger, which already says when a companion is lost. (c) The road ahead assumes each step is won at once and each part used.
-- **S2a and S3a, the mock-up** (2026-12-27, **Proposed**, round `mockup-approval-weapon-and-moves-1`): https://claude.ai/artifact/Pf3mi91E6J2KHDpTABQs4G, source `mockups/weapon-and-moves.html` and `mockups/weapon-and-moves-table.html`. What it proposes:
+- **S2a and S3a, the mock-up** (2026-12-27, **Accepted** by the owner the same day, in the project chat: "I approve all as recommended"; round `mockup-approval-weapon-and-moves-1` closed with no answer saved on it): https://claude.ai/artifact/Pf3mi91E6J2KHDpTABQs4G, source `mockups/weapon-and-moves.html` and `mockups/weapon-and-moves-table.html`. What was approved, all eight as recommended:
   1. A foe counts for a weapon when the player's own attack finishes it, spells and what the attack left on it (burning) too, while the weapon is in use. Not one talked down or finished by a companion.
   2. The three best show: by Tier, then elites, then the newest, each kind once. No count of all.
   3. The history stays with the piece when it is improved or renamed, and goes when it is sold or lost.
