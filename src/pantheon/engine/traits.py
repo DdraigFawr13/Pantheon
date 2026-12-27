@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, prices, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, row_of
@@ -77,7 +77,8 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
         percent += trait.pool_discount_percent.get(skill.pool, 0)
         if skill.affinity is not None and skill.affinity == state.attunement and skill.pool == "mana":
             percent += trait.attuned_discount_percent
-    cost = skill.cost - skill.cost * min(percent, _DISCOUNT_CAP) // 100
+    cost = prices.now(state, skill.cost)
+    cost -= cost * min(percent, _DISCOUNT_CAP) // 100
     cost = talents.echo_cost(state, data, skill, cost)  # After the capped discounts (D-156).
     if state.fight is None:
         return cost

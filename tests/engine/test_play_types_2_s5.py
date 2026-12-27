@@ -174,7 +174,7 @@ def test_pay_up_front_costs_hp_and_no_stamina(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", target="f1", skill="pay_up_front")
     (price,) = [p for p in of(done["events"], "effect_applied") if p["source"] == "blood_price"]
-    assert (price["kind"], price["amount"]) == ("damage", 5) and sim.state.stamina_spent == 0
+    assert (price["kind"], price["amount"]) == ("damage", 10) and sim.state.stamina_spent == 0
 
 
 def test_drink_deep_after_bloodletting_cut(force: Any) -> None:

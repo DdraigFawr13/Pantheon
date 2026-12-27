@@ -388,6 +388,7 @@ def test_d210_a_card_has_a_line_for_each_turn_of_a_long_version() -> None:
 def test_d210_the_choice_to_finish_says_what_the_commit_does(skill: str, force: Any) -> None:
     move = FORM_MOVES[str(ROWS[skill].form)]
     first = facing(skill)
+    first.state.wounds = 0  # A price in HP leaves enough to stand through the first turn.
     begun = _choice(first, move, skill, long="begin")
     assert "rolls" not in begun and len(begun["does"]) == 3
     assert apply_tool(first, "fight_move", _args(move, skill, long="begin")).accepted
@@ -418,7 +419,7 @@ def test_d210_another_choice_says_what_it_does_to_the_spell() -> None:
     sim = facing("noonfall")
     assert apply_tool(sim, "fight_move", _args("attack", "noonfall", long="begin")).accepted
     assert _choice(sim, "guard")["does"][0] == "You keep casting Sunburst. No attack can end it this turn."
-    assert _choice(sim, "attack")["does"][0] == "You give up Sunburst. You get 4 mana back."
+    assert _choice(sim, "attack")["does"][0] == "You give up Sunburst. You get 8 mana back."
     hidden = facing("noonfall", ambush=True)
     said = _choice(hidden, "attack", "noonfall", long="begin")
     assert "happens this turn" in said["does"][0] and "used up" in results(said)["Failure"]

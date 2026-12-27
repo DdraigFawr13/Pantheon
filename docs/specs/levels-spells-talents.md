@@ -106,7 +106,7 @@ One PR each, each in a fresh session from an up to date `main`.
 
 | Slice | What | Waits on |
 |---|---|---|
-| S1 | Costs and what comes back; every kit measured again | nothing |
+| S1 | Costs and what comes back; every kit measured again. **Built 2026-12-27** (D-256 "S1 as built") | nothing |
 | S2 | The engine holds several Talents; no change in play | nothing |
 | S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | nothing |
 | S3b | Its build, with the check at Levels 6 and 9 | S1, S2, S3a's form |
@@ -124,5 +124,5 @@ S1, S2 and S4 touch different rules, but all raise the rules version, so they me
 ## Not known
 
 - How several Talents stack: measured for S3a, `docs/playtests/new-talents-2026-12-27.md`. S3b measures it again in the engine.
-- Whether 10 % back in a quiet turn makes waiting the best play. S1 checks it with the plan finder of `scripts/skill_lab.py`.
+- Whether 10 % back in a quiet turn makes waiting the best play. **Checked in S1: it doesn't** (`docs/playtests/balance-2026-12-27-mf18-s1.md`).
 - How the owner fights on a long day: `MainG` holds one finished fight.

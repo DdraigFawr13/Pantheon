@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from pantheon.engine import effects, foe_hp, own_paths
+from pantheon.engine import effects, foe_hp, own_paths, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend, active, helped_at
 from pantheon.engine.magic import HELD, hit_conditions, hit_length
@@ -259,7 +259,7 @@ class TeachASpell(Mine):
         if foe is None:
             return None
         note(sim, summoning.CASTS, None, foe)
-        if spell is None or not pay(sim, "mana", row.params["mana"], row.name):
+        if spell is None or not pay(sim, "mana", prices.now(sim.state, row.params["mana"]), row.name):
             return None
         lose(sim, foe, row.params["hits"], row.name)
         return foe, spell
@@ -286,7 +286,8 @@ class TeachASpell(Mine):
         if spell is None or not summoning.creature(state):
             return []
         name = self._name(state, data, spell)
-        return [f"{row.name}: your creature casts {name} when it attacks, {row.params['mana']} mana"]
+        cost = prices.now(state, row.params["mana"])
+        return [f"{row.name}: your creature casts {name} when it attacks, {cost} mana"]
 
 
 class BuriedSpell(Mine):
@@ -304,7 +305,7 @@ class BuriedSpell(Mine):
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
         spell = skill_data(state, data, choice)
-        return ("mana", spell.cost) if spell is not None and spell.cost else None
+        return ("mana", prices.now(state, spell.cost)) if spell is not None and spell.cost else None
 
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         spell = skill_data(state, data, choice)
@@ -375,7 +376,7 @@ class BrewPoison(_NeedsDoses):
     def order_price(
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
-        return "mana", row.params["mana"] * self._doses(choice)
+        return "mana", prices.now(state, row.params["mana"]) * self._doses(choice)
 
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         return [f"The foe you name, or else the first one, gets {choice} of poison."]

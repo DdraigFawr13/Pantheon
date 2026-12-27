@@ -278,7 +278,7 @@ def test_d197_a_weave_paid_another_way_costs_what_it_showed(
     sim.emit("talent_chosen", {"talent": talent, "name": "Mine", "rarity": "uncommon", "settled": True})
     sim.emit("currency_changed", {"delta_cp": 500, "reason": "x"})
     woven = {**WOVEN_MOVE, "weave": ["flame_spread"], way: True}
-    price = "8 lcp" if way == "pay_with_coin" else "8 HP"  # 8 mana: 80 copper, or 8 HP.
+    price = "1 sp 5 lcp" if way == "pay_with_coin" else "15 HP"  # 15 mana: 150 copper, or 15 HP.
     assert f"Spread: {price}." in apply_tool(sim, "fight_move", woven).data["preview"]
     purse, start = sim.state.purse_cp, len(sim.events)
     done(sim, "fight_move", **woven, confirmed=True)
@@ -286,7 +286,7 @@ def test_d197_a_weave_paid_another_way_costs_what_it_showed(
     assert not [p for t, p in new if t == "skill_spent" and p["cost"]]
     assert [t for t, _ in new].count("backlash_rolled") == (row == "strain")
     bled = [p["amount"] for t, p in new if t == "effect_applied" and p["source"] == "talent"]
-    assert (purse - sim.state.purse_cp, bled) == ((80, []) if way == "pay_with_coin" else (0, [8]))
+    assert (purse - sim.state.purse_cp, bled) == ((150, []) if way == "pay_with_coin" else (0, [15]))
     assert replay(sim.events) == sim.state
 
 

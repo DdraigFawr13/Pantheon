@@ -376,7 +376,7 @@ def _by_turns() -> Policy:
             for s in sorted(WIDE[kind], key=lambda s: of[s] in had)
         ]
         did[now] = of[str(found[0]["skill"])]
-        return found
+        return [*found, {"move": "attack", "stat": stat, "target": fight.standing[0].id}]  # Out of mana.
 
     return moves
 

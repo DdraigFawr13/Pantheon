@@ -51,7 +51,7 @@ def test_mas4_weave_preview_then_cast() -> None:
     assert seen.accepted, seen.reason
     assert set(seen.data) == {"preview"}
     assert (
-        "Cinder Shot + Spread: 8 mana" in seen.data["preview"]
+        "Cinder Shot + Spread: 15 mana" in seen.data["preview"]
         and "backlash: unlikely" in seen.data["preview"]
     )
     assert len(sim.events) == events and repr(sim.rng.state()) == rng  # Nothing rolls, nothing emitted.
@@ -61,11 +61,11 @@ def test_mas4_weave_preview_then_cast() -> None:
     assert done.accepted, done.reason
     (cast,) = [p for t, p in sim.events[events:] if t == "weave_cast"]
     assert cast["skill"] == SHOT and cast["effects"] == ["flame_spread"]
-    assert cast["cost"] == 8 and cast["risk"] == 5 and 1 <= cast["roll"] <= 100  # 5 + ceil(5 x 50 %).
+    assert cast["cost"] == 15 and cast["risk"] == 5 and 1 <= cast["roll"] <= 100  # 10 + 10 x 50 %.
     spent = [p for t, p in sim.events[events:] if t == "skill_spent"]
-    assert spent[0]["cost"] == 8
+    assert spent[0]["cost"] == 15
     regen = sum(p["mana_regen"] for t, p in sim.events[events:] if t == "exchange_ended")
-    assert sim.state.mana == mana - 8 + regen
+    assert sim.state.mana == mana - 15 + regen
     assert sim.state.known_weaves == [KnownWeave(skill=SHOT, effects=["flame_spread"])]
     assert sim.state.fight is None or (sim.state.fight.weave_skill is None and sim.state.fight.weave == [])
     assert replay(sim.events) == sim.state
@@ -180,8 +180,8 @@ def test_mas4_known_weave_rows_and_the_tap() -> None:
         assert apply_tool(sim, "start_fight", {"foes": [HOUND], "reason": "another"}).accepted
     (row,) = known_weave_rows(sim.state, DATA)
     assert row["n"] == 1 and row["label"] == "Cinder Shot + Spread"
-    assert row["price"] == "8 mana · backlash unlikely"
-    assert row["rule"].startswith("8 mana · backlash unlikely · Spread: ")
+    assert row["price"] == "15 mana · backlash unlikely"
+    assert row["rule"].startswith("15 mana · backlash unlikely · Spread: ")
     assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
     move = weave_move(sim.state, DATA, 1)
     assert move["move"] == "attack" and move["weave"] == ["flame_spread"] and move["confirmed"] is True

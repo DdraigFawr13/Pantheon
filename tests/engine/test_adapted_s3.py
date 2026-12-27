@@ -298,7 +298,7 @@ def test_move_by_thought_outside_a_fight() -> None:
     sim = awake("move_by_thought")
     mana = sim.state.mana
     done = do(sim, "cast", **used("move_by_thought", "the key"))
-    assert "the key" in done["result"]["summary"] and sim.state.mana == mana - 5
+    assert "the key" in done["result"]["summary"] and sim.state.mana == mana - 10
     assert not of(done["events"], "check_resolved")
 
 

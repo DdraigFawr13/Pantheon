@@ -72,7 +72,8 @@ def intent_damage(intent_id: str) -> int:
 
 def test_eng12_combat_table_agrees_with_canon() -> None:
     text = (WORLD_DIR / "power_tiers.md").read_text(encoding="utf-8")
-    assert f"by {COMBAT.pool_regen_percent} % of their maximum each combat exchange" in text
+    back = f"{COMBAT.pool_regen_percent} % of its maximum back in each exchange that spends nothing from it"
+    assert back in text
     assert f"up to {COMBAT.overspend_limit_percent} % of a pool's maximum below zero" in text
     assert f"the chance is {COMBAT.injury_chance_per_percent} % for each 1 %" in text
     assert re.search(r"three marks is death", text) and COMBAT.last_breath_marks == 3
@@ -295,8 +296,7 @@ def test_eng12_a_skill_costs_its_pool_and_then_cools_down() -> None:
     mana = sim.state.mana
     args = {"move": "guard", "stat": "intellect", "skill": "fire_bolt"}
     assert apply_tool(sim, "fight_move", args).accepted
-    regen = math.ceil(sim.state.max_mana * COMBAT.pool_regen_percent / 100)
-    assert sim.state.mana == mana - FIRE_BOLT.cost + regen
+    assert sim.state.mana == mana - FIRE_BOLT.cost  # Nothing back in the turn that spends it (D-256).
     assert sim.state.cooldowns["fire_bolt"] == FIRE_BOLT.cooldown
     assert not apply_tool(sim, "fight_move", args).accepted
     resolve_exchange(sim, "guard", None, Outcome.SUCCESS)

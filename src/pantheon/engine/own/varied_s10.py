@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from itertools import takewhile
 from typing import Any
 
-from pantheon.engine import comeback, effects, limits, loot
+from pantheon.engine import comeback, effects, limits, loot, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import CLEAN, guarding
@@ -188,7 +188,7 @@ class TurnTheBlade(Blocking):
 class SpellParry(Blocking):
     def fully(self, sim: Simulation, row: OwnThing, turn: Turn, foe: Foe | None) -> None:
         spells = sum(f.affinity is not None for f in turn.hitters)
-        gain_mana(sim, min(row.params["most"], spells * row.params["mana"]), row.name)
+        gain_mana(sim, prices.now(sim.state, min(row.params["most"], spells * row.params["mana"])), row.name)
 
 
 # Moves ------------------------------------------------------------------------------------------------------

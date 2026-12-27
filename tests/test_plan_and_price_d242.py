@@ -163,7 +163,7 @@ SMASH = check("vigor", skill="iron_strike")
 def test_eng01_a_spell_named_in_a_plain_check_is_paid_for() -> None:
     sim = character("quiet_word")
     mana = sim.state.mana
-    assert preview_text(sim.state, MAGIC, HUM).endswith("It costs 5 mana.")
+    assert preview_text(sim.state, MAGIC, HUM).endswith("It costs 10 mana.")
     done = apply_tool(sim, "request_check", HUM)
     assert done.accepted and sim.state.mana == mana - 5
     assert [k for k, _ in sim.events].index("skill_spent") < [k for k, _ in sim.events].index(

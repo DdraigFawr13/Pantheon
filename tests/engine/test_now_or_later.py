@@ -120,7 +120,6 @@ def test_a_seed_heals_and_never_past_full(force: Any) -> None:
         force(Outcome.FAILURE)
         ward(sim, "healing_seed")
         quiet(sim)
-        quiet(sim)
         sim.state.wounds = wounds
         done = move(armed(sim, "guard"), move="attack", target="f1")
         want = part(sim, 15) if back is None else back
@@ -151,7 +150,7 @@ def test_one_waits_for_each_skill_and_another_beside_it(force: Any) -> None:
         "Delayed Blast is still waiting: in 2 turns the first foe loses 3 hits"
     )
     ward(sim, "healing_seed")
-    assert waits(sim) == [("Delayed Blast", 1), ("Healing Seed", 3)]
+    assert waits(sim) == [("Delayed Blast", 1), ("Healing Seed", 2)]
 
 
 def test_a_blast_can_win_the_fight_and_what_waits_is_lost_with_it(force: Any) -> None:
@@ -450,7 +449,7 @@ def test_the_skills_read_the_same_everywhere() -> None:
         "detonate": "Detonate: what you have waiting lands now on a clean hit",
         "start_a_rockslide": "loses 1 hit, and 1 more for each guard until then, to 4",
         "avalanche": "in 3 turns every foe loses 2 hits",
-        "healing_seed": "in 3 turns you heal 15 % HP",
+        "healing_seed": "in 2 turns you heal 15 % HP",
         "early_harvest": "Early Harvest: what you have waiting lands now when cast",
         "borrow_strength": "in 3 turns you pay 10 % HP, never your last",
         "pass_the_debt": "+2 hits if you owe a debt, and you pay nothing on a clean hit",

@@ -120,7 +120,7 @@ def test_mas3b_basics_as_approved() -> None:
     for name, (skill_id, label, form) in [*BASICS.items(), *SECOND.items()]:
         s = skills[skill_id]
         assert (s.name, s.affinity, s.form, s.rarity, s.pool, s.cost, s.classes) == (
-            label, name, form, "common", "mana", 3, ()
+            label, name, form, "common", "mana", 6, ()
         )
         assert s.effects == () and s.fx
         assert skill_id not in DATA.shard_skills(name, "common")  # Class loot and shard draws are unchanged.
