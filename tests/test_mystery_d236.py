@@ -20,7 +20,6 @@ DATA = WORLD.data
 PACE = DATA.stories
 assert PACE is not None
 STORY = next(a for a in DATA.arcs if a.id == "quiet_dog")
-TOLL = next(a for a in DATA.arcs if a.id == "rooks_toll")
 TRUTHS = {t.id for t in STORY.truths}
 HONEY, SALE = "qd_honey", "qd_sale"
 
@@ -78,8 +77,7 @@ def test_d236_the_mystery_comes_near_in_town_from_level_4(town: str) -> None:
     assert sim.state.story_near is not None and sim.state.story_near.id == STORY.id
     early = _at(town, 3)
     stories.settle(early)
-    near = early.state.story_near
-    assert (near.id if near else None) == (TOLL.id if town == "cinder_ford" else None)
+    assert early.state.story_near is None or early.state.story_near.id != STORY.id
     away = _at("rooks_road", 4)
     stories.settle(away)
     assert away.state.story_near is None

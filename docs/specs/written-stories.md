@@ -1,6 +1,6 @@
 # Written stories: how one starts, holds its place and ends (MF11.S1)
 
-- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now. S5d changed R6 and R12 and added `foes` after the second playtest (D-236 "S5d as built"). S6 changed R12 and added `since.<step>` (D-236 "S6 as built").
+- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now. S5d changed R6 and R12 and added `foes` after the second playtest (D-236 "S5d as built"). S6 changed R12 and added `since.<step>` (D-236 "S6 as built"). S7 is two stories more and changed no rule (D-236 "S7 as built").
 - **Decision:** D-236. **Why these rules:** D-234 and `docs/research/2026-12-25-adventure-ideas.md`. **Extends:** `docs/specs/branching.md`. **Amends:** D-135 (2) and (4), D-144 (2) and (4), D-145 (1), D-148 and D-225 (1), as D-236 lists.
 - Safe for the owner to read: no story is told here. Numbers are first guesses, kept in data.
 
