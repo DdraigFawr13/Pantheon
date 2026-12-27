@@ -2484,7 +2484,8 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-260 Scenes, talks and fights told like a dungeon master (MV.S5)
 
-- **Status:** Proposed (2026-12-27); the owner answers round `questions-dungeon-master-1`. D-259 is left for MF18.S10a.
+- **Status:** Accepted (2026-12-27; round `questions-dungeon-master-1`).
 - **What the owner asked for:** "The fights still feel a bit like they are lacking descriptiveness and like scene building and world building I guess", and better dialogue, as a dungeon master and games of this kind do it.
-- **Proposed:** as in `docs/specs/dungeon-master.md`: the narrator is given each rift floor's and foe's own description, which it never got; a fight turn shows the foe, the blow, the place and the people beside the character; people in a talk want something and the scene waits for the player's answer; a scene shows why a risky choice is easy or hard. The voice of D-235 stays.
+- **Decision:** as in `docs/specs/dungeon-master.md`: the narrator is given each rift floor's and foe's own description, which it never got; a fight turn shows the foe, the blow, the place and the people beside the character; people in a talk want something and the scene waits for the player's answer; a scene shows why a risky choice is easy or hard. The voice of D-235 stays.
+- **The owner's picks:** fights are told longer when they start, turn or end, and shorter in between; a talk is longer when it matters (a big ask, a secret, a first meeting), shorter for small talk; when somebody asks the character something, the choices are mostly things to say. All nine defaults stand, among them the longer length for the first scene in a new place.
 - **Why:** `docs/research/2026-12-27-dungeon-master.md`.
