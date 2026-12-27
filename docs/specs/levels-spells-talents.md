@@ -73,7 +73,7 @@ The first column's Level 2 is the turn the save shows; the replay of a changed c
 
 ## 5. The LitRPG feel
 
-1. **The level moment:** a full Ledger page at each level. It shows what went up from what to what, the choice this level gives, and what each level to the Trial will give. Changes the page, so a mock-up comes first (VER-06).
+1. **The level moment:** a full Ledger page at each level. It shows what went up from what to what, the choice this level gives, and what each level to the Trial will give. Changes the page, so a mock-up comes first (VER-06). Mock-up (S6a, approved 2026-12-27): https://claude.ai/artifact/3qTRD9kDSF6LbNC8CahQPi, `mockups/level-moment.html`; what it settles: D-256 "S6a".
 2. **Skills grow with use:** a much-used skill lets the player choose how it grows. Already wanted (D-251 (6)); its design is `docs/specs/skill-growth.md` (D-258, approved 2026-12-27).
 3. **Ledger tasks:** a goal with its progress and its reward shown before it is done, for things the character already does. Mock-up, approved 2026-12-27: https://claude.ai/artifact/R6jmn9yw6j4LsujyoBzLj2 (D-256 "S8a").
 
