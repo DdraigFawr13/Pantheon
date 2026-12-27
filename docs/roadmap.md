@@ -412,7 +412,8 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S3a the design of the growth choices and new Talents, with a content form; S3b its build. **Waits on:** S3b on S1, S2 and S3a's form.
 - S4 slower levels. **Waits on:** nothing.
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.
-- S6a the level moment, a mock-up; S6b its build. **Waits on:** S6b on S3b.
+- S6a the level moment, a mock-up. **Drawn** 2026-12-27 (D-256 "S6a", https://claude.ai/artifact/3qTRD9kDSF6LbNC8CahQPi). **Waits on:** the owner, round `mockup-approval-level-moment-1`.
+- S6b its build. **Waits on:** S3b and the owner's yes to S6a.
 - S7a skills that grow with use, a design with its own round; S7b its build. **Waits on:** S7b on S1.
 - S8a Ledger tasks, a mock-up; S8b its build. **Waits on:** S8b on S6b.
 - S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
