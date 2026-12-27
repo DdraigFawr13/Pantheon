@@ -100,6 +100,16 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     return own.price(state, data, skill, cost)
 
 
+def rolled_stat(state: GameState, data: GameData, skill: str | None, named: str) -> str:
+    """The stat a check with this skill rolls: its affinity's own, as the stats' cards say, whatever stat the
+    call names (MF11.S5b, D-236); a joined skill's better one. Any other check rolls the stat named, and so
+    does every check on the class rules."""
+    used = skill_data(state, data, skill) if skill and affinity.on(state) else None
+    stat_of = data.affinity_rules.stat_of
+    own = [stat_of[a] for a in used.affinities if a in stat_of] if used is not None else []
+    return max(own, key=lambda s: state.stats.get(s, 0)) if own else named
+
+
 def defence_stat(state: GameState, data: GameData, stat: str, move: str) -> str:
     """Still Centre: guard and flee roll the best of the trait's stats when that beats the one named."""
     trait = trait_of(state, data)

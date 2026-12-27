@@ -1590,7 +1590,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     (o.why || []).forEach((w) => go.append(el("span", w.startsWith("Against") ? "fwhy down" : "fwhy", w)));
     if (o.rule) go.append(el("span", "rule", o.rule));
     if (o.terms) go.append(el("span", "terms", o.terms));
-    go.addEventListener("click", () => send(message, go));
+    go.addEventListener("click", () => send(message, go, o.label)); // What was sent is said in the choice's own words.
     row.append(go);
     if (o.detail) {
       const info = el("button", "info", "?"); info.type = "button"; info.setAttribute("aria-label", "Odds and stakes");

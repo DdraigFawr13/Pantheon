@@ -8,7 +8,7 @@ Session play and `pantheon play` both call these, so the rule cannot drift betwe
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from pantheon.engine import affinity, fight_tricks, jobs, offers, trust
@@ -22,9 +22,11 @@ from pantheon.engine.tools import (
     check_preview,
     check_terms,
     outside_price,
+    own_stat,
     weave_text,
 )
 from pantheon.engine.traits import skill_data
+from pantheon.engine.wasted import WARNS
 from pantheon.world.schemas import GameData
 
 ODDS_MARKER = re.compile(r"<<ODDS (\d+)>>")  # Where the engine prints an approach's odds (D-050).
@@ -113,7 +115,9 @@ def fix_terms(
 ) -> dict[str, Any]:
     """The check on the terms it will roll at: a cast's from its purpose, any other's from `lock`, and a plan
     named only if it helped. `said` is the player's move. Validate the check first, as for `lock`."""
-    idea = offers.idea_of(state, check, said)
+    check, idea = own_stat(state, data, check), offers.idea_of(state, check, said)
+    if idea is not None:
+        idea = replace(idea, check=own_stat(state, data, idea.check))
     # An idea done on another stat is done another way, so its terms say nothing here.
     own = idea if idea is not None and idea.check["stat"] == check.get("stat") else None
     check = _first_plan(seen, settle(data, check), own)
@@ -132,7 +136,7 @@ def _first_plan(
             return check
         return offers.too_late(check, shown=idea is not None and first is idea.check)
     if idea is not None and offers.adds(idea.check) and _same_terms(check, idea.check):
-        return {**check, "plan": idea.check["plan"], "without_plan": idea.check["without_plan"]}
+        return {**check, **offers.credit(idea.check)}
     return check
 
 
@@ -244,13 +248,17 @@ LAST_CHANCE = "If this fails, you lose this job."  # Said before the failed chec
 
 
 def preview_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
+    check = own_stat(state, data, check)
     if check.get("trick"):  # Its fit and its price stand in its card's own lines (D-254).
         name, stat = _trick_name(state, data, check), str(check["stat"]).capitalize()
         return f"Trick: {name}. {stat}, {chance(state, data, check)}."
     if check.get("weave"):  # Price, odds and the backlash risk, as words (MA.S4).
         odds = weave_text(state, data, check)
     else:
-        odds = f"{str(check['stat']).capitalize()} check, {check['difficulty']}: {chance(state, data, check)}"
+        hard = f", {check['difficulty']}" if "difficulty" in check else ""
+        odds = f"{str(check['stat']).capitalize()} check{hard}: {chance(state, data, check)}"
+    if warns := check.get(WARNS):  # A typed spell at a blocking foe: its price is in the warning.
+        return f"{warns} {odds}."
     if kept := offers.same_try(check):
         odds = f"{odds}. {kept}"
     if price := outside_price(state, data, check):  # A changed spell's text has its own.
@@ -377,6 +385,7 @@ def stamp_odds(narration: str, state: GameState, data: GameData) -> tuple[str, l
         check = suggested[number - 1].check
         if check is None:
             return f"{lead}(no roll)"
+        check = own_stat(state, data, check)
         return f"{lead}({str(check['stat']).capitalize()} {chance(state, data, check)})"
 
     return _MARKER_AND_SPACE.sub(odds, engine_odds_only(narration)), shown, sorted(set(missing))

@@ -223,7 +223,7 @@ def test_nar08_a_grave_approach_asks_even_when_its_odds_were_shown(game: Game) -
 def test_nar08_a_cast_says_what_is_at_stake() -> None:
     state, _ = sworn_state()
     fields = Cast.model_fields
-    assert {"stakes", "grave", "added"} <= set(fields) and "plan" not in fields
+    assert {"stakes", "grave", "added", "plan"} <= set(fields) and "without_plan" not in fields
     assert needs_preview({"purpose": "mend", "difficulty": "routine", "grave": True})
     assert offers.free(state) == []
     assert offers.stakes({"stakes": " her freedom. "}) == "her freedom"
