@@ -58,7 +58,7 @@ The owner added this on the round (2026-12-27): "Some growth should be exclusive
 - A way of an affinity does something that affinity is about, by the owner's test for an own thing (D-199): what it is at heart, a real choice, guessable from its name. It is not a shared way with other numbers.
 - The same line for strength holds (under 5 points alone).
 
-**The design is out:** `affinity-growth.md` (S7d, Proposed, round `audit-veto-affinity-growth-1`). Where it differs from the guesses below, it goes first once the owner has approved it: the way is offered from the first growth on, a joined skill gets the way of the stronger affinity, one way with two sides is enough for each affinity, and the owner sees the list before the build.
+**The design is approved:** `affinity-growth.md` (S7d, 2026-12-27, round `audit-veto-affinity-growth-1`). Where it differs from the guesses below, it goes first: the way is offered from the first growth on, a joined skill gets the way of the stronger affinity, one way with two sides is enough for each affinity, and the owner sees the list before the build.
 
 Assumed, for the design (S7d) to test and change:
 

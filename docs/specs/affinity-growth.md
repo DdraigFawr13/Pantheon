@@ -1,6 +1,6 @@
 # One way to grow for each affinity (MF18.S7d)
 
-- **Status:** Proposed 2026-12-27 (D-258 "S7d"), waits for the owner on round `audit-veto-affinity-growth-1`. Not built; the build is MF18.S7e, after S7c.
+- **Status:** Approved 2026-12-27 (D-258 "S7d", round `audit-veto-affinity-growth-1`: nothing vetoed, both findings agreed). Not built; the build is MF18.S7e, after S7c.
 - **Asked for:** "Some growth should be exclusive to the affinity the spell is from (where applicable)" (owner, 2026-12-27, round `questions-skill-growth-1`).
 - **Read with it:** `skill-growth.md` (the 13 shared ways, the offer, the line for strength), `affinity-own.md` (D-199, the paths), D-251.
 - **Fights behind it:** `docs/playtests/affinity-growth-2026-12-27.md`.
@@ -64,7 +64,7 @@ From `docs/playtests/affinity-growth-2026-12-27.md`; noise is about 3 points.
 
 ## What the build (S7e) must know
 
-- **On S7b as built** (D-258 "S7b as built"): a way is a row with `affinity` in `world/data/skill_growth.yaml` and a rule in `engine/skill_growth.py`; what the player says with a move goes in `fight_move`'s `grown` (`GrownUse`). Three things differ from this design and change in S7e once the owner agrees:
+- **On S7b as built** (D-258 "S7b as built"): a way is a row with `affinity` in `world/data/skill_growth.yaml` and a rule in `engine/skill_growth.py`; what the player says with a move goes in `fight_move`'s `grown` (`GrownUse`). Three things differ from this design and change in S7e (the owner agreed):
   - `own_way_at: 2` gives the way the last place at the second growth. Here it has that place from the first growth on, until the skill has it.
   - A joined skill fits the ways of both its affinities. Here only the one the character is stronger in; the dice settle a tie.
   - A row has one `text`. A way here has two, one for fights and one for outside, and the card shows those that fit the skill.
