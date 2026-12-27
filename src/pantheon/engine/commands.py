@@ -129,6 +129,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
             **({"fated": True} if fated else {}),
             **({"quick": True} if choices.quick else {}),
             "prices": 2,  # Each skill twice as dear as before D-256: nothing to be told of.
+            "bars": 2,  # And each level up to 10 takes 250 more XP.
+            "growth": 1,  # Skills grow the way they are used, and never had Insight (D-258).
         },
     )
     if sim.state.opening_gods:

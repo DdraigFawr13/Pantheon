@@ -32,6 +32,7 @@ from typing import Any, NamedTuple
 
 from pantheon.engine import foe_hp
 from pantheon.engine.magic import apply_condition, has_effect, size_rarity, wake
+from pantheon.engine.skill_growth import SMALL_KEEPS
 from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -167,7 +168,7 @@ class Facts:
 
 
 def insight_level(state: GameState, skill_id: str) -> int:
-    """A skill's insight level (S5); Sizing adds `grows` once per level."""
+    """A skill's steps of Stronger (Insight before D-258); Sizing adds `grows` once for each."""
     return state.insight.get(skill_id, 0)
 
 
@@ -414,6 +415,9 @@ def active(state: GameState, data: GameData, skill: Skill | None) -> list[Active
         return []
     found = [data.effect_of(e) for e in skill.effects]
     acts = [Active(e, sized(state, data, skill, e)) for e in found if e is not None and e.kind in BUILT]
+    if state.fight is not None and state.fight.used_small(skill.id):  # Half Price (D-258).
+        kept = SMALL_KEEPS if skill.form in HIT_FORMS else frozenset({"story"})  # A small block only blocks.
+        acts = [a for a in acts if a.kind in kept]
     drive = next((a for a in acts if a.kind == "overdrive"), None)
     if drive is None:
         return acts

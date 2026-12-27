@@ -41,6 +41,7 @@ from pantheon.engine import (
     rare,
     rare_field,
     rare_foes,
+    skill_growth,
     stories,
     talents,
     titles,
@@ -68,7 +69,7 @@ from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.leftoff import dated
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.loot import format_cp
-from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight
+from pantheon.engine.magic import DECLINE, choose_discovery
 from pantheon.engine.oaths import (
     BOON_CHOICES,
     boon_growth,
@@ -101,8 +102,6 @@ from pantheon.engine.state import (
     GameState,
     Injury,
     Shard,
-    renown_cost,
-    xp_to_next,
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
@@ -119,7 +118,7 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, improve_words, standing_text, story_cards, tier_cards
+from pantheon.ui.cli import foe_lines, growth_cards, improve_words, standing_text, story_cards, tier_cards
 from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
@@ -446,20 +445,18 @@ def recovery_line(state: GameState) -> str:
 
 def progress_bar(state: GameState) -> tuple[int, int] | None:
     """XP held and XP to the next level or Renown step; None before the character can earn any."""
-    if state.level:
-        return state.xp, xp_to_next(state.level)
-    if state.unwritten:
-        return state.xp, renown_cost(state.renown)
+    if state.level or state.unwritten:
+        return state.xp, state.xp_bar
     return None
 
 
 def status_line(state: GameState) -> str:
     progress = "Unwritten"
     if state.unwritten:
-        xp = f"XP {state.xp}/{renown_cost(state.renown)}"
+        xp = f"XP {state.xp}/{state.xp_bar}"
         progress = f"Unwritten · Tier {state.tier} · Renown {state.renown} · {xp}"
     if state.level:
-        progress = f"Tier {state.tier} · Level {state.level} · XP {state.xp}/{xp_to_next(state.level)}"
+        progress = f"Tier {state.tier} · Level {state.level} · XP {state.xp}/{state.xp_bar}"
     health = f"HP {state.hp}/{state.max_hp}" + (" [red]DOWNED[/red]" if state.downed else "")
     return f"[dim]{format_date(date_of(state.day))} · {state.name} · {progress} · {health}[/dim]"
 
@@ -501,8 +498,8 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     lines = ["Skills:"]
     for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
-        insight = shown_insight(state, world.data, skill_id)
-        level = f" · Insight {insight}" if insight else ""
+        ways = [skill_growth.way_name(world.data, w) for w in skill_growth.ways_of(state, skill_id)]
+        level = f" · {', '.join(ways)}" if ways else ""
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
         lines.append(f"  {escape(skill.name) if skill else skill_id} {rank}{level}")
@@ -834,6 +831,9 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
         *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
         *(["the Triumph carries on"] if p.get("source") == "carry" else []),
+        *(["carried through"] if p.get("source") == "carry_through" else []),
+        *(["aimed at two"] if p.get("source") == "split" else []),
+        *(["strikes back"] if p.get("source") == "strike_back" else []),
     ]
     found = ", ".join(w for w in said if w)
     return f" ({found})" if found else ""
@@ -1229,10 +1229,30 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "prices_changed":
                 lines.append(f"[bold]New prices:[/bold] {escape(p['text'])}")
+            case "bars_changed":
+                lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
-            case "insight_gained" if not p.get("quiet"):
+            case "insight_gained" if not p.get("quiet"):  # Before D-258.
                 lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
+            case "growth_told":
+                lines.append(f"[bold]Skills grow:[/bold] {escape(p['text'])}")
+            case "growth_offered" if p.get("trade"):
+                lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade Stronger for another way")
+            case "growth_offered":
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])} is ready to grow. Choose one of three"
+                )
+            case "growth_chosen" if data is not None:
+                way = p["way"] + (f":{p['affinity']}" if p.get("affinity") else "")
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])}: {skill_growth.way_name(data, way)}. "
+                    f"{skill_growth.way_text(data, way)}"
+                )
+            case "skill_named":
+                lines.append(f"[bold]Skill named:[/bold] {skill(p['skill'])} is now {escape(p['name'])}")
+            case "foe_spared":
+                lines.append(f"{escape(p['name'])} is beaten and left alive")
             case "skill_invented":
                 made = p["skill"]
                 lines.append(f"[bold]Invented:[/bold] {made['name']} ({made['rarity']} {made['form']})")
@@ -1917,6 +1937,13 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
             if (r := rare.row(data, i)) is not None
         ]
         rare.choose(sim, _pick(ask, console, rare.TITLE, [*options, (rare.DECLINE, "Learn none")]))
+    skill_growth.offer(sim)
+    while sim.state.growth_offer is not None:  # D-258.
+        grown = [
+            (o["id"], f"{o['name']}: {plain(o['about']['lead'])}")
+            for o in growth_cards.options(sim.state, data)
+        ]
+        skill_growth.choose(sim, _pick(ask, console, growth_cards.title(sim.state, data), grown))
     if sim.state.branch_offers:
         branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
         picks = [(b.id, f"{b.name}: {branch_rule(b, data)}") for b in branch_list]

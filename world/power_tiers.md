@@ -45,9 +45,9 @@ A roll of 01 to 05 always succeeds and upgrades the outcome one step. A roll of 
 
 Levels run 1 to 70; each tier spans 10 levels: `tier = ceil(level / 10)`. Level 0 is Tier 0 (**Unwritten**); an Unwritten character's tier rises by Crossings instead (see The Unwritten). Tier 8 belongs to the gods (the Hands).
 
-- `xp_to_next(level) = round(100 * level ** 1.5)`
+- `xp_to_next(level) = round(100 * level ** 1.5)`, and 250 more at each of Levels 1 to 10
 - At a level that is a multiple of 10, XP may fill, but the next level requires an **Ascension Trial**, which is also the class **evolution**.
-- XP rewards scale with the character's tier so that Tier 1 to Tier 2 takes about 7 hours of play and each later tier about 1.5 times the last.
+- XP rewards scale with the character's tier so that Tier 1 to Tier 2 takes about 11 hours of play, Tier 2 about 14, and each later tier about 1.5 times the last.
 
 | Tier | Name | Levels | Approx. count | Stats (typical range) |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ Every skill has an affinity (or none, for mundane skills), a **rarity** and a **
 - **Rank** (0 to 5) adds 5 per rank to checks. Rank is capped by tier (Tier 1: 2, Tier 2: 3, Tier 3: 4, Tier 4 and above: 5) and by the skill's affinity rank.
 - Skills come from class picks, skill shards, and hidden deeds.
 - A rank-5 skill plus a matching skill shard can **evolve** to the next rarity.
-- At level 5 a character picks one of their class's three **paths**, for life; each path adds two skills to the class's offers, and a path survives evolution. A skill grows with use: its **insight** rises with clean uses and may pass its rarity's numbers, under the engine's safety caps. Each everyday category has **specialities** (48 in all) that add to its checks. New skills may also be invented in play from existing forms and effects, checked by the engine (D-099; D-098).
+- At level 5 a character picks one of their class's three **paths**, for life; each path adds two skills to the class's offers, and a path survives evolution. A skill grows with use: after enough successful uses the player chooses one of three **ways to grow**, drawn from how the skill was used (D-258). Each everyday category has **specialities** (48 in all) that add to its checks. New skills may also be invented in play from existing forms and effects, checked by the engine (D-099; D-098).
 
 ## Shards and rifts
 

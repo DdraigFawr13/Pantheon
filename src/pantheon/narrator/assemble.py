@@ -45,6 +45,7 @@ from pantheon.engine import (
     rare_use,
     rifts,
     rival,
+    skill_growth,
     small_rifts,
     stories,
     talent_limits,
@@ -63,7 +64,7 @@ from pantheon.engine.combat import CAUGHT, intent_label
 from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
-from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
+from pantheon.engine.state import GameState, Hook
 from pantheon.engine.talents_held import Held
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
@@ -356,16 +357,13 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "stamina": state.stamina,
         "max_stamina": state.max_stamina,
         "xp": state.xp,
-        "xp_to_next": xp_to_next(state.level)
-        if state.level
-        else renown_cost(state.renown)
-        if state.unwritten
-        else 0,
+        "xp_to_next": state.xp_bar if state.level or state.unwritten else 0,
         "downed": state.downed,
         "affinities": state.affinities,
         **({"ruleset": "affinity", "affinity_values": affinity.awake(state)} if affinity.on(state) else {}),
         **(_weave_view(state, data) if data and affinity.on(state) else {}),
         "skills": state.usable_skills,
+        **({"grown_skills": grown} if data and (grown := skill_growth.told(state, data)) else {}),  # D-258.
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),

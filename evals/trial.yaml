@@ -9,7 +9,7 @@ setup:
   - {name: introduce_npc, args: {name: Berrit Holm, role: Old net maker who raised her, tier: 0, disposition: friendly}}
 given:
   - {type: level_up, payload: {level: 10, xp_spent: 0, gains: {}, free_points: 0}}
-  - {type: xp_gained, payload: {amount: 3162, kind: milestone, reason: a long road}}
+  - {type: xp_gained, payload: {amount: 3412, kind: milestone, reason: a long road}}
   - {type: hook_registered, payload: {id: 3, turn: -30, description: "The bell rope at the ferry landing has been broken for weeks, and Sunniva promised Berrit Holm that she would mend it", due_condition: "when Sunniva is at the landing", source_choice: Sunniva spoke of mending the bell rope}}
 lines:
   - I sit on the wall by the bridge with a heel of bread and think about how far I have come.

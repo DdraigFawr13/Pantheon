@@ -47,6 +47,7 @@ from pantheon.engine import (
     legend_back,
     legend_people,
     lessons,
+    level_pace,
     limits,
     mixes,
     offers,
@@ -60,6 +61,7 @@ from pantheon.engine import (
     rare_foes,
     rare_story,
     rerolls,
+    skill_growth,
     stories,
     talents,
     threads,
@@ -98,7 +100,7 @@ from pantheon.engine.legend_rolls import (
     passable,
     take_way,
 )
-from pantheon.engine.magic import DECLINE, choose_discovery, shown_insight, weak_to
+from pantheon.engine.magic import DECLINE, choose_discovery, weak_to
 from pantheon.engine.oaths import (
     apply_breaking_choice,
     breaking_price,
@@ -152,8 +154,6 @@ from pantheon.engine.state import (
     Foe,
     GameState,
     PastRecord,
-    renown_cost,
-    xp_to_next,
 )
 from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
 from pantheon.engine.talents_held import every
@@ -218,6 +218,7 @@ from pantheon.ui.cli import (
     branch_cards,
     foe_lines,
     glossary,
+    growth_cards,
     past_games,
     path_cards,
     phone,
@@ -827,6 +828,8 @@ class Session:
             or path_missed(state, data)
             or changes.due(state, data)
             or prices.due(state)
+            or level_pace.due(state)
+            or skill_growth.due(state, data)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
@@ -2022,6 +2025,17 @@ class Session:
             assert self.world.data is not None
             line = self.skill_line(state, self.world.data)
             self.console.print(f"Can wait: {line} (`session choose skill <id>`, between any two turns)")
+        assert self.world.data is not None
+        if state.growth_offer is not None and state.fight is None:
+            line = growth_cards.offer_line(state, self.world.data)
+            self.console.print(
+                f"Can wait: {escape(line)} (`session choose growth <id>`, between any two turns)"
+            )
+        if state.fight is None and (named := growth_cards.naming(state, self.world.data)) is not None:
+            self.console.print(
+                f"Can wait: {named['name']} has grown twice and may have a name of the player's own "
+                f'(`session choose skill_name "{named["skill"]}: <name>"`)'
+            )
 
     def choice_groups(
         self,
@@ -2094,6 +2108,9 @@ class Session:
                 skills["options"].append(none)
             if begun:
                 skills["waits"] = True
+        if state.growth_offer is not None and state.fight is None:
+            group("growth", growth_cards.title(state, data), [])
+            groups[-1] |= {"options": growth_cards.options(state, data), "waits": True}  # D-258.
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(
@@ -2279,6 +2296,8 @@ class Session:
             "evolution": choose_evolution,
             "talent": talents.choose_talent,
             "talent_name": talents.name_talent,
+            "growth": skill_growth.choose,
+            "skill_name": skill_growth.name_skill,
         }
         try:
             if kind == "offer":
@@ -2662,8 +2681,10 @@ class Session:
                 {
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
+                    "grown": ", ".join(
+                        skill_growth.way_name(data, w) for w in skill_growth.ways_of(state, k)
+                    ),
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
-                    "insight": shown_insight(state, data, k),
                     "affinity": skills[k].affinity or "" if k in skills else "",
                     **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
                 }
@@ -2762,11 +2783,7 @@ class Session:
             "unwritten": state.unwritten,
             "renown": state.renown,
             "xp": state.xp,
-            "xp_next": xp_to_next(state.level)
-            if state.level
-            else renown_cost(state.renown)
-            if state.unwritten
-            else 0,
+            "xp_next": state.xp_bar if state.level or state.unwritten else 0,
             "xp_full": tier_cards.past_full(state) or tier_cards.after_fight(state),
             "hp": state.hp,
             "max_hp": state.max_hp,
@@ -2779,7 +2796,7 @@ class Session:
             "attunement": (state.attunement or "").capitalize(),
             "talent": held[0] if held else None,
             **({"talents": held} if len(held) > 1 else {}),
-            "talent_naming": naming,
+            "talent_naming": naming or growth_cards.naming(state, data),
             "beast_naming": beasts.naming(state),
             "fight": fight,
             "codex": self.codex(state, logged),
@@ -2886,7 +2903,7 @@ class Session:
         lines += [
             shown["tier_row"],
             shown["skills_help"],
-            "[[insight|Insight]]",
+            "[[growth|Growth]]",
         ]  # Words outside a card (D-223).
         seen = shown_in({k: v for k, v in shown.items() if k != "lessons"})
         shown["words"] = glossary.meanings(state, data, [*seen, {"does": lines}])

@@ -9,7 +9,19 @@ from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Any
 
-from pantheon.engine import affinity, changes, foe_hp, mixes, own_paths, prices, rare, talents, usable
+from pantheon.engine import (
+    affinity,
+    changes,
+    foe_hp,
+    level_pace,
+    mixes,
+    own_paths,
+    prices,
+    rare,
+    skill_growth,
+    talents,
+    usable,
+)
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
@@ -21,9 +33,7 @@ from pantheon.engine.state import (
     HP_PER_VIGOR,
     GameState,
     first_offer_key,
-    renown_cost,
     tier_at,
-    xp_to_next,
 )
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -178,6 +188,8 @@ def offer_missed_picks(sim: Simulation) -> None:
     """At a turn's start: word of a skill that has changed (D-216), and outside fights each class skill offer
     the character missed, while the class has skills its affinities allow (D-080 (13))."""
     prices.tell(sim)
+    level_pace.tell(sim)
+    skill_growth.offer(sim)
     changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return
@@ -664,10 +676,10 @@ def settle_levels(sim: Simulation) -> bool:
     if state.fight is not None:
         return False
     leveled = False
-    while state.unwritten and state.renown < state.renown_cap and state.xp >= renown_cost(state.renown):
+    while state.unwritten and state.renown < state.renown_cap and state.xp >= state.xp_bar:
         renown_up(sim)
         leveled = True
-    while state.level % 10 != 0 and state.xp >= xp_to_next(state.level):
+    while state.level % 10 != 0 and state.xp >= state.xp_bar:
         level_up(sim)
         leveled = True
     return leveled
@@ -704,7 +716,7 @@ def renown_up(sim: Simulation) -> None:
         "renown_gained",
         {
             "renown": state.renown + 1,
-            "xp_spent": renown_cost(state.renown),
+            "xp_spent": state.xp_bar,
             "free_points": sim.rules.data.rewards.level_gains.free_points,
             **_tougher(sim, state.tier),
         },
@@ -720,7 +732,7 @@ def cross(sim: Simulation) -> None:
     strike = plain_strike(state, sim.rules.data, old_tier + 1)
     sim.emit("crossed", {"tier": old_tier + 1, "strike": strike})
     talents.gain_facets(sim, old_tier)
-    if not first and state.xp >= renown_cost(state.renown):
+    if not first and state.xp >= state.xp_bar:
         renown_up(sim)
     settle_levels(sim)
 
@@ -739,7 +751,7 @@ def level_up(sim: Simulation) -> None:
         "level_up",
         {
             "level": state.level + 1,
-            "xp_spent": xp_to_next(state.level),
+            "xp_spent": state.xp_bar,
             "gains": gains,
             "free_points": table.level_gains.free_points,
             **_tougher(sim, tier_at(state.level + 1), gains),

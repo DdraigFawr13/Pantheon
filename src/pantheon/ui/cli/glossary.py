@@ -191,16 +191,20 @@ def _count(kind: str) -> Says:
     return says
 
 
-def _insight(state: GameState, data: GameData) -> list[str]:
-    """The level a skill earns by being used, for the skills it makes stronger (D-104, D-223)."""
-    table = data.insight
+def _growth(state: GameState, data: GameData) -> list[str]:
+    """How a skill grows the way it is used (D-258)."""
+    table = data.skill_growth
     assert table is not None
+    first, second, third = table.uses
     return [
-        "How well you know one skill. Each level makes what the skill does stronger. If the skill is only "
-        f"for use outside fights, each level gives {chances(INSIGHT_CAST)} instead.",
-        f"You gain it by using the skill. A Triumph or a Success counts: level 1 takes {table.uses_for(1)}, "
-        f"and level 2 takes {table.uses_for(2)} in all.",
-        f"At [[tier|Tier]] {state.tier}, the highest is level {table.cap(state.tier)}.",
+        "A skill you use grows. Each time, you choose one of three ways, and it is yours for good. What you "
+        "did with the skill decides two of the three.",
+        f"It grows after {first} successful uses and again after {second}. From [[tier|Tier]] "
+        f"{table.last_from_tier} on, it grows a last time after {third}.",
+        f"A Triumph or a Success counts. Outside fights, at most {table.a_day} uses of one skill count each "
+        "day.",
+        "One way is called Stronger: the numbers on the skill's card go up one step. If the skill is only "
+        f"for use outside fights, you get {chances(INSIGHT_CAST)} instead.",
     ]
 
 
@@ -319,7 +323,7 @@ WORDS: dict[str, tuple[str, Says]] = {
     "tier": ("Tier", lambda state, data: tier_cards.road(state)),
     "next_tier": ("The next Tier", tier_cards.next_tier),
     "trial": ("Ascension Trial", tier_cards.trial),
-    "insight": ("Insight", _insight),
+    "growth": ("Growth", _growth),
     "rarity": (
         "Rarity",
         _always("How strong a skill is, from weakest: Common, Uncommon, Rare, Epic, Legendary."),
