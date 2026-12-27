@@ -32,6 +32,7 @@ from pantheon.engine import (
     arcs,
     beasts,
     bestiary,
+    big_deeds,
     casting,
     companion,
     deeds,
@@ -143,6 +144,7 @@ from pantheon.engine.oaths import (
 from pantheon.engine.own.parts import Path
 from pantheon.engine.progression import (
     gain_xp,
+    offer_deed_skill,
     rank_cap,
     rested,
     settle_levels,
@@ -2484,6 +2486,8 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
     close_bounty(sim, bounty, hook.id, args.outcome, args.reason)
     paid = roll_loot(sim, "bounty", f"bounty:{bounty.name}") if args.outcome == "done" else None
     found = gear.find(sim, f"bounty:{bounty.name}") if paid else {}
+    if paid:
+        big_deeds.bounty_paid(sim, bounty.name)
     return {
         "beat": bounty.id,
         "outcome": args.outcome,
@@ -5460,6 +5464,7 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
     if not sim.state.old_growth:  # A game from before D-258 is told of it first, between turns.
         skill_growth.offer(sim)
         talent_growth.offer(sim)
+    offer_deed_skill(sim)
     step = isinstance(parsed, RequestCheck) and parsed.trial  # Settled at its roll: nothing turns it.
     if tried:  # A roll in a Trial's fight is good for nothing else, and a fall ends both.
         sim.checks.pop(data.get("check_id", ""), None)

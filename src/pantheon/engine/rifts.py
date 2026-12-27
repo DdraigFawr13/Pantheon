@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pantheon.engine import affinity, gear, jobs, rare, small_rifts, vows
+from pantheon.engine import affinity, big_deeds, gear, jobs, rare, small_rifts, vows
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import roll_loot, scaled_xp
 from pantheon.engine.progression import gain_xp, grant_title, random_skill_shard
@@ -120,6 +120,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
         amount = scaled_xp(data.rewards.xp[rift.floor_xp], state, data)
         gain_xp(sim, amount, rift.floor_xp, f"cleared {rift.name} floor {floor.n}")
         paid["xp"] = amount
+    big_deeds.floor_cleared(sim, f"{rift.name}, floor {floor.n}")
     table = small_rifts.FLOOR_LOOT if small_rifts.find(state, rift.id) else FLOOR_LOOT
     if table in data.rewards.loot:
         paid["loot"] = roll_loot(sim, table, floor.name, rift.affinity)

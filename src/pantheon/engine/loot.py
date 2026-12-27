@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import big_deeds, talents
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.progression import gain_xp, random_skill_shard
 from pantheon.engine.state import Foe, GameState, plain_xp
@@ -111,6 +111,7 @@ def pay_kills(sim: Simulation) -> None:
             how = "settled" if foe.settled else "beat and spared" if foe.spared else "brought down"
             once = f", {PAID_AS[foe.was]} before your plan" if foe.was else ""  # So the player sees why.
             gain_xp(sim, amount, "foes", f"{how} {foe.name}{once}", foe=foe.id)
+            big_deeds.foe_down(sim, foe)
 
 
 def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
@@ -120,6 +121,7 @@ def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
     if amount and (state.level > 0 or state.unwritten):
         sim.xp_this_turn += amount
         gain_xp(sim, amount, "foes", f"settled with {name}")
+        big_deeds.foe_gone(sim, name, threat, tier, settled=True)
 
 
 def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | None = None) -> dict[str, Any]:
