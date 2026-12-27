@@ -1,0 +1,207 @@
+# The slow mystery (MF11.S4, D-234 "a slow mystery", D-236). Kept from the owner like sealed canon (AGENTS.md, D-135):
+# tell the owner only its shape, mood and length. The rules it follows: docs/specs/written-stories.md.
+# Three truths, none behind a roll. Every step can be closed without a fight, and the last two in either order; a
+# failed one still leads to an ending. The pay stands in `endings` alone: no text names it, so it can change freely.
+id: quiet_dog
+name: The Quiet Dog
+region: ford_reaches
+length: about three sittings
+offer: >-
+  A boy from Fallowdene, a village a day's walk away, wants somebody to come home with him and find out why his dog
+  has stopped barking at strangers.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 4
+  asks: >-
+    Jory Tansley, a boy of nine, has come to town on a grain wagon, beside the friendly grain factor who drives it. He
+    has a big yellow dog called Button that lets anybody pat her. When the factor is out of hearing he says that
+    Button used to bark at every stranger and stopped last summer, that people at home have gone strange too, and
+    that no grown-up there will listen, because they all say everything is fine. He asks the character to come and
+    look. He has no money and says so.
+sheet: >-
+  For about a year nobody in Fallowdene has quarrelled, wept or grieved. It is the honey. Agnes Fairlow's bees drink
+  from a bed of pale glowcaps in the old lime pit above the village, and whoever eats their honey feels no grief,
+  anger or worry until it wears off, in about two days. It does no other harm. Everybody eats it, and Button gets the
+  crusts. Agnes gives it away and never sells a jar outside.
+
+  She does it on purpose. The Fairlows and the Ottaways fought over a boundary, and both her sons died of it; Gil
+  Ottaway killed the younger. When she saw what the honey did, she took every house a jar, and the feud stopped. She
+  eats none herself, visits the two graves daily, and has forgiven nobody. She knows what she took from people and
+  thinks it a fair price. She is no villain, and her neighbours were truly in danger.
+
+  Barnaby Crewe worked it out. He buys the valley field by field for a tenth of its worth, because people who
+  cannot worry sign anything. Next they sign away the spring meadow, which has the only water; without it the other
+  fields are worth little. He is good company, knows it is cheating, and enjoys it. Give him no sad past.
+
+  Jory hates honey. When his grandfather Will died last winter, he was the only one who cried. Will's old rifter's
+  cloak still hangs by Edda's door.
+
+  Everybody in Fallowdene is kind, and means it; let the kindness be a pleasure first. If the honey stops, all of it
+  comes back at once: Edda's grief, Gil's guilt, the feud. Whoever accuses the wrong person hurts them and loses
+  their trust, and no step closes. Someone who wants a fight can have Crewe's two hired men, or the old cave bear
+  that eats the glowcaps and is gentle until somebody cuts them.
+people:
+  - {name: Jory Tansley, role: boy of nine, knows: "that he alone cries, not why", wants: his family to mind about things again, voice: "earnest, tells things in order"}
+  - {name: Edda Tansley, role: his grandmother, knows: that she ought to be sad, wants: everybody fed, voice: "warm, unhurried"}
+  - {name: Agnes Fairlow, role: beekeeper, knows: all of it but Crewe's reason for buying, wants: no more graves, voice: "quiet, exact, answers what she is asked"}
+  - {name: Gil Ottaway, role: farmer, knows: that he killed Agnes's younger son and cannot feel it, wants: to be useful to Agnes, voice: "slow, helpful, puzzled"}
+  - {name: Barnaby Crewe, role: grain factor, knows: what the honey does, wants: the whole valley, voice: "cheerful, generous, pleased with himself"}
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: the_honey
+    shown: People who eat the honey in Fallowdene stop feeling grief, anger and worry.
+    clues:
+      - "Jory never eats honey and everybody else does; he is the only one who still cries, worries or gets angry, and in the week a house first ate last summer's honey, that house stopped quarrelling and crying"
+      - "somebody new to the honey eats it, the character or a companion, and what troubled them stops troubling them within the hour, as it has for everybody at that table"
+      - "two days after Edda's jar runs out she weeps for her husband and frets over the farm; one spoonful from a neighbour's jar and none of it troubles her"
+  - id: the_keeper
+    shown: Agnes Fairlow gives out the honey on purpose, to end the feud that killed her two sons.
+    clues:
+      - Agnes says so herself, if she is asked kindly and alone
+      - "Gil says that the day after Agnes buried the second son the feud took from her, she carried a jar to every house of the feud, his too, and told them to eat it so that nobody else would die"
+      - "in her hive book Agnes has written that the feud killed both her sons and that the honey is to end it; below stand the houses of the feud, the day each got its first jar and the day it stopped fighting"
+  - id: the_buyer
+    shown: Barnaby Crewe knows what the honey does, and buys the fields cheaply from people who can no longer worry about the price.
+    clues:
+      - "Crewe says so himself, cheerfully, to somebody who asks him straight out or seems to admire the bargain"
+      - "one of his hired men says, for a drink or a fair word, that Crewe has told them what the honey does and why the farmers sell so cheaply, and lets them eat only their own bread there"
+      - "the character hears Crewe tell his men to keep off the honey, and laugh that people who eat it will sell for a tenth of the price"
+beats:
+  - id: qd_welcome
+    when: ""
+    proof: happens
+    brief: >-
+      The character comes to Fallowdene with Jory and is made welcome at Edda's table. People are kind, a dropped dish
+      or a broken window troubles nobody, and Edda speaks of her husband's death as she would of the weather. There is
+      honey in the bread and in the hot milk, and Edda says so as she offers them. Never have the character eat or drink
+      unless the player says so.
+  - id: qd_jar
+    when: beat.qd_welcome
+    proof: choice
+    brief: >-
+      Let this come once the character has looked around and talked to people, or at once when they find out about the
+      honey. If they have eaten it, Jory or a companion notices that they have not mentioned a worry of their own since
+      supper, their debt, their flaw or an old trouble, and asks why; name that worry. If they have eaten none, Agnes has
+      noticed, and brings them a jar and says it would let them put that worry down. Either way they must choose whether
+      they eat it from now on.
+    ways:
+      - id: refuse
+        text: eat no more honey, or none at all, and carry the worry themselves
+        after: You chose to keep your own worries and do without the honey.
+        effects:
+          flags: {story.quiet_dog_clear: true}
+      - id: accept
+        text: eat the honey, for the rest it gives or so as to be trusted
+        after: "You ate the honey, and for a while nothing troubled you."
+        effects:
+          flags: {story.quiet_dog_ate: true}
+    on_failed:
+      flags: {story.quiet_dog_distrusted: true}
+      rumour: People in Fallowdene are friendly to everybody, but they have become careful of what they tell strangers.
+  - id: qd_sale
+    when: beat.qd_jar
+    proof: choice
+    brief: >-
+      Let this come once the character has had time to look around. Crewe has laid out a good supper on the green, and
+      Fallowdene is to sign the spring meadow over to him there, the last field and the only water. People who eat the
+      honey will sign with a smile, and thank whoever explains the price to them. Those who no longer eat it are angry
+      or grieving and need coin before winter, so Crewe hurries them. He never loses his temper; he offers the
+      character a share.
+    ways:
+      - id: undo
+        text: "make Crewe give back every field, by showing him up, by a bargain or by fear"
+        needs: [the_buyer]
+        after: You made Barnaby Crewe give back the fields.
+        effects:
+          flags: {story.quiet_dog_fields_back: true}
+          standing: {veshra: "+notable"}
+      - id: hold
+        text: "keep the spring meadow from being signed over, and leave the earlier sales alone"
+        after: You kept the spring meadow out of Barnaby Crewe's hands.
+        effects:
+          flags: {story.quiet_dog_meadow_kept: true}
+          standing: {veshra: "+slight"}
+      - id: sign
+        text: "let the signing go ahead, with a share or without"
+        after: You let Fallowdene sign away its last field.
+        effects:
+          flags: {story.quiet_dog_meadow_sold: true}
+          standing: {drovash: "+slight", veshra: "-slight"}
+    on_failed:
+      flags: {story.quiet_dog_meadow_sold: true}
+      rumour: Barnaby Crewe the grain factor has bought the spring meadow at Fallowdene.
+  - id: qd_honey
+    when: beat.qd_jar
+    proof: choice
+    brief: >-
+      The character must decide about the honey. Agnes asks them to leave it alone and gives her reason: without it the
+      feud will start again and somebody may die. Jory wants his grandmother to miss his grandfather: with the honey,
+      nobody there mourns anyone. Both are right. Agnes will not fight, and those who eat the honey see nothing to
+      decide. Cutting down the glowcap bed ends the honey too, but the old bear fights for it.
+    ways:
+      - id: stop
+        text: "put an end to the honey for everybody, with Agnes or against her"
+        needs: [the_honey]
+        after: "You put an end to the honey, and a year of grief and anger came back to Fallowdene at once."
+        effects:
+          flags: {story.quiet_dog_honey_ended: true}
+          standing: {maru_ghen: "+notable"}
+      - id: tell
+        text: "tell all of Fallowdene what the honey does and why Agnes gave it, and let each house choose"
+        needs: [the_honey, the_keeper]
+        after: You told Fallowdene about the honey and let each house choose.
+        effects:
+          flags: {story.quiet_dog_honey_told: true}
+          standing: {drovash: "+notable"}
+      - id: leave
+        text: say nothing and let Fallowdene keep its honey
+        after: You left Fallowdene its honey.
+        effects:
+          flags: {story.quiet_dog_honey_kept: true}
+          standing: {maru_ghen: "-slight"}
+    on_failed:
+      flags: {story.quiet_dog_honey_kept: true}
+endings:  # With the honey gone, people who still have their water win back the rest from Crewe themselves.
+  - id: grieving
+    when: way.qd_honey == "stop" and (way.qd_sale == "undo" or way.qd_sale == "hold")
+    effects: {flags: {story.quiet_dog_ended_grieving: true}}
+    shown: "There is no more honey, and a year of grief and anger has come back at once. The fields belong to the valley again: with clear heads, and the water still theirs, the farmers would not let Barnaby Crewe keep them."
+    place: {id: fallowdene, text: "People in Fallowdene weep, laugh and quarrel again. Some neighbours no longer speak to each other, and Button barks at every stranger."}
+    pays: {xp: milestone, item: fine_rifters_cloak}
+  - id: grieving_poor
+    when: way.qd_honey == "stop"
+    effects: {flags: {story.quiet_dog_ended_grieving_poor: true}}
+    shown: "There is no more honey, and a year of grief and anger has come back at once. The fields still belong to Barnaby Crewe."
+    place: {id: fallowdene, text: "The farmers of Fallowdene pay Barnaby Crewe rent for their own fields, and they hate it. Button barks at every stranger."}
+    pays: {xp: major}
+  - id: chosen
+    when: way.qd_honey == "tell" and (way.qd_sale == "undo" or way.qd_sale == "hold")
+    effects: {flags: {story.quiet_dog_ended_chosen: true}}
+    shown: "Fallowdene knows what the honey does, and each house has chosen for itself. The fields belong to the valley again: now that they know, and with the water still theirs, the farmers would not let Barnaby Crewe keep them."
+    place: {id: fallowdene, text: "Some houses in Fallowdene still eat the honey and some do not. Those that do leave a jar on the doorstep, so that visitors know."}
+    pays: {xp: milestone, item: fine_rifters_cloak}
+  - id: chosen_poor
+    when: way.qd_honey == "tell"
+    effects: {flags: {story.quiet_dog_ended_chosen_poor: true}}
+    shown: "Fallowdene knows what the honey does, and each house has chosen for itself. The fields are Barnaby Crewe's."
+    place: {id: fallowdene, text: "Some houses in Fallowdene eat the honey and pay Barnaby Crewe's rent without a thought. Others stand empty, because their people would not stay on as his tenants."}
+    pays: {xp: major}
+  - id: content
+    when: way.qd_sale == "undo"
+    effects: {flags: {story.quiet_dog_ended_content: true}}
+    shown: "Fallowdene has its fields back, and still eats its honey. Nobody there quarrels, and nobody grieves."
+    place: {id: fallowdene, text: "Everybody in Fallowdene is kind and nothing troubles them. Jory Tansley is the only one who still cries there, and he has stopped asking anybody why."}
+    pays: {xp: milestone, item: pearl_pendant}
+  - id: meadow
+    when: way.qd_sale == "hold"
+    effects: {flags: {story.quiet_dog_ended_meadow: true}}
+    shown: "Fallowdene still eats its honey, and still has its spring meadow. Barnaby Crewe owns most of the other fields, and the people thank him when they pay their rent."
+    place: {id: fallowdene, text: "The farmers of Fallowdene share one meadow of their own and pay Barnaby Crewe rent for the rest, and tell every visitor how lucky they are."}
+    pays: {xp: major}
+  - id: sold
+    effects: {flags: {story.quiet_dog_ended_sold: true}}
+    shown: "Fallowdene still eats its honey. All its fields belong to Barnaby Crewe now, and the people thank him when they pay their rent."
+    place: {id: fallowdene, text: "The farmers of Fallowdene pay Barnaby Crewe rent for their own fields, and tell every visitor how lucky they are."}
+    pays: {xp: major}
+left:
+  effects:
+    flags: {story.quiet_dog_left: true}
+    rumour: "Travellers say that something is not right at Fallowdene, off the Rooks' Road."
