@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.207"  # D-257 MF18.S3b: more Talents, and how a held one grows
+RULES_VERSION = "2026.12.208"  # D-256 MF18.S6b: better gear at Levels 2, 5 and 8, and what a level raised
 SCHEMA_VERSION = 4
