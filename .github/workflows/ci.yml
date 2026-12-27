@@ -8,10 +8,11 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ["docs/**", "README.md"]
+    # The last pattern that fits a file decides. The Table page lives in docs/ but is code, with tests (D-262).
+    paths: ["**", "!docs/**", "!README.md", "docs/play/pantheon-table.html"]
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "README.md"]
+    paths: ["**", "!docs/**", "!README.md", "docs/play/pantheon-table.html"]
   workflow_dispatch:
 
 permissions:

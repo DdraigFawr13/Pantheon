@@ -710,7 +710,7 @@ def test_d209_a_tapped_run_shows_at_once_and_its_moves_wait_for_the_narrator() -
 
 def test_d209_every_message_names_the_run_it_was_sent_for() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
-    send = html[html.index("async function send(") : html.index("function notSent(")]
+    send = html[html.index("async function send(") : html.index("const NOT_POSTED")]
     assert "`; run: ${runIndex.current}`" in send and "+ forRun;" in send
     skill = (TABLE_PAGE.parents[2] / ".claude" / "skills" / "play" / "SKILL.md").read_text(encoding="utf-8")
     assert "`; run: <name>` at the end of a message" in skill
@@ -720,7 +720,7 @@ def test_d209_every_message_names_the_run_it_was_sent_for() -> None:
 
 def test_d209_a_message_that_did_not_send_is_kept_until_the_player_acts() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
-    send = html[html.index("async function send(") : html.index("function notSent(")]
+    send = html[html.index("async function send(") : html.index("const NOT_POSTED")]
     failed = send[send.index("} catch (e) {") :]
     assert "keepUnsent({" in failed and "setTimeout" not in failed  # No timer takes the reason away.
     assert "send(u.message, again, u.label, u.text)" in _page_function(html, "renderUnsent")

@@ -309,6 +309,10 @@ def test_nar04_numbers_returned_by_the_engine_are_allowed() -> None:
         "You lose 12 of your strength.",
         "Roll a d20 for it.",
         "You rolled a seven.",
+        "You roll a 12.",
+        "She rolls a seven.",
+        "You gain zero XP.",
+        "You spend two more points of mana.",
         "That is a skill check.",
         "You gain ten points of renown.",
         "She calls request_check.",
@@ -323,6 +327,11 @@ def test_d033_prose_may_use_numbers_the_engine_supplied_in_digits_or_words() -> 
     assert prose_problems(text, {58, 10}) == []
     assert prose_problems(text, {58})
     assert prose_problems(text, {10})
+
+
+def test_nar04_a_roll_is_refused_even_when_the_engine_gave_its_number() -> None:
+    assert prose_problems("You roll a 12.", {12}) == ["it mentions a dice roll"]
+    assert prose_problems("She had two more points of mana.", {2}) == []
 
 
 def test_d033_the_narrator_may_use_the_sheet_but_not_invent_numbers() -> None:
@@ -348,6 +357,9 @@ def test_d033_the_prompt_asks_for_past_tense_in_third_person() -> None:
     [
         "Two voices answer in the dark.",
         "The boulder rolled down the stair.",
+        "You roll a barrel to the door.",
+        "She rolls one shoulder, then the other.",
+        "Two more riders came, and three more behind them.",
         "Seven Hands remain, and one Seat stands empty.",
         "The chance of rain seemed small.",
     ],

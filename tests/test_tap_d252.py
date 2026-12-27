@@ -56,6 +56,9 @@ FORMS: dict[str, list[list[str]]] = {
         ["begin", "--ally-trait", "off", "--companion", "strike", "--option", "1"]
     ],
     "move: weave 2": [["begin", "--", "weave 2"]],
+    "move: 1. Ask the voice what it wants; companion: strike; turn: 1": [
+        ["begin", "--companion", "strike", "--option", "1"]
+    ],
     "move: 2. I wait; companion: cover; ally trait: on; with: point vigor, point agility, skill s_1": [
         ["choose", "--", "point", "vigor"],
         ["choose", "--", "point", "agility"],
