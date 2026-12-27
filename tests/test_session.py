@@ -1857,6 +1857,8 @@ def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any
     move = {"move": "attack", "stat": "intellect", "target": "f1", "skill": "y_douse"}
     capsys.readouterr()
     assert main([*base, "tool", "fight_move", json.dumps(move)]) == 0
+    assert "Ash Hound is blocking" in capsys.readouterr().out  # So the player is asked first (MF11.S5b).
+    assert main([*base, "go"]) == 0
     said = capsys.readouterr().out
     assert '"outcome": "triumph"' in said or '"outcome": "success"' in said, said  # Seed 3 rolls clean.
     prose = tmp_path / "narration.md"
