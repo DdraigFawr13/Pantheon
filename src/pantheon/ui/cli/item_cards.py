@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pantheon.engine import gear, oaths, professions
 from pantheon.engine.state import GameState, Injury
-from pantheon.ui.cli import improve_words
+from pantheon.ui.cli import improve_words, weapon_cards
 from pantheon.ui.cli.cards import Card, adds, card, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.ui.cli.sheet_cards import CHECK_WHEN
@@ -60,7 +60,9 @@ def item_card(state: GameState, data: GameData, item: Item) -> Card:
     if item.oath_item:
         does.append("It belongs to your Oath. You can't sell it or give it away.")
     worth = [("Worth", _priced(coins(item.value_cp)))] if item.value_cp else []
-    return card(lead, does, facts=worth)
+    made = card(lead, does, facts=worth)
+    past = weapon_cards.history(state, data, item)
+    return made if past is None else {**made, "past": past}
 
 
 def _beside(state: GameState, data: GameData, item: Item) -> list[str]:

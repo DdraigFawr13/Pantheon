@@ -144,7 +144,7 @@ from pantheon.ui.cli import (
     task_page,
     tier_cards,
 )
-from pantheon.ui.cli.cards import adds, count, listed, plain
+from pantheon.ui.cli.cards import adds, count, found_on, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
 from pantheon.ui.cli.skill_cards import span
@@ -1023,7 +1023,7 @@ def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
     weapon, used = "chance" in p["gives"], p["in_use"]
     now = f"Your {used.get('called') or name(used['item'])} {does(used['gives'])}" if used else ""
     now = now or f"You {'use no weapon' if weapon else 'wear no armour'} now"
-    found = f"[bold]Better gear:[/bold] {name(p['item'])} ({_found_on(p['reason'])})"
+    found = f"[bold]Better gear:[/bold] {name(p['item'])} ({found_on(p['reason'])})"
     return f"{found}. It {does(p['gives'])}. {now}. It is in your pack: put it on to use it."
 
 
@@ -1043,18 +1043,6 @@ def _improved(p: dict[str, Any]) -> str:
         return f"{made}. It is in your pack: put it on to use it."
     new = f", now called {escape(p['name'])}" if p["name"] != p["piece"] else ""
     return f"[bold]Improved:[/bold] your {escape(p['piece'])}{new} ({how}): {said}"
-
-
-def _found_on(source: str) -> str:
-    """Where loot came from, in the player's words. A turn saved before MF8.S6 holds a rift's id, or calls
-    everyone who fell "remains", also one who lives."""
-    if source.startswith("rift_floor:"):
-        return f"floor {source.rsplit(':', 1)[1]} of the rift"
-    if source.startswith("cache:"):  # What the narrator said was searched (D-240).
-        return source.removeprefix("cache:").replace("-", " ").replace("_", " ").strip()
-    if source.startswith("bounty:"):
-        return f'the bounty "{source.removeprefix("bounty:")}"'
-    return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
 
 
 def _new_rank(p: dict[str, Any], data: GameData) -> str:
@@ -1538,23 +1526,25 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "creature_learned" if p["how"] == "study":
                 lines.append(f"[bold]Studied:[/bold] {p['name']}")
             case "loot_granted":
-                found = _found_on(p["source"])
+                found = found_on(p["source"])
                 found = f"the {found[4:]}" if found.startswith("The ") else found
                 where = "on or near" if p.get("near") else "from"
                 lines.append(f"[bold]Loot[/bold] {where} {found}:")
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
-                lines.append(f"{sign}{coins(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
+                lines.append(f"{sign}{coins(abs(p['delta_cp']))} ({found_on(p['reason'])})")
             case "item_changed" if "gives" in p:
                 lines.append(_better_gear(p, data))
             case "item_changed" if "improves" in p:
-                found = f"[bold]Rare part[/bold] ({_found_on(p['reason'])})"
+                found = f"[bold]Rare part[/bold] ({found_on(p['reason'])})"
                 lines.append(f"{found}. With it you can {escape(improve_words.can(p['improves']))}.")
             case "gear_improved":
                 lines.append(_improved(p))
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
-                lines.append(f"{sign}{p['quantity']} {_piece(p)} ({_found_on(p['reason'])})")
+                lines.append(f"{sign}{p['quantity']} {_piece(p)} ({found_on(p['reason'])})")
+            case "weapon_remembers":  # D-265.
+                lines.append(f"{escape(p['weapon'])}: {escape(p['foe'])} is now in its history")
             case "item_equipped":
                 lines.append(f"Equipped: {_piece(p)} ({p['slot']})")
             case "item_unequipped":

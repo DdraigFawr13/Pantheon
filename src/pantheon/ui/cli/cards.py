@@ -128,6 +128,18 @@ def listed(items: Sequence[str], word: str = "and") -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} {word} {items[-1]}"
 
 
+def found_on(source: str) -> str:
+    """Where loot came from, in the player's words. A turn saved before MF8.S6 holds a rift's id, or calls
+    everyone who fell "remains", also one who lives."""
+    if source.startswith("rift_floor:"):
+        return f"floor {source.rsplit(':', 1)[1]} of the rift"
+    if source.startswith("cache:"):  # What the narrator said was searched (D-240).
+        return source.removeprefix("cache:").replace("-", " ").replace("_", " ").strip()
+    if source.startswith("bounty:"):
+        return f'the bounty "{source.removeprefix("bounty:")}"'
+    return "the rift's core" if source.startswith("rift_core:") else source.removesuffix("'s remains")
+
+
 def a(words: str) -> str:
     """The words with "a" or "an" in front."""
     return f"{'an' if plain(words)[0].lower() in 'aeiou' else 'a'} {words}"
@@ -235,4 +247,6 @@ def as_text(made: Card) -> str:
     if "rolls" in made:
         lines += [made["rolls"]["say"], *(f"    {k}: {v}" for k, v in made["rolls"]["rows"])]
     lines += [f"{k}: {v}" for k, v in made.get("facts", [])]
+    for label, said in made.get("past", {"rows": []})["rows"]:  # A weapon's history (D-265).
+        lines += [f"{label}:", *(f"- {x if isinstance(x, str) else ', '.join(x)}" for x in said)]
     return plain("\n".join(line for line in lines if line))

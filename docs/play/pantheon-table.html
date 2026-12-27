@@ -674,6 +674,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .lpin .task .swap { justify-self: start; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; } .lpin .task .swap[aria-pressed="true"] { border-color: var(--brass); background: var(--brass-soft); }
 .lpin .task .fresh { justify-self: start; padding: 0 8px; border: 1px solid var(--brass); border-radius: 999px; font: 600 .9rem/1.5 var(--prose); color: var(--brass); }
 .lpin details.donelist summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--brass); font: 600 1rem var(--prose); } .donelist .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font: 1rem/1.4 var(--prose); } .donelist .row span:last-child { color: var(--muted); }
+/* MF19: what happened with a weapon, at the bottom of its card. */
+.about .past { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+.about .past h4 { margin: 0; font: 700 1.05rem/1.2 var(--display); letter-spacing: .03em; color: var(--brass); }
+.about .past .prow { display: grid; gap: 3px; } .about .past .prow .pastnote + .pastnote { margin-top: 7px; }
+.about .past .plabel { color: var(--muted); }
+.pastnote { border-left: 2px solid color-mix(in srgb, var(--brass) 55%, transparent); padding-left: 10px; display: grid; gap: 1px; font: 1rem/1.45 var(--prose); overflow-wrap: anywhere; }
+.pastnote b { font-weight: 600; }
+.pastnote .pwhen { color: var(--muted); font-size: .92rem; }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -1509,6 +1517,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const rows = (cls, list) => { const d = el("div", cls); list.forEach(([k, v]) => d.append(rich("div", null, k), rich("div", null, v))); return d; };
     if (a.rolls) box.append(rich("div", null, a.rolls.say), rows("arolls", a.rolls.rows));
     if (a.facts) box.append(rows("afacts", a.facts));
+    if (a.past) box.append(pastBox(a.past));
+    return box;
+  }
+  // A weapon's history (MF19): rows of a label and its lines. A foe is a pair, its name and the rest.
+  function pastNote([what, when]) { const n = el("div", "pastnote"); n.append(el("b", null, what), el("span", "pwhen", when)); return n; }
+  function pastBox(p) {
+    const box = el("div", "past"); box.append(el("h4", null, p.title));
+    p.rows.forEach(([label, lines]) => { const r = el("div", "prow"); r.append(el("span", "plabel", label)); lines.forEach((l) => r.append(typeof l === "string" ? el("span", null, l) : pastNote(l))); box.append(r); });
     return box;
   }
   // A row that opens its card on a tap, as the stats do. `kept` remembers which are open between redraws.
