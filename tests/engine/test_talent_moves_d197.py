@@ -81,7 +81,7 @@ def test_d197_take_the_hit_lets_every_blow_land(monkeypatch: pytest.MonkeyPatch,
     sim = fight(held("take_the_hit"), "strike", "strike")
     no_roll(monkeypatch)
     done = move(sim, move="attack", target="f1", talent=True)
-    assert done["result"]["outcome"] == "triumph" and done["result"]["hits"] == 2
+    assert done["result"]["outcome"] == "success" and done["result"]["hits"] == 1  # A triumph until D-257.
     assert done["result"]["damage"] > one > 0  # The target's blow lands too, though it fell.
 
 

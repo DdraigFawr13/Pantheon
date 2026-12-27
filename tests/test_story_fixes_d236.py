@@ -98,7 +98,7 @@ def test_d236_trouble_in_the_closing_scene_does_not_tell_the_end_twice(breaks_ou
     if breaks_out == "downed":
         sim.state.downed = True
     elif breaks_out == "fight":
-        foes = [{"name": "Test Hound", "threat": "minion", "tier": 0}]
+        foes = [{"name": "Test Hound", "threat": "minion", "tier": 0, "person": True}]
         begun = apply_tool(sim, "start_fight", {"foes": foes, "reason": "they come"})
         assert begun.accepted, begun.reason
     else:

@@ -19,6 +19,7 @@ from pantheon.engine import (
     prices,
     rare,
     skill_growth,
+    talent_growth,
     talents,
     usable,
 )
@@ -98,6 +99,13 @@ def skill_levels(state: GameState, data: GameData) -> list[int]:
     if not affinity.on(state) or not data.affinity_rules.ledger_offers:
         return []
     return [(state.tier - 1) * 10 + n for n in sorted(_OFFER_LEVELS - {1})]
+
+
+def class_skill_levels(state: GameState, first: int, last: int) -> list[int]:
+    """The levels from `first` to `last` that offer a character with a class a skill."""
+    if state.class_id is None or affinity.on(state):
+        return []
+    return [n for n in range(first, last + 1) if n % 10 in _OFFER_LEVELS]
 
 
 @once
@@ -190,6 +198,7 @@ def offer_missed_picks(sim: Simulation) -> None:
     prices.tell(sim)
     level_pace.tell(sim)
     skill_growth.offer(sim)
+    talent_growth.offer(sim)
     changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return
@@ -708,6 +717,18 @@ def _tougher(sim: Simulation, tier: int, gains: Mapping[Any, int] | None = None)
     }
 
 
+def _grown(state: GameState, gains: Mapping[Any, int]) -> dict[str, Any]:
+    """Mana, stamina and each stat a level raises, before and after, for the level's page (MF18.S6b)."""
+    stats = {s: [n, n + gains.get(s, 0)] for s, n in state.stats.items()}
+    after = {"level": state.level + 1, "stats": {s: now for s, (_, now) in stats.items()}}
+    grown = state.model_copy(update=after)
+    return {
+        "max_mana": [state.max_mana, grown.max_mana],
+        "max_stamina": [state.max_stamina, grown.max_stamina],
+        "stats": {str(s): row for s, row in stats.items() if row[0] != row[1]},
+    }
+
+
 def renown_up(sim: Simulation) -> None:
     """An Unwritten step: pools grow as for a level (through `steps`) and a free point, but no class gains
     and no class skills (D-119)."""
@@ -755,6 +776,7 @@ def level_up(sim: Simulation) -> None:
             "gains": gains,
             "free_points": table.level_gains.free_points,
             **_tougher(sim, tier_at(state.level + 1), gains),
+            **_grown(state, gains),
             **(mixes.changed(state, sim.rules.data) if state.level % 10 == 0 else {}),  # A new tier.
         },
     )

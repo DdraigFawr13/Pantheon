@@ -1,0 +1,460 @@
+# When a character is offered more Talents, and the two ways each Talent grows (docs/specs/new-talents.md, D-257).
+#
+# `offers`: the Levels that bring three Talents to pick one from. `grows`: the Levels at which one held Talent grows
+# in one of its two ways. A game past one of them gets what it is owed, one choice at a time.
+offers: [3, 6, 9]
+grows: [4, 7]
+# The ways, by kind, or `once:<act>` for a Talent called on once a fight. What a way does is in the engine, where the
+# kind's own rule is; `held.way(1)` asks for it. Only a way with `built: true` is offered; the others come with
+# MF18.S3d. `says` are the words the player's choice is given to the engine with (`fight_move`'s `talent_says`):
+# `foe` stands for a foe's id, `intent` for one of a foe's moves.
+ways:
+  jump:
+    - text: "It also jumps when the mark runs out, not only when the marked foe is beaten."
+      built: true
+    - text: "You choose the foe it jumps to. If that foe has the mark already, the turns add up."
+      built: true
+      says: {foe: "the foe it jumps to this turn"}
+  refund:
+    - text: "It works for skills of every affinity you have."
+      built: true
+    - text: "You may get the price back as HP instead."
+      built: true
+      says: {hp: "if this skill fails, its price comes back as HP"}
+  once:turn:
+    - text: "You choose which foe takes the hit."
+      built: true
+      says: {foe: "the foe that takes the hit"}
+    - text: "You may also call on it with any other move while your companion covers you. The foe whose attack your companion takes then takes the hit."
+      built: true
+  extra_target:
+    - text: "It also works when your roll is a success at a cost."
+      built: true
+    - text: "The second foe also gets the skill's mark."
+      built: true
+  lingering:
+    - text: "A foe that runs away keeps its marks. If you meet it again before your next full rest, it still has them."
+      built: true
+    - text: "Once a fight, a foe can't shake off your mark when it otherwise would."
+      built: true
+  once:clean:
+    - text: "It also works while your companion is down, whatever HP you have."
+      built: true
+    - text: "It works with any skill, not only an attack."
+      built: true
+  first_cast_free:
+    - text: "If the first skill fails, the next one costs nothing too."
+      built: true
+    - text: "It also works for the first skill you use after a short rest, outside a fight."
+  foresight:
+    - text: "Outside a fight, once a day, you learn what a person plans to do next."
+    - text: "You also see which move a foe would choose if you guard."
+  second_element:
+    - text: "It works both ways: skills of the second affinity also count as the first."
+      built: true
+    - text: "Once a fight, a successful attack skill that has a rule of its own also leaves the marks of both affinities."
+      built: true
+  rider:
+    - text: "You may give the extra effect to your companion: the next attack on them does less, or their next attack is likelier to hit."
+      built: true
+      says: {companion: "the extra effect goes to the companion"}
+    - text: "The extra effect also comes when your roll is a success at a cost."
+      built: true
+  turncoat:
+    - text: "You may keep the borrowed affinity for a later turn of the fight."
+      built: true
+      says: {keep: "this skill does not use the borrowed affinity"}
+    - text: "Once a fight, you may take the affinity of any foe you can see, without being hurt by it."
+      built: true
+      says: {foe: "the foe whose affinity this skill takes"}
+  last_stand:
+    - text: "You may use it for your companion instead: the attack that would bring them down leaves them up."
+      built: true
+      says: {companion: "this turn it saves the companion, not the character"}
+    - text: "It also works outside fights, once a day: a fall, a trap or a poison."
+  pool_swap:
+    - text: "It works the other way too: you may pay a stamina price with mana."
+      built: true
+      says: {mana: "the skill's stamina price is paid with mana"}
+    - text: "You may split one price: what one pool can't pay, the other does."
+      built: true
+      says: {split: "the skill's own pool pays what it can, and the other pool the rest"}
+  once:swap:
+    - text: "The skill also does what your move does: an attack skill used to guard still does half its damage, and a guard skill used to attack still stops half of what it would stop."
+      built: true
+    - text: "It works with a skill of any affinity, and with one you would have to wait for."
+      built: true
+  cure:
+    - text: "It works on other people, whoever they are."
+    - text: "It can cure a poison or an illness instead of an Injury."
+  second_wind:
+    - text: "You may give the extra move to your companion."
+      built: true
+      says: {companion: "the companion makes the extra move"}
+    - text: "It may also come when your companion drops below half HP. It still comes once a fight."
+      built: true
+  momentum:
+    - text: "A miss takes away one step of the bonus, not all of it."
+      built: true
+    - text: "The bonus lasts into your next fight, if you don't rest before it."
+      built: true
+  riposte:
+    - text: "You may give the bonus to your companion."
+      built: true
+      says: {companion: "the companion's next attack gets the bonus"}
+    - text: "It also works when your guard stops only part of the attacks."
+      built: true
+  echo:
+    - text: "The cheaper skill may be of any form."
+      built: true
+    - text: "The cheaper price keeps until you use it, also in a later fight."
+      built: true
+  shade:
+    - text: "The shade may take an attack meant for your companion."
+      built: true
+      says: {companion: "this turn the shade takes an attack meant for the companion"}
+    - text: "Outside a fight, you may ask the shade one question instead."
+  choose_find:
+    - text: "You also see what grows here before you spend the time."
+    - text: "You may take one more of what you chose."
+  no_waste:
+    - text: "A failed craft still gives a weaker version of the item."
+    - text: "You may try the same craft again at once."
+  once:trick:
+    - text: "It works on every foe that can see it."
+      built: true
+    - text: "It works outside a fight, once a day."
+  once:change:
+    - text: "You choose the move the foe makes instead."
+      built: true
+      says: {intent: "the move the foe makes instead"}
+    - text: "If the foe attacks, you may have it hit another foe instead of you."
+      built: true
+      says: {foe: "the other foe its attack hits"}
+  once:open:
+    - text: "Only the foe you attack gets to hit you."
+      built: true
+    - text: "It also works on the turn you finish a spell that takes two turns and hits every foe."
+      built: true
+  wild:
+    - text: "Once a fight, when the bad result comes, a foe loses that HP instead of you."
+      built: true
+    - text: "Once a fight, you may see what your next spell will do besides, before you choose your move."
+      built: true
+  once:cow:
+    - text: "It works outside a fight, once a day: one person backs down."
+    - text: "Every weaker foe that sees it guards too."
+      built: true
+  once:settle:
+    - text: "It works again in the same fight if the first foe was the weakest one there."
+      built: true
+    - text: "The foe you settle answers one question with the truth before the day is over."
+      built: true
+  once:flee:
+    - text: "Your companion always gets away with you, even when they are down."
+      built: true
+    - text: "You may come back to the same fight, once, and no foe has seen you coming."
+      built: true
+  two_rivers:
+    - text: "You choose which two affinities, again after each full rest."
+      built: true
+    - text: "Everyday spells of one can be cast as the other."
+  innate:
+    - text: "It works twice a day."
+    - text: "You can bring one other person along, or let them do it."
+  guest:
+    - text: "You choose the guest from two."
+    - text: "The guest also brings one Common fight skill."
+  toll:
+    - text: "You may pay with mana instead of HP."
+    - text: "It works on your companion's failed roll too."
+  price_swap:
+    - text: "It works for stamina prices too."
+      built: true
+    - text: "It works with a skill you don't have enough mana for at all."
+  held_spell:
+    - text: "The attack you hold leaves its mark."
+      built: true
+    - text: "You may have your companion let the held spell go. It then doesn't end a spell you are casting over two turns."
+      built: true
+      says: {companion: "the companion lets the held spell go"}
+  own_start:
+    - text: "You also start one step in after a short rest, outside a fight."
+    - text: "You choose which of your affinities starts a step in."
+      built: true
+  join_free:
+    - text: "Your companion's skill can be one half of it."
+    - text: "The joined skill that costs nothing has no wait afterwards."
+      built: true
+  own_on_miss:
+    - text: "It also works when a foe's attack misses you, once a turn."
+      built: true
+    - text: "Once a fight, an attack skill that fails still leaves its mark."
+      built: true
+  own_empty:
+    - text: "The bonus lasts one more turn after you start building again."
+      built: true
+    - text: "The bonus also works on tricks and on talking a foe down."
+      built: true
+  join_again:
+    - text: "The second time, one half may be a different skill."
+    - text: "It works on any skill, not only a joined one."
+      built: true
+  own_from_any:
+    - text: "Plain attacks count too."
+      built: true
+    - text: "Skills that do no damage count too."
+      built: true
+  own_heal:
+    - text: "You may heal your companion instead."
+      built: true
+      says: {companion: "the healing goes to the companion"}
+    - text: "At the end of a fight you won, you also heal for what you still hold."
+      built: true
+  own_early:
+    - text: "You may spend it on somebody else's roll."
+    - text: "You may spend it after you see the roll."
+  own_carry:
+    - text: "It also keeps through a short rest."
+    - text: "Once a day, all of it carries over, not only one step."
+      built: true
+  moving_spark:
+    - text: "Between fights, you may choose where the spark sits."
+      built: true
+    - text: "Once a fight, the spark may stay where it is."
+      built: true
+  three_in_row:
+    - text: "A turn with a plain attack or a guard may stand between the skills."
+      built: true
+    - text: "The third skill also counts as the first of the next three, and it may work a second time in the fight."
+      built: true
+  half_right:
+    - text: "Once a day, ask which of the two is the false one."
+    - text: "It works on what other people tell you: one true thing, one false."
+  win_room:
+    - text: "People who weren't there hear of it by the next day."
+    - text: "It works on a crowd that is angry with you."
+  knows_someone:
+    - text: "The person can stay useful: you may go back to them."
+    - text: "It works outside towns, in a camp, an inn or on the road."
+  battle_medic:
+    - text: "You may call on it on top of another move, for a third as much."
+      built: true
+    - text: "It also ends the strain or exhaustion of a spell that went wrong."
+      built: true
+  cutting_words:
+    - text: "It works on every foe that understands you."
+      built: true
+    - text: "The foe drops its plan at once: if it was about to make a heavy attack, it makes a plain one."
+      built: true
+  second_target:
+    - text: "The other foe also gets the skill's mark."
+      built: true
+    - text: "It also works when your companion misses."
+      built: true
+  push_luck:
+    - text: "When a skill burns out, a short rest brings it back."
+      built: true
+    - text: "You may also push a skill you don't have enough mana or stamina for. It takes what you have left."
+      built: true
+  know_outcome:
+    - text: "It works outside a fight, once a day."
+    - text: "You also see your companion's next roll, and may swap the two."
+      built: true
+  make_weakness:
+    - text: "The weakness stays until your next full rest, for that foe and every other of its kind."
+      built: true
+    - text: "You may name your companion's affinity."
+  distrust_magic:
+    - text: "It protects your companion too: a heavy attack made with an affinity takes one hit less from them."
+      built: true
+    - text: "Healing skills heal you in full."
+      built: true
+  useful_curse:
+    - text: "You may switch the flaw off for one scene a day, with what it gives."
+    - text: "Choose a second flaw. You get what comes with it, but not the flaw."
+      built: true
+  small_companion:
+    - text: "It can carry a small thing back to you, or hide one."
+    - text: "At each full rest, you may give it a different skill."
+# What a skill's mark is where a way speaks of one and the skill leaves none itself: a condition the affinity's own
+# skills leave, never one that stops the foe's attack.
+marks:
+  flame: burning
+  frost: chilled
+  storm: shaken
+  tide: prone
+  wind: prone
+  stone: sundered
+  iron: sundered
+  growth: poisoned
+  beast: bleeding
+  life: withered
+  death: withered
+  blood: bleeding
+  light: blinded
+  shadow: blinded
+  mind: shaken
+  song: shaken
+  spirit: sundered
+  binding: cursed
+  space: prone
+  force: prone
+  arcane: sundered
+  poison: poisoned
+  sand: bleeding
+  illusion: confused
+  conjuring: bleeding
+  summoning: burning
+  time: withered
+# Pairs that work together, for the third Talent of an offer. Each names kinds (or `once:<act>`), and `why` is on the
+# card. The new Talents of MF18.S3c and S3d bring their own.
+pairs:
+  - of: [jump, lingering]
+    why: "a mark that lasts longer is longer there to jump."
+  - of: [jump, extra_target]
+    why: "with two foes marked, there is more often one for the mark to jump from."
+  - of: [lingering, extra_target]
+    why: "one reaches more foes, and the other keeps your marks on them longer."
+  - of: [lingering, second_element]
+    why: "one leaves a second mark, and the other makes both last longer."
+  - of: [lingering, second_target]
+    why: "one hits a second foe, and the other keeps your marks on the first longer."
+  - of: [refund, wild]
+    why: "one spends mana on every spell, and the other gives it back when a spell fails."
+  - of: [refund, push_luck]
+    why: "one lets you use a skill again at once, and the other pays you back if it fails."
+  - of: [refund, first_cast_free]
+    why: "one makes your first skill free, and the other makes a failed one free."
+  - of: ["once:open", last_stand]
+    why: "one lets every attack hit you, and the other keeps you up through it."
+  - of: ["once:open", second_wind]
+    why: "one lets every attack hit you, and the other gives you a move when that takes you below half HP."
+  - of: ["once:open", foresight]
+    why: "one shows you the turn on which the attacks are weak, and the other is best on that turn."
+  - of: ["once:open", turncoat]
+    why: "one lets a foe hit you when you choose, and the other takes that foe's affinity when it does."
+  - of: ["once:clean", second_wind]
+    why: "both wake up when you are below half HP: a free move and a sure attack in it."
+  - of: ["once:clean", last_stand]
+    why: "one keeps you up at 1 HP, and the other gives you a sure attack there."
+  - of: ["once:turn", riposte]
+    why: "both reward a guard that holds: the foe takes a hit, and your next attack is likelier to hit."
+  - of: ["once:turn", foresight]
+    why: "one shows you when the heavy attack comes, and the other sends it back."
+  - of: [riposte, foresight]
+    why: "one shows you when to guard, and the other pays you for guarding."
+  - of: [riposte, momentum]
+    why: "both add to your next attack, one after a guard and one after a hit."
+  - of: [riposte, "once:swap"]
+    why: "one lets an attack skill guard, and the other pays you for a guard that holds."
+  - of: [momentum, second_element]
+    why: "one finds more foes weak to your skills, and the other pays you for hitting again and again."
+  - of: [momentum, echo]
+    why: "both pay you for doing the same thing again: one with a better chance, one with a lower price."
+  - of: [echo, first_cast_free]
+    why: "your first skill costs nothing, and the next one like it costs less."
+  - of: [echo, wild]
+    why: "one makes every spell do more, and the other makes the next one cheaper."
+  - of: [first_cast_free, held_spell]
+    why: "one spell is ready before the fight and the first in it costs nothing."
+  - of: [held_spell, foresight]
+    why: "one shows you the turn that matters, and the other gives you a spell for it on top of your move."
+  - of: [held_spell, "once:change"]
+    why: "one makes a foe change its move, and the other lets you use the opening twice."
+  - of: [pool_swap, riposte]
+    why: "one lets stamina pay for mana skills, and the other makes the attack after a guard better."
+  - of: [pool_swap, push_luck]
+    why: "one lets you use a skill again at once, and the other pays for it from another pool."
+  - of: [price_swap, push_luck]
+    why: "one lets you use a skill again at once, and the other pays for it without mana."
+  - of: [price_swap, wild]
+    why: "one makes every spell do more, and the other lets you cast when your mana is gone."
+  - of: [price_swap, echo]
+    why: "one makes a price lower, and the other lets you pay it without mana."
+  - of: [pool_swap, wild]
+    why: "one makes every spell do more, and the other lets stamina pay for them."
+  - of: ["once:trick", first_cast_free]
+    why: "one holds a foe with an everyday spell, and the other makes your next skill free."
+  - of: ["once:trick", "once:settle"]
+    why: "one stops a foe for a turn, and the other talks one down with no roll."
+  - of: ["once:change", foresight]
+    why: "one shows you a foe's next moves, and the other changes them."
+  - of: ["once:cow", "once:settle"]
+    why: "one makes a foe step back, and the other makes one give up."
+  - of: ["once:settle", cutting_words]
+    why: "one makes a foe come for you, and the other talks another one down."
+  - of: ["once:cow", cutting_words]
+    why: "one makes a foe attack, and the other makes one guard: you choose who does what."
+  - of: ["once:flee", last_stand]
+    why: "one keeps you up at 1 HP, and the other gets you out from there."
+  - of: [second_wind, battle_medic]
+    why: "one gives you an extra move when you are hurt, and the other heals you with it."
+  - of: [last_stand, battle_medic]
+    why: "one keeps you up at 1 HP, and the other heals you from there."
+  - of: [distrust_magic, last_stand]
+    why: "one makes attacks with magic weaker, and the other stops the one that would bring you down."
+  - of: [make_weakness, turncoat]
+    why: "one gives you a foe's affinity, and the other makes another foe weak to one you have."
+  - of: [make_weakness, momentum]
+    why: "one makes a foe weak to you, and the other pays you for staying on it."
+  - of: [make_weakness, two_rivers]
+    why: "two of your affinities count as each other, so a weakness to one is a weakness to both."
+  - of: [know_outcome, "once:clean"]
+    why: "you see when your next roll is bad, and then use the attack that needs none."
+  - of: [know_outcome, "once:open"]
+    why: "you see when your next roll is bad, and then use the attack that needs none."
+  - of: [know_outcome, second_target]
+    why: "you see when your next roll will miss, and choose which foe takes the hit instead."
+  - of: [second_target, own_on_miss]
+    why: "both make something of an attack that fails."
+  - of: [rider, small_companion]
+    why: "one adds to every skill, and the other uses one more skill for you."
+  - of: [rider, first_cast_free]
+    why: "one adds an effect to your skills, and the other makes the first of them free."
+  - of: [shade, jump]
+    why: "both give you something when a foe falls."
+  - of: [shade, extra_target]
+    why: "one reaches more foes, and the other gives you a shade when one falls."
+  - of: [own_start, own_carry]
+    why: "both put you ahead at the start of a fight."
+  - of: [own_start, own_early]
+    why: "one gives you a step at the start of a fight, and the other spends it outside one."
+  - of: [own_start, own_heal]
+    why: "one builds up your affinity's own thing, and the other turns it into healing."
+  - of: [own_on_miss, own_heal]
+    why: "one builds up your affinity's own thing, and the other turns it into healing."
+  - of: [own_on_miss, own_empty]
+    why: "one helps while you hold nothing, and the other builds you up again even when you miss."
+  - of: [own_from_any, two_rivers]
+    why: "both make your affinities work as one."
+  - of: [own_from_any, own_heal]
+    why: "one builds up your affinity's own thing, and the other turns it into healing."
+  - of: [own_from_any, three_in_row]
+    why: "both reward you for using all your affinities."
+  - of: [join_free, join_again]
+    why: "your first joined skill costs nothing, and you may use one again without waiting."
+  - of: [join_free, three_in_row]
+    why: "a joined skill counts as either of its affinities, so three in a row comes easier."
+  - of: [moving_spark, three_in_row]
+    why: "one lets you use a skill again at once, and the other rewards you for changing affinity."
+  - of: [moving_spark, push_luck]
+    why: "both let you use a skill you would have to wait for."
+  - of: [innate, win_room]
+    why: "one wins a person over, and the other brings the rest of the room with them."
+  - of: [win_room, knows_someone]
+    why: "one gets you a meeting, and the other makes the most of it."
+  - of: [half_right, toll]
+    why: "one makes something of a failed roll, and the other pays to make it good."
+  - of: [toll, cure]
+    why: "one takes HP when a roll must not fail, and the other mends what that costs you."
+  - of: [choose_find, no_waste]
+    why: "one finds what you need, and the other wastes none of it."
+  - of: [guest, own_from_any]
+    why: "one brings you a new affinity each day, and the other makes other affinities feed your own."
+  - of: [guest, "once:trick"]
+    why: "one lends you everyday spells, and the other holds a foe with one."
+  - of: [useful_curse, last_stand]
+    why: "one makes running harder, and the other keeps you up when you stay."
+  - of: [small_companion, held_spell]
+    why: "each lets a skill go on top of your move."

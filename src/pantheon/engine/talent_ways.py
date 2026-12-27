@@ -1,0 +1,247 @@
+"""What the player says about a grown Talent with a move (MF18.S3b, D-257).
+
+Most ways a Talent grows work by themselves; some leave the player a choice, such as which foe a mark jumps
+to. `world/data/talent_growth.yaml` lists the words of each (`says`), `FightMove.talent_says` brings them, and
+they stand on the fight (`Fight.says`) until the turn ends, so a preview and the move read the same (GAME-02).
+A rule asks `said` or `named`. A way that works once a fight is counted by `spend` and read by `spent`.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from pantheon.engine import skill_growth
+from pantheon.engine.state import Foe, GameState, apply_event, own_copy
+from pantheon.engine.talents_held import Held, every, working
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.schemas import GameData, TalentWay
+
+if TYPE_CHECKING:
+    from pantheon.engine.tools import FightMove
+
+FOE, INTENT = "foe", "intent"  # In `says`: a foe's id, or one of a foe's moves.
+
+
+def grew(state: GameState, data: GameData, kind: str, number: int) -> Held | None:
+    """The first Talent at work of this kind that has grown in this way."""
+    return next((t for t in working(state, data, kind) if t.way(number)), None)
+
+
+def _ways(data: GameData, held: Held) -> dict[int, TalentWay]:
+    """The ways this Talent has grown in, by number."""
+    rows = data.talent_growth.ways.get(held.row.rule_key, ()) if data.talent_growth is not None else ()
+    return {n: way for n, way in enumerate(rows, 1) if held.way(n)}
+
+
+def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
+    """The words that can be said about it now, each with what it does."""
+    fight = state.fight
+    found: dict[str, str] = {}
+    for number, way in _ways(data, held).items():
+        for word, does in way.says.items():
+            if word == FOE:
+                foes = fight.reachable if fight is not None else []
+                if held.kind == "turncoat":  # Once a fight, and only from a foe that has one.
+                    foes = [f for f in foes if f.affinity and not spent(state, held, number)]
+                found |= {f.id: f"{f.name}: {does}" for f in foes}
+            elif word == INTENT:
+                found |= {i.id: f"{i.label}: {does}" for i in data.combat.intents}
+            else:
+                found[word] = does
+    return found
+
+
+def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[str]]:
+    """What is said with this move, by Talent id, or Rejected before anything is paid."""
+    if not args.talent_says:
+        return {}
+    asked = {i: said.lower().split() for i, said in args.talent_says.items()}
+    if state.fight is None:
+        raise Rejected("talent_says is for a move in a fight")
+    if asked == state.fight.says:  # It stands already: the move has begun.
+        return asked
+    known = {t.id: t for t in working(state, data)}
+    found = {}
+    for talent_id, words in asked.items():
+        held = known.get(talent_id)
+        if held is None:
+            raise Rejected(f"talent_says is for a Talent at work: {', '.join(known) or 'there is none'}")
+        able = options(state, data, held)
+        if not able:
+            raise Rejected(f"{held.label} has grown in no way that takes a choice")
+        if not words or not set(words) <= set(able):
+            raise Rejected(f"talent_says for {talent_id} takes: {', '.join(able)}")
+        if held.kind == "riposte" and not held.in_fight(state).riposte:
+            raise Rejected(f"{held.label} has no bonus ready to give")
+        found[talent_id] = words
+    ally = state.fight.ally if state.fight is not None else None
+    if any("companion" in words for words in found.values()) and (ally is None or not ally.hits_left):
+        raise Rejected("there is no companion up to give it to")
+    return found
+
+
+def _follows(
+    state: GameState, data: GameData, says: dict[str, list[str]]
+) -> list[tuple[str, dict[str, Any]]]:
+    """The events of what is said: that it stands, then what a choice does before the move itself does
+    anything, so that a price, the odds and the roll all see it."""
+    assert state.fight is not None
+    found: list[tuple[str, dict[str, Any]]] = [("talent_said", {"says": says})]
+    for held in working(state, data, "turncoat", "riposte"):
+        words = says.get(held.id, [])
+        if held.kind == "riposte" and "companion" in words:
+            assert state.fight.ally is not None
+            name, amount = state.fight.ally.name, int(held.params["bonus"])
+            tag = f"{name} is likelier to hit this turn"
+            part = {"skill": held.id, "by": held.label, "name": name, "part": "steady", "words": tag}
+            found.append(("ally_part", {**part, "amount": amount, "exchanges": 1}))
+            found.append(("talent_marks_set", {"talent": held.id, "marks": {"riposte": False}}))
+        lender = next((f for f in state.fight.reachable if f.id in words), None)
+        if held.kind == "turncoat" and lender is not None:
+            skills = int(held.params["skills"])
+            found.append(("element_lent", {"element": lender.affinity, "foe": lender.id, "skills": skills}))
+            tag = f"{held.label}: your next skill takes {lender.name}'s affinity"
+            found.append(("talent_way_used", {"talent": held.id, "way": 2, "name": held.label, "tag": tag}))
+    return found
+
+
+def using(state: GameState, data: GameData, args: FightMove) -> GameState:
+    """The state as this move finds it: how its skill and its Talents are used stand on the fight. A copy, for
+    a preview; the move itself has put it there already (`used`)."""
+    state = skill_growth.using(state, data, args)
+    if state.fight is None or not (args.talent_says or state.fight.says):
+        return state
+    says = check(state, data, args)
+    if says == state.fight.says:
+        return state
+    begun = _follows(state, data, says)
+    state = own_copy(state)
+    for type_, payload in begun:
+        apply_event(state, type_, payload)
+    return state
+
+
+def used(sim: Simulation, args: FightMove) -> None:
+    """The move begins: what the player said holds until the turn ends."""
+    skill_growth.used(sim, args)
+    fight = sim.state.fight
+    if fight is None or not (args.talent_says or fight.says):
+        return
+    says = check(sim.state, sim.rules.data, args)
+    if says != fight.says:
+        for type_, payload in _follows(sim.state, sim.rules.data, says):
+            sim.emit(type_, payload)
+
+
+def said(state: GameState, held: Held | None, word: str) -> bool:
+    return held is not None and state.fight is not None and word in state.fight.says.get(held.id, ())
+
+
+def named(state: GameState, held: Held | None) -> Foe | None:
+    """The foe the player named for it, while it stands."""
+    if held is None or state.fight is None:
+        return None
+    words = state.fight.says.get(held.id, ())
+    return next((f for f in state.fight.standing if f.id in words), None)
+
+
+def spent(state: GameState, held: Held, number: int) -> bool:
+    """Whether a way that works once a fight is used up."""
+    return number in held.in_fight(state).ways
+
+
+def spend(sim: Simulation, held: Held, number: int, tag: str = "") -> None:
+    more: dict[str, Any] = {"tag": f"{held.label}: {tag}"} if tag else {}
+    sim.emit("talent_way_used", {"talent": held.id, "way": number, "name": held.label, **more})
+
+
+def rivers(state: GameState, data: GameData) -> tuple[str, ...]:
+    """The pair of a `two_rivers` Talent: the two strongest affinities, or the two the player chose."""
+    from pantheon.engine import affinity  # Here: so this module stays below the rules that read it.
+
+    chosen = state.skill_notes.get("two_rivers", {})
+    pair = (chosen.get("one"), chosen.get("two"))
+    if grew(state, data, "two_rivers", 1) is not None and all(a in affinity.awake(state) for a in pair):
+        return (str(pair[0]), str(pair[1]))
+    return tuple(affinity.strongest(state))
+
+
+# From one fight to the next ---------------------------------------------------------------------------------
+
+
+def _kind_of(foe: Foe) -> str:
+    """What a weakness is remembered by: the creature, else the foe kind, else its name."""
+    return foe.creature or foe.kind or foe.name.casefold()
+
+
+def remember(sim: Simulation, foes: list[Foe]) -> None:
+    """Lingers, way 1: these foes get away with the marks they have on them."""
+    state = sim.state
+    if grew(state, sim.rules.data, "lingering", 1) is None:
+        return
+    more = {f.name.casefold(): dict(f.conditions) for f in foes if f.conditions}
+    if more:
+        sim.emit("foes_remembered", {"marks": {**state.foe_marks, **more}, "weak": state.foe_weak})
+
+
+def stays_weak(sim: Simulation, held: Held, foe: Foe, weak: str) -> list[Foe]:
+    """Make a Weakness, way 1: it is known of the foe's whole kind until a full rest. Returns the others of
+    that kind here."""
+    state = sim.state
+    if not held.way(1) or state.fight is None:
+        return []
+    kind = _kind_of(foe)
+    known = list(dict.fromkeys([*state.foe_weak.get(kind, []), weak]))
+    sim.emit("foes_remembered", {"marks": state.foe_marks, "weak": {**state.foe_weak, kind: known}})
+    return [f for f in state.fight.standing if f is not foe and _kind_of(f) == kind]
+
+
+def fight_begins(sim: Simulation) -> None:
+    """What outlasted the last fight is back: a Talent's own mark, the marks on a foe that got away, and the
+    weakness of a kind of foe."""
+    from pantheon.engine.magic import WEAK, apply_condition
+
+    state, data = sim.state, sim.rules.data
+    assert state.fight is not None
+    for held in working(state, data, "momentum", "echo"):
+        kept = {k: v for k, v in {"streak": held.own.kept.get("momentum")}.items() if v}
+        kept |= {"echo_form": form} if (form := held.own.kept.get("echo")) else {}
+        if kept:
+            sim.emit("talent_marks_set", {"talent": held.id, "marks": kept})
+            sim.emit("talent_kept", {"talent": held.id, "keeps": {}})
+    marks = dict(state.foe_marks)
+    for foe in state.fight.standing:
+        for condition, left in sorted(marks.pop(foe.name.casefold(), {}).items()):
+            apply_condition(sim, foe, condition, left, tag=f"{foe.name} still has your mark", exact=True)
+        for weak in state.foe_weak.get(_kind_of(foe), []):
+            label = data.affinities.label(weak)
+            tag = f"{foe.name} is still weak to {label}"
+            sim.emit("own_changed", {"key": WEAK + weak, "to": 1, "foe": foe.id, "tag": tag})
+    if marks != state.foe_marks:
+        sim.emit("foes_remembered", {"marks": marks, "weak": state.foe_weak})
+
+
+def fight_ends(sim: Simulation) -> None:
+    """Read before the fight is gone: what a grown Talent carries into the next one."""
+    state = sim.state
+    if state.fight is None:
+        return
+    remember(sim, state.fight.standing)
+    for held in working(state, sim.rules.data, "momentum", "echo"):
+        mark = held.in_fight(state)
+        value = mark.streak if held.kind == "momentum" else mark.echo_form
+        if held.way(2) and value:
+            sim.emit("talent_kept", {"talent": held.id, "keeps": {held.kind: value}})
+
+
+def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
+    """For the narrator: how each held Talent has grown, and in a fight the words a choice of it takes."""
+    found: dict[str, dict[str, Any]] = {}
+    for held in every(state, data):
+        ways = _ways(data, held)
+        if not ways:
+            continue
+        found[held.id] = {"grown": [w.text for w in ways.values()]}
+        if state.fight is not None and (able := options(state, data, held)):
+            found[held.id]["talent_says"] = able
+    return found

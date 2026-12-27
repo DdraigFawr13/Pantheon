@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import talent_draw, talent_limits
+from pantheon.engine import talent_draw, talent_limits, talent_ways
 from pantheon.engine.state import GameState, HeldTalent, TalentInFight
 from pantheon.engine.talents_held import Held, every, grown, one, silent_left, working
 from pantheon.engine.timeline import Rejected, Simulation
@@ -33,7 +33,8 @@ def free_by(state: GameState, data: GameData, skill: Skill) -> Held | None:
     kinds = (*(("join_free",) if skill.joins is not None else ()), "first_cast_free")
     for kind in kinds:
         for t in working(state, data, kind):
-            if t.in_fight(state).free_used < int(t.params["casts"]):
+            again = kind == "first_cast_free" and talent_ways.spent(state, t, 1)  # The first failed (D-257).
+            if t.in_fight(state).free_used < int(t.params["casts"]) + again:
                 return t
     return None
 
@@ -64,7 +65,7 @@ def echo_cost(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
     cuts = [
         int(t.params["percent"])
         for t in working(state, data, "echo")
-        if t.in_fight(state).echo_form == skill.form
+        if (form := t.in_fight(state).echo_form) == skill.form or (form is not None and t.way(1))
     ]
     return max(1, cost * (100 - max(cuts)) // 100) if cuts else cost
 
@@ -80,6 +81,7 @@ def fight_marks(
     clean: bool,
     stopped: bool,
     felled: bool,
+    partly: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """What an exchange leaves for the new kinds (D-156), as `exchange_ended`'s `talents` payload, by the
     Talent's id.
@@ -87,11 +89,12 @@ def fight_marks(
     `momentum`: a clean hit that counts adds `per`, up to `cap`; any attack that is not clean resets it.
     `riposte`: a guard that counts and stopped every blow readies the bonus; any attack spends it.
     `echo`: a costed skill sets the form a clean one that counts leaves, or clears it.
-    `windfall`: a felling attack with a skill that counts marks the fight for a tied Talent."""
+    `windfall`: a felling attack with a skill that counts marks the fight for a tied Talent.
+    `partly`: a guard stopped some of what came, enough for a `riposte` grown so (D-257)."""
     if state.fight is None:
         return {}
     found = {
-        t.id: _marks(t, t.in_fight(state), move, skill, clean, stopped, felled)
+        t.id: _marks(t, t.in_fight(state), move, skill, clean, stopped or (partly and t.way(2)), felled)
         for t in working(state, data, *_MARKING)
     }
     return {i: marks for i, marks in found.items() if marks}
@@ -104,7 +107,7 @@ def _marks(
     match held.kind:
         case "momentum" if move == "attack":
             if not clean:
-                return {"streak": 0}
+                return {"streak": max(0, now.streak - int(p["per"])) if held.way(1) else 0}
             if mine:
                 return {"streak": min(int(p["cap"]), now.streak + int(p["per"]))}
         case "riposte":
@@ -113,6 +116,8 @@ def _marks(
             if move == "guard" and stopped and mine:
                 return {"riposte": True}
         case "echo" if skill is not None and skill.pool is not None:
+            if not (clean and mine) and held.way(2) and not (skill.form == now.echo_form or held.way(1)):
+                return {}  # The lower price waits until it is used (D-257).
             return {"echo_form": skill.form if clean and mine else None}
         case "windfall" if felled and p.get("affinities") and mine:
             return {"gleaned": True}
@@ -134,7 +139,9 @@ def extra_loot_rolls(state: GameState, data: GameData) -> list[str]:
 
 def refund(state: GameState, data: GameData, skill: Skill) -> Held | None:
     """`refund` (D-197): a failed skill of the Talent's affinity gives its cost back."""
-    return next((t for t in working(state, data, "refund") if t.params["target"] in skill.affinities), None)
+    mine = working(state, data, "refund")
+    named = next((t for t in mine if t.params["target"] in skill.affinities), None)
+    return named or next((t for t in mine if t.way(1) and skill.affinities), None)  # D-257.
 
 
 def cure_ready(state: GameState, data: GameData) -> Held | None:
@@ -184,11 +191,13 @@ def work_bonuses(state: GameState, data: GameData, work: str) -> list[tuple[str,
 PARTS = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth"}  # Of `distrust_magic`, in words.
 
 
-def part_less(state: GameState, data: GameData, amount: int) -> int:
+def part_less(state: GameState, data: GameData, amount: int, healing: bool = False) -> int:
     """`distrust_magic` (D-216): what a blow by magic or a healing skill comes to, less its `part` rounded
     down; anything else as it is."""
     held = one(state, data, "distrust_magic")
-    return amount if held is None else amount - amount // int(held.params["part"])
+    return (
+        amount if held is None or (healing and held.way(2)) else amount - amount // int(held.params["part"])
+    )
 
 
 def name_of(state: GameState, data: GameData, wanted: str) -> str:
@@ -222,7 +231,12 @@ def offer_talents(
     if data.talents is None:
         return
     owed = talent_draw.from_before(state)
-    picks = talent_draw.draw(state, data, sim.rng, swap, legend)
+    if adds:
+        from pantheon.engine import talent_growth  # It imports this module.
+
+        picks = talent_growth.draw(sim)
+    else:
+        picks = talent_draw.draw(state, data, sim.rng, swap, legend)
     if picks:
         extra: dict[str, Any] = {"swap": True} if swap else {"adds": True} if adds else {}
         if owed or not swap:
@@ -356,14 +370,17 @@ WAYS = (1, 2)  # The two ways each Talent can grow (D-256).
 
 
 def grow(sim: Simulation, talent_id: str, way: int) -> None:
-    """One Talent held grows in one of its two ways; it may take the other another time (D-256). Nothing
-    offers this yet, and no way does anything: MF18.S3 brings both."""
+    """One Talent held grows in one of its two ways; it may take the other another time (D-257)."""
     held = named_as(sim.state, sim.rules.data, talent_id)
     if way not in WAYS:
         raise Rejected("a Talent grows in way 1 or 2")
     if way in held.own.ways:
         raise Rejected(f"{held.label} has grown that way already")
-    sim.emit("talent_grown", {"talent": held.id, "way": way, "name": held.label})
+    from pantheon.engine import talent_growth
+
+    ways = talent_growth.ways_of(sim.rules.data, held.row)
+    said = {"text": ways[way - 1].text} if ways else {}
+    sim.emit("talent_grown", {"talent": held.id, "way": way, "name": held.label, **said})
 
 
 # Words for each kind's rule, filled from the current params. The page, the sheet and the Ledger use these.
@@ -792,7 +809,7 @@ def growth_words(kind_: str, data: GameData) -> str:
 # What each act of a `once` Talent does, after "Once a fight, " (D-197).
 _ACT_WORDS = {
     "clean": "while below half HP, your attack lands clean with no roll",
-    "open": "let every blow land on you, and your attack lands as a triumph with no roll",
+    "open": "let every blow land on you, and your attack is a success with no roll",
     "swap": "guard with {an}attack skill, or attack with {a}guard skill, and it still does what it does",
     "turn": "when your guard stops a blow, turn it back: the foe takes the hit",
     "change": "make a foe pick a different next move",
@@ -948,9 +965,9 @@ def called(state: GameState, data: GameData, args: FightMove) -> Held | None:
             raise Rejected(f"{named.label} is not one to call on in a fight")
         return named
     if len(able) > 1:
-        from pantheon.engine.talent_moves import RIDES  # It imports this module.
+        from pantheon.engine.talent_moves import rides  # It imports this module.
 
-        fitting = [t for t in able if args.move in RIDES[str(act_of(t))]]
+        fitting = [t for t in able if args.move in rides(state, t)]
         if len(fitting) != 1:
             ids = ", ".join(t.id for t in fitting or able)
             raise Rejected(f"say in which_talent which Talent is called on: {ids}")
@@ -971,7 +988,11 @@ def uses_left(state: GameState, held: Held) -> int:
 
 def fight_left(state: GameState, held: Held) -> int:
     """What is left in this fight of a Talent's `uses` a fight."""
-    return max(0, int(held.params["uses"]) - held.in_fight(state).uses) if state.fight is not None else 0
+    if state.fight is None:
+        return 0
+    again = held.kind == "three_in_row" and held.way(2)  # A second use, from the third skill on (D-257).
+    again = again or (act_of(held) == "settle" and talent_ways.spent(state, held, 1))
+    return max(0, int(held.params["uses"]) + again - held.in_fight(state).uses)
 
 
 def _now(state: GameState, data: GameData, held: Held) -> str:

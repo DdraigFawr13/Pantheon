@@ -269,7 +269,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
-    "stories", "fight_tricks",
+    "stories", "fight_tricks", "talent_growth",
 )
 
 
@@ -633,6 +633,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems
         + _talent_problems(data, affinities, classes)
         + _growth_problems(data, affinities)
+        + _talent_growth_problems(data, affinities)
         + _rare_problems(data, affinities)
         + _discovery_problems(data, affinities)
         + _branch_problems(data, affinities)
@@ -983,6 +984,33 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
         problems += [
             f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - {"percent", "more", "affinity"})
         ]
+    return problems
+
+
+def _talent_growth_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every Talent that is no Legendary has its two ways, and both they and the pairs name known ones."""
+    table = data.talent_growth
+    if table is None or data.talents is None:
+        return []
+    known = {t.rule_key for t in data.talents.talents if t.rarity != "legendary"}
+    offered = {t.rule_key for t in data.talents.talents if t.rarity != "legendary" and t.offered}
+    problems = [f"talent growth: no ways for {k}" for k in sorted(offered - set(table.ways))]
+    problems += [f"talent growth: no Talent is {k}" for k in sorted(set(table.ways) - known)]
+    problems += [
+        f"talent growth: a pair names {k}, and no Talent is that"
+        for k in sorted({k for pair in table.pairs for k in pair.of} - known)
+    ]
+    problems += [
+        f"talent growth {key}: says without being built"
+        for key, ways in table.ways.items()
+        if any(w.says and not w.built for w in ways)
+    ]
+    problems += [f"talent growth: no mark for {a}" for a in sorted(affinities - set(table.marks))]
+    problems += [
+        f"talent growth: {a}'s mark {c} is no condition, or one that stops an attack"
+        for a, c in table.marks.items()
+        if a in affinities and ((row := data.condition_of(c)) is None or row.effect == "no_blow")
+    ]
     return problems
 
 

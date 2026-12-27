@@ -31,7 +31,7 @@ from itertools import zip_longest
 from typing import Any, NamedTuple
 
 from pantheon.engine import foe_hp
-from pantheon.engine.magic import apply_condition, has_effect, size_rarity, wake
+from pantheon.engine.magic import apply_condition, has_effect, hit_length, size_rarity, skill_affinities, wake
 from pantheon.engine.skill_growth import SMALL_KEEPS
 from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
 from pantheon.engine.timeline import Rejected, Simulation
@@ -423,6 +423,26 @@ def active(state: GameState, data: GameData, skill: Skill | None) -> list[Active
         return acts
     times = int(drive.params["multiplier"])  # Overdrive (D-128): every other signature is stronger.
     return [a if a is drive else Active(a.effect, _times(a.params, times)) for a in acts]
+
+
+def marks_of(state: GameState, data: GameData, skill: Skill) -> dict[str, int]:
+    """The marks a skill leaves on the foe it hits, with their turns, for a Talent that leaves them another
+    way too (D-257): the conditions of its own that need nothing first, else the mark of its affinity."""
+    if skill.form not in HIT_FORMS or data.talent_growth is None:
+        return {}
+    mine = [
+        a.params for a in active(state, data, skill) if a.kind == "condition" and not a.params.get("when")
+    ]
+    if mine:
+        return {str(p["condition"]): int(p["exchanges"]) for p in mine}
+    marks = [data.talent_growth.marks[a] for a in skill_affinities(state, data, skill)]
+    return {c: hit_length(data, c) for c in marks}
+
+
+def leave_marks(sim: Simulation, foe: Foe, skill: Skill) -> list[str]:
+    """`marks_of` this skill, put on a foe that is still up. Returns the words."""
+    marks = marks_of(sim.state, sim.rules.data, skill) if foe.hp else {}
+    return [apply_condition(sim, foe, c, turns) or "" for c, turns in marks.items()]
 
 
 def _of_kind(state: GameState, data: GameData, skill: Skill | None, kind: str) -> list[Active]:

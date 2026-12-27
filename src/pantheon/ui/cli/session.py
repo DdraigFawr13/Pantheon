@@ -63,6 +63,7 @@ from pantheon.engine import (
     rerolls,
     skill_growth,
     stories,
+    talent_growth,
     talents,
     threads,
     titles,
@@ -219,6 +220,7 @@ from pantheon.ui.cli import (
     foe_lines,
     glossary,
     growth_cards,
+    level_page,
     past_games,
     path_cards,
     phone,
@@ -229,6 +231,7 @@ from pantheon.ui.cli import (
     standing_text,
     start_picks,
     story_cards,
+    talent_growth_cards,
     tier_cards,
     tool_list,
 )
@@ -831,6 +834,7 @@ class Session:
             or prices.due(state)
             or level_pace.due(state)
             or skill_growth.due(state, data)
+            or talent_growth.offer_due(state, data)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)
@@ -854,7 +858,8 @@ class Session:
 
     def refresh_offer(self) -> None:
         """Before a screen shows it, draw an open Talent offer again when an older draw made it (D-197), and
-        make the one swap offer a fated character is owed (D-207). A character made before D-214 who has not
+        make the one swap offer a fated character is owed (D-207) and one more Talent a Level brought (D-257).
+        A character made before D-214 who has not
         begun starts by its rule."""
         tid = self.db.latest_timeline()
         if tid is None or self.pending_path.exists():
@@ -862,6 +867,7 @@ class Session:
         state = self.db.load_state(tid)
         state = self.trim_start(tid, state)
         due = talents.stale(state) or talents.legend_swap_due(state)
+        due = due or talent_growth.offer_due(state, self.rules.data)
         if due and state.created and not state.retired and not state.dead:
             self.make_offers(state)
 
@@ -2006,7 +2012,7 @@ class Session:
             due.append("path: " + ", ".join(state.path_offers))
         if state.needs_evolution:
             due.append("evolution: " + ", ".join(e.id for e in evolution_options(state, data)))
-        if state.talent_offers:
+        if state.talent_offers and not state.talent_adds:  # One more Talent can wait (D-257).
             keep = ["keep (the Talent they have)"] if talents.swap_open(state) else []
             due.append(
                 "talent: " + ", ".join([*(_talent_option(data, o) for o in state.talent_offers), *keep])
@@ -2033,6 +2039,8 @@ class Session:
             self.console.print(
                 f"Can wait: {escape(line)} (`session choose growth <id>`, between any two turns)"
             )
+        for line in talent_growth_cards.waiting_lines(state, self.world.data):
+            self.console.print(f"Can wait: {escape(line)}")
         if state.fight is None and (named := growth_cards.naming(state, self.world.data)) is not None:
             self.console.print(
                 f"Can wait: {named['name']} has grown twice and may have a name of the player's own "
@@ -2174,12 +2182,19 @@ class Session:
                     option["blurb"] = "Keep the Talent you have; this offer does not come again."
                     continue
                 option["about"] = talent_card(state, data, offered)
+            if state.talent_adds:  # D-257.
+                groups[-1]["waits"] = True
+                talent_growth_cards.say_partners(state, data, groups[-1]["options"])
+        if ways := talent_growth_cards.options(state, data):
+            group("talent_growth", talent_growth_cards.TITLE, [])
+            groups[-1] |= {"options": ways, "waits": True}
         if state.needs_evolution:
             evolved = evolution_options(state, data)
             group("evolution", "Choose your evolved class", [(e.id, e.name, "") for e in evolved])
             for option, grown in zip(groups[-1]["options"], evolved, strict=True):
                 option["about"] = class_card(state, data, grown)
-        groups.sort(key=lambda g: g["kind"] != "talent")  # The Talent comes first, before class (D-080).
+        # The Talent comes first, before class (D-080), and how one grows right after it (D-257).
+        groups.sort(key=lambda g: {"talent": 0, "talent_growth": 1}.get(g["kind"], 2))
         return groups
 
     def pretty(self, text: str) -> str:
@@ -2298,6 +2313,7 @@ class Session:
             "evolution": choose_evolution,
             "talent": talents.choose_talent,
             "talent_name": talents.name_talent,
+            "talent_growth": talent_growth.choose,
             "growth": skill_growth.choose,
             "skill_name": skill_growth.name_skill,
         }
@@ -2899,6 +2915,7 @@ class Session:
             ],
         }
         shown |= self.blows(self.load_pending())
+        shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
         # What each marked word on those cards means, once for all of them (D-211).
         foes = shown["fight"]["foes"] if shown["fight"] is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.

@@ -325,7 +325,8 @@ def test_d035_swear_with_no_god_lists_the_choices(old_save: None, tmp_path: Path
 # The Sellsword's Iron opens at class choice (D-087), so a Level 10 save is first offered the class skill
 # picks it missed on the way (D-080 (13)): four with seed 42.
 # A save past level 5 with no path is also offered one (skills rework S2, D-101), asked before the skills.
-MISSED_PICKS = ["1", "1", "1", "1", "1"]
+# Levels 3, 6 and 9 also bring a Talent each, asked first; Levels 4 and 7 a way to grow, asked last (D-257).
+MISSED_PICKS = [*["1"] * 3, "1", *["1"] * 4, *["1"] * 2]
 
 
 def ready_for_trial(tmp_path: Path) -> str:

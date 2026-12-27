@@ -602,6 +602,56 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .whoyou dl { margin: 0; display: grid; grid-template-columns: 6.4em 1fr; gap: 5px 10px; font: 1rem/1.4 var(--prose); }
 .whoyou dt { color: var(--muted); } .whoyou dd { margin: 0; }
 
+/* MF18.S6: the level moment. The card below the scene opens a full Ledger page; the page never opens by itself. */
+.moment .msub { font-size: 1rem; }
+.moment .openled { justify-self: stretch; min-height: 48px; margin-top: 6px; font-size: 1.05rem; }
+#ledgerpage { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; color: var(--ink); background: radial-gradient(120% 42% at 50% 0%, var(--glow), transparent 75%), var(--page); }
+#ledgerpage[open] { display: grid; grid-template-rows: auto 1fr auto; }
+.lphead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 4px 16px; border-bottom: 1px solid var(--line); background: var(--page); }
+.lphead b { font: 700 1.05rem var(--display); letter-spacing: .06em; color: var(--muted); }
+.lphead button { min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--muted); font: 1.2rem var(--prose); cursor: pointer; }
+.lpbody { overflow-y: auto; overscroll-behavior: contain; }
+.lpin { max-width: 680px; margin: 0 auto; padding: 14px 16px 24px; display: grid; gap: 22px; }
+.lptitle { display: grid; gap: 2px; border-bottom: 3px double var(--brass); padding-bottom: 10px; }
+.lptitle h2 { margin: 0; font: 700 2.5rem/1.05 var(--display); letter-spacing: .02em; color: var(--brass); }
+.lptitle p { margin: 0; font: 1.05rem/1.4 var(--prose); }
+.lpin h3 { margin: 0 0 8px; font: 700 1.2rem/1.2 var(--display); letter-spacing: .03em; }
+.lpin .lsay { margin: -2px 0 8px; font: 1rem/1.45 var(--prose); color: var(--muted); }
+.ups { display: grid; gap: 7px; font: 1.05rem/1.35 var(--prose); font-variant-numeric: tabular-nums; }
+.ups .up { display: grid; grid-template-columns: 1fr auto 3.2em; gap: 3px 10px; align-items: baseline; }
+.ups .was { color: var(--muted); } .ups .now { font-weight: 600; }
+.ups .plus { text-align: right; font-weight: 600; color: var(--stam); }
+.ups .track { grid-column: 1 / -1; display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--line) 80%, transparent); }
+.ups .track i { background: color-mix(in srgb, var(--c) 55%, transparent); } .ups .track b { background: var(--c); }
+.ups .same { font: .95rem/1.4 var(--prose); color: var(--muted); }
+.lpin .folds { display: grid; gap: 8px; }
+.lpin .fold .head .label { font: 600 1.05rem/1.3 var(--prose); } .lpin .fold .head .fodds { font-size: 1rem; }
+.lpin .fold .choose { justify-self: start; } .lpin .fold.took { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
+.lpin .fold.took .label::before { content: "✓ "; color: var(--brass); font-weight: 700; }
+.lpin .fold.took .choose { background: var(--brass); color: var(--page); }
+.lpin .tname { margin: 16px 0 6px; font: 600 1.05rem/1.3 var(--prose); } .lpin .tname:first-of-type { margin-top: 0; } .lpin .tname small { font: .95rem var(--prose); color: var(--muted); }
+.lpin .way { min-height: 52px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1.05rem/1.4 var(--prose); text-align: left; cursor: pointer; }
+.lpin .way.on { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; } .lpin .way.on::before { content: "✓ "; color: var(--brass); font-weight: 700; }
+.lpin .later { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; font: 1rem/1.45 var(--prose); color: var(--muted); }
+.lppoint { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.lppoint button { min-height: 60px; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); text-align: left; cursor: pointer; }
+.lppoint button b { font-weight: 600; } .lppoint button span { font-size: .95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lppoint button.on { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; } .lppoint button.on span { color: var(--ink); }
+.lpin .clear { min-height: 44px; padding: 0; background: none; border: 0; color: var(--brass); font: 600 .95rem var(--prose); cursor: pointer; }
+.lpin .gearbox { border-left: 3px solid var(--brass); padding: 2px 0 2px 12px; font: 1.05rem/1.45 var(--prose); }
+.road { list-style: none; margin: 0; padding: 0; font: 1.05rem/1.35 var(--prose); }
+.road li { position: relative; display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; padding: 5px 8px 5px 26px; }
+.road li::before { content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.road li:first-child::before { top: 50%; } .road li:last-child::before { bottom: 50%; }
+.road li::after { content: ""; position: absolute; left: 3px; top: calc(5px + .3em); width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: var(--page); box-sizing: border-box; }
+.road li.past { color: var(--muted); } .road li.past::after { background: var(--muted); border-color: var(--muted); }
+.road li.here { background: var(--brass-soft); border-radius: 8px; font-weight: 600; } .road li.here::after { background: var(--brass); border-color: var(--brass); }
+.road li.big span:last-child { color: var(--brass); font-weight: 600; }
+.lpxp { margin-top: 12px; } .lpxp .meter { font: .95rem var(--prose); } .lpxp .meter > span:first-child { font-size: .95rem; letter-spacing: .02em; text-transform: none; }
+.lpfoot { border-top: 1px solid var(--line); background: var(--page); padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.lpfoot > div { max-width: 648px; margin: 0 auto; display: grid; gap: 6px; }
+.lpfoot p { margin: 0; font: .95rem/1.35 var(--prose); } .lpfoot .row { display: flex; gap: 8px; }
+.lpfoot .primary { flex: 1; min-height: 48px; padding: 0 6px; letter-spacing: .02em; } .lpfoot .again { min-height: 48px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); padding: 0 12px; font: 700 .95rem var(--display); cursor: pointer; }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -664,6 +714,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   </div>
 </main>
+<dialog id="ledgerpage" aria-labelledby="lpTitle"></dialog>
 <dialog id="word" aria-labelledby="wordTitle"></dialog>
 
 <script>
@@ -787,7 +838,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (!(refused && screen && screen.rolled)) Object.keys(picks).forEach((k) => { if (kinds.includes(k.split("#")[0])) delete picks[k]; });
       pickNext = true;
     }
-    if (!refused && /^Pantheon (move|with):/.test(sentMsg || "")) keepAlong({});
+    if (!refused && /^Pantheon (move|with):/.test(sentMsg || "")) { keepAlong({}); if (Object.values(draft).flat().every((id) => sentMsg.includes(id))) keepLevel({}); }
     pointOpen = null; sentAt = null;
     try { sessionStorage.removeItem(SENT_KEY); } catch {}
   }
@@ -859,16 +910,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return (s.retired || s.dead ? [] : s.choice_groups || []).filter((g) => g.waits && (!s.in_progress || (pointOpen === g.kind && inHand(g).length)));
   }
   function openPoint(kind) {
+    if (lpKinds(screen).includes(kind)) { openLedger(); return; } // It stands on the level's page (MF18.S6b).
     if (along[kind]) { picks[kind] = along[kind].length > 1 ? along[kind] : along[kind][0]; keepAlong({ ...along, [kind]: undefined }); }
     pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
-    const box = el("div", "wline"), skill = g.kind !== "point", grows = g.kind === "growth", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const box = el("div", "wline"), skill = g.kind !== "point", grows = ["growth", "talent_growth"].includes(g.kind), many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const going = open ? [] : (along[g.kind] || []).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? "One more Talent to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -920,8 +972,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     mark("moment", key);
   }
   function renderWaits(lines) {
-    const box = $("waits"); box.hidden = !lines.length;
-    box.replaceChildren(...lines.map((g) => pointLine(g, pointOpen === g.kind)));
+    const box = $("waits"), level = levelLine(screen); box.hidden = !lines.length && !level;
+    box.replaceChildren(...(level ? [level] : []), ...lines.map((g) => pointLine(g, pointOpen === g.kind)));
   }
 
   // MF17.S2: a free point, a waiting skill, the paths to carry and a rarer ability to ready take no turn, so
@@ -937,25 +989,30 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (Object.keys(along).length) all[screenPath] = along; else delete all[screenPath];
     try { localStorage.setItem(ALONG_KEY, JSON.stringify(all)); } catch {}
   }
-  function alongItems(s) { // Each as the page says it and as `session tap` reads it.
+  // One way to grow a Talent that is still on offer (`needs`) is open once that Talent goes along (D-257).
+  const canGrow = (o, from = along) => !o.needs || (from.talent || []).includes(o.needs);
+  function alongItems(s, from = along) { // Each as the page says it and as `session tap` reads it.
     if (!s || !s.created || s.dead || s.retired) return [];
     const offer = (kind) => (s.choice_groups || []).find((g) => g.kind === kind && g.waits), found = [];
-    const point = offer("point"), skill = offer("skill"), growth = offer("growth"), p = s.paths;
+    const point = offer("point"), skill = offer("skill"), growth = offer("growth"), talent = offer("talent"), grown = offer("talent_growth"), p = s.paths;
     const named = (g, id) => (g ? g.options : []).find((o) => o.id === id);
-    if (point && (along.point || []).length <= point.count) (along.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
-    (along.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
-    (along.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
-    if (along.paths && p && p.open && !s.fight) {
-      const two = along.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
-      if (two.length === 2 && !two.every((x) => x.carried)) found.push({ kind: "paths", id: null, text: `Carry ${two.map((x) => x.name).join(" and ")}`, item: `paths ${along.paths.join(" ")}` });
+    if (point && (from.point || []).length <= point.count) (from.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
+    (from.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
+    (from.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
+    // D-257: a Talent and how it grows may go in one move, the Talent first.
+    (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `Talent: ${named(talent, id).name}`, item: `talent ${id}` }));
+    (from.talent_growth || []).filter((id) => named(grown, id) && canGrow(named(grown, id), from)).forEach((id) => found.push({ kind: "talent_growth", id, text: `${named(grown, id).name} grows: ${named(grown, id).about.lead}`, item: `talent_growth ${id}` }));
+    if (from.paths && p && p.open && !s.fight) {
+      const two = from.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
+      if (two.length === 2 && !two.every((x) => x.carried)) found.push({ kind: "paths", id: null, text: `Carry ${two.map((x) => x.name).join(" and ")}`, item: `paths ${from.paths.join(" ")}` });
     }
-    (along.ready || []).forEach((id) => { const x = (s.rare || []).find((y) => y.id === id && y.can_ready); if (x) found.push({ kind: "ready", id, text: `Make ${x.name} ready`, item: `ready ${id}` }); });
+    (from.ready || []).forEach((id) => { const x = (s.rare || []).find((y) => y.id === id && y.can_ready); if (x) found.push({ kind: "ready", id, text: `Make ${x.name} ready`, item: `ready ${id}` }); });
     return found;
   }
   function takeOff(x) {
     const left = [...(along[x.kind] || [])];
     if (x.id === null) left.length = 0; else left.splice(left.indexOf(x.id), 1);
-    keepAlong({ ...along, [x.kind]: left }); render();
+    keepAlong(growsWith({ ...along, [x.kind]: left })); render();
   }
   function goesAlong(kind, ids) {
     keepAlong({ ...along, [kind]: ids }); render();
@@ -1071,8 +1128,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (rollAt.of !== s.timeline) openStart(s);
     const all = s.retired ? [] : groupsAt(s, rollAt.n).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
-    if (!waits.some((g) => g.kind === pointOpen)) pointOpen = null;
-    const going = alongItems(s).map((x) => x.kind); renderWaits(waits.filter((g) => !going.includes(g.kind) || pointOpen === g.kind)); renderAlong(s); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
+    if (!waits.some((g) => g.kind === pointOpen) || lpKinds(s).includes(pointOpen)) pointOpen = null;
+    const going = alongItems(s).map((x) => x.kind); renderWaits(waits.filter((g) => !lpKinds(s).includes(g.kind) && (!going.includes(g.kind) || pointOpen === g.kind))); renderAlong(s); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);
     const groups = all.filter((g) => !g.waits || g.kind === pointOpen);
     // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
     // A roll taken here needs its skills unpacked first (`startsOf`), a moment after a reload.
@@ -1093,6 +1150,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (many && picks[slotOf(g)].length > g.count) picks[slotOf(g)] = [];
       const chosen = many ? picks[slotOf(g)] : null;
       due.append(el("h2", null, g.title));
+      if (g.later) due.append(el("div", "rsub", "The Talent you choose now can grow too: choose it first."));
       if (g.more) due.append(handRow(g));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
@@ -1220,6 +1278,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     held = blocked || naming;
     $("own").hidden = held; delete $("own").dataset.sentHid;
     status(); noteTurn(s); showNote(); openPick(sameTurn && !heard); noteAsk(s, answered, sceneFirst); openBlows();
+    if ($("ledgerpage").open) drawLedger();
   }
 
   // D-245, D-246: a starting skill pick comes with the rest of its affinity's skills in threes (`more`), and the
@@ -1227,6 +1286,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // the next; the pick is sent like any other.
   let handAt = {}; // Which hand each skill pick shows, by the offer it is for.
   function handOf(s, g) {
+    if (g.kind === "talent_growth") return { ...g, options: g.options.filter(canGrow), later: !(along.talent || []).length && g.options.some((o) => !canGrow(o)) };
     if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, rollAt.n), more: talentHands(s) };
     if (!g.more) return g;
     const cards = (startsOf(s) || {}).cards, more = g.more.map((hand) => hand.map((o) => (typeof o === "string" ? cards && cards[o] : o)));
@@ -1731,7 +1791,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const namingBox = $("naming");
   // An optional rename sits on the Character tab, under the Talent.
   function placeNaming() {
-    const tab = $("tab-character"), tc = tab.querySelector(".card.talent");
+    const tab = $("tab-character"), cards = [...tab.querySelectorAll(".card.talent")], tc = cards.find((c) => c.dataset.id === namingBox.dataset.talent) || tab.querySelector(".card.talent");
     if (!tc) { if (namingBox.parentNode !== tab) tab.prepend(namingBox); } else if (tc.nextSibling !== namingBox) tc.after(namingBox);
   }
   function renderNaming(t, blocked) {
@@ -1747,6 +1807,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (show && t.optional) dot.append(el("span", "dot"));
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
     // The Character tab is rebuilt every render, so the box (and what is typed in it) is put back each time.
+    box.dataset.talent = t.id;
     if (t.optional) placeNaming();
     else if ($("sent").nextSibling !== box) $("sent").after(box);
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
@@ -1929,8 +1990,150 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return true;
   }
 
+  // MF18.S6b (D-256): the level's own page. The card below the scene opens it; it never opens by itself and
+  // holds up nothing. Its choices are the screen's own `choice_groups`, of the kinds that `level_page` names.
+  // What is picked stays a draft on this device for each run until it is sent or goes along with the next move;
+  // from then on the page changes what goes along.
+  const DRAFT_LEVEL_KEY = "pantheon-level-picks";
+  let draft = {}, lpOpen = null;
+  function keptLevels() { try { return JSON.parse(localStorage.getItem(DRAFT_LEVEL_KEY) || "{}") || {}; } catch { return {}; } }
+  function keepLevel(items) {
+    draft = Object.fromEntries(Object.entries(items).filter(([, ids]) => ids && ids.length));
+    if (!screenPath) return;
+    const all = keptLevels();
+    if (Object.keys(draft).length) all[screenPath] = draft; else delete all[screenPath];
+    try { localStorage.setItem(DRAFT_LEVEL_KEY, JSON.stringify(all)); } catch {}
+  }
+  const lpKinds = (s) => (s && !s.dead && !s.retired && s.level_page ? s.level_page.kinds : []);
+  const lpGroup = (kind) => (screen.choice_groups || []).find((g) => g.kind === kind && g.waits);
+  const lpQueued = () => alongItems(screen).some((x) => lpKinds(screen).includes(x.kind));
+  const lpItems = (from) => alongItems(screen, from).filter((x) => lpKinds(screen).includes(x.kind));
+  // A way to grow that belongs to a Talent on offer goes when that Talent does.
+  function growsWith(items) {
+    const g = lpGroup("talent_growth"), named = (id) => g && g.options.find((o) => o.id === id);
+    return { ...items, talent_growth: (items.talent_growth || []).filter((id) => !named(id) || canGrow(named(id), items)) };
+  }
+  function lpPick(kind, ids) {
+    const q = lpQueued(), items = growsWith({ ...(q ? along : draft), [kind]: ids });
+    if (q) keepAlong(items); else keepLevel(items);
+    drawLedger();
+  }
+  function lpLeft(s) { // What the page still asks for, in words; what goes with the next move is settled.
+    const going = lpItems(along), has = (kind) => going.some((x) => x.kind === kind), kinds = lpKinds(s), out = [];
+    if (kinds.includes("talent") && !has("talent")) out.push("a Talent to choose");
+    if (kinds.includes("talent_growth") && !has("talent_growth")) out.push("a Talent that can grow");
+    if (kinds.includes("skill") && !has("skill")) out.push("a skill to choose");
+    const point = kinds.includes("point") && lpGroup("point"), n = point ? point.count - going.filter((x) => x.kind === "point").length : 0;
+    if (n > 0) out.push(n > 1 ? `${n} free points to place` : "a free point to place");
+    return out;
+  }
+  const lpNames = (list) => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+  const lpTitle = (p) => p.levels.length > 1 ? `Levels ${lpNames(p.levels)}` : `Level ${p.levels[0]}`;
+  function levelCard(s, p) {
+    const left = lpLeft(s), hp = p.ups[0], open = el("button", left.length ? "primary openled" : "back", left.length ? "Open the Ledger" : "Read the page again"); open.type = "button";
+    open.addEventListener("click", openLedger);
+    const more = s.moment_more || {}, say = [hp ? `Max HP ${hp[1]} to ${hp[2]}.` : "", p.gear ? `${p.gear[0]}.` : "", left.length ? `You have ${lpNames(left)}.` : ""].filter(Boolean).join(" ");
+    return [el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", lpTitle(p)), el("div", "msub", say), ...(p.kinds.includes("skill") ? (p.say ? [el("div", "msub", p.say)] : []) : more.say ? [el("div", "msub", more.say)] : []), open];
+  }
+  // On later turns, and beside a card of another kind, one line says what waits and opens the page again.
+  const ownCard = (s) => s.moment === "level" && s.level_page && s.level_page.ups.length && !(s.moment_more || {}).title;
+  function levelLine(s) {
+    if (!lpKinds(s).length || s.in_progress || ownCard(s)) return null;
+    const left = lpLeft(s); if (!left.length) return null;
+    const line = el("div", "wline"), b = el("button", null, "See it"), held = lpItems(draft); b.type = "button"; b.addEventListener("click", openLedger);
+    line.append(el("span", null, held.length ? `Picked but not sent yet: ${held.map((x) => x.text).join(", ")}.` : `From ${lpTitle(s.level_page)}: ${lpNames(left)}. It can wait.`), b);
+    return line;
+  }
+  function lpFold(g, o, took) { // A Talent or a skill: a name and a line, and its card on a tap.
+    const key = `${g.kind}:${o.id}`, open = lpOpen === key, box = el("div", "fold" + (open ? " open" : "") + (took ? " took" : ""));
+    const head = el("button", "head"); head.type = "button"; head.setAttribute("aria-expanded", String(open)); head.dataset.key = key;
+    head.append(el("span", "label", o.name), el("span", "fodds", o.about ? `${o.detail ? `${o.detail}. ` : ""}${o.about.lead}` : o.detail || o.blurb || ""), el("span", "turn", open ? "▴" : "▾"));
+    head.addEventListener("click", () => { lpOpen = open ? null : key; drawLedger(); });
+    box.append(head);
+    if (!open) return box;
+    const body = el("div", "fbody"), pick = el("button", "choose", took ? "Chosen ✓" : "Choose this"); pick.type = "button"; pick.setAttribute("aria-pressed", String(took));
+    pick.addEventListener("click", () => { if (!took) lpOpen = null; lpPick(g.kind, took ? [] : [o.id]); });
+    if (o.about) body.append(about(o.about, false));
+    body.append(pick); box.append(body);
+    return box;
+  }
+  function lpGrowth(sec, g, at) { // Each Talent with its ways: a sentence with nothing more to open, so one tap picks it.
+    const by = new Map(), id = (o) => o.id.split(":")[0];
+    g.options.filter((o) => canGrow(o, at)).forEach((o) => by.set(id(o), [...(by.get(id(o)) || []), o]));
+    by.forEach((ways) => {
+      const f = el("div", "folds"), name = el("div", "tname", ways[0].name); if (ways[0].needs) name.append(el("small", null, " (your new one)"));
+      ways.forEach((o) => {
+        const took = (at.talent_growth || []).includes(o.id), b = el("button", "way" + (took ? " on" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(took)); b.dataset.key = `talent_growth:${o.id}`;
+        b.textContent = o.about.lead; b.addEventListener("click", () => lpPick("talent_growth", took ? [] : [o.id])); f.append(b);
+      });
+      sec.append(name, f);
+    });
+    if (g.options.some((o) => o.needs) && !(at.talent || []).length) sec.append(el("div", "later", "Your new Talent can be the one that grows. Choose it above to see its ways here."));
+  }
+  function lpPoints(sec, g, at) {
+    const grid = el("div", "lppoint"), placed = (at.point || []).slice(0, g.count), s = screen; sec.append(el("h3", null, g.count > 1 ? `Place your ${g.count} free points` : "Place your free point"), grid);
+    g.options.forEach((o) => {
+      const n = placed.filter((id) => id === o.id).length, now = s.stats[o.id], b = el("button", n ? "on" : null); b.type = "button"; b.setAttribute("aria-pressed", String(n > 0)); b.dataset.key = `point:${o.id}`;
+      b.append(el("b", null, `${o.name} ${n ? `${now} → ${now + n}` : now}`), el("span", null, s.level_page.gives[o.id] || ""));
+      b.addEventListener("click", () => lpPick("point", g.count === 1 ? (n ? [] : [o.id]) : placed.length < g.count ? [...placed, o.id] : [...placed.slice(1), o.id])); grid.append(b);
+    });
+    if (g.count < 2) return;
+    sec.append(el("div", "left", placed.length < g.count ? `${g.count - placed.length} of ${g.count} left to place.` : "All placed. Tap another stat to move a point."));
+    if (placed.length) { const c = el("button", "clear", "Start over"); c.type = "button"; c.dataset.key = "clear"; c.addEventListener("click", () => lpPick("point", [])); sec.append(c); }
+  }
+  function drawLedger() {
+    const s = screen, p = s && s.level_page, page = $("ledgerpage"); if (!p) { page.close(); return; }
+    const old = page.querySelector(".lpbody"), top = old ? old.scrollTop : 0, focus = page.contains(document.activeElement) && document.activeElement.dataset.key;
+    const shut = () => { page.close(); render(); }, at = lpQueued() ? along : draft, items = lpItems(at);
+    const head = el("div", "lphead"), x = el("button", null, "✕"); x.type = "button"; x.dataset.key = "x"; x.setAttribute("aria-label", "Back to the story"); x.addEventListener("click", shut);
+    head.append(el("b", null, "The Ledger"), x);
+    const body = el("div", "lpbody"), all = el("div", "lpin"), title = el("div", "lptitle"), h = el("h2", null, lpTitle(p)); body.append(all); h.id = "lpTitle";
+    title.append(h); if (p.line) title.append(el("p", null, p.line)); if (p.say) title.append(el("p", null, p.say)); all.append(title);
+    const part = (name, say) => { const box = el("section"); if (name) box.append(el("h3", null, name)); if (say) box.append(el("p", "lsay", say)); all.append(box); return box; };
+    if (p.ups.length) {
+      const ups = el("div", "ups"); part("What went up").append(ups);
+      p.ups.forEach(([name, was, now, c]) => {
+        const row = el("div", "up"), n = el("span"); n.append(el("span", "was", `${was} → `), el("span", "now", now)); row.append(el("span", null, name), n, el("span", "plus", now > was ? `+${now - was}` : ""));
+        if (c) { const t = el("div", "track"), a = el("i"), b = el("b"); a.style.width = `${100 * was / now}%`; b.style.width = `${100 - 100 * was / now}%`; t.style.setProperty("--c", `var(--${c})`); t.append(a, b); row.append(t); }
+        ups.append(row);
+      });
+      ups.append(el("div", "same", p.same));
+    }
+    if (p.gear) part(p.gear[0]).append(el("div", "gearbox", p.gear[1]));
+    const open = s.in_progress ? [] : p.kinds; // Choices are made between turns only.
+    open.forEach((kind) => {
+      const g = lpGroup(kind); if (!g) return;
+      if (kind === "point") { lpPoints(part(), g, at); return; }
+      const box = part(...p.heads[kind]);
+      if (kind === "talent_growth") { lpGrowth(box, g, at); return; }
+      const f = el("div", "folds"); g.options.forEach((o) => f.append(lpFold(g, o, (at[kind] || []).includes(o.id)))); box.append(f);
+    });
+    if (p.cannot_grow) part("One Talent grows").append(el("div", "later", p.cannot_grow));
+    const ol = el("ol", "road"), road = part(p.road.title), here = p.ups.length ? p.levels : [s.level], xp = el("div", "lpxp"); road.append(ol);
+    p.road.rows.forEach(([lv, gives]) => { const li = el("li", [here.includes(lv) ? "here" : lv < here[0] ? "past" : "", lv % 10 === 0 ? "big" : ""].join(" ").trim()); li.append(el("span", null, `Level ${lv}`), el("span", null, gives)); ol.append(li); });
+    xp.append(meter(s.level % 10 ? `XP to Level ${s.level + 1}` : "XP", s.xp, s.xp_next, "var(--brass)")); road.append(xp);
+    const foot = el("div", "lpfoot"), fin = el("div"), row = el("div", "row"), button = (cls, words, tap) => { const b = el("button", cls, words); b.type = "button"; b.dataset.key = words; b.addEventListener("click", () => tap(b)); row.append(b); return b; }; foot.append(fin);
+    const says = [], tally = {}; items.forEach((x) => { if (x.kind === "point") tally[x.id] = (tally[x.id] || 0) + 1; else says.push(x.kind === "talent_growth" ? `${lpGroup("talent_growth").options.find((o) => o.id === x.id).name} grows` : x.text); });
+    Object.entries(tally).forEach(([id, n]) => says.push(`${id[0].toUpperCase()}${id.slice(1)} +${n}`));
+    fin.append(el("p", null, says.length ? says.join(" · ") : s.in_progress ? "You can choose once this turn is written." : open.length ? "What you don't choose now waits for you." : "Nothing is left to choose."), row);
+    if (items.length && !s.in_progress) {
+      const later = button("primary", "Do it with my next move", () => { if (!lpQueued()) { const mine = { ...along }; lpKinds(s).forEach((k) => { mine[k] = draft[k]; }); keepAlong(mine); keepLevel({}); } shut(); $("along").scrollIntoView({ block: "center" }); });
+      const now = button("again", "Do it now", (b) => { // With whatever else was to go along: one message carries it all.
+        const every = [...items, ...alongItems(s).filter((x) => !lpKinds(s).includes(x.kind))]; shut(); send(`Pantheon with: ${every.map((x) => x.item).join(", ")}`, b, every.map((x) => x.text.replace(/\.$/, "")).join("; ")); });
+      later.disabled = busy(); now.disabled = busy() || sendState !== "available";
+    } else button("primary", "Back to the story", shut);
+    page.replaceChildren(head, body, foot); body.scrollTop = top;
+    if (focus) { const to = [...page.querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus); if (to) to.focus({ preventScroll: true }); }
+  }
+  function openLedger() {
+    if (!screen || !screen.level_page) return;
+    lpOpen = null; showTab("story"); $("ledgerpage").replaceChildren(); drawLedger(); $("ledgerpage").showModal(); document.querySelector("#ledgerpage .lpbody").scrollTop = 0;
+  }
+  $("ledgerpage").addEventListener("cancel", () => setTimeout(render)); // Escape, or a phone's own way back.
+
   let drawBars = false;
   function momentCard(s) {
+    if (ownCard(s)) return levelCard(s, s.level_page);
     const level = (s.ledger || []).find((l) => /^Level \d+!/.test(l));
     const oath = (s.oath_list || [])[(s.oath_list || []).length - 1], more = s.moment_more || {}; // D-223: the last bar, or a new Tier.
     const [title, sub] = {
@@ -2367,7 +2570,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const talent = new DocumentFragment();
     for (const t of (s.talents || [s.talent]).filter(Boolean)) {
       const c = card(t.name, `Talent · ${t.rarity}`);
-      c.classList.add("talent");
+      c.classList.add("talent"); c.dataset.id = t.id;
       if (t.about) c.append(about(t.about)); else c.append(el("div", "talentrule", t.rule));
       if (t.now) c.append(el("div", "sub", t.now));
       if (t.next && !t.about) c.append(el("div", "sub", t.next));
@@ -2991,7 +3194,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (typeof stopScreen === "function") stopScreen();
     screenPath = path; screen = null; sentAt = null; shownTurn = null; turnToOpen = false; askKey = null; askToOpen = false; pickNext = false;
     clearCharacter(); clearCreate();
-    $("ownText").value = drafts()[path] || ""; along = alongs()[path] || {};
+    $("ownText").value = drafts()[path] || ""; along = alongs()[path] || {}; draft = keptLevels()[path] || {}; lpOpen = null; $("ledgerpage").close();
     $("note").hidden = true; renderTop(null, "Loading this run…");
     $("story").replaceChildren(el("p", "empty", "Loading this run…"));
     listenScreen(path);

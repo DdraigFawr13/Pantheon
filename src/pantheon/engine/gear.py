@@ -1,8 +1,10 @@
 """Better gear that turns up as a character grows (MF9.S2b, D-222, D-230; docs/specs/growth.md "The list").
 
-Two ladders, weapons and armour, in `rewards.yaml` `gear`. A step is due three levels after the last one; the
-next elite beaten or settled, rift floor cleared or bounty paid then finds it. The item goes in the pack: only
-the player puts it on. The one state kept is `GameState.gear_step`, the level of the last step.
+Two ladders, weapons and armour, in `rewards.yaml` `gear`. A step is due at Levels 2, 5, 8 and every third
+one after, whenever the last one came (MF18.S6b, D-256 "S6a"); the next elite beaten or settled, rift floor
+cleared or bounty paid then finds it. Steps don't add up: one find answers for every level so far. The item
+goes in the pack: only the player puts it on. The one state kept is `GameState.gear_step`, the level of the
+last step.
 
 For the four trades that improve gear, a step comes two levels after the last one, as a rare part in place of
 a find (MF12.S5c, D-238; docs/specs/crafting.md). `improve.py` says what they do with it.
@@ -68,7 +70,7 @@ def works(state: GameState, data: GameData) -> tuple[str, ...]:
     return tuple(trade.works) if trade is not None and data.crafts.improve is not None else ()
 
 
-def _by_part(state: GameState, data: GameData) -> tuple[str, ...]:
+def by_part(state: GameState, data: GameData) -> tuple[str, ...]:
     """The kinds whose steps come to this character as rare parts, never as a find."""
     bare = _no_armour(state, data)
     return tuple(k for k in works(state, data) if not (bare and k == "armour"))
@@ -77,12 +79,12 @@ def _by_part(state: GameState, data: GameData) -> tuple[str, ...]:
 def next_step(state: GameState, data: GameData) -> Item | None:
     """What a due step pays: the ladder where the character stands lower, a tie to armour, else the other. A
     kind that parts pay for is passed over; who goes without armour still finds none before their weapons."""
-    bare, by_part = _no_armour(state, data), _by_part(state, data)
+    bare, parts = _no_armour(state, data), by_part(state, data)
     weapon_first = bare or place(state, data, "weapon") < place(state, data, "armour")
     for kind in ("weapon", "armour") if weapon_first else ("armour", "weapon"):
         if (step := above(state, data, kind)) is None:
             continue
-        if kind not in by_part:
+        if kind not in parts:
             return step
         if bare:
             return None
@@ -96,7 +98,7 @@ def part_due(state: GameState, data: GameData) -> bool:
         return False
     if not _time(state, terms.first_level, terms.part_every_levels):
         return False
-    return any(above(state, data, kind) is not None for kind in _by_part(state, data))
+    return any(above(state, data, kind) is not None for kind in by_part(state, data))
 
 
 def _time(state: GameState, first: int, every: int) -> bool:
@@ -106,10 +108,54 @@ def _time(state: GameState, first: int, every: int) -> bool:
 
 
 def due(state: GameState, data: GameData) -> bool:
+    """Whether the next deed finds a step: a gear level was reached since the last one came. For who improves
+    gear it stays three levels after the last step, so that a find never crowds their rare parts."""
     terms = data.rewards.gear
     if terms is None or state.dead:
         return False
-    return _time(state, terms.first_level, terms.every_levels)
+    if by_part(state, data):
+        return _time(state, terms.first_level, terms.every_levels)
+    reached = [n for n in range(terms.first_level, state.steps + 1, terms.every_levels)]
+    return bool(reached) and (state.gear_step is None or state.gear_step < reached[-1])
+
+
+def _left(state: GameState, data: GameData, kinds: tuple[str, ...]) -> int:
+    """How many steps of these ladders are still above the character in their tier."""
+    tier, found = max(1, state.tier), 0
+    for kind in kinds:
+        ladder = _ladder(data, kind)
+        found += sum(1 for s in ladder[place(state, data, kind) :] if s.tier == tier)
+    return found
+
+
+def coming(state: GameState, data: GameData) -> str:
+    """`part` or `find` while the next deed pays a step, else empty."""
+    if part_due(state, data):
+        return "part"
+    return "find" if due(state, data) and next_step(state, data) is not None else ""
+
+
+def levels(state: GameState, data: GameData, last: int) -> list[int]:
+    """The levels up to `last` that bring a step, for the road the player reads: those behind them, and as
+    many ahead as their tier still has steps for. Who improves gear gets a part two levels after the last one,
+    so theirs count on from it."""
+    terms, parts = data.rewards.gear, by_part(state, data)
+    if terms is None:
+        return []
+    every, start = terms.every_levels, terms.first_level
+    if parts:
+        every = terms.part_every_levels
+        at = state.steps if part_due(state, data) else state.gear_step or terms.first_level
+        start = next(n for n in range(at, 0, -every) if n - every < terms.first_level)
+    all_ = list(range(start, last + 1, every))
+    left, now = _left(state, data, parts or ("weapon", "armour")), state.steps
+    if coming(state, data):
+        if now in all_:
+            now -= 1  # This level's own step is still to come.
+        else:
+            left -= 1  # One from a level behind them comes first.
+    ahead = [n for n in all_ if n > now][: max(0, left)]
+    return [n for n in all_ if n <= now] + ahead
 
 
 def find(sim: Simulation, source: str) -> dict[str, Any]:

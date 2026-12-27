@@ -43,6 +43,7 @@ from pantheon.engine import (
     rare_foes,
     skill_growth,
     stories,
+    talent_growth,
     talents,
     titles,
     trials,
@@ -118,7 +119,15 @@ from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
-from pantheon.ui.cli import foe_lines, growth_cards, improve_words, standing_text, story_cards, tier_cards
+from pantheon.ui.cli import (
+    foe_lines,
+    growth_cards,
+    improve_words,
+    standing_text,
+    story_cards,
+    talent_growth_cards,
+    tier_cards,
+)
 from pantheon.ui.cli.cards import chances, count, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
@@ -1252,7 +1261,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "skill_named":
                 lines.append(f"[bold]Skill named:[/bold] {skill(p['skill'])} is now {escape(p['name'])}")
             case "foe_spared":
-                lines.append(f"{escape(p['name'])} is beaten and left alive")
+                lines.append(escape(p.get("tag") or f"{p['name']} is beaten and left alive"))
             case "skill_invented":
                 made = p["skill"]
                 lines.append(f"[bold]Invented:[/bold] {made['name']} ({made['rarity']} {made['form']})")
@@ -1556,6 +1565,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {p['text']}")
             case "skill_refunded":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] +{p['amount']} {p['pool']} back")
+            case "last_stand" if p.get("tag"):  # It saved the companion (D-257).
+                lines.append(escape(p["tag"]))
             case "pool_paid":
                 lines.append(f"[bold]{escape(p['reason'])}:[/bold] -{p['amount']} {p['pool']}")
             case "skill_spent" if p.get("free"):
@@ -1569,7 +1580,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                     "[bold]The Ledger offers one more Talent.[/bold] Pick one: it joins yours for good"
                 )
             case "talent_grown":
-                lines.append(f"[bold]{escape(p['name'])} grows[/bold]")
+                rule = f": {escape(p['text'].rstrip('.'))}" if p.get("text") else ""
+                lines.append(f"[bold]{escape(p['name'])} grows[/bold]{rule}")
+            case "talent_way_used" if p.get("tag"):
+                lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "talent_offered":
                 lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")
             case "talent_chosen" if data is not None:
@@ -1887,6 +1901,8 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
             title = "Swap your Talent for one of three, once"
         else:
             title = "The Ledger offers a Talent, yours for good"
+            if sim.state.talent_adds:
+                title = "One more Talent: one of three, yours for good"
         talents.choose_talent(sim, _pick(ask, console, title, labels))
 
 
@@ -1895,6 +1911,9 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     data = sim.rules.data
     _talent_choice(sim, ask, console)
     offer_missed_picks(sim)  # An old save's missed class skill pick (D-080 (13)).
+    while sim.state.talent_offers:  # One more for each level that brought one (D-257).
+        _talent_choice(sim, ask, console)
+        talent_growth.offer(sim)
     if sim.state.needs_class:
         console.print(
             Panel("The Ledger opens: a page in your own handwriting that you do not remember writing.")
@@ -1937,6 +1956,9 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
             if (r := rare.row(data, i)) is not None
         ]
         rare.choose(sim, _pick(ask, console, rare.TITLE, [*options, (rare.DECLINE, "Learn none")]))
+    while ways := talent_growth_cards.options(sim.state, data):  # D-257.
+        grown = [(o["id"], f"{o['name']}: {plain(o['about']['lead'])}") for o in ways]
+        talent_growth.choose(sim, _pick(ask, console, talent_growth_cards.TITLE, grown))
     skill_growth.offer(sim)
     while sim.state.growth_offer is not None:  # D-258.
         grown = [

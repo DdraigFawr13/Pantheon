@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, gear, own, settle, skill_growth
+from pantheon.engine import foe_hp, gear, own, settle, talent_ways
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell
 from pantheon.engine.own.adapted_s8 import snowing
@@ -125,7 +125,7 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
     state, data, stat = foe_hp.current(state, rules.data), rules.data, str(check["stat"])
     if check.get("grown"):  # A small version, or one aimed at two foes (D-258).
         try:
-            state = skill_growth.using(state, data, FightMove.model_validate(check))
+            state = talent_ways.using(state, data, FightMove.model_validate(check))
         except (Rejected, ValueError):
             return Promise()
     fight, target = state.fight, check.get("target")

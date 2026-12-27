@@ -771,6 +771,8 @@ class TalentInFight(BaseModel):
     riposte: bool = False  # `riposte`: a guard stopped every blow, so the next attack gets its bonus.
     echo_form: str | None = None  # `echo`: the form of the last clean skill; its next costs less.
     gleaned: bool = False  # A tied `windfall`: one of its affinities' skills felled a foe.
+    ways: list[int] = Field(default_factory=list)  # Of the ways it has grown, those spent in this fight.
+    emptied: int = 0  # `own_empty`: the last exchange that began with none held (D-257).
 
 
 class GrownSkill(BaseModel):
@@ -882,6 +884,8 @@ class Fight(BaseModel):
     talked: bool = False  # The character has tried to talk to a foe in it.
     clean_skills: dict[str, list[str]] = Field(default_factory=dict)  # Used with success: their affinities.
     small_block: dict[str, int] = Field(default_factory=dict)  # Foe to the percent a small block takes off.
+    # What the player said about how a grown Talent works this turn, by its id (`engine/talent_ways.py`).
+    says: dict[str, list[str]] = Field(default_factory=dict)
 
     def of_talent(self, talent_id: str) -> TalentInFight:
         """What this fight keeps for one Talent, to read."""
@@ -934,7 +938,7 @@ _PASSED = {
     *("extra_move", "free_move", "first_act", "weave_skill", "weave", "held_wall", "held_block"),  # The move.
     *("held_last", "harm", "harm_by", "lost_now", "lost_last", "ambush", "back"),  # The turns before.
     *("shell", "tie", "body", "friend", "friend_blows", "ally"),  # What was around them.
-    *("way_use", "blocked", "rested", "small_block"),  # How a grown skill was used, and the turn before.
+    *("way_use", "blocked", "rested", "small_block", "says"),  # How a grown skill was used, the turn before.
     *("clean_skills", "talked"),  # Counted as they left (`_fight_deeds`).
 }
 _PLACED = {
@@ -1200,6 +1204,7 @@ class HeldTalent(BaseModel):
     cured_on: int | None = None  # The day a `cure` last cured an Injury (D-197).
     used_day: int = 0  # The day an `innate` gift or a `toll` was last used (D-079, D-197).
     used: int = 0  # Its uses that day.
+    kept: dict[str, Any] = Field(default_factory=dict)  # What it carries into the next fight (D-257).
 
     def used_on(self, day: int) -> int:
         return self.used if self.used_day == day else 0
@@ -1422,6 +1427,8 @@ class GameState(BaseModel):
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
     talent_adds: bool = False  # The open offer is for one more Talent, not for a swap (D-256).
     talent_draw: int = 0  # Which draw rules made the open offer (D-197).
+    foe_marks: dict[str, dict[str, int]] = Field(default_factory=dict)  # A foe that ran: its marks (D-257).
+    foe_weak: dict[str, list[str]] = Field(default_factory=dict)  # A kind of foe: what it was made weak to.
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
     guest: str | None = None  # The affinity visiting a `guest` Talent until the next full rest (D-197).
     guest_skills: list[str] = Field(
@@ -1686,6 +1693,12 @@ def _held(state: GameState, payload: dict[str, Any]) -> HeldTalent:
     if found is None:
         raise ValueError(f"an event about a Talent the character does not hold: {named}")
     return found
+
+
+def _streaks_end(state: GameState) -> None:
+    """Any rest ends a `momentum` bonus kept between fights (D-257)."""
+    for own in state.talents:
+        own.kept.pop("momentum", None)
 
 
 def _in_fight(state: GameState, payload: dict[str, Any]) -> TalentInFight:
@@ -2274,6 +2287,26 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _held(state, payload).name = payload["name"]
         case "talent_facet_gained":
             _held(state, payload).facets.append(payload["tier"])
+        case "talent_said":  # How a grown Talent works this turn, as the player wants it (D-257).
+            assert state.fight is not None
+            state.fight.says = {k: list(v) for k, v in payload["says"].items()}
+        case "talent_way_used":  # A way that works once a fight.
+            _in_fight(state, payload).ways.append(payload["way"])
+        case "talent_marks_set":  # What the fight keeps for one Talent, as a way it has grown leaves it.
+            for key, value in payload["marks"].items():
+                setattr(_in_fight(state, payload), key, value)
+        case "wind_given":  # Second Wind: the companion makes the extra move (D-257).
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.free_move = False
+            state.fight.ally.again += 1
+        case "foe_turns":  # A Talent makes a foe drop its move for another.
+            assert state.fight is not None
+            next(f for f in state.fight.foes if f.id == payload["foe"]).intent = payload["intent"]
+        case "talent_kept":  # For the next fight; nothing in it: that is used up or lost.
+            _held(state, payload).kept = dict(payload["keeps"])
+        case "foes_remembered":  # The marks and the made weaknesses that outlast a fight, until a full rest.
+            state.foe_marks = {k: dict(v) for k, v in payload["marks"].items()}
+            state.foe_weak = {k: list(v) for k, v in payload["weak"].items()}
         case "talent_grown":  # One of its two ways to grow is taken (D-256).
             _held(state, payload).ways.append(payload["way"])
         case "skill_spent":
@@ -2457,7 +2490,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.cooldowns = {k: v - 1 for k, v in state.cooldowns.items() if v > 1}
             if state.fight is not None:
                 state.fight.rested, state.fight.blocked = free_now, bool(payload.get("blocked"))
-                state.fight.way_use, state.fight.small_block = None, {}
+                state.fight.way_use, state.fight.small_block, state.fight.says = None, {}, {}
                 state.fight.exchange += 1
                 state.fight.paid = {}
                 state.fight.lost_last, state.fight.lost_now = state.fight.lost_now, 0
@@ -2758,6 +2791,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.meals = 0
                 state.rare_uses = {}
                 state.own_kept = None
+                state.foe_marks, state.foe_weak = {}, {}
+                _streaks_end(state)
         case "meal_eaten":
             state.meals = payload["to"]
         case "pools_restored":
@@ -2768,6 +2803,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.mana_spent -= payload["mana"]
             state.stamina_spent -= payload["stamina"]
             state.short_rests += 1
+            _streaks_end(state)
             if payload["hp"]:
                 state.downed = False
                 state.last_breath = 0

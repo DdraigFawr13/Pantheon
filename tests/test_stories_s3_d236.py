@@ -378,6 +378,7 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     assert over["story_now"] is None and over["story_end"]["shown"] == "The test ferry is gone."
     assert over["stories_done"] == [{"name": FERRY.name, "line": "The test ferry is gone."}]
     assert over["level"] == known["level"] + 1
+    assert over["level_page"]["ups"] and FERRY.name in over["level_page"]["line"], over["level_page"]["line"]
     assert over["moment"] == "level"  # Its card stands below the story's end (D-240).
     assert over["moment_more"]["grown"] == f"Max HP {known['max_hp']} to {over['max_hp']}."
     play(ferry, "I walk on", "The road was dry.")

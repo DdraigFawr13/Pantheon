@@ -120,7 +120,7 @@ def _choice_open(state: GameState, data: GameData, begun: bool) -> bool:
         or state.branch_offers
         or state.path_offers
         or state.needs_evolution
-        or state.talent_offers
+        or (state.talent_offers and not state.talent_adds)  # One more can wait (D-257).
         or state.clash is not None
     )
 

@@ -26,6 +26,7 @@ from pantheon.engine import (
     settle,
     skill_growth,
     talent_moves,
+    talent_ways,
     talents,
     way_out,
 )
@@ -225,7 +226,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     assert state.fight is not None
     if check.get("grown"):  # As the player says it is used: every line below reads it so (D-258).
         try:
-            state = skill_growth.using(state, rules.data, FightMove.model_validate(check))
+            state = talent_ways.using(state, rules.data, FightMove.model_validate(check))
         except (Rejected, ValueError):
             return None  # It has not grown that way, or the second foe is gone.
         assert state.fight is not None
