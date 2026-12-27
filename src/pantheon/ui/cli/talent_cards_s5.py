@@ -108,8 +108,8 @@ def _push_luck(t: Held) -> Card:
     return card(
         "Use a skill again without waiting for it, at a risk.",
         [
-            "Some skills make you [[wait|wait]] a few turns before you can use them again. With this Talent "
-            "you can use one of those at once.",
+            "Some skills make you [[wait|wait]] a few turns before you can use them again. This lets "
+            "you use one of those at once.",
             "You pay its cost and [[roll|roll]] for it as usual.",
             f"Each time, 1 time in {n}, the skill burns out: this use still works, but then you can't use "
             "it again until your next [[full_rest|full rest]].",
@@ -173,7 +173,7 @@ def _useful_curse(t: Held) -> Card:
             "Pale eyes: you can't read in daylight. In return, nothing can hide from you in the dark.",
             "Loud blood: you can't sneak, and you can't make a [[surprise|surprise attack]]. In return, "
             f"every fight starts with all foes [[frightened|frightened]] for {turns}.",
-            "Choose it after you take this Talent, when you are not in a fight. You can't change it later.",
+            "Choose it after you take this, when you are not in a fight. You can't change it later.",
         ],
     )
 

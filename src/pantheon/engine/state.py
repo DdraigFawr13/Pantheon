@@ -776,6 +776,13 @@ class TalentInFight(BaseModel):
     gleaned: bool = False  # A tied `windfall`: one of its affinities' skills felled a foe.
     ways: list[int] = Field(default_factory=list)  # Of the ways it has grown, those spent in this fight.
     emptied: int = 0  # `own_empty`: the last exchange that began with none held (D-257).
+    # What a Talent of MF18.S3c remembers of a skill, its price, a turn (`engine/new_talents.py`).
+    skill: str | None = None
+    pool: str | None = None
+    size: int = 0
+    at: int = 0
+    last: list[str] = Field(default_factory=list)  # `mix_magic`: the affinities of the last skill used.
+    saved: list[str] = Field(default_factory=list)  # `save_talent`: the Talents one of which works twice.
 
 
 class GrownSkill(BaseModel):
@@ -1297,6 +1304,8 @@ class GameState(BaseModel):
     rest_offers: list[list[str]] = Field(default_factory=list)  # Those of them a full rest made (D-232).
     deed_offers: list[list[str]] = Field(default_factory=list)  # And those that big deeds paid (D-256).
     big_deeds: int = 0  # Done toward the next of those (`engine/big_deeds.py`).
+    old_feats: bool = False  # Begun when levels brought Talents, and not told of feats yet (D-261).
+    feats_from: int = 0  # `steps` when it was told: up to there the older levels count.
     old_deeds: bool = False  # Begun when levels still gave skills, and not told yet.
     tasks: list[Task] = Field(default_factory=list)  # The Ledger's small ones (`engine/tasks.py`).
     tasks_begun: bool = False
@@ -1482,6 +1491,10 @@ class GameState(BaseModel):
     path: str | None = None  # The class path picked at level 5, for life (skills rework S2, D-099).
     path_offers: list[str] = Field(default_factory=list)  # An open path offer, in classes.yaml order.
     talents: list[HeldTalent] = Field(default_factory=list)  # In the order they came (D-256).
+    borrowed: HeldTalent | None = None  # The Talent that Borrowed Talent brought, until the next full rest.
+    talents_declined: list[str] = Field(
+        default_factory=list
+    )  # Offered and turned down, in that order (D-257).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
     talent_adds: bool = False  # The open offer is for one more Talent, not for a swap (D-256).
     talent_draw: int = 0  # Which draw rules made the open offer (D-197).
@@ -1524,8 +1537,13 @@ class GameState(BaseModel):
 
     @property
     def talent_ids(self) -> list[str]:
-        """The Talents held, in the order they came."""
-        return [t.id for t in self.talents]
+        """The Talents held, in the order they came, and one that is borrowed."""
+        return [t.id for t in self.held_talents]
+
+    @property
+    def held_talents(self) -> list[HeldTalent]:
+        """The character's own Talents, then one that Borrowed Talent brought (D-257)."""
+        return [*self.talents, *([self.borrowed] if self.borrowed is not None else [])]
 
     @property
     def lent_skills(self) -> list[str]:
@@ -1749,10 +1767,16 @@ def _held(state: GameState, payload: dict[str, Any]) -> HeldTalent:
     named = payload.get("talent")
     if named is None and len(state.talents) == 1:
         return state.talents[0]
-    found = next((t for t in state.talents if t.id == named), None)
+    found = next((t for t in state.held_talents if t.id == named), None)
     if found is None:
         raise ValueError(f"an event about a Talent the character does not hold: {named}")
     return found
+
+
+def _turned_down(state: GameState, taken: str | None) -> None:
+    """What was on the offer and is not taken, for Borrowed Talent (D-257)."""
+    known = dict.fromkeys([*state.talents_declined, *state.talent_offers])
+    state.talents_declined = [t for t in known if t != taken]
 
 
 def _streaks_end(state: GameState) -> None:
@@ -1820,6 +1844,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.old_prices = "prices" not in payload
             state.old_bars = "bars" not in payload
             state.old_growth = "growth" not in payload
+            state.old_feats = "feats" not in payload
             state.old_deeds = state.ruleset == "affinity" and "deeds" not in payload
         case "settings_set":  # Any key may be missing (ENG-14). A `voice` in an older save does nothing.
             state.permadeath = payload.get("permadeath", state.permadeath)
@@ -2064,6 +2089,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.tasks = [Task(**payload["task"]) if t.id == payload["from"] else t for t in state.tasks]
             state.task_swaps -= 1
             state.task_gone = payload["from"]
+        case "feats_told":
+            state.old_feats, state.feats_from = False, payload["steps"]
         case "deeds_told":
             state.old_deeds = False
         case "skill_offers_cleared":
@@ -2350,6 +2377,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_draw = payload.get("draw", 0)
             state.talent_adds = bool(payload.get("adds"))
         case "talent_chosen":
+            _turned_down(state, payload["talent"])
             if payload.get("adds") or not state.talents:
                 state.talents.append(HeldTalent(id=payload["talent"]))
             else:  # From when a character held one alone (D-256): the new one takes its place and its name.
@@ -2357,6 +2385,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.talent_offers, state.talent_adds = [], False
             state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
         case "talent_swapped":
+            _turned_down(state, payload["to"])
             left = _held(state, {})  # Only someone with one swaps it, and only its facets stay (D-079).
             state.talents[state.talents.index(left)] = HeldTalent(id=payload["to"], facets=left.facets)
             state.talent_offers = []
@@ -2365,6 +2394,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.kept_roll, state.kept_called, state.lesson_offer = 0, False, []
             state.talent_swap_done = True
         case "talent_swap_declined":
+            _turned_down(state, None)
             state.talent_offers, state.talent_swap_done = [], True
         case "element_lent":
             assert state.fight is not None
@@ -2399,6 +2429,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "foe_turns":  # A Talent makes a foe drop its move for another.
             assert state.fight is not None
             next(f for f in state.fight.foes if f.id == payload["foe"]).intent = payload["intent"]
+        case "talent_borrowed":  # Or, with no Talent named, the one that was borrowed goes back.
+            went, came = state.borrowed, payload["borrowed"]
+            if went is not None and state.fight is not None:
+                state.fight.talents.pop(went.id, None)
+            if payload.get("drops_spell"):
+                state.held_spell = None
+            state.borrowed = HeldTalent(id=came, facets=list(payload["facets"])) if came else None
+        case "block_held":  # Keep Guarding (D-257): what still stops the blows of this turn, under the move.
+            assert state.fight is not None
+            state.fight.held_block = max(state.fight.held_block, payload["percent"])
         case "talent_kept":  # For the next fight; nothing in it: that is used up or lost.
             _held(state, payload).kept = dict(payload["keeps"])
         case "foes_remembered":  # The marks and the made weaknesses that outlast a fight, until a full rest.

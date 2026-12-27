@@ -19,7 +19,8 @@ from pantheon.world.schemas import GameData, TalentWay
 if TYPE_CHECKING:
     from pantheon.engine.tools import FightMove
 
-FOE, INTENT = "foe", "intent"  # In `says`: a foe's id, or one of a foe's moves.
+# In `says`: a foe's id, one of a foe's moves, or a mark on a foe, such as `f1:burning`.
+FOE, INTENT, MARK = "foe", "intent", "mark"
 
 
 def grew(state: GameState, data: GameData, kind: str, number: int) -> Held | None:
@@ -46,6 +47,12 @@ def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
                 found |= {f.id: f"{f.name}: {does}" for f in foes}
             elif word == INTENT:
                 found |= {i.id: f"{i.label}: {does}" for i in data.combat.intents}
+            elif word == MARK:
+                up = fight.standing if fight is not None else []
+                marks = {
+                    f"{f.id}:{c}": f"{f.name}, {c}" for f in up for c, n in f.conditions.items() if n > 0
+                }
+                found |= {i: f"{of}: {does}" for i, of in marks.items()}
             else:
                 found[word] = does
     return found
@@ -60,6 +67,8 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
         raise Rejected("talent_says is for a move in a fight")
     if asked == state.fight.says:  # It stands already: the move has begun.
         return asked
+    from pantheon.engine import new_talents  # It reads this module.
+
     known = {t.id: t for t in working(state, data)}
     found = {}
     for talent_id, words in asked.items():
@@ -73,6 +82,8 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
             raise Rejected(f"talent_says for {talent_id} takes: {', '.join(able)}")
         if held.kind == "riposte" and not held.in_fight(state).riposte:
             raise Rejected(f"{held.label} has no bonus ready to give")
+        if held.kind == "follow_trick" and new_talents.trick_given(state, args.target) is None:
+            raise Rejected(f"{held.label} has no foe that was tricked")
         found[talent_id] = words
     ally = state.fight.ally if state.fight is not None else None
     if any("companion" in words for words in found.values()) and (ally is None or not ally.hits_left):
@@ -81,13 +92,15 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
 
 
 def _follows(
-    state: GameState, data: GameData, says: dict[str, list[str]]
+    state: GameState, data: GameData, says: dict[str, list[str]], target: str | None
 ) -> list[tuple[str, dict[str, Any]]]:
     """The events of what is said: that it stands, then what a choice does before the move itself does
     anything, so that a price, the odds and the roll all see it."""
+    from pantheon.engine import new_talents
+
     assert state.fight is not None
     found: list[tuple[str, dict[str, Any]]] = [("talent_said", {"says": says})]
-    for held in working(state, data, "turncoat", "riposte"):
+    for held in working(state, data, "turncoat", "riposte", "follow_trick"):
         words = says.get(held.id, [])
         if held.kind == "riposte" and "companion" in words:
             assert state.fight.ally is not None
@@ -96,6 +109,9 @@ def _follows(
             part = {"skill": held.id, "by": held.label, "name": name, "part": "steady", "words": tag}
             found.append(("ally_part", {**part, "amount": amount, "exchanges": 1}))
             found.append(("talent_marks_set", {"talent": held.id, "marks": {"riposte": False}}))
+        if held.kind == "follow_trick" and "companion" in words:
+            tricked = new_talents.trick_given(state, target)
+            found += new_talents.give_trick(held, tricked) if tricked is not None else []
         lender = next((f for f in state.fight.reachable if f.id in words), None)
         if held.kind == "turncoat" and lender is not None:
             skills = int(held.params["skills"])
@@ -114,7 +130,7 @@ def using(state: GameState, data: GameData, args: FightMove) -> GameState:
     says = check(state, data, args)
     if says == state.fight.says:
         return state
-    begun = _follows(state, data, says)
+    begun = _follows(state, data, says, args.target)
     state = own_copy(state)
     for type_, payload in begun:
         apply_event(state, type_, payload)
@@ -129,7 +145,7 @@ def used(sim: Simulation, args: FightMove) -> None:
         return
     says = check(sim.state, sim.rules.data, args)
     if says != fight.says:
-        for type_, payload in _follows(sim.state, sim.rules.data, says):
+        for type_, payload in _follows(sim.state, sim.rules.data, says, args.target):
             sim.emit(type_, payload)
 
 
@@ -169,7 +185,7 @@ def rivers(state: GameState, data: GameData) -> tuple[str, ...]:
 # From one fight to the next ---------------------------------------------------------------------------------
 
 
-def _kind_of(foe: Foe) -> str:
+def kind_of(foe: Foe) -> str:
     """What a weakness is remembered by: the creature, else the foe kind, else its name."""
     return foe.creature or foe.kind or foe.name.casefold()
 
@@ -190,16 +206,20 @@ def stays_weak(sim: Simulation, held: Held, foe: Foe, weak: str) -> list[Foe]:
     state = sim.state
     if not held.way(1) or state.fight is None:
         return []
-    kind = _kind_of(foe)
+    kind = kind_of(foe)
     known = list(dict.fromkeys([*state.foe_weak.get(kind, []), weak]))
     sim.emit("foes_remembered", {"marks": state.foe_marks, "weak": {**state.foe_weak, kind: known}})
-    return [f for f in state.fight.standing if f is not foe and _kind_of(f) == kind]
+    return [f for f in state.fight.standing if f is not foe and kind_of(f) == kind]
 
 
 def fight_begins(sim: Simulation) -> None:
     """What outlasted the last fight is back: a Talent's own mark, the marks on a foe that got away, and the
     weakness of a kind of foe."""
+    from pantheon.engine import new_talents, talents_on_talents
     from pantheon.engine.magic import WEAK, apply_condition
+
+    new_talents.fight_begins(sim)
+    talents_on_talents.fight_begins(sim)
 
     state, data = sim.state, sim.rules.data
     assert state.fight is not None
@@ -213,7 +233,7 @@ def fight_begins(sim: Simulation) -> None:
     for foe in state.fight.standing:
         for condition, left in sorted(marks.pop(foe.name.casefold(), {}).items()):
             apply_condition(sim, foe, condition, left, tag=f"{foe.name} still has your mark", exact=True)
-        for weak in state.foe_weak.get(_kind_of(foe), []):
+        for weak in state.foe_weak.get(kind_of(foe), []):
             label = data.affinities.label(weak)
             tag = f"{foe.name} is still weak to {label}"
             sim.emit("own_changed", {"key": WEAK + weak, "to": 1, "foe": foe.id, "tag": tag})
@@ -221,11 +241,14 @@ def fight_begins(sim: Simulation) -> None:
         sim.emit("foes_remembered", {"marks": marks, "weak": state.foe_weak})
 
 
-def fight_ends(sim: Simulation) -> None:
-    """Read before the fight is gone: what a grown Talent carries into the next one."""
+def fight_ends(sim: Simulation, won: bool = False) -> None:
+    """Read before the fight is gone: what a Talent carries into the next one."""
     state = sim.state
     if state.fight is None:
         return
+    from pantheon.engine import talents_on_talents  # It reads this module.
+
+    talents_on_talents.fight_ends(sim, won)
     remember(sim, state.fight.standing)
     for held in working(state, sim.rules.data, "momentum", "echo"):
         mark = held.in_fight(state)

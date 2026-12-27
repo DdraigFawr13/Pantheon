@@ -70,6 +70,7 @@ def test_no_home_changes_nothing() -> None:
             assert p.pop("prices") == 2 and p.pop("bars") == 2  # New prices and slower levels (D-256).
             assert p.pop("growth") == 1  # Skills that grow as they are used (D-258).
             assert p.pop("deeds") == 1  # New skills for big deeds (D-256).
+            assert p.pop("feats") == 1  # Feats from levels (D-261).
     recorded = json.loads(BASELINE.read_text(encoding="utf-8"))
     for (kind, p), (_, was) in zip(played, recorded, strict=True):
         if kind == "check_resolved":  # Told as a modifier, its chance in whole steps of 5 (D-259).

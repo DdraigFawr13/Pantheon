@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 import tests.test_session as sessions
-from pantheon.engine import mix_talents, own_paths, own_talents, talent_draw
+from pantheon.engine import mix_talents, own_paths, own_talents, talent_draw, talents_on_talents
 from pantheon.engine import progression as offers
 from pantheon.engine.state import GameState
 from pantheon.storage.db import Database
@@ -65,6 +65,10 @@ def test_an_offer_may_hold_what_each_rule_by_itself_allows() -> None:
             and (skills is None or talent_draw.works(DATA, t, skills))
             and own_talents.fits(state, DATA, t, skills or [])
             and mix_talents.fits(state, DATA, t, skills or [])
+            and (
+                t.kind not in talents_on_talents.KINDS
+                or talents_on_talents.goes_with(state, DATA, t) is not None
+            )
             and not (
                 t.kind == "choose_find"
                 and state.profession

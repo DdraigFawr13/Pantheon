@@ -52,6 +52,7 @@ from pantheon.engine import (
     limits,
     magic,
     mix_talents,
+    new_talents,
     offers,
     own,
     own_story,
@@ -73,6 +74,7 @@ from pantheon.engine import (
     talent_moves,
     talent_ways,
     talents,
+    talents_on_talents,
     threads,
     travel,
     trials,
@@ -1249,7 +1251,7 @@ class FightMove(_Args):
     talent_target: str | None = Field(
         default=None,
         description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target. For "
-        "one that heals: self or companion.",
+        "one that heals or hands on a tonic: self or companion.",
     )
     which_talent: str | None = Field(
         default=None,
@@ -1758,7 +1760,7 @@ class CheckTerms:
 def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> CheckTerms:
     """The one reading of a stored action's check: a fight move, a cast or a plain check (GAME-02)."""
     if "move" in check:
-        move = FightMove.model_validate(check)
+        move = _to_hardest(state, data, FightMove.model_validate(check))
         if (held := answers.asked(state)) is not None:  # MF7: it has been rolled already.
             answers.check(state, data, move, held)
             return _never_rolls(held.outcome, None, "you have rolled for this already")
@@ -1787,12 +1789,14 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         called = talents.called(state, data, move)
         act = talents.act_of(called) if called is not None else None
         if called is not None and act in talent_moves.NO_ROLL:
-            why = f"{called.label} never misses" if move.move == "attack" else "your Talent sees to it"
+            why = f"{called.label} never misses" if move.move == "attack" else f"{called.label} sees to it"
             return _never_rolls(talent_moves.NO_ROLL[act], args, why)
         third = mix_talents.third(state, data, skill_data(state, data, move.skill))
         if move.long != "begin" and third is not None:
             said = f"{third.label}: the third affinity in three turns"
             return _never_rolls(Outcome.TRIUMPH, args, said)
+        if (follows := new_talents.follows(state, data, move)) is not None:
+            return _never_rolls(Outcome.SUCCESS, args, f"{follows.label}: the foe has just been tricked")
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
         more = (*more, *settle.offer_bonus(data, move.offer))
@@ -1848,11 +1852,21 @@ def _rolled_terms(
     request = _check_request(state, data, args, move, target, activating, extra, in_fight)
     found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
     odds = check_odds(request)
-    lucky = _luck(state, data, args, move, target)
+    lucky, paid = _luck(state, data, args, move, target), _twice(args)
     second = None
-    if lucky is not None and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
-        second = lucky[0], lucky[2].name
+    if (paid or lucky) and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
+        second = (own.TWICE, paid) if paid or lucky is None else (lucky[0], lucky[2].name)
     return CheckTerms(odds, args, request, found, person, in_fight, second=second)
+
+
+class _FightCheck(RequestCheck):
+    """A fight move's check, with what the engine alone says of it."""
+
+    twice: str = ""  # The Talent by which it rolls twice, and the better counts (Pay Double, D-257).
+
+
+def _twice(args: RequestCheck) -> str:
+    return args.twice if isinstance(args, _FightCheck) else ""
 
 
 def _luck(
@@ -1878,17 +1892,19 @@ def _roll(
     failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
     player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
     result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
-    lucky = _luck(sim.state, sim.rules.data, args, move, target)
-    if lucky is None or result.automatic:
+    lucky, paid = _luck(sim.state, sim.rules.data, args, move, target), _twice(args)
+    if (lucky is None and not paid) or result.automatic:
         return result, {}
-    kind, rule, row = lucky
+    kind, name = (own.TWICE, paid) if paid or lucky is None else (lucky[0], lucky[2].name)
     if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
         return result, {}
     other = resolve_check(sim.rng, request)
-    rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
+    if lucky is not None and not paid:
+        lucky[1].lucky(sim, lucky[2], own.Check(move, args.skill, target, _category(sim.rules.data, args)))
     order = [*Outcome]  # Worst first.
     best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
-    return best, {"second": {"name": row.name, "kind": kind}}
+    both = {"both": True} if paid and {result.outcome, other.outcome} <= set(magic.CLEAN) else {}
+    return best, {"second": {"name": name, "kind": kind}, **both}
 
 
 def _saved(
@@ -3472,6 +3488,9 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     effects.check_body(state, data, used)
     own.check(state, data, used, args.target, args.choice, args.move, args.long is not None)
     talent_moves.check(state, data, args, used)
+    act = _act(state, data, args)
+    if act in (new_talents.DOUBLE, new_talents.ALL_MANA):
+        _check_worth(state, data, args, act)
     if args.long is not None and args.talent and _act(state, data, args) != "open":
         raise Rejected("a spell cast over two turns takes no such Talent")
     used = talent_moves.turned(state, data, args, used)
@@ -3511,17 +3530,63 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         forming = args.trait and trait is not None and trait.once_per_fight == "form"
         if trait is not None and trait.form_blocks_skills and (fight.form or forming):
             raise Rejected(f"no skills while {trait.name} lasts")
-        own.check_price(state, data, used, args.choice, *_skill_cost(state, data, args)[:2])
+        paid = _skill_cost(state, data, args)
+        own.check_price(state, data, used, args.choice, *paid[:2])
     else:
+        paid = (None, 0, 0)
         own.check_price(state, data, None, args.choice)
-    return RequestCheck(
+    called = talents.called(state, data, args) if act == new_talents.KEEP else None
+    if called is not None:
+        new_talents.check_keep(state, called, paid)
+    return _FightCheck(
         stat=defence_stat(state, data, args.stat, args.move),  # type: ignore[arg-type]
         difficulty=Difficulty(difficulty),
         challenge_tier=tier,
         approach=Approach.FORCE if args.move == "attack" else Approach.OTHER,
         skill=args.skill,
         stakes=f"{args.move} in the fight",
+        twice=talents.name_of(state, data, "pay_double") if act == new_talents.DOUBLE else "",
     )
+
+
+def _check_worth(state: GameState, data: GameData, args: FightMove, act: str) -> None:
+    """Refuse to pay for a better roll that would change nothing: this move needs no roll, or, for Pay Double,
+    it is rolled twice already or has been rolled (D-257)."""
+    name = talents.name_of(state, data, "pay_double" if act == new_talents.DOUBLE else "all_mana")
+    plain = args.model_copy(update={"talent": False, "which_talent": None, "talent_target": None})
+    try:
+        bare = check_terms(state, data, plain.model_dump())
+    except Rejected:
+        return  # What the Talent itself allows, such as a skill that waits.
+    if bare.sure or bare.odds.outcome is not None:
+        raise Rejected(f"this move needs no roll, so {name} would be wasted")
+    if act == new_talents.DOUBLE and bare.args is not None:
+        if legend_rolls.roll_to_use(state) is not None or adapted_talents.next_roll(state) is not None:
+            raise Rejected(f"the next roll is made already, so {name} would be wasted")
+        if _luck(state, data, bare.args, args.move, args.target) is not None:
+            raise Rejected(f"this move is rolled twice already, so {name} would be wasted")
+
+
+def _to_hardest(state: GameState, data: GameData, args: FightMove) -> FightMove:
+    """Terms for every foe at once (Talk While You Fight, D-257) are rolled against the hardest one."""
+    if state.fight is None or not args.talent or args.move != "settle" or not args.talent_says:
+        return args
+    stands = talent_ways.using(state, data, args)
+    if not new_talents.to_all(stands, data, _act(state, data, args)):
+        return args
+    more = settle.offer_bonus(data, args.offer)
+    found: list[tuple[int, str]] = []
+    for foe in state.fight.reachable:
+        one = args.model_copy(update={"target": foe.id})
+        terms = _fight_terms(stands, data, one)
+        found.append(
+            (
+                _rolled_terms(stands, data, terms, "settle", foe.id, extra=more, in_fight=True).odds.chance
+                or 0,
+                foe.id,
+            )
+        )
+    return args.model_copy(update={"target": min(found)[1]}) if found else args
 
 
 _NOT_WITH_TRICKS = (
@@ -3726,7 +3791,12 @@ def _moving_skill(state: GameState, data: GameData, args: FightMove) -> Skill | 
     return skill.model_copy(update={"effects": (*affinity.own_signatures(data, skill), *args.weave)})
 
 
-WAIT_SKIPPED = ("again", "push", "spark")  # Acts of a Talent that use a skill which still waits (MP3.S13).
+WAIT_SKIPPED = (
+    "again",
+    "push",
+    "spark",
+    new_talents.SKIP,
+)  # Acts of a Talent that use a skill which still waits (MP3.S13).
 
 
 def _grew_act(state: GameState, data: GameData, act: str, way: int) -> bool:
@@ -3757,24 +3827,28 @@ def _pool_cost(
     if name not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
     short = args.trick is None and casting.cuts(state, name, args.long)  # A trick loses the spell (D-254).
-    if skill is not None and (args.long == "finish" or short):
+    act = _act(state, data, args)
+    if skill is not None and act != new_talents.ALL_MANA and (args.long == "finish" or short):
         return skill.pool, 0, 0  # Paid for when it was begun (D-210).
-    if skill is not None and rare_field.wished(state, name):
+    if skill is not None and act != new_talents.ALL_MANA and rare_field.wished(state, name):
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
-    if skill is not None and own.covers(state, data, skill, args.choice):
+    if skill is not None and act != new_talents.ALL_MANA and own.covers(state, data, skill, args.choice):
         return skill.pool, 0, 0  # A bottled spell was paid for when it was bottled (MF15.S3).
     if skill is not None:
         limits.check(state, skill, args.target)
-    act = _act(state, data, args)
-    skipped = act in WAIT_SKIPPED or (act == "swap" and _grew_act(state, data, act, 2))
+    skipped = act in WAIT_SKIPPED
+    skipped = skipped or (act in ("swap", new_talents.ALL_MANA) and _grew_act(state, data, str(act), 2))
     if state.cooldowns.get(name) and not (skipped or (skill is not None and own.ready(state, data, skill))):
         raise Rejected(f"{args.skill} is cooling down")
+    if act == new_talents.ALL_MANA:
+        return "mana", state.mana, 0
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
-    if talents.free_by(state, data, skill) is not None:
+    if _free_by(state, data, args, skill) is not None or new_talents.free_setup(state, data, act):
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
     cost += affinity.weave_extra(data.affinity_rules, cost, len(args.weave))  # A weave's price (MA.S4).
+    cost = new_talents.charged(state, data, act, skill, cost)  # Twice, for some (D-257).
     spared = effects.hp_spared(state)
     if (cost or spared) and effects.blood_price(state, data, skill) is not None:
         if args.pay_with_stamina or args.pay_with_coin:
@@ -3817,6 +3891,13 @@ def _pool_cost(
     if percent > data.combat.overspend_limit_percent:
         raise Rejected(f"{args.skill} would overspend past the limit")
     return pool, cost, percent
+
+
+def _free_by(state: GameState, data: GameData, args: FightMove, skill: Skill) -> Held | None:
+    """The Talent that pays for this skill, also one that another Talent called on with this move sets off."""
+    if _act(state, data, args) == new_talents.ALL_MANA:
+        return None
+    return talents.free_by(state, data, skill) or talents_on_talents.pays(state, data, skill, args)
 
 
 def _swap_pool(state: GameState, data: GameData, skill: Skill) -> str:
@@ -3914,11 +3995,17 @@ def _spend_skill(
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
         drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
-    free = talents.free_by(sim.state, sim.rules.data, skill) if skill is not None and not paid else None
+    free = _free_by(sim.state, sim.rules.data, args, skill) if skill is not None and not paid else None
     swapped = args.pay_with_stamina and free is None
     if free is not None and free.kind == "join_free" and free.way(2):  # It has no wait either (D-257).
         cooldown = 0
-    if skill is not None and free is None and not paid and pool == skill.pool and not swapped:
+    if free is not None and free.kind == talents_on_talents.SPELL and free.way(2):
+        cooldown = 0
+    act = _act(sim.state, sim.rules.data, args)
+    if act == new_talents.SKIP and _grew_act(sim.state, sim.rules.data, act, 2):
+        cooldown = max(0, cooldown - 1)
+    whole = act == new_talents.ALL_MANA
+    if skill is not None and free is None and not paid and pool == skill.pool and not (swapped or whole):
         other, rest = _split_rest(sim.state, sim.rules.data, args, skill)
         if rest:
             sim.emit("pool_paid", {"pool": other, "amount": rest, "reason": f"{skill.name}, the rest"})
@@ -3937,6 +4024,7 @@ def _spend_skill(
     )
     if skill is not None:
         limits.use(sim, skill, args.target)
+    new_talents.spent(sim, skill)
     if not overspent:
         return None
     if swapped and talents.safe_swap(sim.state, sim.rules.data):
@@ -4248,13 +4336,18 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if answers.asked(sim.state) is not None:
         return answers.answer(sim, args)
     args = _on_own_stat(sim.state, sim.rules.data, args)
+    args, begun = _to_hardest(sim.state, sim.rules.data, args), len(sim.events)
     says = args.grown is not None or args.talent_says
     if not says or sim.state.fight is None or asks_price(sim.state, args):
-        return _made_move(sim, args)
+        done = _made_move(sim, args)
+        talents_on_talents.went_off(sim, begun)
+        return done
 
     def act() -> dict[str, Any]:
         talent_ways.used(sim, args)
-        return _made_move(sim, args)
+        done = _made_move(sim, args)
+        talents_on_talents.went_off(sim, begun)
+        return done
 
     return _undone_if_refused(sim, act)
 
@@ -4324,8 +4417,10 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     spends = (
         args.skill is not None and act not in talent_moves.ON_TOP
     )  # A held spell was paid for when it was cast.
+    paying, was_full = len(sim.events), _was_full(state, price[0])
     backlash = _spend_skill(sim, args, price, paid) if spends else None
     own.take_price(sim, due)
+    new_talents.paid_hp(sim, paying)
     used = talent_moves.turned(state, sim.rules.data, args, skill_data(sim.state, sim.rules.data, args.skill))
     called = talent_moves.call(sim, args)
     own.before_roll(sim, args.choice)  # MF16.
@@ -4352,6 +4447,9 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     elif (third := mix_talents.third(state, sim.rules.data, plain)) is not None:  # MF7.S11.
         mix_talents.lands(sim, third)
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
+    elif new_talents.follows(state, sim.rules.data, args) is not None:  # D-257.
+        new_talents.followed(sim, args.target)
+        checked = {"check_id": None, "outcome": Outcome.SUCCESS.value}
     else:
         more = own.choice_bonus(state, sim.rules.data, plain, args.choice)  # MF16.
         more = (*more, *settle.offer_bonus(sim.rules.data, args.offer))
@@ -4361,6 +4459,9 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     mix_talents.noted(sim, plain, args.move)
     _first_failed(sim, plain, outcome)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
+    doubled = talents.with_act(state, sim.rules.data, act) if act == new_talents.DOUBLE else None
+    if doubled is not None and plain is not None:
+        refunded = new_talents.paid_back(sim, doubled, plain, price) or refunded
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
     skill_growth.note(sim, plain, did, outcome in magic.CLEAN)
@@ -4385,7 +4486,10 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
             stat=request.stat,
             heard=heard,
         )
-    resolved["summary"] = " ".join(w for w in (kept, called, refunded, resolved["summary"]) if w)
+    back = new_talents.reclaim(sim, opened, plain, *price[:2], was_full) if spends else ""
+    tricked = new_talents.called_trick(sim, act, args.talent_target or args.target)
+    told = (kept, called, refunded, back, tricked, resolved["summary"])
+    resolved["summary"] = " ".join(w for w in told if w)
     magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
     rare_field.wish_over(sim, args.skill)
     return {
@@ -4395,6 +4499,10 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         **({"weave_backlash": woven} if woven and woven != "none" else {}),
         **resolved,
     }
+
+
+def _was_full(state: GameState, pool: str | None) -> bool:
+    return (state.mana_spent if pool == "mana" else state.stamina_spent) <= 0
 
 
 def _first_failed(sim: Simulation, skill: Skill | None, outcome: Outcome) -> None:
@@ -4437,9 +4545,13 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     did = skill_growth.deeds(state, data, skill)
+    paying, was_full = len(sim.events), _was_full(state, price[0])
     backlash = _spend_skill(sim, args, price) if long == "begin" else None
     legend_fights.note_used(sim, args)
     own.take_price(sim, due)
+    new_talents.paid_hp(sim, paying)
+    building = casting.building(state)  # What it cost when it began, for Reclaim Power (D-257).
+    whole = price[:2] if long == "begin" or building is None else (building.pool, building.cost)
     said, fell = hear_orders(sim, args.choice, skill)  # Before the spell lands.
     lost = " ".join([lost, *said]).strip()
     outcome: Outcome | None = None
@@ -4475,6 +4587,8 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     resolved = resolve_exchange(
         sim, "long", args.target, None, act=act, opened=opened, done=done, heard=([], fell)
     )
+    if lands and (back := new_talents.reclaim(sim, opened, skill, *whole, was_full)):
+        resolved["summary"] = f"{back} {resolved['summary']}"
     if outcome is not None:
         magic.count_use(sim, skill, args.move, outcome)
     return {
@@ -4591,11 +4705,14 @@ def _pay_outside(
 ) -> tuple[str | None, int]:
     """Pay for a skill used outside a fight, or on top of a move, at the price already worked out. Returns
     what a pool paid, which a refund gives back: HP or coin (D-197) never comes back."""
+    begun = len(sim.events)
     if pool in PRICES:
         _pay_price(sim, skill, pool, cost)
         pool, cost = None, 0
+    new_talents.paid_hp(sim, begun)  # Mana from Pain (D-257).
     paid = {"skill": skill.id, "pool": pool, "cost": cost, "cooldown": 0, "purpose": purpose, **more}
     sim.emit("skill_spent", paid | ({"swapped": True} if args.pay_with_stamina else {}))
+    new_talents.spent(sim, skill)
     return pool, cost
 
 
@@ -4828,21 +4945,37 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     talent_moves.check(state, sim.rules.data, args, None)
     own.check_choice(state, sim.rules.data, args.choice)
     due = own.check_price(state, sim.rules.data, None, args.choice)
-    item = _held_consumable(state, sim.rules.data, args.item)
+    act = _act(state, sim.rules.data, args)
+    whom = new_talents.drinks(state, sim.rules.data, args) if act == new_talents.DRINK else "self"
+    item = _held_consumable(state, sim.rules.data, args.item, needed=whom == "self")
+    if act == new_talents.KEEP and (held := talents.with_act(state, sim.rules.data, act)) is not None:
+        new_talents.check_keep(state, held, (None, 0, 0))
     if args.order is not None:
         companion.check_order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.check_trait(sim, args.ally_trait, args.order)
     lost = casting.on_move(sim, "item", None)  # D-210.
     own.take_price(sim, due)
-    use_consumable(sim, item)
+    opened, up = len(sim.events), len(state.fight.standing)
+    called = talent_moves.call(sim, args)
+    done = None
+    if whom == "self":
+        use_consumable(sim, item)
+    else:  # Quick Drink, once it has grown (D-257).
+        sim.emit("item_changed", {"item": item.id, "quantity": -1, "reason": "used"})
+        called = new_talents.give_tonic(sim, item.name, item.heal_percent, whom)
+    if act == new_talents.DRINK:
+        done = {"summary": called, "dropped": up - len(state.fight.standing)}
+        called = ""
     vows.drank(sim, item)
     if args.order is not None:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
-    resolved = resolve_exchange(sim, "item", None, None, choice=args.choice)
-    resolved["summary"] = f"{lost} {resolved['summary']}".strip()
+    resolved = resolve_exchange(
+        sim, "item", None, None, act=act, choice=args.choice, opened=opened, done=done
+    )
+    resolved["summary"] = " ".join(w for w in (lost, called, resolved["summary"]) if w)
     return {"item": item.id, **resolved}
 
 
@@ -4874,7 +5007,7 @@ def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
     return resolve_exchange(sim, args.move, None, None, choice=args.choice, opened=opened, done=done)
 
 
-def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> Item:
+def _held_consumable(state: GameState, data: GameData, item_id: str | None, needed: bool = True) -> Item:
     item = data.item_of(item_id or "")
     if item is None or not state.inventory.get(item.id):
         raise Rejected(f"the character carries no {item_id}")
@@ -4885,7 +5018,7 @@ def _held_consumable(state: GameState, data: GameData, item_id: str | None) -> I
         or (item.mana_percent and state.mana_spent > 0)
         or (item.stamina_percent and state.stamina_spent > 0)
     )
-    if (item.heal_percent or item.mana_percent or item.stamina_percent) and not needs:
+    if needed and (item.heal_percent or item.mana_percent or item.stamina_percent) and not needs:
         if item.heal_percent and state.wounds:
             effects.check_healing(state)
         raise Rejected(

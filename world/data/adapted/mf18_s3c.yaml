@@ -1,0 +1,22 @@
+# MF18.S3c (D-257; docs/specs/new-talents.md): 15 Talents for fights and 3 that build on another Talent. Their rules: `engine/new_talents.py` and `engine/talents_on_talents.py`. Their ways to grow and their partners: `world/data/talent_growth.yaml`.
+slice: mf18_s3c
+
+talents:
+  - {id: pay_double, name: Pay Double, rarity: uncommon, kind: pay_double, params: {uses: 1}}
+  - {id: all_my_mana, name: All My Mana, rarity: rare, kind: all_mana, params: {uses: 1, percent: 50}}
+  - {id: keep_guarding, name: Keep Guarding, rarity: uncommon, kind: keep_guarding, params: {uses: 1}}
+  - {id: skip_the_wait, name: Skip the Wait, rarity: uncommon, kind: skip_wait, params: {uses: 1}}
+  - {id: reclaim_power, name: Reclaim Power, rarity: common, kind: reclaim_power, params: {}}
+  - {id: mix_your_magic, name: Mix Your Magic, rarity: common, kind: mix_magic, params: {percent: 50}}
+  - {id: mana_from_pain, name: Mana from Pain, rarity: uncommon, kind: mana_from_pain, params: {percent: 50}}
+  - {id: magic_weapon, name: Magic Weapon, rarity: uncommon, kind: magic_weapon, params: {}}
+  - {id: one_for_all, name: One for All, rarity: rare, kind: one_for_all, params: {uses: 1}}
+  - {id: parting_sting, name: Parting Sting, rarity: uncommon, kind: parting_sting, params: {percent: 35}}
+  - {id: set_up_first, name: Set Up First, rarity: uncommon, kind: set_up_first, params: {uses: 1}}
+  - {id: learn_the_blow, name: Learn the Blow, rarity: uncommon, kind: learn_blow, params: {}}
+  - {id: follow_the_trick, name: Follow the Trick, rarity: uncommon, kind: follow_trick, params: {}}
+  - {id: talk_while_you_fight, name: Talk While You Fight, rarity: uncommon, kind: talk_fight, params: {uses: 1}}
+  - {id: quick_drink, name: Quick Drink, rarity: common, kind: quick_drink, params: {uses: 1}}
+  - {id: talent_and_spell, name: Talent and Spell, rarity: uncommon, kind: talent_and_spell, params: {uses: 1}}
+  - {id: save_a_talent, name: Save a Talent, rarity: uncommon, kind: save_talent, params: {}}
+  - {id: borrowed_talent, name: Borrowed Talent, rarity: rare, kind: borrowed_talent, params: {}}

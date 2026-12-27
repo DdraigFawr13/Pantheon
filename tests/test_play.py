@@ -377,7 +377,9 @@ def test_d037_the_game_says_when_a_trial_is_ready_and_trial_runs_it(tmp_path: Pa
     out = capsys.readouterr().out
     assert "Ascension Trial is ready" in out
     assert "Ascension Trial: Ascend" in out
-    asked, told, ended = (out.rindex(t) for t in ("If you win", "groans", "Ascension Trial: Ascend"))
+    asked, told, ended = (
+        out.rindex(t) for t in ("If you win, you rise", "groans", "Ascension Trial: Ascend")
+    )
     assert asked < told < ended  # The card, then the scene, then the result (D-223).
     assert "Your Trial: pass two steps" in out and "Trial step passed" in out
     assert state.checks_made == 2 and state.level == 11 and state.free_points == 0

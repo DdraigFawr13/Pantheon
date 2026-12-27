@@ -121,9 +121,10 @@ def _writers() -> Mapping[str, Callable[[Held], Card]]:
     """What writes the card of each kind of Talent."""
     from pantheon.ui.cli.adapted_cards_s11 import TALENTS
     from pantheon.ui.cli.talent_cards_more import MORE
+    from pantheon.ui.cli.talent_cards_s3c import S3C
     from pantheon.ui.cli.talent_cards_s5 import S5
 
-    return {**KINDS, **MORE, **S5, **TALENTS}
+    return {**KINDS, **MORE, **S5, **TALENTS, **S3C}
 
 
 def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
@@ -396,7 +397,7 @@ def _jump(t: Held) -> Card:
             f"The other foe is {name} for the next {'turn' if n == 1 else f'{n} turns'}.",
             "You can't choose which foe it is. If every foe left has it already, nothing happens.",
             "It doesn't happen when a foe [[calm|gives in]].",
-            f"This Talent doesn't make the first foe {name}. You need a skill that does.",
+            f"This doesn't make the first foe {name}. You need a skill that does.",
         ],
         facts=t.extra("Your attacks"),
     )

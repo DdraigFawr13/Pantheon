@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine import affinity, prices, skill_growth, talents
+from pantheon.engine import affinity, new_talents, prices, skill_growth, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, row_of
@@ -92,6 +92,7 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     cost = prices.now(state, skill.cost)
     cost -= cost * min(percent, _DISCOUNT_CAP) // 100
     cost = talents.echo_cost(state, data, skill, cost)  # After the capped discounts (D-156).
+    cost = new_talents.mixed(state, data, skill, cost)  # Mix Your Magic (D-257).
     cost = skill_growth.price(state, data, skill, cost)  # Half Price (D-258).
     if state.fight is None:
         return cost
