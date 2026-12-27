@@ -34,6 +34,14 @@ def _ways(data: GameData, held: Held) -> dict[int, TalentWay]:
     return {n: way for n, way in enumerate(rows, 1) if held.way(n)}
 
 
+def _friend_near(state: GameState, held: Held) -> bool:
+    """Friend in Need, way 1 (D-257): on a fight's first turn, if someone would come and has not this week."""
+    from pantheon.engine import outside_feats, talent_limits  # They read this module.
+
+    first = state.fight is not None and state.fight.exchange == 1 and not state.fight.trial
+    return first and talent_limits.refusal(state, held) is None and bool(outside_feats.friends(state))
+
+
 def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
     """The words that can be said about it now, each with what it does."""
     fight = state.fight
@@ -42,6 +50,8 @@ def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
         for word, does in way.says.items():
             if word == FOE:
                 foes = fight.reachable if fight is not None else []
+                if held.kind == "friend" and not _friend_near(state, held):
+                    foes = []
                 if held.kind == "turncoat":  # Once a fight, and only from a foe that has one.
                     foes = [f for f in foes if f.affinity and not spent(state, held, number)]
                 found |= {f.id: f"{f.name}: {does}" for f in foes}
@@ -100,7 +110,7 @@ def _follows(
 
     assert state.fight is not None
     found: list[tuple[str, dict[str, Any]]] = [("talent_said", {"says": says})]
-    for held in working(state, data, "turncoat", "riposte", "follow_trick"):
+    for held in working(state, data, "turncoat", "riposte", "follow_trick", "friend"):
         words = says.get(held.id, [])
         if held.kind == "riposte" and "companion" in words:
             assert state.fight.ally is not None
@@ -113,12 +123,23 @@ def _follows(
             tricked = new_talents.trick_given(state, target)
             found += new_talents.give_trick(held, tricked) if tricked is not None else []
         lender = next((f for f in state.fight.reachable if f.id in words), None)
+        if held.kind == "friend" and lender is not None:
+            found += _friend_holds(state, held, lender)
         if held.kind == "turncoat" and lender is not None:
             skills = int(held.params["skills"])
             found.append(("element_lent", {"element": lender.affinity, "foe": lender.id, "skills": skills}))
             tag = f"{held.label}: your next skill takes {lender.name}'s affinity"
             found.append(("talent_way_used", {"talent": held.id, "way": 2, "name": held.label, "tag": tag}))
     return found
+
+
+def _friend_holds(state: GameState, held: Held, foe: Foe) -> list[tuple[str, dict[str, Any]]]:
+    from pantheon.engine import outside_feats
+
+    comes = outside_feats.friends(state)[0].name
+    tag = f"{held.label}: {comes} turns up and holds {foe.name} back this turn"
+    on = {"foe": foe.id, "name": foe.name, "condition": "held", "exchanges": 1, "tag": tag}
+    return [("condition_applied", on), ("talent_spent", {"talent": held.id})]
 
 
 def using(state: GameState, data: GameData, args: FightMove) -> GameState:
@@ -246,9 +267,10 @@ def fight_ends(sim: Simulation, won: bool = False) -> None:
     state = sim.state
     if state.fight is None:
         return
-    from pantheon.engine import talents_on_talents  # It reads this module.
+    from pantheon.engine import outside_feats, talents_on_talents  # They read this module.
 
     talents_on_talents.fight_ends(sim, won)
+    outside_feats.fight_over(sim)
     remember(sim, state.fight.standing)
     for held in working(state, sim.rules.data, "momentum", "echo"):
         mark = held.in_fight(state)

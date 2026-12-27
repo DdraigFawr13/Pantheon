@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import gear, improve, jobs, rifts, talents
+from pantheon.engine import gear, improve, jobs, outside_feats, rifts, talent_ways, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState
@@ -210,8 +210,19 @@ def finish_craft(
     xp = terms.xp_base + terms.xp_per_level * recipe.level
     if outcome is Outcome.FAILURE:
         xp = xp * terms.failure_xp_percent // 100
+        _sell_flawed(sim, recipe)
     gained = gain_profession_xp(sim, xp, f"crafting {recipe.id}")
     return {"made": made, "spent": spent, "profession_xp": xp, **gained}
+
+
+def _sell_flawed(sim: Simulation, recipe: Recipe) -> None:
+    """Sure Hands, way 1 (D-257): what a failed craft leaves is sold for a quarter of the item's price."""
+    data = sim.rules.data
+    held, item = talent_ways.grew(sim.state, data, "no_waste", 1), data.item_of(recipe.output)
+    paid = item.value_cp // 4 if item is not None else 0
+    if held is not None and item is not None and paid:
+        reason = f"{held.label}: a flawed {item.name.lower()}, sold"
+        sim.emit("currency_changed", {"delta_cp": paid, "reason": reason})
 
 
 def finish_improve(
@@ -280,6 +291,26 @@ def check_wanted(state: GameState, data: GameData, gathering: Gathering, wanted:
         raise Rejected(f"cannot gather {', '.join(unknown)} here; this trade finds: {', '.join(able)}")
 
 
+def most_found(state: GameState, data: GameData) -> int:
+    """How many finds the best roll brings."""
+    perk = data.crafts.perks.get(state.profession or "")
+    return max(data.rewards.profession.gather_yield.values()) + (perk.gather_extra if perk is not None else 0)
+
+
+def draw(sim: Simulation, gathering: Gathering, count: int, reach: int = 0) -> list[str]:
+    """So many finds, of those open at this profession level."""
+    open_finds = [f for f in gathering.finds if f.level <= max(sim.state.profession_level, reach)]
+    total, found = sum(f.weight for f in open_finds), []
+    for _ in range(count):
+        pick, running = sim.rng.roll("loot", total), 0
+        for find in open_finds:
+            running += find.weight
+            if pick <= running:
+                found.append(find.item)
+                break
+    return found
+
+
 def finish_gather(
     sim: Simulation,
     gathering: Gathering,
@@ -291,23 +322,15 @@ def finish_gather(
     """Draw the finds the outcome allows from the finds open at this profession level. `wanted` finds take
     the place of the first drawn (Green Thumb, D-197)."""
     state, terms = sim.state, sim.rules.data.rewards.profession
-    open_finds = [f for f in gathering.finds if f.level <= max(state.profession_level, reach)]
     count = terms.gather_yield.get(outcome.value, 0)
     perk = sim.rules.data.crafts.perks.get(state.profession or "")
     if count and perk is not None:
         count += perk.gather_extra
     if not count and talents.no_waste(state, sim.rules.data):
         count = 1  # Sure Hands: a failed gathering still brings one thing home (D-197).
-    total = sum(f.weight for f in open_finds)
-    found: list[str] = []
-    for _ in range(count):
-        pick = sim.rng.roll("loot", total)
-        running = 0
-        for find in open_finds:
-            running += find.weight
-            if pick <= running:
-                found.append(find.item)
-                break
+    ahead = [] if reach else (outside_feats.seen(state, sim.rules.data) or [])  # Seen already (D-257).
+    found = [*ahead[:count], *draw(sim, gathering, count - len(ahead[:count]), reach)]
+    outside_feats.picked(sim)
     chosen = (wanted or [])[:count]
     found[: len(chosen)] = chosen
     sim.emit("gathered", {"profession": state.profession, "outcome": outcome.value, "reason": reason})

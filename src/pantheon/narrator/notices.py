@@ -85,7 +85,8 @@ def reroll_notice(payload: dict[str, Any]) -> str:
     )
     out = f"; it comes out {payload['comes_out']}" if payload.get("comes_out") else ""
     rolled = "" if payload.get("toll") else roll_sum(payload)
-    return f"***{payload.get('toll') or payload.get('way') or 'Rerolled'}: {rolled}{outcome}{out}***"
+    by = next((payload[k] for k in ("toll", "way", "late") if payload.get(k)), "Rerolled")
+    return f"***{by}: {rolled}{outcome}{out}***"
 
 
 def place_notices(text: str, events: list[EventRecord]) -> str:

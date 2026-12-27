@@ -46,6 +46,7 @@ from pantheon.engine.combat import downed_exchange
 from pantheon.engine.due import mark_due
 from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
+from pantheon.engine.own_talents import can_spend_late, spend_late
 from pantheon.engine.preview import (
     ODDS_MARKER,
     ask_first,
@@ -59,7 +60,7 @@ from pantheon.engine.preview import (
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
-from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
+from pantheon.engine.talent_days import toll, toll_held, toll_mana, toll_price, tollable
 from pantheon.engine.talents_held import one
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
@@ -411,6 +412,7 @@ SCRIBE_TOOLS = (
     "win_the_room",
     "call_contact",
     "send_animal",
+    "use_feat",
     "use_rare_skill",
     "suggest_actions",
 )
@@ -656,11 +658,27 @@ class _Turn:
         state, data = self.sim.state, self.sim.rules.data
         held = toll_held(state, data)
         assert held is not None
-        name, price = held.label, toll_price(state, held)
-        if not ask(f"The check failed. Pay {price} HP with {name} to make it succeed?"):
+        name, price, mana = held.label, toll_price(state, held), toll_mana(state, held)
+        pays = state.hp > price and ask(f"The check failed. Pay {price} HP with {name} to make it succeed?")
+        in_mana = not pays and mana is not None
+        if in_mana:
+            pays = ask(f"The check failed. Pay {mana} mana with {name} to make it succeed?")
+        if not pays:
             return
-        self.replace_result(messages, toll(self.sim, check_id), "paid with HP to turn the check")
+        what = f"paid with {'mana' if in_mana else 'HP'} to turn the check"
+        self.replace_result(messages, toll(self.sim, check_id, in_mana), what)
         self.log.append(f"toll paid for {check_id}")
+
+    def offer_late(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
+        """Spend Early, way 2 (D-257): its bonus goes on the roll just seen, before any prose."""
+        check_id = can_spend_late(self.sim)
+        if check_id is None:
+            return
+        name = talents.name_of(self.sim.state, self.sim.rules.data, "own_early")
+        if not ask(f"Spend {name} on this roll for a better result? Your next fight starts with 1 less."):
+            return
+        self.replace_result(messages, spend_late(self.sim, check_id), f"used {name}")
+        self.log.append(f"spent early on {check_id}")
 
     def apply(self, name: str, args: dict[str, Any]) -> ToolResult:
         """Apply a call. With Saved Luck, remember the turn as it stood before it (D-207)."""
@@ -1245,6 +1263,7 @@ def take_turn(
             )
         if reroll_ask is not None:
             run.offer_reroll(messages, reroll_ask)
+            run.offer_late(messages, reroll_ask)
             run.offer_toll(messages, reroll_ask)
             run.offer_way(messages, reroll_ask)
             run.offer_luck(messages, reroll_ask)

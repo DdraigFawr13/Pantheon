@@ -1,0 +1,10 @@
+# MF18.S3d (D-257; docs/specs/new-talents.md): the 6 feats for outside fights. Their rules: `engine/outside_feats.py`. Their ways to grow and their partners: `world/data/talent_growth.yaml`.
+slice: mf18_s3d
+
+talents:
+  - {id: take_your_time, name: Take Your Time, rarity: common, kind: take_time, params: {}}
+  - {id: quick_recovery, name: Quick Recovery, rarity: uncommon, kind: quick_recovery, params: {every_days: 1}}
+  - {id: start_a_rumour, name: Start a Rumour, rarity: uncommon, kind: rumour, params: {every_days: 7}}
+  - {id: what_they_want, name: What They Want, rarity: rare, kind: want, params: {every_days: 1}}
+  - {id: friend_in_need, name: Friend in Need, rarity: uncommon, kind: friend, params: {every_days: 7}}
+  - {id: leave_a_spell, name: Leave a Spell, rarity: rare, kind: leave_spell, params: {every_days: 1}}

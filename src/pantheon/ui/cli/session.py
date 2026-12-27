@@ -19,6 +19,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -114,7 +115,7 @@ from pantheon.engine.oaths import (
     rerollable,
     strongest,
 )
-from pantheon.engine.own_talents import spend_early
+from pantheon.engine.own_talents import can_spend_late, spend_early, spend_for_ally, spend_late
 from pantheon.engine.paths import choose_path, path_missed, path_name
 from pantheon.engine.preview import (
     ODDS_MARKER,
@@ -155,7 +156,7 @@ from pantheon.engine.state import (
     GameState,
     PastRecord,
 )
-from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
+from pantheon.engine.talent_days import toll, toll_held, toll_words, tollable
 from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
@@ -441,6 +442,8 @@ class Pending:
     dropped: list[dict[str, Any]] = field(default_factory=list)  # Calls given up on, recorded at commit.
     rerolled: list[str] = field(default_factory=list)  # Check ids a Fair Wager reroll replaced (D-059).
     tolled: list[str] = field(default_factory=list)  # Check ids a Pay the Toll bought (D-197).
+    toll_mana: bool = False  # In mana, with one that has grown so (D-257).
+    late: list[str] = field(default_factory=list)  # Check ids Spend Early's bonus came after (D-257).
     forgets: str | None = None  # The skill given up to stay standing (D-207).
     ways: list[str] = field(default_factory=list)  # Check ids an Always Another Way got past (D-207).
     put_away: list[str] = field(default_factory=list)  # Check ids whose good roll Saved Luck kept (D-207).
@@ -786,7 +789,12 @@ class Session:
         """Run a recorded reroll, then a recorded toll (D-197) or another way (D-207), right after the check
         it names; its result replaces that check's."""
         allowed: set[int] = set()
-        steps = ((pending.rerolled, reroll), (pending.tolled, toll), (pending.ways, take_way))
+        steps = (
+            (pending.rerolled, reroll),
+            (pending.late, spend_late),
+            (pending.tolled, partial(toll, mana=pending.toll_mana)),
+            (pending.ways, take_way),
+        )
         for recorded, again in steps:
             if sim.last_roll is None or sim.last_roll not in recorded:
                 continue
@@ -1123,8 +1131,19 @@ class Session:
             if tollable(run.sim) is not None:
                 payer = toll_held(run.sim.state, run.sim.rules.data)
                 assert payer is not None
-                price = toll_price(run.sim.state, payer)
-                out(f"The check failed: ask if the player pays {price} HP to pass; `session toll` pays it.")
+                price = toll_words(run.sim.state, payer)
+                mana = " (`session toll mana` in mana)" if "mana" in price else ""
+                out(
+                    f"The check failed: ask if the player pays {price} to pass; `session toll` pays it{mana}."
+                )
+            if can_spend_late(run.sim) is not None:
+                name = talents.name_of(run.sim.state, run.sim.rules.data, "own_early")
+                out(
+                    escape(
+                        f"Ask if the player spends {name} on this roll, which then has a better result; the "
+                        "next fight starts with 1 less. `session early` does it."
+                    )
+                )
             if run.could_forget:
                 out(
                     "A blow brings the character down: before any prose, ask if the player gives up one "
@@ -1758,6 +1777,8 @@ class Session:
                 calls=self.rolled_calls(pending.calls),
                 rerolled=pending.rerolled,
                 tolled=pending.tolled,
+                toll_mana=pending.toll_mana,
+                late=pending.late,
                 forgets=pending.forgets,
                 ways=pending.ways,
                 put_away=pending.put_away,
@@ -1966,20 +1987,20 @@ class Session:
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
 
-    def toll(self) -> None:
-        """Pay the Toll: buy the failed check with HP before any prose (D-197)."""
+    def toll(self, mana: bool = False) -> None:
+        """Pay the Toll: buy the failed check with HP before any prose (D-197), or with mana (D-257)."""
         pending = self.need_pending()
         if pending.narration is not None:
             raise SessionError("The prose is written; the toll is paid right after the failed check.")
         run = self.replay(pending)
         check_id = tollable(run.sim)
         try:
-            if check_id is None:
-                toll(run.sim, run.sim.last_check or "")
+            toll(run.sim, check_id or run.sim.last_check or "", mana)
         except Rejected as exc:
             raise SessionError(f"No toll: {exc}.") from exc
         assert check_id is not None
         pending.tolled.append(check_id)
+        pending.toll_mana = mana
         self.save_pending(pending)
         self.next_step(pending, self.replay(pending))
 
@@ -2006,6 +2027,16 @@ class Session:
         """A Talent that asks the player: look at the next roll, choose a flaw, or give an animal a skill
         (D-216). It takes no turn; not once dice rolled."""
         self.early(lambda sim: adapted_talents.command(sim, what))
+
+    def spend(self, ally: bool = False) -> None:
+        """Spend Early: before the roll, on the companion instead, or on the roll just seen (D-257)."""
+        pending = self.load_pending()
+        if ally:
+            self.early(spend_for_ally)
+        elif pending is not None and self.replay(pending).sim.checks:
+            self._after_roll("late", can_spend_late, spend_late, "Not now")
+        else:
+            self.early()
 
     def way(self) -> None:
         """Always Another Way: get past what the failed check was for, before any prose (D-207)."""
@@ -3803,17 +3834,19 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("timelines", help="every timeline and which one play continues")
     steps.add_parser("go", help="roll the previewed check the player accepted (D-050)")
     steps.add_parser("reroll", help="Fair Wager: reroll the failed check before the prose (D-059)")
-    steps.add_parser("toll", help="Pay the Toll: buy the failed check with HP before the prose (D-197)")
+    toll_ = steps.add_parser("toll", help="Pay the Toll: buy the failed check before the prose (D-197)")
+    toll_.add_argument("what", nargs="?", choices=("hp", "mana"), default="hp")
     steps.add_parser("way", help="Always Another Way: get past what the failed check was for (D-207)")
     steps.add_parser("take-back", help="Take It Back: undo the turn just saved (D-207)")
     luck = steps.add_parser("luck", help="Saved Luck: put the good roll away, or use the kept one (D-207)")
     luck.add_argument("what", choices=("keep", "use"))
-    steps.add_parser("early", help="Spend Early: a bonus on the next check, before it rolls (D-199)")
+    spend = steps.add_parser("early", help="Spend Early: a bonus on the next check (D-199)")
+    spend.add_argument("what", nargs="?", choices=("roll", "companion"), default="roll")
     forget = steps.add_parser("forget", help="A Skill for a Life: give up a skill to stay up (D-207)")
     forget.add_argument("skill")
     off = steps.add_parser("swear-off", help="Swear It Off: guard, mend, flee, an affinity, or break (D-207)")
     off.add_argument("what")
-    own = steps.add_parser("talent", help="look (Know the Outcome), limp|pale|loud, or a skill (D-216)")
+    own = steps.add_parser("talent", help="what the sheet says a Talent or feat is told, such as look")
     own.add_argument("what")
     choose = steps.add_parser(
         "choose", help="a player choice: offer, class, profession, point, skill, path, evolution"
@@ -4000,9 +4033,9 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
         case "reroll":
             session.reroll()
         case "toll":
-            session.toll()
+            session.toll(args.what == "mana")
         case "early":
-            session.early()
+            session.spend(args.what == "companion")
         case "forget":
             session.forget(args.skill)
         case "talent":

@@ -26,10 +26,11 @@ _DIGIT = re.compile(r"\d")
 
 def shut_tools(state: GameState) -> frozenset[str]:
     """The tools of a Talent this character does not hold."""
-    from pantheon.engine import adapted_talents  # Here: it reads rules that import us.
+    from pantheon.engine import adapted_talents, outside_feats  # Here: they read rules that import us.
 
     owned = TOOLS | adapted_talents.TOOLS
     shut = {tool for tool, talent in owned.items() if talent not in state.talent_ids}
+    shut |= set() if outside_feats.has_tool(state) else {"use_feat"}
     return frozenset(shut - ({"ask_truth"} if skill_growth.owing(state) else set()))
 
 
