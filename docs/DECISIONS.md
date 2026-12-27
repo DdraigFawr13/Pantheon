@@ -2542,6 +2542,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **The check.** `docs/playtests/eval-2026-12-27.md`: 25 turns, 0 faults in 18 questions, with a new scene `descent`. A turn took 5.3 s longer on average over ten turns (305 to 426 words). The replays of `MainG` turn 13 and `main` turn 15: https://claude.ai/artifact/HF6MAchjcSjEwBqcZyYQNt
 - **Assumed in S5c:** the two ranges, 250 to 350 and 400 to 550 words. The narrator is told to aim at 280 and 430, because it writes past its aim. The test row on length (E6) now asks that most turns stand inside the length they were asked for.
 - **Known limits:** `pantheon play` (the API loop) still gets a new floor's look one turn late. Talks run long, small ones too.
+- **The owner's answer** (2026-12-27, in chat, asked to read the two replays and say if anything feels off): "Everything looks good as recommended. Continue working". Read as: the telling and both lengths stay as built, so S5c's acceptance is met.
 
 ## D-261 One unique Talent at the start, feats from levels (MF18.S11)
 
@@ -2555,6 +2556,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Fixed in S11b:** when poison took the last foe right after the first of a turn's two moves, the fight went on with nobody in it. It now ends there, whatever gave the second move.
 - **Until S11e** the built Talent is not in play.
 - **Why:** measured in `docs/playtests/unique-talents-2026-12-27.md`: 10 of 13 sample Talents add 3 to 10 wins in 100 at some Level, and a usual character stays under the 85 % line.
+
+### S11c: the parts of all 27 affinities (2026-12-27)
+
+- **Status:** Accepted (owner, 2026-12-27, round `audit-veto-unique-talents-1`: no veto, all three findings agreed; in chat: "Everything looks good as recommended. Continue working").
+- **Decision:** the texts of 54 moments, 54 changes and 54 gifts are in `docs/specs/unique-talent-parts.md`. Six changes the owner had already seen say something stronger now: Echo, Shadow, Spark, Edge, Thorns, Bargain. Seed and Shade work once a fight when the moment comes often.
+- **Agreed too:** S11d plays every pair, turns down the ones that are too strong, and never deals one that still does almost nothing. Foreseen, Promised, Loud and Feigned get one small extra button beside the moves, which takes no turn and which only the holder sees.
+- **Assumed:** a pair whose name the game already uses (six of them) is not dealt. "Too strong" is over 10 points at a Level: it is first held to once a fight, then cut. "Almost nothing" is under 3 at every Level.
+- **Why:** measured in `docs/playtests/unique-talents-parts-2026-12-27.md`: 2,703 pairs add about 3 points on average at Levels 1, 6 and 9, and some pass 10.
 
 ## D-262 Six fixes from the Codex audit
 
