@@ -7,7 +7,7 @@ on a later turn is noted as stopped in that turn (`stop_until`), so no rule can 
 from __future__ import annotations
 
 from pantheon.engine import adapted_talents, effects, foe_hp
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.effects import Active
 from pantheon.engine.magic import CLEAN, HELD, guarding, weak_to
 from pantheon.engine.own.adapted_s7 import HEAVY, Lasting
@@ -168,7 +168,7 @@ class Suggestion(Clean):
 
 
 class MindBlank(Joined):
-    """What is kept is the chances gained so far, 0 as it begins."""
+    """What is kept is the bonus gained so far, in hundredths, 0 as it begins."""
 
     MINUTES = 60
 
@@ -191,7 +191,7 @@ class MindBlank(Joined):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         had = fight_of(state).own.get(row.id)
-        return [f"{row.name}: {had} more chances in 100 on every roll"] if had else []
+        return [f"{row.name}: {adds(had)} on every roll"] if had else []
 
     def _open(self, state: GameState, row: OwnThing) -> bool:
         return state.minutes < int(state.skill_notes.get(row.id, {}).get("until", 0))

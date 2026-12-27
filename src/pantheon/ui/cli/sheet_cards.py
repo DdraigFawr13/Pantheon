@@ -8,7 +8,7 @@ from pantheon.engine import affinity, professions
 from pantheon.engine.checks import OUTSIDE_MOST, outside_edge, par, whole
 from pantheon.engine.state import HP_PER_VIGOR, STATS, GameState
 from pantheon.ui.cli import improve_words
-from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, card, chances, listed
+from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, a, adds, card, levels_add, listed
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.world.schemas import GameData, Gathering, Item, Recipe
 
@@ -150,7 +150,7 @@ def profession_card(state: GameState, data: GameData, name: str) -> Card:
     gathering = data.crafts.gathering_of(name)
     recipes = sorted((r for r in data.crafts.recipes if r.profession == name), key=lambda r: r.level)
     perk = data.crafts.perks[name]
-    does = [f"{CHECK_WHEN[perk.check]}, you get {chances(perk.bonus)}."]
+    does = [f"{CHECK_WHEN[perk.check]}, you get {adds(perk.bonus)}."]
     if perk.shard_sale_percent:
         usual = data.rewards.shard_sale.buy_percent
         does.append(
@@ -169,10 +169,9 @@ def profession_card(state: GameState, data: GameData, name: str) -> Card:
 
 
 def _level_line(data: GameData, name: str, work: str) -> str:
-    more = chances(data.rewards.profession.check_bonus_per_level)
     return (
-        f"Your [[job_level|{name.capitalize()} level]] slowly rises when you {work}. Each level gives you "
-        f"{more} when you {work}."
+        f"Your [[job_level|{name.capitalize()} level]] slowly rises when you {work}. "
+        f"{levels_add(data)} when you {work}."
     )
 
 
@@ -294,7 +293,7 @@ def _does(state: GameState, data: GameData, item: Item | None, it: str) -> str:
         less = f"about {blow_hp(state, data, item.block_percent)} HP"
         return f"lower{s} the damage of each attack on you by {less} while you wear {them}"
     if item.attack_bonus:
-        return f"give{s} your attacks {chances(item.attack_bonus)} while you use {them} as your weapon"
+        return f"give{s} your attacks {adds(item.attack_bonus)} to hit while you use {them} as your weapon"
     assert item.check is not None
     when = CHECK_WHEN[item.check].replace("W", "w")
-    return f"give{s} you {chances(item.check_bonus)} {when}, while you wear {them}"
+    return f"give{s} you {adds(item.check_bonus)} {when}, while you wear {them}"

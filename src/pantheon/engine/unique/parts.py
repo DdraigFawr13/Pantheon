@@ -143,9 +143,9 @@ def deal(
         mine = all_
     had = frozenset(had)
     picks: list[str] = []
-    pools = ((mine, mine, False), (mine, all_, False), (mine, all_, True), (all_, all_, False))
+    theirs = ((mine, mine, False), (mine, all_, False), (mine, mine, True), (mine, all_, True))
     works = {p: suits(data, p, skills) for p in (*table.moments, *table.changes)}
-    steps = [*product(("apart", "new", "any"), pools[:3]), *product(("apart", "any"), pools[3:])]
+    steps = [*product(("apart", "new", "any"), theirs), *product(("apart", "any"), [(all_, all_, False)])]
     for useful, (differs, (of, gifts, half)) in product((True, False), steps):
         if len(picks) == _OFFER:
             break

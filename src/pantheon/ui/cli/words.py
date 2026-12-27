@@ -25,6 +25,7 @@ from pantheon.engine import (
     skill_growth,
     way_out,
 )
+from pantheon.engine.checks import adds
 from pantheon.engine.combat import would_answer, would_pull, would_spend
 from pantheon.engine.magic import (
     attack_affinities,
@@ -263,7 +264,7 @@ def _cast_rule(state: GameState, data: GameData, skill: Skill) -> str:
         gives = f"Heals you {size['mend_percent']} % of max HP, half at a cost."
         return gives + _beside(state, data, skill) + tail
     if skill.form == "sense":
-        gives = f"On a success, +{size['sense_bonus']} on every check against that foe this fight."
+        gives = f"On a success, {adds(size['sense_bonus'])} on every check against that foe this fight."
         return gives + _beside(state, data, skill) + tail
     if skill.form == "bind":
         hold = _hold_words(state, data, skill)
@@ -322,8 +323,8 @@ def skill_words(state: GameState, data: GameData, skill_id: str) -> str:
         "ward": f"In a fight, a guard that blocks {size['ward_bonus']} % more",
         "guard": f"In a fight, a guard that blocks {size['ward_bonus']} % more",
         "wall": f"In a fight, a guard that blocks {size['ward_bonus']} % more and holds a second exchange",
-        "move": f"In a fight, +{size['move_bonus']} to get away",
-        "sense": f"In a fight, +{size['sense_bonus']} on every check against one foe",
+        "move": f"In a fight, {adds(size['move_bonus'])} to get away",
+        "sense": f"In a fight, {adds(size['sense_bonus'])} on every check against one foe",
         "mend": f"Heals you {size['mend_percent']} % of max HP",
         "bind": f"In a fight, {_hold_words(state, data, skill)}",
         "shape": "Works only outside fights",

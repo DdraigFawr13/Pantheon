@@ -356,7 +356,7 @@ def test_spirit_choir(force: Any) -> None:
     wound(sim, 40)
     hp = sim.state.hp
     use(sim, "spirit_choir", intent="guard")
-    assert "Spirit Choir: +15 attack" in str(own.chips(sim.state, DATA))
+    assert "Spirit Choir: +3 to hit" in str(own.chips(sim.state, DATA))
     for _ in range(4):
         move(armed(sim, "guard"), move="guard")
     assert sim.state.hp == hp + 3 * share(sim, 2)

@@ -69,7 +69,7 @@ rows:
       wall: *covers
       move: "It also takes your companion with you, or one person beside you. If you get out of a fight with it, a companion who is down gets out too. If you stay in the fight, the next attack on your companion takes 1 [[companion_hits|hit]] fewer."
       mend: "It also heals your companion, or one person beside you. In a fight, a companion who is still up gets 1 [[companion_hits|hit]] back. Outside a fight, a companion who is hurt can fight again 1 day sooner."
-      sense: "What it tells you, your companion or one person beside you knows too. In a fight, your companion's rolls get 10 more chances in 100 to succeed, this turn and the next 2."
+      sense: "What it tells you, your companion or one person beside you knows too. In a fight, your companion's rolls get +2, this turn and the next 2."
     did: "used it with your companion beside you"
     told: true
   - id: unseen
@@ -202,7 +202,7 @@ rows:
     name: Give a Little Life
     affinity: life
     fits: [fights]
-    text: "You choose who gets it. You: you heal {heal} % of your HP. Your companion: they get 1 hit back, once a fight. The foe: talking it into giving up has {chances} more chances in 100 to work, once for each foe."
+    text: "You choose who gets it. You: you heal {heal} % of your HP. Your companion: they get 1 hit back, once a fight. The foe: talking it into giving up gets {chances}, once for each foe."
     outside: "It also heals one small hurt near you: a cut, a headache, a limping dog, a wilted plant."
     params: {heal: 4, chances: 10}
     says:
@@ -237,7 +237,7 @@ rows:
     name: Hard or Soft
     affinity: force
     fits: [attack, block]
-    text: "Before you roll, you may go hard or soft. Hard: {fewer} fewer chances in 100 to succeed, but an attack does {more} % more damage, and the first foe that attacks into your block loses {percent} % of a plain attack's damage. Soft: {chances} more chances in 100, but an attack does {less} % less damage, and a block does nothing but block."
+    text: "Before you roll, you may go hard or soft. Hard: {fewer} to the roll, but an attack does {more} % more damage, and the first foe that attacks into your block loses {percent} % of a plain attack's damage. Soft: {chances} to the roll, but an attack does {less} % less damage, and a block does nothing but block."
     outside: "Hard breaks what it touches. Soft moves it without a scratch, even an egg."
     params: {fewer: 5, more: 40, percent: 30, chances: 10, less: 30}
     says:
@@ -247,7 +247,7 @@ rows:
     name: Choose the Sickness
     affinity: poison
     fits: [fights]
-    text: "You choose what the poison does to the foe next turn. Shaking hands: its attack does {less} % less damage. Weak legs: it can't run away, and a block doesn't help it. Loose tongue: talking it into giving up has {chances} more chances in 100 to work."
+    text: "You choose what the poison does to the foe next turn. Shaking hands: its attack does {less} % less damage. Weak legs: it can't run away, and a block doesn't help it. Loose tongue: talking it into giving up gets {chances}."
     outside: "Whoever you use it on is sleepy, talkative or sick to the stomach for an hour. You choose which. It works once a day on the same person."
     params: {less: 30, chances: 10}
     says:
@@ -265,7 +265,7 @@ rows:
     name: Tie Two Skills
     affinity: binding
     fits: [can_fail]
-    text: "When you take this way, tie the skill to another one you have. When you use one of the two on the turn after the other, it has {chances} more chances in 100 to succeed."
+    text: "When you take this way, tie the skill to another one you have. When you use one of the two on the turn after the other, it gets {chances}."
     outside: "It works outside fights too, if you use the second one within an hour."
     params: {chances: 20, minutes: 60}
   - id: trade_places
@@ -281,7 +281,7 @@ rows:
     name: Learn Its Blood
     affinity: blood
     fits: [can_fail]
-    text: "Win a fight in which you used the skill, and it learns the blood of one kind of foe you beat there. From then on it has {chances} more chances in 100 to succeed against that kind. It can know three kinds. For a fourth, you choose which one it forgets."
+    text: "Win a fight in which you used the skill, and it learns the blood of one kind of foe you beat there. From then on it gets {chances} against that kind. It can know three kinds. For a fourth, you choose which one it forgets."
     outside: "From a drop of blood, you know if it comes from a kind the skill has learned, and if two people are related."
     params: {chances: 10, kinds: 3}
   - id: leave_a_ghost
@@ -302,7 +302,7 @@ rows:
     name: Pretend It Failed
     affinity: illusion
     fits: [fights]
-    text: "You may make the foe think that nothing happened. It gets careless next turn: your attack on it has {chances} more chances in 100 to succeed, but its own attack does {more} % more damage."
+    text: "You may make the foe think that nothing happened. It gets careless next turn: your attack on it gets {chances} to hit, but its own attack does {more} % more damage."
     outside: "Whoever is watching is sure that nothing happened, for an hour."
     params: {chances: 10, more: 30}
     says:
@@ -311,7 +311,7 @@ rows:
     name: One Small Thing
     affinity: conjuring
     fits: [fights]
-    text: "A small, ordinary thing that you name falls into your hand, such as a rope, a key or a handful of nails. It is gone after an hour. A trick you do with it in this fight has {chances} more chances in 100 to work."
+    text: "A small, ordinary thing that you name falls into your hand, such as a rope, a key or a handful of nails. It is gone after an hour. A trick you do with it in this fight gets {chances}."
     outside: "The same. It can't be money, magic, or anything bigger than your hand could hold."
     params: {chances: 15}
   - id: ask_it_to_stay

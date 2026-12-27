@@ -13,7 +13,7 @@ from pantheon.engine.own import varied_s8 as rules
 from pantheon.engine.own.joined import BLEEDING, SUNDERED, WITHERED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli.adapted_cards_s6 import numbers
-from pantheon.ui.cli.cards import Card, also, card, chances, listed
+from pantheon.ui.cli.cards import Card, adds, also, card, listed
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -61,7 +61,7 @@ def _lay_on_hands(use: Use) -> Card:
         "You also choose one of two things.",
         f"You: you heal {use.hp(p['self'])} HP more.",
         f"A foe that has {p['below']} % of its HP or less: it gets up to {use.damage(p['foe'])} HP back. For "
-        f"the rest of the fight, a {GIVE_IN} gets {chances(p['settle'])}.",
+        f"the rest of the fight, a {GIVE_IN} gets {adds(p['settle'])}.",
     ])  # fmt: skip
 
 
@@ -70,7 +70,7 @@ def _blessing(use: Use) -> Card:
     return block_card(use, "Block, and make one kind of move work more often.", [
         "You also choose attacks, blocks or words. Words are for making a foe give in.",
         f"In {_next(p['turns'])}, each of your [[roll|rolls]] for that kind of move gets "
-        f"{chances(p['bonus'])}.",
+        f"{adds(p['bonus'])}.",
         "Using this skill again replaces your choice.",
     ])  # fmt: skip
 
@@ -311,8 +311,8 @@ def _ghost_hand(use: Use) -> Card:
 def _ghostpalm_strike(use: Use) -> Card:
     p = numbers(use)
     return attack_card(use, "Attack one foe and make it readier to give in.", [
-        f"For the rest of the fight, a {GIVE_IN} gets {chances(p['bonus'])}.",
-        f"Each time this skill hits it adds as much again, up to {p['most']} in all.",
+        f"For the rest of the fight, a {GIVE_IN} gets {adds(p['bonus'])}.",
+        f"Each time this skill hits it adds as much again, up to {adds(p['most'])} in all.",
     ])  # fmt: skip
 
 

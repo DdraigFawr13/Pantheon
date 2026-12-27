@@ -2617,7 +2617,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (!f) return;
     const drain = !calm() && !seen("hp", turn); mark("hp", turn); // Each turn's bars drain once.
     const head = el("h2", null, `Turn ${f.exchange}`);
-    const extra = [f.momentum ? `Your next attack: ${f.momentum} more chances in 100` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
+    const extra = [f.momentum ? `Your next attack: ${f.momentum} to hit` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
     if (extra) head.append(el("span", null, extra));
     box.append(head);
     // Skills rework S3: signatures up on the character (Slip, Bulwark...), one chip each, with what is left.

@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import prices, skill_growth
+from pantheon.engine.checks import adds
 from pantheon.engine.companion import ally_trait, check_order, full_hits
 from pantheon.engine.state import Ally, GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -36,7 +37,7 @@ def _words(rule: AllySkill, name: str, hits: int) -> str:
         "raise": f"{name} gets up again with {_s(rule.hits, 'hit')}, still hurt after the fight",
         "shield": f"the {blows} on {name} {each}{'takes' if rule.blows == 1 else 'take'} 1 hit less",
         "take": f"the {blows} meant for {name} {each}{_share(rule.percent, name)}",
-        "steady": f"{name} has +{rule.amount} to hit {exchanges}",
+        "steady": f"{name} has {adds(rule.amount)} to hit {exchanges}",
         "sharpen": f"{name}'s hits take 1 more {exchanges}",
         "again": f"{name} acts once more this exchange",
     }
@@ -187,7 +188,7 @@ def card(state: GameState, data: GameData) -> dict[str, Any]:
     up = [
         f"next {_s(ally.shield, 'blow')} 1 hit less" if ally.shield else "",
         f"you take {ally.take_percent}% of the next {_s(ally.take_blows, 'blow')}" if ally.take_blows else "",
-        f"+{ally.steady} to hit, {_s(ally.steady_left, 'exchange')}" if ally.steady_left else "",
+        f"{adds(ally.steady)} to hit, {_s(ally.steady_left, 'exchange')}" if ally.steady_left else "",
         f"+1 on hits, {_s(ally.sharpen_left, 'exchange')}" if ally.sharpen_left else "",
     ]
     shown: dict[str, Any] = {"up": [u for u in up if u]}

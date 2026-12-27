@@ -16,7 +16,7 @@ effects:
   # Moves
   - {id: own_mf7_light_foot, affinity: martial, name: "Light Foot", kind: own, params: {does: rule, quick: 1, miss_one_in: 2, exchanges: 1, says: "the foe you choose chases you: its attack misses 1 time in 2, and on changed ground it then falls; you still make a move this turn"}, grows: {}}
   - {id: own_mf7_disengage, affinity: martial, name: Disengage, kind: own, params: {does: rule, run: 0, says: "if you fail to get away, no attack does damage to you this turn"}, grows: {}}
-  - {id: own_mf7_bound_away, affinity: martial, name: "Bound Away", kind: own, params: {does: rule, run: 25, says: "25 more chances in 100 to get away"}, grows: {}}
+  - {id: own_mf7_bound_away, affinity: martial, name: "Bound Away", kind: own, params: {does: rule, run: 25, says: "+5 to get away"}, grows: {}}
   - {id: own_mf7_x_cutpurse_back_way, affinity: martial, name: "Back Way", kind: own, params: {does: rule, run: 10, says: "if you get away, you may come back into the same fight, once: the foes are as you left them, and none attacks you on the first turn"}, grows: {}}
   - {id: own_mf7_grapple_line, affinity: martial, name: "Grapple Line", kind: own, params: {does: rule, exchanges: 2, says: "choose, each once a fight: up, out of reach of every attack this turn; trip one foe for 2 turns; or away, out of the fight with no roll if a foe is on the ground"}, grows: {}}
   # Attacks
@@ -41,8 +41,8 @@ changes:
   # Moves
   - {id: light_foot, to: {cooldown: 3, effects: [own_mf7_light_foot], fx: "Choose a foe and make it chase you. Its attack this turn misses 1 time in 2. If it misses and the ground is icy, wet, dark, overgrown or broken, the foe is on the ground next turn. You still make a move this turn"}}
   - {id: disengage, to: {effects: [own_mf7_disengage], fx: "Run away, with no bonus to the roll. If it fails, no attack does damage to you this turn"}}
-  - {id: bound_away, to: {effects: [own_mf7_bound_away], fx: "Run away, with 25 more chances in 100 to succeed"}}
-  - {id: x_cutpurse_back_way, to: {limit: fight, effects: [own_mf7_x_cutpurse_back_way], fx: "Run away, with 10 more chances in 100 to succeed. If you get away, you may come back into the same fight, once, until you leave the place, a full rest or a day has gone by: the foes have the HP you left them with, and none attacks you on the first turn"}}
+  - {id: bound_away, to: {effects: [own_mf7_bound_away], fx: "Run away, with +5"}}
+  - {id: x_cutpurse_back_way, to: {limit: fight, effects: [own_mf7_x_cutpurse_back_way], fx: "Run away, with +2. If you get away, you may come back into the same fight, once, until you leave the place, a full rest or a day has gone by: the foes have the HP you left them with, and none attacks you on the first turn"}}
   - {id: grapple_line, to: {effects: [own_mf7_grapple_line], fx: "Choose, each once a fight. Up: no attack does damage to you this turn. Trip, on a Triumph or a Success: one foe is on the ground this turn and next turn. Away: if a foe is on the ground, you get out of the fight. Up and Away need no roll"}}
   # Attacks
   - {id: x_cutpurse_lift, to: {limit: foe, effects: [own_mf7_x_cutpurse_lift], fx: "The foe loses no HP. You take now what it would have left when it fell, and you keep it even if you run or let the foe go. It leaves nothing more"}}
@@ -53,7 +53,7 @@ changes:
   # Without an affinity
   - {id: x_hearthwright_quick_fix, to: {form: ward, effects: [own_mf7_x_hearthwright_quick_fix], fx: "Block, and choose. Item: the last item you used up in this fight is whole again, once between full rests. Armour: the next time attacks in this fight would cost you HP, they do 40 % less damage. Outside a fight, patch a broken thing until it can be mended"}}
   - {id: x_marshal_rally_cry, to: {effects: [own_mf7_x_marshal_rally_cry], fx: "Heal 10 % of your full HP, and 4 % more for each foe in the fight after the first"}}
-  - {id: x_warden_taunt, to: {form: sense, cooldown: 0, limit: foe, effects: [own_mf7_x_warden_taunt], fx: "Next turn that foe makes a heavy attack on you, whatever it meant to do. Your rolls against it have 5 more chances in 100 for the rest of the fight. You still make a move this turn"}}
+  - {id: x_warden_taunt, to: {form: sense, cooldown: 0, limit: foe, effects: [own_mf7_x_warden_taunt], fx: "Next turn that foe makes a heavy attack on you, whatever it meant to do. Your rolls against it have +1 for the rest of the fight. You still make a move this turn"}}
 
 can:
   iron_guard: "Holds what must not open: a door against a crowd, a gate in a flood, the lid of a coffin that knocks."

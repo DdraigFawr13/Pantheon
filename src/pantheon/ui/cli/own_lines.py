@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from pantheon.engine import own, own_paths
 from pantheon.engine.effects import Active
 from pantheon.ui.cli import new_cards
-from pantheon.ui.cli.cards import chances, count, listed
+from pantheon.ui.cli.cards import adds, adds_with, count, listed
 from pantheon.ui.cli.path_cards import FIRST, NO_LOCK, PATHS
 from pantheon.world.schemas import GameData, Skill
 
@@ -158,12 +158,14 @@ def _harvest(use: Use, a: Active) -> list[str]:
     ]
 
 
-def _forge(gives: Callable[[Use, int], str]) -> Says:
+def _forge(gives: Callable[[Use, int], str], whole: Callable[[Use, int], str] | None = None) -> Says:
+    """`whole` words what all the metal gives, where one is not worth a third of three (D-259)."""
+
     def says(use: Use, a: Active) -> list[str]:
         each, most = _n(a, "each"), _row(use, "metal")["most"]
+        given = whole(use, each) if whole else f"For each metal, {gives(use, each)}"
         return [
-            f"This uses all your {_path('metal', 'metal')}. For each metal, {gives(use, each)} for the "
-            "rest of the fight.",
+            f"This uses all your {_path('metal', 'metal')}. {given} for the rest of the fight.",
             f"If you do this more than once, it adds up. At the very most, {gives(use, most)}.",
             "You need at least 1 metal to use this skill.",
         ]
@@ -335,7 +337,10 @@ OWN: dict[str, Says] = {
     "rouse": lambda use, a: [
         f"Every foe loses {use.takes(1)} for each {_path('embers', 'ember')} in it. The embers are then gone."
     ],
-    "edge": _forge(lambda use, n: f"your attacks get {chances(n)}"),
+    "edge": _forge(
+        lambda use, n: f"your attacks get {adds(n)} to hit",
+        lambda use, n: f"Your attacks get {adds_with(n, use.data.counts['metal'].max, 'metal')}",
+    ),
     "plate": _forge(lambda use, n: f"each attack does about {use.blow_hp(n)} HP less damage to you"),
     "pull": lambda use, a: [
         f"If the foe is already {_path('magnet', 'magnetised')}, it loses {use.more(_n(a, 'hits'))}.",
@@ -577,8 +582,9 @@ OWN: dict[str, Says] = {
     ],
     "temper": lambda use, a: [
         f"{_if(use, 'metal', ' and have metal')}this uses all of it. You lose {use.hp(a.params['pay'])} "
-        f"HP. For each metal, your attacks get {chances(_n(a, 'each'))}, and each attack does about "
-        f"{use.blow_hp(a.params['each'])} HP less damage to you, for the rest of the fight."
+        f"HP. For the rest of the fight, your attacks get "
+        f"{adds_with(_n(a, 'each'), use.data.counts['metal'].max, 'metal')}, and for each metal, each "
+        f"attack does about {use.blow_hp(a.params['each'])} HP less damage to you."
     ],
     "truth": lambda use, a: [
         f"{_if(use, 'weak_spot', ' and the foe is tied')}you see the weak spot of every tied foe."

@@ -1,5 +1,6 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import gc
 import io
 import json
 import os
@@ -12,7 +13,8 @@ from typing import Any
 
 import coverage
 import pytest
-from hypothesis import settings
+from hypothesis import given, settings
+from hypothesis.strategies import just
 
 if "PYTEST_XDIST_WORKER" in os.environ and (_spare := coverage.Coverage.current()) is not None:
     # pytest-cov starts a recorder in each process of `-n auto` before it knows it is one, and never reads
@@ -47,6 +49,15 @@ from pantheon.world.schemas import GameData  # noqa: E402
 
 settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
 settings.load_profile("pantheon")
+
+
+def pytest_collection_finish() -> None:
+    """Once every test is known, what is loaded stays to the end, so the garbage collector need not walk
+    through it again and again: 3 s less for the whole run (2026-12-27)."""
+    given(just(0))(lambda _: None)()  # Hypothesis looks for its own random state among what can be collected.
+    gc.collect()
+    gc.freeze()
+
 
 WORLD_DIR = Path(__file__).resolve().parents[1] / "world"
 

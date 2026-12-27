@@ -16,7 +16,7 @@ from pantheon.engine.own.joined import BLEEDING
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.adapted_cards_s8 import ANSWERS, BOSS, SAY, STOPS, THROUGH, _attack, _own, _turns
-from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, also, card, chances
+from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, adds, also, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     bind_card,
@@ -41,7 +41,7 @@ def _see_all(use: Use) -> Card:
         f"For {p['minutes']} minutes, you see through every lie, disguise, illusion and hidden door near "
         "you. You don't roll to notice them.",
         "In that time, you can't tell a lie yourself.",
-        f"In a fight, your [[roll|rolls]] against every foe also get {chances(bonus)}, until the fight ends.",
+        f"In a fight, your [[roll|rolls]] against every foe also get {adds(bonus)}, until the fight ends.",
         "In a fight, you still make your move this [[turn|turn]], whatever you roll.",
     ]
     rolls = {o.value: "All of it" for o in CLEAN} | {

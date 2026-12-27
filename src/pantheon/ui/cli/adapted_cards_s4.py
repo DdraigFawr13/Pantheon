@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pantheon.engine.own.adapted_s4 import HELPLESS
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, listed
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card, listed
 from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, facts_of
 
 THROUGH = "If the foe is [[blocking|blocking]], that doesn't protect it."
@@ -51,7 +51,7 @@ def _step(use: Use, lead: str, does: Sequence[str], still: str = "The foes still
 def _heavy_cut(use: Use) -> Card:
     p = _own(use)
     return _hits(use, "Attack one foe for more damage, with a harder roll.", [
-        f"The roll gets {chances(-p['less'])}.",
+        f"The roll gets {adds(-p['less'])}.",
     ], p["hits"])  # fmt: skip
 
 
@@ -108,7 +108,7 @@ def _side_by_side(use: Use) -> Card:
     return _hits(use, "Attack one foe together with whoever fights beside you.", [
         "This is for when you have a [[companion|companion]] in the fight, or a helper that one of your "
         "skills called.",
-        f"Then the roll gets {chances(_own(use)['bonus'])}, and your helper attacks {FOE} too, if it attacks "
+        f"Then the roll gets {adds(_own(use)['bonus'])}, and your helper attacks {FOE} too, if it attacks "
         "this turn.",
     ])  # fmt: skip
 

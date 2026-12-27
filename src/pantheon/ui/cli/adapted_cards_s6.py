@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.ui.cli.cards import ATTACKER, MOVE_COST, Card, also, card, chances
+from pantheon.ui.cli.cards import ATTACKER, MOVE_COST, Card, adds, also, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -44,7 +44,7 @@ def _blizzard(use: Use) -> Card:
     return block_card(use, "Block, and make foes miss for some turns.", [
         f"{long[0].upper()}{long[1:]}, each foe's attack misses you 1 time in {p['one_in']}.",
         "A foe that misses this way can't attack next turn.",
-        f"While this lasts, your own attacks get {chances(-p['penalty'])}.",
+        f"While this lasts, your own attacks get {adds(-p['penalty'])} to hit.",
     ])  # fmt: skip
 
 

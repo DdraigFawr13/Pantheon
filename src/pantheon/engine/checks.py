@@ -184,6 +184,12 @@ def signed(n: int) -> str:
     return f"{MINUS}{-n}" if n < 0 else f"+{n}"
 
 
+def adds(amount: int) -> str:
+    """What a bonus or a penalty in hundredths adds to a roll, as the player reads it: "+2" (D-259). One that
+    is no whole number of steps shows the nearest."""
+    return signed(whole(amount))
+
+
 def sum_words(roll: int, modifier: int, needed: int) -> str:
     """A roll once it has been made: "14 + 3 = 17, needed 13" (D-259)."""
     die = face(roll)

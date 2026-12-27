@@ -361,7 +361,7 @@ def test_d059_offer_menu_terms_and_sheet() -> None:
     choices = offer_choices(state, WORLD)
     assert [c for c, _ in choices] == ["held_line:weapon", "held_line:shield", "refuse:held_line"]
     terms = offer_terms(state, WORLD)
-    assert terms["held_line:weapon"].startswith("Kaul's Blade: +5 on attacks, bound to your Oath")
+    assert terms["held_line:weapon"].startswith("Kaul's Blade: +1 on attacks, bound to your Oath")
     assert "Favoured" not in " ".join(terms.values())  # Later gifts stay hidden (owner, Oath S2 form).
     text = settle_offer(sim, "held_line:shield")
     assert (

@@ -223,6 +223,29 @@ def _strings(value: object) -> list[str]:
     return [str(v) for v in value]
 
 
+_MOST = 64  # Sets of skills `_working` remembers.
+
+
+@once_for
+def _worked_out(*tables: object) -> dict[tuple[int, ...], tuple[list[Skill], frozenset[str]]]:
+    """What `_working` has answered under these tables. Each answer keeps its skills, so no other can take
+    the place of one in memory while the answer stands."""
+    return {}
+
+
+def _working(data: GameData, offered: tuple[Talent, ...], skills: list[Skill]) -> frozenset[str]:
+    """The ids of the Talents that any of these skills sets off (`works`). It hangs on nothing but the rows
+    read here, and one character's offer and rerolls ask it a dozen times over, so answers are kept."""
+    seen = _worked_out(offered, data.forms, data.effects, data.conditions, data.purposes)
+    key = tuple(map(id, skills))
+    known = seen.get(key)
+    if known is None:
+        if len(seen) >= _MOST:
+            seen.clear()
+        known = seen[key] = (skills, frozenset(t.id for t in offered if works(data, t, skills)))
+    return known[1]
+
+
 def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     """Every Talent that is on and would do something for this character now, in id order. A Talent its class
     trait duplicates (`excludes_trait`), those already held and one not `offered` are left out."""
@@ -232,6 +255,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     base, skills = base_class(state, data), in_reach(state, data)
     closed = data.adapted.closed_talents if affinity.on(state) else {}  # Replaced by another (MF7, D-216).
     offered, paths = _offered(data.talents.talents), own_talents.near(state, data, skills or [])
+    working = None if skills is None else _working(data, offered, skills)
     return [
         t
         for t, suits in zip(offered, _suits(state, data, offered), strict=True)
@@ -240,7 +264,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
         and t.id not in closed
         and (t.excludes_trait is None or t.excludes_trait != base)
         and (t.kind not in _OWN_RULE or _fits_by_rule(state, data, t))
-        and (skills is None or works(data, t, skills))
+        and (working is None or t.id in working)
         and (t.kind not in own_talents.KINDS or own_talents.fits(state, data, t, skills or [], paths))
         and (
             t.kind not in talents_on_talents.KINDS or talents_on_talents.goes_with(state, data, t) is not None

@@ -17,7 +17,7 @@ from pantheon.engine.own import light
 from pantheon.engine.own.parts import LOCK
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import new_cards
-from pantheon.ui.cli.cards import Card, Sized, blow_hp, card, chances, count, hp, listed
+from pantheon.ui.cli.cards import Card, Sized, adds, adds_with, blow_hp, card, count, hp, listed
 from pantheon.world.schemas import GameData, OwnThing
 
 HIT = "[[good_hit|good hit]]"
@@ -146,7 +146,8 @@ PATHS: dict[str, Says] = {
         f"You have {p.most} water in each fight. Each one is either with you or with the foes. At the start, "
         "all of it is with you.",
         f"For each water with you, each attack does {p.less(p['defence'])} to you.",
-        f"For each water with the foes, your attacks get {chances(p['attack'])}.",
+        "Water with the foes helps you hit them. Your attacks get "
+        f"{adds_with(p['attack'], p.most, 'water')}.",
         f"Each turn you have a {HIT} with a Water skill, 1 water goes to the foes at the end of the turn. "
         "Each turn you block, 1 comes back.",
         f"{p.skill('floodmark')} sends all of it to the foes, also what it didn't need to beat the foe.",
@@ -170,7 +171,7 @@ PATHS: dict[str, Says] = {
         f"metal at the end of the turn. You can have {p.most} at most.",
         f"{p.skill('forge_blade')} turns all your metal into surer attacks. {p.skill('forge_armour')} "
         "turns it into less damage to you. Both last for the rest of the fight.",
-        f"All you make in a fight comes to {chances(p['most'])} for your attacks, and {p.less(p['most'])} "
+        f"All you make in a fight comes to {adds(p['most'])} for your attacks, and {p.less(p['most'])} "
         "from each attack, at most.",
     ],
     "magnet": lambda p: [
@@ -185,14 +186,14 @@ PATHS: dict[str, Says] = {
     ],
     "frenzy": lambda p: [
         f"Each {HIT}, with any attack, gives you {p['gain']} frenzy. You can have {p.most} at most.",
-        f"For each frenzy you have, your attacks get {chances(p['attack'])}.",
+        f"Your attacks get {adds_with(p['attack'], p.most, 'frenzy')}.",
         "If you don't attack on a turn, you lose all of it.",
     ],
     "hunger": lambda p: [
         f"{p.skill('devour')} lets you eat a foe that fell. {p.skill('savage_bite')} eats the foe if it "
         "falls from the bite. Each foe you eat is a meal.",
-        f"For each meal, your attacks get {chances(p['attack'])}, up to {p['most']} meals. This lasts "
-        "until you take a [[full_rest|full rest]].",
+        f"Your attacks get {adds_with(p['attack'], p['most'], 'meal')} or more. This lasts until "
+        "you take a [[full_rest|full rest]].",
         f"If you know {p.skill('devour')} and win a fight with a fallen foe you haven't eaten, you eat one "
         "then.",
         "You can't eat a foe that your companion beat or that gave in.",
@@ -255,7 +256,7 @@ PATHS: dict[str, Says] = {
     ],
     "edge_of_death": lambda p: [
         f"This works while you have less than {p['under']} % of your [[full_hp|full HP]].",
-        f"Your attacks get {chances(p['attack'])}.",
+        f"Your attacks get {adds(p['attack'])} to hit.",
         f"Each {HIT} with a Blood skill makes the foe lose {p.more(p['hits'])}.",
     ],
     "knot": lambda p: [
@@ -267,9 +268,9 @@ PATHS: dict[str, Says] = {
     ],
     "oath": lambda p: [
         f"{p.skill('swear_an_oath')} makes you promise to follow one rule for the rest of the fight.",
-        "At the end of each turn you kept to the rule, counting the turn you swear, your attacks get "
-        f"{chances(p['attack'])}, and each attack does {p.less(p['defence'])} to you. This adds up for "
-        f"{p.most} turns at most.",
+        "The game counts the turns in which you kept to the rule, with the turn you swear, up to "
+        f"{p.most}. Your attacks get {adds_with(p['attack'], p.most, 'turn')}. For each turn, each attack "
+        f"does {p.less(p['defence'])} to you.",
         f"If you break the rule, you lose all of that and {p.hp(p['broken'])} HP, but never your last HP.",
     ],
     "verse": lambda p: [
@@ -283,7 +284,7 @@ PATHS: dict[str, Says] = {
         f"{p.skill('hold_the_note')} starts a note.",
         f"At the end of each turn in which you use no skill, the note gets {p['gain']} bigger, up to "
         f"{p.most}. You can attack, block or do anything else, but without a skill.",
-        f"For each time it got bigger, your attacks get {chances(p['attack'])}, and you heal "
+        f"For each time it got bigger, your attacks get {adds(p['attack'])} to hit, and you heal "
         f"{p.hp(p['heal'])} HP at the end of each turn.",
         "The note ends when you use any skill.",
     ],

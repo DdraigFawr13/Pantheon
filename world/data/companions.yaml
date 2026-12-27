@@ -92,9 +92,9 @@ beast:
 tricks:
   sure_bite: {name: Sure Bite, text: "Once a fight, its first miss hits instead", sure: true}
   tough: {name: Tough, text: "1 more hit before it is down", hits: 1}
-  quick: {name: Quick, text: "+10 to its chance to hit", hit: 10}
+  quick: {name: Quick, text: "+2 to hit", hit: 10}
   bring_down: {name: Bring Down, text: "Its first hit of a fight leaves that foe Prone for 1 exchange", prone: 1}
-  good_nose: {name: Good Nose, text: "+10 on your Survival checks while it is beside you and fit", check: survival, check_bonus: 10}
+  good_nose: {name: Good Nose, text: "+2 on your Survival checks while it is beside you and fit", check: survival, check_bonus: 10}
   finds_its_way: {name: Finds Its Way, text: "Left behind, it comes back hurt on the 7th day unless you find it first", returns: true}
 # What three class traits do for a companion in a fight; an evolved class has its base class's.
 ally_traits:

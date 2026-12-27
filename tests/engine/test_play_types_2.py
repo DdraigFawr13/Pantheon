@@ -619,11 +619,11 @@ def test_pass_helps_one_check(force: Any, monkeypatch: pytest.MonkeyPatch, outco
     done = do(sim, "cast", skill="borrow_a_face", **PASS)
     assert of(done["events"], "check_resolved")[0]["difficulty"] == "hard"
     assert "uses: pass" in done["result"]["summary"] and "hazard" not in done["result"]["summary"]
-    assert "Lasting: Change Face, the gate guards: one check to get past gets +15 (`uses: pass`)." in (
+    assert "Lasting: Change Face, the gate guards: one check to get past gets +3 (`uses: pass`)." in (
         due_material(sim.state, WORLD).splitlines()
     )
     assert lasting.rows(sim.state, DATA) == [
-        {"name": "Change Face", "does": "You can get past the gate guards. One roll to do it gets +15."}
+        {"name": "Change Face", "does": "You can get past the gate guards. One roll to do it gets +3."}
     ]
     monkeypatch.setattr(tools, "resolve_check", resolve_check)  # The real roll, so its chance is real.
     plain = check_preview(sim.state, DATA, SEARCH).chance
@@ -649,7 +649,7 @@ def test_the_new_outside_skills_are_named_where_they_serve() -> None:
         "pass (borrow_a_face, deep_pocket, everyone_listen, fake_a_sickness, unseen_by_one)" in listed
     )  # MF7.S3's last
     sim = character(rules=CANON)
-    said = "pass (go by unseen, as someone else or with a thing hidden, and one roll to do it gets +15)"
+    said = "pass (go by unseen, as someone else or with a thing hidden, and one roll to do it gets +3)"
     assert said in skill_words(sim.state, DATA, "borrow_a_face")
     serves = {p.id: set(p.skills) for p in DATA.purposes if p.skills}
     assert "word_on_the_wind" in serves["speak"] and "door_in_the_dark" in serves["scout"]

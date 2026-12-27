@@ -31,6 +31,7 @@ from itertools import zip_longest
 from typing import Any, NamedTuple
 
 from pantheon.engine import foe_hp
+from pantheon.engine.checks import MINUS, adds
 from pantheon.engine.magic import apply_condition, has_effect, hit_length, size_rarity, skill_affinities, wake
 from pantheon.engine.skill_growth import SMALL_KEEPS
 from pantheon.engine.state import Body, Fight, Foe, GameState, Ground, SelfEffect, Shell, Tie
@@ -267,6 +268,14 @@ def _own_words(n: dict[str, Any]) -> str:
     return " and ".join(said)
 
 
+def _gain(n: dict[str, Any]) -> str:
+    """What a bonus adds: to a roll in steps on the d20 (D-259), to a guard or a heal in percent."""
+    stat, amount = n["stat"], int(n["amount"])
+    if stat in ("attack", "check"):
+        return f"{adds(amount)} {'to hit' if stat == 'attack' else 'on every roll'}"
+    return f"{'+' if amount >= 0 else MINUS}{abs(amount)} {stat}"
+
+
 def tag(effect: Effect, params: dict[str, Any]) -> str:
     """The effect's short words, the same in the preview, the Ledger and the fight panel (GAME-02)."""
     name, n = effect.name, params
@@ -286,7 +295,7 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
             ]
             return f"{name}: {', '.join(back)} ({_span(n['exchanges'])})"
         case "bonus":
-            return f"{name}: +{n['amount']} {n['stat']} ({_span(n['exchanges'])})"
+            return f"{name}: {_gain(n)} ({_span(n['exchanges'])})"
         case "spread":
             return f"{name}: to {n['foes']} more foe{'s' if n['foes'] != 1 else ''}"
         case "chain":
@@ -314,13 +323,13 @@ def tag(effect: Effect, params: dict[str, Any]) -> str:
         case "execute":
             return f"{name}: finishes a foe at {n['at_most']} hit{_s(n['at_most'])} or fewer"
         case "steal":
-            return f"{name}: foe {n['condition']} ({n['exchanges']}), you +{n['amount']} {n['stat']}"
+            return f"{name}: foe {n['condition']} ({n['exchanges']}), you {_gain(n)}"
         case "trigger":
             return f"{name}: {_trigger_words(n)} ({_span(n['window'])})"
         case "field":
             said = [
                 *([f"every foe {n['condition']} each exchange"] if n.get("condition") else []),
-                *([f"+{n['amount']} {n['stat']}"] if n.get("stat") else []),
+                *([_gain(n)] if n.get("stat") else []),
             ]
             return f"{name}: {', '.join(said)} ({_span(n['exchanges'])})"
         case "summon":
@@ -1578,10 +1587,11 @@ def _sides(data: GameData, effect: Effect) -> list[dict[str, Any]]:
 
 def _side_words(data: GameData, side: StanceSide) -> str:
     gives = [(stat, side.gives[stat]) for stat in ("defence", "attack") if stat in side.gives]
-    said = [f"{stat} {'+' if n > 0 else '\u2212'}{abs(n)}" for stat, n in gives]
+    said = [_gain({"stat": stat, "amount": n}) for stat, n in gives]
     if side.climbs:
         climb = side.climbs
-        said.append(f"{climb.stat} +{climb.by}, and {climb.by} more each turn, to +{climb.to}")
+        by, to = ({"stat": climb.stat, "amount": n} for n in (climb.by, climb.to))
+        said.append(f"{_gain(by)}, and as much again each turn, up to {_gain(to)}")
     if side.strikers:
         put = data.condition_of(side.strikers.condition)
         name = put.name if put else side.strikers.condition
@@ -1627,7 +1637,7 @@ def _leaves(data: GameData, e: SelfEffect) -> str:
 def _climbing(e: SelfEffect) -> str:
     """A climbing stance's bonus as it stands, for its words; empty for any other."""
     climb = e.params.get("climbs")
-    return f"now +{e.climbed(climb['stat'])}" if climb else ""
+    return f"now {_gain({'stat': climb['stat'], 'amount': e.climbed(climb['stat'])})}" if climb else ""
 
 
 def _standing(effect: Effect, taken: dict[str, Any], side: int, now: SelfEffect | None) -> SelfEffect:

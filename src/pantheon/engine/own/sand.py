@@ -8,7 +8,7 @@ what this one does before the move is made.
 
 from __future__ import annotations
 
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import guarding
 from pantheon.engine.own.joined import Joined
@@ -190,7 +190,7 @@ class WornAway(Path):
         words = {
             "block": "blocking doesn't help it",
             "weapon": f"its attacks do {row.params['dull']} % less damage",
-            "footing": f"your attacks on it have {row.params['slip']} more chances in 100 to succeed",
+            "footing": f"your attacks on it get {adds(row.params['slip'])} to hit",
         }
         if choice not in words:
             return []

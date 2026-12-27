@@ -14,5 +14,5 @@ changes:
   - {id: lightning_rod, to: {cooldown: 4, fx: "Block, and a rod stands beside you. It takes the first attack on you each turn, 2 in all, and strikes the first foe every second turn. Then it waits 4 turns"}}
   - {id: heavy_parry, to: {cooldown: 2, effects: [own_mf7_heavy_parry], fx: "Block. The first heavy attack on you does no damage, and that foe loses 2 hits. Then it waits 2 turns"}}
   - {id: perfect_parry, to: {cooldown: 4, effects: [own_mf7_perfect_parry], fx: "Block. The first attack on you, of any kind, does no damage, and that foe loses 1 hit. Then it waits 4 turns"}}
-  - {id: wickskin, to: {effects: [own_mf7_wickskin], fx: "Block, and catch fire. Your attacks have 10 more chances in 100 to succeed, and each foe that attacks you burns for 1 turn. You lose 7 % of your full HP each turn. Used again, the fire goes out"}}
+  - {id: wickskin, to: {effects: [own_mf7_wickskin], fx: "Block, and catch fire. Your attacks have +2, and each foe that attacks you burns for 1 turn. You lose 7 % of your full HP each turn. Used again, the fire goes out"}}
   - {id: bank_the_fire, to: {cooldown: 2, fx: "Block, and build 2 heat, up to 3, for Release Heat. Each foe that attacks you burns for 1 turn. Then it waits 2 turns"}}

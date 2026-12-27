@@ -14,7 +14,7 @@ from dataclasses import replace
 from typing import Any
 
 from pantheon.engine import affinity, effects, outside_feats, own, own_paths, talent_ways
-from pantheon.engine.checks import CheckResult, Outcome, resolve_check
+from pantheon.engine.checks import CheckResult, Outcome, adds, resolve_check
 from pantheon.engine.own.parts import Path, heal, mark, marked
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.talents_held import Held, one
@@ -397,7 +397,8 @@ def spend_early(sim: Simulation) -> None:
     if held is None:
         raise Rejected("no Talent of the character's spends a fight's first step early")
     stock = _check_early(sim, held)
-    said = f"{held.label}: +{held.params['bonus']} on the next roll, and the next fight starts with 1 less"
+    more = adds(int(held.params["bonus"]))
+    said = f"{held.label}: {more} on the next roll, and the next fight starts with 1 less"
     sim.emit("own_early", {"to": ARMED, "tag": f"{said} ({data.counts[stock].name})"})
 
 

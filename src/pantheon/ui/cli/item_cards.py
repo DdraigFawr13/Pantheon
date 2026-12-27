@@ -9,7 +9,7 @@ from __future__ import annotations
 from pantheon.engine import gear, oaths, professions
 from pantheon.engine.state import GameState, Injury
 from pantheon.ui.cli import improve_words
-from pantheon.ui.cli.cards import Card, card, chances, count, listed
+from pantheon.ui.cli.cards import Card, adds, card, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.ui.cli.sheet_cards import CHECK_WHEN
 from pantheon.world.schemas import Condition, GameData, Item, Title
@@ -74,7 +74,9 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
     does = gear.gives(state, data, worn)
     name = gear.called(state, worn)
     if item.kind == "weapon":
-        return [f"The one you use now, {name}, gives {chances(does['chance'])} and {does['damage']} damage."]
+        return [
+            f"The one you use now, {name}, gives {adds(does['chance'])} to hit and {does['damage']} damage."
+        ]
     return [f"What you wear now, {name}, takes about {does['less_hp']} HP off."]
 
 
@@ -92,7 +94,7 @@ def _weapon(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
     more = f"Each one that hits takes {does['damage']} more [[hits|HP]] from the foe."
     return (
         "A weapon. Your attacks succeed more often and do more damage.",
-        [f"While you use it, each of your [[attack|attacks]] gets {chances(does['chance'])}. {more}"],
+        [f"While you use it, each of your [[attack|attacks]] gets {adds(does['chance'])} to hit. {more}"],
     )
 
 
@@ -106,7 +108,7 @@ def _armour(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
 
 def _charm(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
     assert item.check is not None  # The schema checks that a charm names one.
-    does = [f"While you wear it, you get {chances(item.check_bonus)} {when(item.check)}."]
+    does = [f"While you wear it, you get {adds(item.check_bonus)} {when(item.check)}."]
     if item.keepsake:
         does.append("It works only outside fights.")
     return f"A charm. It helps you {_HELPS[item.check]}.", does
@@ -227,7 +229,7 @@ def title_card(title: Title) -> Card:
             f"It makes your {title.stat.capitalize()} {title.stat_bonus} higher. Your stats already show it."
         )
     elif title.check_kind is not None:
-        gives = f"You get {chances(title.check_bonus)} {when(title.check_kind)}."
+        gives = f"You get {adds(title.check_bonus)} {when(title.check_kind)}."
     else:
         gives = "It gives no bonus. People in the story may know you by it."
     return card(lead, [gives])

@@ -8,6 +8,7 @@ attack itself (`blow`), as the cards say, and not points off it. What makes a fo
 from __future__ import annotations
 
 from pantheon.engine import settle, skill_growth
+from pantheon.engine.checks import adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import HELD, apply_condition, guarding
 from pantheon.engine.own.adapted_s3 import UnseenByOne
@@ -1031,7 +1032,7 @@ class Conviction(Joined):
         does = {
             ATTACK: "Next turn your attack does 1 more hit.",
             BLOCK: "Next turn your block can't fail, and each foe that attacks you is blinded.",
-            TALK: f"Next turn talking has {row.params['bonus']} more chances in 100 to succeed.",
+            TALK: f"Next turn talking gets {adds(row.params['bonus'])}.",
         }
         return [f"{does[choice]} If you do anything else, you can't use {row.name} again in this fight."]
 

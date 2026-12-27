@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 from pantheon.engine.magic import HELD
 from pantheon.engine.own import varied_s9 as rules
 from pantheon.ui.cli.adapted_cards_s6 import numbers
-from pantheon.ui.cli.cards import ATTACKER, MOVE_COST, Card, card, chances
+from pantheon.ui.cli.cards import ATTACKER, MOVE_COST, Card, adds, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -42,7 +42,7 @@ def _dread_word(use: Use) -> Card:
     p = numbers(use)
     return attack_card(use, "Attack one foe, and scare the others if it falls.", [
         "If this attack puts the foe out of the fight, your rolls to [[calm|get other foes to give in]] get "
-        f"{chances(p['bonus'])}, for the rest of the fight.",
+        f"{adds(p['bonus'])}, for the rest of the fight.",
     ])  # fmt: skip
 
 
@@ -75,7 +75,7 @@ def _mind_blank(use: Use) -> Card:
     p = numbers(use)
     return block_card(use, "Block, and roll better until an attack hurts you.", [
         "At the end of this turn, and of each later turn, if no attack cost you HP in it, all your rolls get "
-        f"{chances(p['bonus'])}, up to {p['most']} more.",
+        f"{adds(p['bonus'])}, up to {adds(p['most'])} in all.",
         "The first attack that costs you HP ends this.",
     ])  # fmt: skip
 
@@ -173,7 +173,7 @@ def _silent_steps(use: Use) -> Card:
     p = numbers(use)
     rolls = dict.fromkeys(("triumph", "success", "success_at_cost"), "You get away")
     does = [
-        f"You [[get_away|run away]] from the fight. Your roll gets {chances(p['bonus'])}.",
+        f"You [[get_away|run away]] from the fight. Your roll gets {adds(p['bonus'])}.",
         "If you get away, no foe attacks you on the first turn of your next fight. A "
         "[[full_rest|full rest]] ends this.",
     ]
@@ -217,8 +217,8 @@ def _hex(use: Use) -> Card:
 
 def _lucky_charm(use: Use) -> Card:
     return block_card(use, "Block, and tie a charm that saves a later roll.", [
-        f"If a roll of yours fails, and {numbers(use)['near']} more chances in 100 would have saved it, it "
-        "is a Success at a cost instead. The charm then breaks.",
+        f"If a roll of yours fails, and {adds(numbers(use)['near'])} more would have saved it, it is a "
+        "Success at a cost instead. The charm then breaks.",
         "This works in a fight and outside one. It lasts until then, and you can have one charm at a time.",
         f"Outside a fight, you can tie it too. {SURE}",
     ])  # fmt: skip

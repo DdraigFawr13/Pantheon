@@ -24,16 +24,16 @@
   name: Held Line
   god: kaul
   affinity: iron
-  perk: "+10 on checks defending others; resist fear"
+  perk: "+2 on checks defending others; resist fear"
   burden: "Shall not abandon a charge or yield a held position unordered"
   gifts:
     sworn:
-      - {id: forged_boon, name: "Forged boon", kind: item, params: {weapon: kauls_blade, shield: kauls_shield, step: 5}, text: "Kaul's forged boon: a blade (+5 on attacks) or a shield (blows 10 points softer), bound to your Oath"}
+      - {id: forged_boon, name: "Forged boon", kind: item, params: {weapon: kauls_blade, shield: kauls_shield, step: 5}, text: "Kaul's forged boon: a blade (+1 on attacks) or a shield (blows 10 points softer), bound to your Oath"}
     favoured:
       - {id: held_line_line, name: "Skill line", kind: skill_line, text: "A skill line of Kaul's"}
-      - {id: tempered_boon, name: "Tempered boon", kind: item, params: {step: 5}, text: "The forged boon grows: +10 on attacks, or 15 points softer"}
+      - {id: tempered_boon, name: "Tempered boon", kind: item, params: {step: 5}, text: "The forged boon grows: +2 on attacks, or 15 points softer"}
     chosen:
-      - {id: honed_boon, name: "Honed boon", kind: item, params: {step: 5}, text: "The forged boon grows again: +15 on attacks, or 20 points softer"}
+      - {id: honed_boon, name: "Honed boon", kind: item, params: {step: 5}, text: "The forged boon grows again: +3 on attacks, or 20 points softer"}
       - {id: ironmarch_officer, name: "Officer's standing", kind: privilege, text: "The Ironmarch treats you as an officer"}
       - {id: held_line_class, name: "Evolved class", kind: class_option, text: "An evolved class of Kaul's opens"}
   tests:
@@ -87,7 +87,7 @@
   burden: "Shall not conceal a danger one has foreseen"
   gifts:
     sworn:
-      - {id: lantern_search, name: "Lantern's search", kind: check_bonus, params: {amount: 10, flag: search}, text: "+10 on one search check a turn"}
+      - {id: lantern_search, name: "Lantern's search", kind: check_bonus, params: {amount: 10, flag: search}, text: "+2 on one search check a turn"}
       - {id: dark_sight, name: "Dark sight", kind: story, text: "You see in darkness"}
     favoured:
       - {id: kept_light_line, name: "Skill line", kind: skill_line, text: "A skill line of Ilvane's"}
@@ -123,11 +123,11 @@
   name: Long Hunt
   god: hurrow
   affinity: beast
-  perk: "Track any quarry; +10 on Wilds checks"
+  perk: "Track any quarry; +2 on Wilds checks"
   burden: "Shall not hunt for sport; shall not enclose the wild"
   gifts:
     sworn:
-      - {id: wild_read, name: "Wild reading", kind: check_bonus, params: {amount: 10, flag: wilds}, text: "+10 on one wilds check a turn"}
+      - {id: wild_read, name: "Wild reading", kind: check_bonus, params: {amount: 10, flag: wilds}, text: "+2 on one wilds check a turn"}
       - {id: tracker, name: "Tracker", kind: story, text: "You can track any quarry"}
     favoured:
       - {id: long_hunt_line, name: "Skill line", kind: skill_line, text: "A skill line of Hurrow's"}

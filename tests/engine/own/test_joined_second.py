@@ -198,7 +198,7 @@ def test_iron_in_the_blood(force: Any) -> None:
     paid = [e["amount"] for e in of(done["events"], "effect_applied") if "Blood" in str(e.get("reason"))]
     assert paid == [part(sim, 5)]
     assert metal(sim) == 1  # All of it went, and the hit hammered one more.
-    assert {"Forged edge: +24", "Forged armour: +24"} <= set(ledger_lines(done["events"], DATA))
+    assert {"Forged edge: +5", "Forged armour: +24"} <= set(ledger_lines(done["events"], DATA))
     none = facing("forge_blade", "iron_in_the_blood", hits=30)
     done = attack(none, "iron_in_the_blood")
     assert "Iron in the Blood costs" not in done["result"]["summary"] and "edge" not in the(none).own
