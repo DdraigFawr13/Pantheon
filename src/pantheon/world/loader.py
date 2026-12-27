@@ -980,7 +980,8 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
     for way in rows:
         if way.affinity is not None and way.affinity not in affinities:
             problems.append(f"skill growth {way.id}: unknown affinity {way.affinity}")
-        gaps = {name for _, name, _, _ in Formatter().parse(way.text) if name is not None}
+        texts = [way.text, *way.by_form.values()]
+        gaps = {name for text in texts for _, name, _, _ in Formatter().parse(text) if name is not None}
         problems += [
             f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - {"percent", "more", "affinity"})
         ]

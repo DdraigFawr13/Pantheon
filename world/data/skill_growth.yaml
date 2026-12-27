@@ -1,17 +1,17 @@
 # How a skill grows the way it is used (docs/specs/skill-growth.md, D-258). It took the place of Insight.
 #
 # `uses`: the successful uses each growth takes, the third from Tier `last_from_tier` on. Outside fights at most
-# `a_day` uses of one skill count each day. An offer has `ways` ways, and waits until `least` of them fit; the ways
-# for outside fights (MF18.S7c) are not here yet, and lower it to 2.
+# `a_day` uses of one skill count each day. An offer has `ways` ways, and waits until `least` of them fit.
 uses: [5, 15, 30]
 last_from_tier: 2
 a_day: 3
 ways: 3
-least: 3
+least: 2
 name_after: 2  # Growths, before the player may give the skill a name.
 own_way_at: 2  # The growth from which a way of the skill's own affinity takes the drawn place (MF18.S7e).
 # Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card, and
-# `percent` is what the build tunes. A way with an `affinity` is for skills of that affinity alone. The order
+# `percent` is what the build tunes. `by_form` has the text for a skill of that form where it differs, and `told`
+# marks a way that works by itself outside fights too, so the narrator is given its text. A way with an `affinity` is for skills of that affinity alone. The order
 # settles ties.
 rows:
   - id: split
@@ -59,6 +59,44 @@ rows:
     text: "You wait one turn less before you can use it again, and it costs {more} % more."
     did: "used it as soon as its wait was over"
     percent: 150
+  - id: two
+    name: For Two
+    fits: [shares]
+    text: "It also works for your companion, or for one person beside you."
+    by_form:
+      ward: &covers "It also covers your companion, or one person beside you. In a fight, the next attack on your companion takes 1 [[companion_hits|hit]] fewer, unless your block fails."
+      guard: *covers
+      wall: *covers
+      move: "It also takes your companion with you, or one person beside you. If you get out of a fight with it, a companion who is down gets out too. If you stay in the fight, the next attack on your companion takes 1 [[companion_hits|hit]] fewer."
+      mend: "It also heals your companion, or one person beside you. In a fight, a companion who is still up gets 1 [[companion_hits|hit]] back. Outside a fight, a companion who is hurt can fight again 1 day sooner."
+      sense: "What it tells you, your companion or one person beside you knows too. In a fight, your companion's rolls get 10 more chances in 100 to succeed, this turn and the next 2."
+    did: "used it with your companion beside you"
+    told: true
+  - id: unseen
+    name: Unseen
+    fits: [not_block]
+    text: "Nobody sees or hears you use it, in a fight or outside one. It wakes nobody and doesn't give away where you hide. What it leaves behind can still be found."
+    did: "used it while hidden, or just before a fight began"
+    told: true
+  - id: quick
+    name: Quick Trick
+    fits: [not_attack]
+    text: "Once in each fight, you may do a trick with this skill and still make your move that turn. The foes still attack that turn, except those the trick itself stops."
+    did: "did tricks with it"
+  - id: bigger
+    name: Bigger
+    fits: [outside]
+    text: "It covers a whole house or street, where it covered a room or a doorway."
+    did: "used it on a place"
+    told: true
+  - id: all_day
+    name: Last All Day
+    fits: [outside, lasts]
+    text: "Outside a fight, you may make it last until your next full rest. Only one of your skills can last this way: a new one takes its place."
+    by_form:
+      ward: &holds "Outside a fight, you may put it on a place, a person or a thing and make it last until your next full rest. It goes on through a fight, but stops no attack there. Only one of your skills can last this way: a new one takes its place."
+      wall: *holds
+    did: "used it again on the same day in the same place"
   - id: stronger
     name: Stronger
     fits: [numbers]

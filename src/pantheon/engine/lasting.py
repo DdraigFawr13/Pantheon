@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pantheon.engine.state import GameState, Lasting
+from pantheon.engine.state import AllDay, GameState, Lasting
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
@@ -100,11 +100,29 @@ def check_hazard(state: GameState, data: GameData, source: str) -> None:
 
 
 def clear(sim: Simulation, reason: Literal["rest", "day"]) -> None:
-    """Every lasting spell ends, and each skill can leave one again."""
-    state = sim.state
+    """Every lasting spell ends, and each skill can leave one again. The one that was made to last (Last All
+    Day, D-258) goes on through a new day, and ends with a full rest."""
+    state, stays = sim.state, []
+    if state.all_day is not None and reason == "day":
+        stays = [purpose for purpose, spell in state.lasting.items() if spell.skill == state.all_day.skill]
     if state.lasting or state.lasting_used:
-        ended = [spell.skill for spell in state.lasting.values()]
-        sim.emit("lasting_cleared", {"reason": reason, "skills": ended})
+        ended = [spell.skill for purpose, spell in state.lasting.items() if purpose not in stays]
+        kept = {"kept": stays} if stays else {}
+        sim.emit("lasting_cleared", {"reason": reason, "skills": ended, **kept})
+    if state.all_day is not None and reason == "rest":
+        sim.emit("all_day_ended", {"skill": state.all_day.skill, "target": state.all_day.target})
+
+
+def all_day(sim: Simulation, purpose: str, skill: str, target: str) -> str:
+    """Last All Day (D-258): this use holds until the next full rest, in place of the one before."""
+    before = sim.state.all_day
+    ends = {"ends": before.skill} if before is not None and before.skill != skill else {}
+    sim.emit("all_day_set", {"skill": skill, "target": target, "purpose": purpose, **ends})
+    name = _name(sim.rules.data, skill)
+    said = f"{name} on {target} lasts until the character's next full rest: let the story show that it holds."
+    if before is None or before.skill == skill:
+        return said
+    return f"{said} {_name(sim.rules.data, before.skill)} on {before.target} no longer lasts that long."
 
 
 # Words --------------------------------------------------------------------------------------------------
@@ -151,7 +169,20 @@ def rows(state: GameState, data: GameData) -> list[dict[str, str]]:
             else f"{_the(spell.target)} can't hurt you.",
         }
         for purpose, spell in state.lasting.items()
+    ] + [
+        {
+            "name": _name(data, held.skill),
+            "does": f"{_the(held.target)}: it lasts until your next full rest.",
+        }
+        for held in _told_all_day(state)
     ]
+
+
+def _told_all_day(state: GameState) -> list[AllDay]:
+    """The skill made to last, unless it is one of the lasting spells, which have a line of their own."""
+    held = state.all_day
+    mine = held is not None and any(spell.skill == held.skill for spell in state.lasting.values())
+    return [held] if held is not None and not mine else []
 
 
 def lines(state: GameState, data: GameData) -> list[str]:
@@ -166,4 +197,9 @@ def lines(state: GameState, data: GameData) -> list[str]:
             "pass": f"one check to get past gets +{bonus} (`uses: pass`)",
         }.get(purpose, f"`{HAZARD}{spell.target}` can't hurt the character; name that harm exactly so")
         found.append(f"Lasting: {_name(data, spell.skill)}, {spell.target}: {does}.")
+    for held in _told_all_day(state):
+        found.append(
+            f"Lasting: {_name(data, held.skill)}, {held.target}: it holds until the character's next full "
+            "rest. Let the story show it; it changes no roll, and stops no attack in a fight."
+        )
     return found
