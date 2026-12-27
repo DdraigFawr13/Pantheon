@@ -1,7 +1,7 @@
 # Your modifier, not your odds (MF18.S10)
 
-- **Status:** Proposed 2026-12-27 (S10a, docs only). The owner answers round `questions-modifier-1`; nothing is built before that.
-- **Decisions:** D-259 (Proposed). It would amend D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 and D-254 (a trick's fit), and SPEC NAR-08 and ENG-04.
+- **Status:** Approved 2026-12-27 (owner, in chat; every recommendation of round `questions-modifier-1` stands, see D-259). Nothing is built yet.
+- **Decisions:** D-259. It amends D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 and D-254 (a trick's fit), and SPEC NAR-08 and ENG-04.
 - **Mock-up:** https://claude.ai/artifact/KAAdP9a5uAwavuJVB3CtTn, `mockups/modifier.html`; the page in it is `mockups/modifier-table.html`.
 - **Owner's ask (2026-12-27, while playing):** "just show me the modifier for each so I know what I'm good at in this situation even though it might still be the highest difficulty. I wouldn't know that and it helps me read the scene and think before acting on just the highest number". And of "For you: Dagger (a little)": "It's still not perfectly clear."
 
@@ -31,7 +31,7 @@ The same sum on a d20: succeed when `d20 + modifier >= needed`.
 | Every roll outside a fight below 50 in 100 asks first (D-242 (6)), and every Hard one (D-051) | "When the game stops you", below. A card that shows only when the odds are bad gives the odds away |
 | "Worse odds than the 57% the scene showed" (D-240, D-242) | "Your modifier was +5 when the scene offered this. It is +3 now", with the part that changed. An idea done as offered keeps its difficulty |
 | An idea keeps its terms; one stat can't be reshopped in a turn (D-050, D-242) | Stays. The words "same difficulty as your first try" go; the card says "Rewording it doesn't make it easier" |
-| The rolled number never shows (D-080 (18), D-237) | Question `after` |
+| The rolled number never shows (D-080 (18), D-237) | The die, the total and what was needed show after every roll |
 
 ## Every place that shows odds
 
@@ -46,7 +46,7 @@ The same sum on a d20: succeed when `d20 + modifier >= needed`.
 | A trick's fit (D-254: good +10, fair, poor is Hard) | `fight_tricks`, `trick_lines` | A good fit is a part, "It fits well +2". A poor one shows no grade; the card says why in plain words ("the floor here is dry") |
 | The Ascension Trial's steps | `trials`, `tier_cards` | The modifier. Its card goes on saying which Tier it tests |
 | The Trial's fight button | `tier_cards.trial_now`, `before_fight` | "Vigor +9 to hit" |
-| The dice line in the story | `notices.check_notice` | "Vigor check: 14 + 3 = 17, needed 13: success" (question `after`) |
+| The dice line in the story | `notices.check_notice` | "Vigor check: 14 + 3 = 17, needed 13: success" (form question `after`: everything shows) |
 | The result card | `phone.roll_moment`, `renderRoll` | For every roll outside a fight, not only Hard ones, or its presence would mean "hard" |
 | A second roll (D-216) | `tools._luck` | The line "You roll twice and the better one counts", not a number |
 | Saved Luck (D-207) | `legend_rolls.worth` | "You kept a 15" |
