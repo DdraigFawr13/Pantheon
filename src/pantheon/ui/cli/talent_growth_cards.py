@@ -1,4 +1,4 @@
-"""One more Talent, and how a held one grows, as the player reads them (MF18.S3b, D-257). The words are
+"""A new feat, and how one grows, as the player reads them (MF18.S11b, D-261). The words are
 canon data (`world/data/talent_growth.yaml`); this module only says them (GAME-02)."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pantheon.engine.talents_held import of_id
 from pantheon.ui.cli.cards import card, once, plain
 from pantheon.world.schemas import GameData
 
-TITLE = "A Talent grows: choose which, and how"
+TITLE = "A feat grows: choose which, and how"
 
 
 def say_partners(state: GameState, data: GameData, options: list[dict[str, Any]]) -> None:
@@ -53,7 +53,7 @@ def waiting_lines(state: GameState, data: GameData) -> list[str]:
     if state.talent_adds:
         rows = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
         named = ", ".join(f"{t.id} ({t.name})" for t in rows)
-        found.append(f"one more Talent: {named} (`session choose talent <id>`, between any two turns)")
+        found.append(f"a new feat: {named} (`session choose talent <id>`, between any two turns)")
     if ways := options(state, data):
         named = "; ".join(f"{o['id']} ({o['name']}: {plain(o['about']['lead'])})" for o in ways)
         found.append(f"{TITLE}: {named} (`session choose talent_growth <id>`, between any two turns)")

@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.json_schema import SkipJsonSchema
 
+from pantheon.engine import new_talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import apply_condition, has_effect
 from pantheon.engine.offers import plain
@@ -410,6 +411,7 @@ def land(
     )
     words = [_do(sim, row, under, foe) for row, (_, under) in zip(rows, done, strict=True)]
     clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS) and not quick
+    words.append(new_talents.tricked(sim, foe))  # Follow the Trick (D-257).
     return ["The trick works.", *words], 100 if clean else max(r.stops for r in rows)
 
 

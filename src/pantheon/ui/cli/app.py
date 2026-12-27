@@ -606,7 +606,8 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.insert(2, f"Trait: {trait.name}{attuned}")
     if world.data is not None:
         lines[3:3] = [
-            f"Talent: {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
+            ("Feat" if known["feat"] else "Talent")
+            + f": {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
             for known in talents.summaries(state, world.data)
         ]
     if state.permadeath:
@@ -1281,6 +1282,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}[/bold] works in a new way now: {escape(p['text'])}")
             case "prices_changed":
                 lines.append(f"[bold]New prices:[/bold] {escape(p['text'])}")
+            case "feats_told":
+                lines.append(f"[bold]Feats:[/bold] {escape(p['text'])}")
             case "deeds_told":
                 lines.append(f"[bold]New skills:[/bold] {escape(p['text'])}")
             case "big_deed":
@@ -1399,6 +1402,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"+{p['amount']} profession XP ({p['reason']})")
             case "profession_levelled":
                 lines.append(f"[bold]Profession level {p['level']}[/bold]")
+            case "pools_restored" if not p["stamina"]:
+                lines.append(f"Restored {p['mana']} mana ({p['reason']})")
             case "pools_restored":
                 lines.append(f"Restored {p['mana']} mana, {p['stamina']} stamina ({p['reason']})")
             case "title_earned":
@@ -1622,6 +1627,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
+            case "block_held" | "talent_borrowed":  # D-257.
+                lines.append(escape(p["tag"]))
             case "talent_used" if p["act"] in ("push", "look", "spark"):
                 pass  # What it did has a line of its own (D-216).
             case "talent_used" if p["act"] == "row":  # MF7.S11.
@@ -1644,15 +1651,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "pool_paid":
                 lines.append(f"[bold]{escape(p['reason'])}:[/bold] -{p['amount']} {p['pool']}")
             case "skill_spent" if p.get("free"):
-                lines.append(f"{skill(p['skill'])}: free (Talent)")
+                by = data.talent_of(p.get("talent")) if data is not None else None
+                lines.append(f"{skill(p['skill'])}: free ({by.name if by else 'Talent'})")
             case "talent_offered" if p.get("swap"):
                 lines.append(
                     "[bold]The Ledger offers other Talents.[/bold] Swap yours for one, once, or keep it"
                 )
             case "talent_offered" if p.get("adds"):
-                lines.append(
-                    "[bold]The Ledger offers one more Talent.[/bold] Pick one: it joins yours for good"
-                )
+                lines.append("[bold]The Ledger offers a feat.[/bold] Pick one: it is yours for good")
             case "talent_grown":
                 rule = f": {escape(p['text'].rstrip('.'))}" if p.get("text") else ""
                 lines.append(f"[bold]{escape(p['name'])} grows[/bold]{rule}")
@@ -1663,7 +1669,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "talent_chosen" if data is not None:
                 chosen = data.talent_of(p["talent"])
                 rule = talents.rule(chosen.kind, dict(chosen.params)).rstrip(".") if chosen else ""
-                lines.append(f"[bold]Talent:[/bold] {p['name']} ({p['rarity'].capitalize()}): {rule}")
+                what = "Feat" if p.get("adds") else "Talent"
+                lines.append(f"[bold]{what}:[/bold] {p['name']} ({p['rarity'].capitalize()}): {rule}")
             case "talent_named":
                 lines.append(f"[bold]Talent named:[/bold] {p['name']}")
             case "talent_swapped" if data is not None:
@@ -1976,7 +1983,7 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
         else:
             title = "The Ledger offers a Talent, yours for good"
             if sim.state.talent_adds:
-                title = "One more Talent: one of three, yours for good"
+                title = "A new feat: one of three, yours for good"
         talents.choose_talent(sim, _pick(ask, console, title, labels))
 
 

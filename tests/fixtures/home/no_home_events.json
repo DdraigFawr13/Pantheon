@@ -90,9 +90,9 @@
 "talent_offered",
 {
 "options": [
-"spell_in_hand",
+"pay_double",
 "sure_hands",
-"knows_someone"
+"opening_spark"
 ],
 "draw": 2
 }
@@ -485,9 +485,9 @@
 "talent_offered",
 {
 "options": [
-"spell_in_hand",
+"pay_double",
 "sure_hands",
-"knows_someone"
+"opening_spark"
 ],
 "draw": 2
 }

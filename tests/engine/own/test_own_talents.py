@@ -21,6 +21,7 @@ from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines
 from tests.engine import one_talent
 from tests.engine.own.test_shadow import TWO, the
+from tests.engine.test_companion import Dice
 from tests.engine.test_magic import DATA, fight, force, move, of
 from tests.engine.test_own import attack, awake, struck
 from tests.engine.test_play_types_outside import no, rest
@@ -48,6 +49,13 @@ def meet(sim: Simulation, foes: Any = TWO, hits: int = 30) -> Simulation:
     fight(sim, *["strike"] * len(foes), foes=foes)
     the(sim).foes[0].hits_left = hits
     return sim
+
+
+class Guess(Dice):
+    """Fixed rolls for the world's stream."""
+
+    def roll(self, stream: str, sides: int) -> int:
+        return self.fixed if stream == "world" else self.inner.roll(stream, sides)
 
 
 def holding(talent: str, *skills: str, **more: Any) -> Simulation:
@@ -148,6 +156,8 @@ def test_learn_from_misses_moves_it_a_step(path: str, force: Any) -> None:
     attack(plain)
     assert held(plain) == UNTAUGHT.get(path, {})
     sim = holding("learn_from_misses", starts(path))
+    if path == "doubles":  # Which of the two the foe strikes at is a roll.
+        sim.rng = Guess(sim, 2)  # type: ignore[assignment]
     done = attack(sim)
     assert held(sim) == (ONE_STEP[path][1] or {})
     same_again(sim)

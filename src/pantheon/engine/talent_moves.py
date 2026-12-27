@@ -18,10 +18,12 @@ from pantheon.engine import (
     effects,
     foe_hp,
     legend_fights,
+    new_talents,
     own,
     skill_growth,
     talent_ways,
     talents,
+    talents_on_talents,
 )
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
@@ -58,6 +60,13 @@ RIDES: dict[str, tuple[str, ...]] = {
     "pet": ("attack", "guard", "cast"),
     "medic": (adapted_talents.MOVE,),
     "spark": ("attack", "guard", "cast", "flee"),  # `mix_talents.py` (MF7.S11).
+    new_talents.DOUBLE: ("attack", "cast", "flee"),  # The rest: `new_talents.py` (D-257).
+    new_talents.ALL_MANA: ("attack", "guard", "cast", "flee"),
+    new_talents.KEEP: ("attack", "guard", "cast", "study", "settle", "item"),
+    new_talents.SKIP: ("attack", "guard", "cast", "flee"),
+    new_talents.SETUP: ("guard", "cast"),
+    new_talents.TALK: ("settle",),
+    new_talents.DRINK: ("item",),
 }
 ON_TOP = ("release", "pet")  # The skill goes off with no cost and no roll, and the turn's own move follows.
 AIMED = ("change", "cow", "insult", "weaken")  # These name a foe of their own in `talent_target`.
@@ -69,6 +78,7 @@ NO_ROLL = {
     "flee": Outcome.TRIUMPH,
     "release": Outcome.SUCCESS,
     "pet": Outcome.SUCCESS,
+    new_talents.ALL_MANA: Outcome.SUCCESS,
 }
 _BONUS_MOVES = {
     "foresight": ("guard",),
@@ -82,6 +92,7 @@ _RIDES_MORE: dict[str, tuple[int, tuple[str, ...]]] = {
     "clean": (2, ("guard", "cast", "flee")),
     "turn": (2, _ANY),
     "medic": (1, _ANY),
+    new_talents.DOUBLE: (1, ("guard",)),
     "open": (2, ("cast", "guard")),  # With a spell over two turns that hits every foe.
 }
 
@@ -100,7 +111,7 @@ def bonus(state: GameState, held: Held, move: str | None, used: Skill | None) ->
     kind, act = held.kind, talents.act_of(held)
     counts = (
         (
-            act not in (None, "release", "again", *adapted_talents.CALLS)
+            act not in (None, "release", "again", *adapted_talents.CALLS, *new_talents.ACTS)
             and act is not None
             and move in RIDES[act]
             and (act not in AIMED or move == "settle")
@@ -141,7 +152,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
     if held is None or act is None or state.fight is None:
         raise Rejected("the character's Talent is not one to call on in a fight")
     name = held.label
-    if not talents.uses_left(state, held):
+    if not talents.uses_left(state, data, held):
         raise Rejected("no spell is held" if act == "release" else f"{name} is spent for this fight")
     if args.move not in (able := rides(state, held)):
         raise Rejected(f"{name} goes with {' or '.join(able)}")
@@ -168,6 +179,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
             raise Rejected(f"{name} takes no weave")
         return
     adapted_talents.check_call(state, data, args, held, skill)
+    new_talents.check_call(state, data, args, held, act, skill)
     if act == "again":
         if skill is None or (skill.joins is None and not held.way(2)):
             raise Rejected(f"{name} uses a joined skill")
@@ -267,6 +279,7 @@ def call(sim: Simulation, args: FightMove) -> str:
     act = talents.act_of(held) if held is not None else None
     if held is None or act is None or act == "turn" or state.fight is None:
         return ""
+    talents_on_talents.called(sim)
     if act == "medic":  # On top of another move, for a third as much (D-257).
         return adapted_talents.medic(sim, args, on_top=True) if args.move != adapted_talents.MOVE else ""
     name = held.label
@@ -291,6 +304,8 @@ def call(sim: Simulation, args: FightMove) -> str:
         said += _all_guard(sim, held, foe)
     if act == "flee" and held.way(2):
         sim.emit("own_changed", {"key": comeback.WAY, "to": state.fight.exchange})
+    if act in new_talents.ACTS:
+        return new_talents.called(sim, held, act)
     return adapted_talents.called(sim, held, act, args, foe) if act in adapted_talents.CALLS else said
 
 

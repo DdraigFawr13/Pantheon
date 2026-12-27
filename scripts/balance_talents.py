@@ -276,7 +276,7 @@ def _act(sim: Simulation) -> str | None:
 
 def _uses_left(sim: Simulation) -> int:
     held = _held(sim)
-    return talents.uses_left(sim.state, held) if held is not None else 0
+    return talents.uses_left(sim.state, sim.rules.data, held) if held is not None else 0
 
 
 def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:

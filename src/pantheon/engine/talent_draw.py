@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from pantheon.engine import affinity
+from pantheon.engine import affinity, talents_on_talents
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, once_for
@@ -213,7 +213,9 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             return any(in_fights(data, s) and s.affinity for s in costed)
         case "cure":
             return some(("mend",))
-    return True
+    from pantheon.engine import new_talents  # Here: it reads this module.
+
+    return new_talents.works(data, chosen, skills)
 
 
 def _strings(value: object) -> list[str]:
@@ -240,6 +242,9 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
         and (t.kind not in _OWN_RULE or _fits_by_rule(state, data, t))
         and (skills is None or works(data, t, skills))
         and (t.kind not in own_talents.KINDS or own_talents.fits(state, data, t, skills or [], paths))
+        and (
+            t.kind not in talents_on_talents.KINDS or talents_on_talents.goes_with(state, data, t) is not None
+        )
         and (t.kind not in mix_talents.KINDS or mix_talents.fits(state, data, t, skills or []))
         and not (
             t.kind == "choose_find" and state.profession and not data.crafts.gathering_of(state.profession)

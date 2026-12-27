@@ -1,13 +1,15 @@
-# When a character is offered more Talents, and the two ways each Talent grows (docs/specs/new-talents.md, D-257).
+# When a level brings a feat, and the two ways each feat grows (docs/specs/unique-talents.md, D-261; new-talents.md, D-257).
 #
-# `offers`: the Levels that bring three Talents to pick one from. `grows`: the Levels at which one held Talent grows
-# in one of its two ways. A game past one of them gets what it is owed, one choice at a time.
-offers: [3, 6, 9]
-grows: [4, 7]
+# `offers`: the Levels that bring three feats to pick one from. `grows`: the Levels at which one that is held grows in
+# one of its two ways. A game past one of them gets what it is owed, one choice at a time. `before`: the same as D-257
+# had them, which still counts for the Levels a game reached before it was told of feats.
+offers: [3, 9]
+grows: [6]
+before: {offers: [3, 6, 9], grows: [4, 7]}
 # The ways, by kind, or `once:<act>` for a Talent called on once a fight. What a way does is in the engine, where the
 # kind's own rule is; `held.way(1)` asks for it. Only a way with `built: true` is offered; the others come with
 # MF18.S3d. `says` are the words the player's choice is given to the engine with (`fight_move`'s `talent_says`):
-# `foe` stands for a foe's id, `intent` for one of a foe's moves.
+# `foe` stands for a foe's id, `intent` for one of a foe's moves, `mark` for a mark on a foe, such as `f1:burning`.
 ways:
   jump:
     - text: "It also jumps when the mark runs out, not only when the marked foe is beaten."
@@ -277,6 +279,102 @@ ways:
   small_companion:
     - text: "It can carry a small thing back to you, or hide one."
     - text: "At each full rest, you may give it a different skill."
+  # MF18.S3c: the 18 new Talents.
+  pay_double:
+    - text: "Works on guard skills too."
+      built: true
+    - text: "If both rolls succeed, you get back the mana or stamina of the second payment."
+      built: true
+  all_mana:
+    - text: "A quarter of your full mana is enough."
+      built: true
+    - text: "It works with a skill you would have to wait for."
+      built: true
+  keep_guarding:
+    - text: "The second price is half."
+      built: true
+    - text: "It guards your companion too on the second turn."
+      built: true
+  skip_wait:
+    - text: "It costs the normal price if the skill is of your strongest affinity."
+      built: true
+    - text: "The skill's next wait is one turn shorter."
+      built: true
+  reclaim_power:
+    - text: "It also works when your skill makes a foe give up or run away."
+      built: true
+    - text: "If you have full mana, you get the price back as HP instead."
+      built: true
+  mix_magic:
+    - text: "Joined skills count as different from everything."
+      built: true
+    - text: "It works outside fights too."
+      built: true
+  mana_from_pain:
+    - text: "HP you pay as a price counts too."
+      built: true
+    - text: "When your mana is already full, your companion gets that much HP instead."
+      built: true
+  magic_weapon:
+    - text: "At each full rest, choose any of your affinities for this, not only the strongest."
+      built: true
+    - text: "Plain attacks also work your affinity's own resource, as its skills do."
+      built: true
+  one_for_all:
+    - text: "You choose which mark of the fight spreads, and which foes get it."
+      built: true
+      says: {spread: "this mark goes on every other foe", foe: "gets the mark that spreads"}
+    - text: "The marks on the other foes last one turn longer."
+      built: true
+  parting_sting:
+    - text: "You may end a mark early, on top of your move, to deal the damage now."
+      built: true
+      says: {mark: "it ends now and does its damage"}
+    - text: "If this damage brings the foe to 0 HP, the mark goes to a foe you choose."
+      built: true
+      says: {foe: "gets the mark if the damage brings its foe down"}
+  set_up_first:
+    - text: "You may do it on any one turn of the fight instead of the first."
+      built: true
+    - text: "The skill you use this way costs nothing."
+      built: true
+  learn_blow:
+    - text: "It protects your companion too."
+      built: true
+    - text: "You remember it: the same kind of foe misses with its first heavy attack in later fights."
+      built: true
+  follow_trick:
+    - text: "You may give it to your companion: their next attack on that foe succeeds instead of yours."
+      built: true
+      says: {companion: "the sure hit on the tricked foe is theirs, not yours"}
+    - text: "It also works after you talk to a foe in the middle of a fight and it listens."
+      built: true
+  talk_fight:
+    - text: "If it fails, the foe still hesitates: it guards on its next turn."
+      built: true
+    - text: "You may offer the whole group terms, not one foe."
+      built: true
+      says: {all: "the terms are for every foe"}
+  quick_drink:
+    - text: "You may give it to your companion."
+      built: true
+    - text: "You may throw a healing tonic at a foe: it does as much damage as it would have healed."
+      built: true
+  talent_and_spell:
+    - text: "It also works when another feat, or your Talent, goes off by itself."
+      built: true
+    - text: "That skill has no wait afterwards."
+      built: true
+  save_talent:
+    - text: "You may save it for any later fight before your next full rest."
+      built: true
+    - text: "You may use the extra one outside a fight, if what you saved can do anything there."
+      built: true
+  borrowed_talent:
+    - text: "You may choose the same one again, as often as you like."
+      built: true
+    - text: "You may swap it once in the middle of the day."
+      built: true
 # What a skill's mark is where a way speaks of one and the skill leaves none itself: a condition the affinity's own
 # skills leave, never one that stops the foe's attack.
 marks:
@@ -458,3 +556,73 @@ pairs:
     why: "one makes running harder, and the other keeps you up when you stay."
   - of: [small_companion, held_spell]
     why: "each lets a skill go on top of your move."
+  - of: [pay_double, mana_from_pain]
+    why: "one spends more mana, and the other gives it back when a foe hurts you."
+  - of: [pay_double, reclaim_power]
+    why: "you get the whole double price back if the skill brings a foe down."
+  - of: [all_mana, mana_from_pain]
+    why: "one empties your mana, and the other fills it again as foes hurt you."
+  - of: [all_mana, reclaim_power]
+    why: "all the mana it uses comes back if the skill brings a foe down."
+  - of: [all_mana, price_swap]
+    why: "once your mana is gone, you can pay for skills in another way."
+  - of: [keep_guarding, riposte]
+    why: "a guard that stands for two turns gets the bonus ready while you attack."
+  - of: [keep_guarding, once:turn]
+    why: "a guard that stands for two turns has more blows to turn back."
+  - of: [skip_wait, mana_from_pain]
+    why: "one doubles a price, and the other brings mana in to pay it."
+  - of: [skip_wait, push_luck]
+    why: "both let you use a skill you would have to wait for, so you can do it more often."
+  - of: [skip_wait, moving_spark]
+    why: "both let you use a skill you would have to wait for, so you can do it more often."
+  - of: [mix_magic, three_in_row]
+    why: "both want a different affinity every turn, and one makes that cheap."
+  - of: [mix_magic, join_free]
+    why: "a joined skill is of two affinities, so the skill after it can cost half more often."
+  - of: [mix_magic, two_rivers]
+    why: "both are for two affinities used in turn."
+  - of: [mana_from_pain, once:open]
+    why: "you let every foe hit you, and half of what you lose comes back as mana."
+  - of: [magic_weapon, lingering]
+    why: "your plain attacks leave marks, and the other makes them last longer."
+  - of: [magic_weapon, one_for_all]
+    why: "your plain attack leaves the mark that goes to every foe."
+  - of: [magic_weapon, parting_sting]
+    why: "your plain attacks leave marks, and each one does damage as it ends."
+  - of: [magic_weapon, own_on_miss]
+    why: "your plain attacks work your affinity, and a miss does too."
+  - of: [one_for_all, lingering]
+    why: "the mark goes on every foe, and lasts longer on all of them."
+  - of: [one_for_all, parting_sting]
+    why: "every foe gets a mark, and each mark does damage as it ends."
+  - of: [parting_sting, lingering]
+    why: "one makes your marks last, and the other makes their end hurt."
+  - of: [set_up_first, foresight]
+    why: "you see what your foes will do first, and set up for it."
+  - of: [set_up_first, held_spell]
+    why: "a skill set up and a spell held both go off before the fight is a turn old."
+  - of: [set_up_first, own_start]
+    why: "both give you a better first turn, one step after the other."
+  - of: [learn_blow, once:open]
+    why: "you let every foe hit you once, and their next heavy attacks miss."
+  - of: [learn_blow, foresight]
+    why: "you see when the heavy attack you have learned is coming."
+  - of: [learn_blow, last_stand]
+    why: "one keeps you up through a heavy attack, and then the next one misses."
+  - of: [follow_trick, once:trick]
+    why: "holding a foe with an everyday spell is a trick, so your next attack needs no roll."
+  - of: [follow_trick, cutting_words]
+    why: "an insult counts as a trick, so your next attack needs no roll."
+  - of: [follow_trick, once:change]
+    why: "changing a foe's mind counts as a trick, so your next attack needs no roll."
+  - of: [talk_fight, once:settle]
+    why: "one gives you a try on top of your move, and the other a try that can't fail."
+  - of: [talk_fight, cutting_words]
+    why: "both let you talk on top of your move."
+  - of: [talk_fight, innate]
+    why: "both are for getting your way with words."
+  - of: [quick_drink, battle_medic]
+    why: "both heal you, and this one does not cost your move."
+  - of: [quick_drink, second_wind]
+    why: "both give you more to do in a turn when you are hurt."

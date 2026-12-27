@@ -79,7 +79,7 @@ def _own_empty(t: Held) -> Card:
     return card(
         "While your path has nothing built up, you attack better and take less damage.",
         [
-            f"{_PATH} Some paths count something, such as momentum or charge. This Talent works while "
+            f"{_PATH} Some paths count something, such as momentum or charge. This works while "
             "you have 0 of it in a fight.",
             f"Your [[attack|attacks]] then get {chances(int(t.p['attack']))}.",
             f"Each attack on you then does about {less} HP less damage.",
@@ -141,7 +141,7 @@ def _join_again(t: Held) -> Card:
         [
             "A [[joined|joined skill]] belongs to two affinities at once. After you use one, you have to "
             "[[wait|wait]] some turns before you can use it again.",
-            "With this Talent, you can use one while you should still be waiting. You pay its cost as usual.",
+            "You can use one while you should still be waiting. You pay its cost as usual.",
         ],
         facts=[t.limit(), *t.extra("Your joined skills")],
     )

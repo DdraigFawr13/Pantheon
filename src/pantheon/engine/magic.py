@@ -15,6 +15,7 @@ from pantheon.engine import (
     affinity,
     bestiary,
     foe_hp,
+    new_talents,
     own_paths,
     rare_story,
     skill_growth,
@@ -425,6 +426,8 @@ def apply_condition(
     if stopped and affinity.on(sim.state) and own_paths.stops_foes(sim.state, sim.rules.data):
         # So that no path or joined skill stops it again too soon (MP3.S2, MP3.S11).
         sim.emit("own_changed", {"key": "stopped", "to": fight.exchange, "foe": foe.id})
+    if not (tied or back or exact):
+        new_talents.spreads(sim, foe, condition, exchanges)  # One for All (D-257).
     return f"{foe.name} is {known.name if known else condition}."
 
 
@@ -439,7 +442,10 @@ def _grips(sim: Simulation) -> bool:
 
 def attack_affinities(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     """The elements an attack counts as, also one with no skill, which has only what a rule gives it."""
-    return skill_affinities(state, data, skill) if skill is not None else _given(state, data, None)
+    if skill is not None:
+        return skill_affinities(state, data, skill)
+    weapon, given = new_talents.weapon_of(state, data), _given(state, data, None)  # Magic Weapon (D-257).
+    return [*([weapon] if weapon is not None and weapon not in given else []), *given]
 
 
 def _given(state: GameState, data: GameData, skill: Skill | None) -> list[str]:

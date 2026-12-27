@@ -12,9 +12,9 @@ import re
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import talent_draw, talent_limits, talent_ways
+from pantheon.engine import new_talents, talent_draw, talent_limits, talent_ways, talents_on_talents
 from pantheon.engine.state import GameState, HeldTalent, TalentInFight
-from pantheon.engine.talents_held import Held, every, grown, one, silent_left, working
+from pantheon.engine.talents_held import Held, every, grown, is_feat, one, silent_left, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.lookup import row_of
 from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill
@@ -36,7 +36,7 @@ def free_by(state: GameState, data: GameData, skill: Skill) -> Held | None:
             again = kind == "first_cast_free" and talent_ways.spent(state, t, 1)  # The first failed (D-257).
             if t.in_fight(state).free_used < int(t.params["casts"]) + again:
                 return t
-    return None
+    return talents_on_talents.pays(state, data, skill)  # A Talent was called on this turn (D-257).
 
 
 def discount_percent(state: GameState, data: GameData, skill: Skill) -> int:
@@ -771,7 +771,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 f"{_often(p)}, when you use a skill of a different affinity on each of three turns in a row, "
                 "the third one gets its best result, with no roll."
             )
-    return ""
+    return new_talents.rule(kind_, p, _often(p) if "uses" in p else "")
 
 
 def _often(p: dict[str, Any]) -> str:
@@ -932,6 +932,13 @@ CALLED = {
     "make_weakness": "weaken",
     "small_companion": "pet",
     "moving_spark": "spark",  # `engine/mix_talents.py`.
+    "pay_double": "double",  # These seven: `engine/new_talents.py` (D-257).
+    "all_mana": "all_mana",
+    "keep_guarding": "keep",
+    "skip_wait": "skip",
+    "set_up_first": "setup",
+    "talk_fight": "talk",
+    "quick_drink": "drink",
 }
 
 
@@ -975,7 +982,7 @@ def called(state: GameState, data: GameData, args: FightMove) -> Held | None:
     return next(iter(able), None)
 
 
-def uses_left(state: GameState, held: Held) -> int:
+def uses_left(state: GameState, data: GameData, held: Held) -> int:
     """How often the Talent can still be called on in this fight."""
     if state.fight is None or act_of(held) is None:
         return 0
@@ -983,16 +990,18 @@ def uses_left(state: GameState, held: Held) -> int:
         return int(state.held_spell is not None)
     if held.kind in ("own_heal", "all_or_nothing", "push_luck"):
         return 1  # On any attack it can ride.
-    return fight_left(state, held)
+    return fight_left(state, held, data)
 
 
-def fight_left(state: GameState, held: Held) -> int:
-    """What is left in this fight of a Talent's `uses` a fight."""
+def fight_left(state: GameState, held: Held, data: GameData | None = None) -> int:
+    """What is left in this fight of a Talent's `uses` a fight; with `data`, one saved from the last fight
+    counts too (Save a Talent, D-257)."""
     if state.fight is None:
         return 0
     again = held.kind == "three_in_row" and held.way(2)  # A second use, from the third skill on (D-257).
     again = again or (act_of(held) == "settle" and talent_ways.spent(state, held, 1))
-    return max(0, int(held.params["uses"]) + again - held.in_fight(state).uses)
+    more = talents_on_talents.extra(state, data, held) if data is not None else 0
+    return max(0, int(held.params["uses"]) + again + more - held.in_fight(state).uses)
 
 
 def _now(state: GameState, data: GameData, held: Held) -> str:
@@ -1020,6 +1029,8 @@ def _now(state: GameState, data: GameData, held: Held) -> str:
     return (
         adapted_talents.now(state, data, held)
         or mix_talents.now(state, data, held)
+        or new_talents.now(state, data, held)
+        or talents_on_talents.now(state, data, held)
         or legend_fights.now(state, data, held)
         or legend_rolls.now(state, data, held)
         or talent_limits.now(state, held)
@@ -1043,11 +1054,12 @@ def summaries(state: GameState, data: GameData) -> list[dict[str, Any]]:
 def _summary(state: GameState, data: GameData, held: Held) -> dict[str, Any]:
     now = _now(state, data, held)
     in_play = state.fight is not None and held.kind in ("once", "held_spell", *CALLED)
-    left = uses_left(state, held) if not silent_left(state, held.own) else 0
+    left = uses_left(state, data, held) if not silent_left(state, held.own) else 0
     return {
         "id": held.id,
         "name": held.label,
         "named": held.own.name is not None,
+        "feat": is_feat(state, held.id),
         "base": held.row.name,
         "rarity": held.row.rarity.capitalize(),
         "rule": rule(held.kind, held.params) + now,

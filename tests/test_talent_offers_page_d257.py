@@ -63,7 +63,7 @@ def test_d257_a_talent_waits_and_goes_along_with_a_move(game: Game) -> None:
 
 
 def test_d257_both_picks_go_in_one_move_the_talent_first(game: Game) -> None:
-    at_level(game, 4)
+    at_level(game, 6)
     groups = waiting(game)
     kinds = list(groups)
     assert kinds.index("talent") < kinds.index("talent_growth")
@@ -80,7 +80,7 @@ def test_d257_both_picks_go_in_one_move_the_talent_first(game: Game) -> None:
 
 
 def test_d257_a_growth_before_its_talent_is_refused_and_unlocks_the_page(game: Game) -> None:
-    at_level(game, 4)
+    at_level(game, 6)
     way = next(o for o in waiting(game)["talent_growth"]["options"] if o.get("needs"))
     before = feed(game)["version"]
     assert game("tap", f"Pantheon with: talent_growth {way['id']}; run: main")[0] == 1
@@ -89,7 +89,7 @@ def test_d257_a_growth_before_its_talent_is_refused_and_unlocks_the_page(game: G
 
 def test_d257_a_game_past_the_levels_is_owed_one_after_the_other(game: Game) -> None:
     at_level(game, 9)
-    for held in range(2, 5):
+    for held in range(2, 4):
         pick = waiting(game)["talent"]["options"][0]["id"]
         assert game("tap", f"Pantheon with: talent {pick}; run: main")[0] == 0
         assert len(game.state()[0].talents) == held
@@ -118,15 +118,15 @@ def test_d257_the_turn_that_brings_a_level_brings_what_it_owes(game: Game) -> No
             db.conn.execute("UPDATE event SET payload_json = ? WHERE seq = ?", (json.dumps(old), seq))
         db.conn.execute("DELETE FROM snapshot")
         db.conn.commit()
-    reach(game, 4)
+    reach(game, 6)
     assert game.state()[0].old_prices
     code, out = finish(game, PROSE, [SUGGESTED])
     assert code == 0, out
     state, shown = game.state()[0], feed(game)  # The page's own data: no other step has run.
     kinds = {g["kind"] for g in shown["choice_groups"]}
-    assert state.level == 4 and {"talent", "talent_growth"} <= kinds
-    assert not state.old_prices and not state.old_bars and state.xp_bar == xp_to_next(4)
-    assert "The Ledger offers one more Talent" in out and "session choose talent <id>" in out
+    assert state.level == 6 and {"talent", "talent_growth"} <= kinds
+    assert not state.old_prices and not state.old_bars and state.xp_bar == xp_to_next(6)
+    assert "The Ledger offers a feat" in out and "session choose talent <id>" in out
     version, saved = shown["version"], len(game.state()[0].talent_offers)
     assert game("start")[0] == 0  # Nothing is left for it to bring.
     assert (feed(game)["version"], len(game.state()[0].talent_offers)) == (version, saved)
