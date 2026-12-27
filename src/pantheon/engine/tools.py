@@ -65,6 +65,7 @@ from pantheon.engine import (
     rifts,
     rival,
     settle,
+    skill_growth,
     stories,
     talent_days,
     talent_moves,
@@ -575,12 +576,13 @@ class MakeDeal(_Args):
 
 
 class AskTruth(_Args):
-    """The player called on their Talent to ask a known person one question, and the scene gave the answer.
+    """The player called on their Talent to ask a known person one question, or asked a foe that the due
+    material says owes them a true answer, and the scene gave the answer.
     That person answered truly or said they will not; they cannot lie. If the true answer is a secret, or
     not settled by what you were told about the gods, the Ledger or the making of the world, they do not
     answer."""
 
-    npc: str = Field(description="The known person's name.")
+    npc: str = Field(description="The known person's name, or that foe's.")
     question: str = Field(
         max_length=140, description='What the character asked, such as "who paid for the fire". No digits.'
     )
@@ -1251,6 +1253,11 @@ class FightMove(_Args):
         description="Only with move settle, and only for a really good offer: the character offers something "
         "real that they can give or do, and a scene has shown that this foe wants or needs it. The player "
         "reads the reason. Leave it out for a plain plea, a threat, a trick or a lie.",
+    )
+    grown: skill_growth.GrownUse | None = Field(
+        default=None,
+        description="Only for a skill that `grown_skills` on the sheet lists with `grown`, and only the "
+        "parts listed there: when the player says to use it so, or picked a choice that has it.",
     )
 
 
@@ -3336,6 +3343,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("the Downed cannot act")
     if args.move in _NO_ROLL_MOVES:
         raise Rejected("an item, a rarer ability or a Talent that is the whole move does not roll")
+    state = skill_growth.using(state, data, args)
     if args.trick is not None or args.move == fight_tricks.MOVE:
         return _trick_terms(state, data, args)
     if args.weave:
@@ -3417,6 +3425,7 @@ _NOT_WITH_TRICKS = (
     "item",
     "choice",
     "offer",
+    "grown",
 )
 
 
@@ -3566,6 +3575,7 @@ def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str 
     The pool is "hp" when Surge pays a mana cost in HP (D-045). An `overdrive` skill also costs HP (D-128),
     and HP must stay above all it costs.
     """
+    state = skill_growth.using(state, data, args)
     if _act(state, data, args) in talent_moves.ON_TOP:
         return (
             None,
@@ -4066,9 +4076,21 @@ def _fight_idle(sim: Simulation, args: FightMove, said: str) -> dict[str, Any]:
 
 
 def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
-    state = sim.state
-    if answers.asked(state) is not None:
+    """One move. How a grown skill is used stands on the fight before anything is priced or rolled (D-258)."""
+    if answers.asked(sim.state) is not None:
         return answers.answer(sim, args)
+    if args.grown is None or sim.state.fight is None or asks_price(sim.state, args):
+        return _made_move(sim, args)
+
+    def act() -> dict[str, Any]:
+        skill_growth.used(sim, args)
+        return _made_move(sim, args)
+
+    return _undone_if_refused(sim, act)
+
+
+def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
+    state = sim.state
     if args.move == fight_tricks.MOVE:
         return _fight_trick(sim, args)
     if args.trick is not None:
@@ -4115,6 +4137,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
+    did = skill_growth.deeds(state, sim.rules.data, plain)  # As it stands before it is paid for (D-258).
     due = own.choice_price(state, sim.rules.data, plain, args.choice)  # `_fight_terms` saw that it is there.
     trait = trait_of(state, sim.rules.data)
     if args.trait and trait is not None and state.fight is not None:
@@ -4164,6 +4187,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
     in_own_form = skill_data(state, sim.rules.data, args.skill) if act == "swap" else None
     deeds.note_cast(sim, plain if act in talent_moves.ON_TOP else used, outcome in magic.CLEAN)
+    skill_growth.note(sim, plain, did, outcome in magic.CLEAN)
     asks = args.move == "attack" and outcome in magic.CLEAN and act != "swap"
     asks = asks and bool(own.asks(state, sim.rules.data, used, args.target))
     heard = hear_orders(sim, args.choice, used) if asks else None
@@ -4221,6 +4245,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         companion.order(sim, args.order)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
+    did = skill_growth.deeds(state, data, skill)
     backlash = _spend_skill(sim, args, price) if long == "begin" else None
     legend_fights.note_used(sim, args)
     own.take_price(sim, due)
@@ -4243,6 +4268,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         shared = own.shared_wait(state, data, skill) if wait else []
         waits = {"waits": [skill.id, *shared], "cooldown": wait} if wait else {}
         deeds.note_cast(sim, skill, outcome in magic.CLEAN)  # Before it lands, as that may end the fight.
+        skill_growth.note(sim, skill, did, outcome in magic.CLEAN)
         with sim.done_by(skill.id if affinity.on(state) else None), sim.rolling(request.stat):
             # If an order felled the one it was aimed at, it lands on the next (MF16).
             at = args.target if _stands(state, args.target) or not fell else state.fight.standing[0].id
@@ -4538,7 +4564,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
-    magic.count_use(sim, skill, purpose.id, outcome)
+    magic.count_use(sim, skill, purpose.id, outcome, outside=True)
     rare_field.wish_over(sim, skill.id)
     result = {k: v for k, v in checked.items() if k in ("check_id", "outcome", "learns")}
     if refunded := _refund(sim, skill, pool, cost, outcome):
@@ -5347,6 +5373,8 @@ def apply_tool(sim: Simulation, name: str, args: dict[str, Any]) -> ToolResult:
         data = handler(sim, parsed)
     except Rejected as exc:
         return ToolResult(name, False, reason=str(exc))
+    if not sim.state.old_growth:  # A game from before D-258 is told of it first, between turns.
+        skill_growth.offer(sim)
     step = isinstance(parsed, RequestCheck) and parsed.trial  # Settled at its roll: nothing turns it.
     if tried:  # A roll in a Trial's fight is good for nothing else, and a fall ends both.
         sim.checks.pop(data.get("check_id", ""), None)

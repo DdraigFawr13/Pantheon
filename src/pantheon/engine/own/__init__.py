@@ -175,11 +175,20 @@ def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:
     if not affinity_on(state):
         return ()
     skills, rows = _running_rows(state, data)
-    found = [(joined.rule_of(skill), row) for skill, row in skills]
+    found = [(joined.rule_of(skill), row) for skill, row in skills if not _small(state, skill)]
     found += [(RULES[row.id], row) for row in rows if row.id in RULES]
     if len(found) > 1:
         found.sort(key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
     return found
+
+
+def _small(state: GameState, skill: Skill) -> bool:
+    """Whether this is a small use of it, which leaves its own rule out while the move is made (D-258)."""
+    return state.fight is not None and state.fight.used_small(skill.id)
+
+
+def _ruled(state: GameState, data: GameData, skill: Skill) -> bool:
+    return own_paths.has_rule(data, skill) and not _small(state, skill)
 
 
 _MOST = 64  # Characters `_running_rows` remembers: a game has one, whose skills change now and then.
@@ -241,7 +250,7 @@ def held_rule_words(state: GameState, data: GameData, skill: Skill) -> str:
     if leans is not None and affinity_on(state) and leans.id not in running(state, data):
         return f"{leans.name} is not carried, so what this does for it is left out."
     path = own_paths.path_of(data, skill)
-    if path is None and affinity_on(state) and own_paths.has_rule(data, skill):
+    if path is None and affinity_on(state) and _ruled(state, data, skill):
         return joined.rule_of(skill).lasts(state, joined.row_of(data, skill))
     if path is None or not affinity_on(state):
         return ""
@@ -313,7 +322,7 @@ def check(
     path = own_paths.path_of(data, skill) if skill is not None and affinity_on(state) else None
     rule = RULES.get(path.id, Path()) if path is not None else Path()
     asks = path is not None and path.id in running(state, data)
-    if skill is not None and affinity_on(state) and own_paths.has_rule(data, skill):
+    if skill is not None and affinity_on(state) and _ruled(state, data, skill):
         path, rule, asks = joined.row_of(data, skill), joined.rule_of(skill), True
     if skill is None or path is None:
         if choice is not None and choice not in ordered:
@@ -349,7 +358,7 @@ def check(
 
 def any_choice(state: GameState, data: GameData, skill: Skill) -> str | None:
     """One of the choices the skill needs, for a move that is only tried; None if it needs none."""
-    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+    if not affinity_on(state) or not _ruled(state, data, skill):
         return None
     rule = joined.rule_of(skill)
     choices = () if rule.may_leave_out else rule.options(state, data, joined.row_of(data, skill), skill)
@@ -377,7 +386,7 @@ def _not_ordered(ordered: tuple[str, ...]) -> str:
 
 def asks(state: GameState, data: GameData, skill: Skill | None, target: str | None) -> tuple[str, ...]:
     """What an attack with this skill on this foe asks the player once its roll is clean (MF7)."""
-    if skill is None or not affinity_on(state) or not own_paths.has_rule(data, skill):
+    if skill is None or not affinity_on(state) or not _ruled(state, data, skill):
         return ()
     foe = next((f for f in fight_of(state).foes if f.id == target), None)
     return joined.rule_of(skill).asks_of(state, data, skill, foe) if foe is not None else ()
@@ -411,7 +420,7 @@ def _asked_by(
     if skill is None or choice is None or not affinity_on(state):
         return None
     path = own_paths.path_of(data, skill)
-    if own_paths.has_rule(data, skill):
+    if _ruled(state, data, skill):
         rule, row = joined.rule_of(skill), joined.row_of(data, skill)
     elif path is not None and path.id in running(state, data):
         rule, row = RULES.get(path.id, Path()), path
@@ -704,7 +713,7 @@ def counts_as(state: GameState, data: GameData, skill: Skill | None) -> list[str
 
 def goes(state: GameState, data: GameData, skill: Skill | None, choice: str | None) -> str:
     """What a Move skill's own rule says it does with the fight, if it says so (`Path.goes`)."""
-    if skill is None or skill.form != "move" or not affinity_on(state) or not own_paths.has_rule(data, skill):
+    if skill is None or skill.form != "move" or not affinity_on(state) or not _ruled(state, data, skill):
         return ""
     return joined.rule_of(skill).goes(state, data, joined.row_of(data, skill), choice)
 
@@ -715,7 +724,7 @@ def _stays(state: GameState, data: GameData, skill: Skill | None, choice: str | 
 
 
 def _of_its_own(state: GameState, data: GameData, skill: Skill) -> tuple[Path, OwnThing] | None:
-    ruled = affinity_on(state) and own_paths.has_rule(data, skill)
+    ruled = affinity_on(state) and _ruled(state, data, skill)
     return (joined.rule_of(skill), joined.row_of(data, skill)) if ruled else None
 
 
@@ -1089,7 +1098,7 @@ def check_hazard(state: GameState, data: GameData, hazard: str) -> None:
 
 def has_use(state: GameState, data: GameData, skill: Skill) -> bool:
     """Whether the skill's own rule ever works with no roll, whatever stops it just now."""
-    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+    if not affinity_on(state) or not _ruled(state, data, skill):
         return False
     return type(joined.rule_of(skill)).no_use is not Path.no_use
 
@@ -1104,7 +1113,7 @@ def on_top(state: GameState) -> list[str]:
 def no_use(state: GameState, data: GameData, skill: Skill, target: str) -> str | None:
     """Why the skill can't be used with no roll now, or None if it can: outside a fight, and in one if its
     rule says so (`on_top`)."""
-    if not affinity_on(state) or not own_paths.has_rule(data, skill):
+    if not affinity_on(state) or not _ruled(state, data, skill):
         return f"{skill.name} has no use of this kind outside a fight"
     if state.fight is not None and not joined.rule_of(skill).on_top:
         return "in a fight, a skill rides fight_move"

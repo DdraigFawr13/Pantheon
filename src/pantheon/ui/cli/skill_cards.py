@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, own_paths, talents_held
+from pantheon.engine import affinity, effects, lessons, own_paths, skill_growth, talents_held
 from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
@@ -22,7 +22,7 @@ from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_len
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import can_do, skill_cost, skill_data
-from pantheon.ui.cli import new_cards, own_lines
+from pantheon.ui.cli import growth_cards, new_cards, own_lines
 from pantheon.ui.cli.cards import (
     ATTACKER,
     LIMIT,
@@ -103,10 +103,11 @@ def whole_cards() -> Mapping[str, Callable[[Use], Card]]:
 
 def written(state: GameState, skill: Skill) -> Callable[[Use], Card] | None:
     """The skill's own writer, if it has one. The class rules keep a changed skill as it was, card and all; so
-    does a change that is switched off, as the skill then has no effects."""
+    does a change that is switched off, as the skill then has no effects; and a small use of it leaves its own
+    rule out (D-258)."""
     from pantheon.ui.cli.promise_cards import RULED_ELSEWHERE
 
-    ruled = skill.effects or skill.id in RULED_ELSEWHERE
+    ruled = (skill.effects or skill.id in RULED_ELSEWHERE) and not skill_growth.small(state, skill)
     return whole_cards().get(skill.id) if affinity.on(state) and ruled else None
 
 
@@ -833,7 +834,13 @@ def _lead(use: Use, hits: int = 0, others: int = 0) -> str:
 
 
 def skill_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
-    """The card of a skill as this character would use it; None for one that has no words yet."""
+    """The card of a skill as this character would use it, with how it has grown (D-258); None for one that
+    has no words yet."""
+    made = _ungrown_card(state, data, skill_id)
+    return growth_cards.with_growth(state, data, skill_id, made) if made is not None else None
+
+
+def _ungrown_card(state: GameState, data: GameData, skill_id: str) -> Card | None:
     skill = skill_data(state, data, skill_id)
     if skill is None or by_hand(state, data, skill):
         return None

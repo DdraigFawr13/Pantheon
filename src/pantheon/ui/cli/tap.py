@@ -22,7 +22,7 @@ from pantheon.world.loader import World
 RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
 ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
-SMALL = r"(?:(?:point|skill|ready) \w+|paths \w+ \w+)"
+SMALL = r"(?:(?:point|skill|ready) \w+|growth \w+(?::\w+)?|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
@@ -194,19 +194,21 @@ def along(items: str) -> Steps:
     steps = {
         "point": ["choose", "--"],
         "skill": ["choose", "--"],
+        "growth": ["choose", "--"],
         "ready": ["ready", "--"],
         "paths": ["carry", "--"],
     }
     found = []
     for item in items.split(", "):
         kind, *ids = item.split()
-        found.append([*steps[kind], *([kind] if kind in ("point", "skill") else []), *ids])
+        found.append([*steps[kind], *([kind] if kind in ("point", "skill", "growth") else []), *ids])
     return found
 
 
 def choices(picks: str) -> Steps:
-    if picks.startswith("talent_name "):  # A name may hold a semicolon.
-        return [["choose", "--", "talent_name", unquoted(picks.removeprefix("talent_name "))]]
+    for named in ("talent_name", "skill_name"):  # A name may hold a semicolon.
+        if picks.startswith(f"{named} "):
+            return [["choose", "--", named, unquoted(picks.removeprefix(f"{named} "))]]
     pairs = [pick.split(maxsplit=1) for pick in picks.split(";") if pick.strip()]
     if any(len(pair) != 2 for pair in pairs):
         raise SessionError("`session choose` takes a kind and an id.")
