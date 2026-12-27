@@ -7,8 +7,8 @@ offers: [3, 9]
 grows: [6]
 before: {offers: [3, 6, 9], grows: [4, 7]}
 # The ways, by kind, or `once:<act>` for a Talent called on once a fight. What a way does is in the engine, where the
-# kind's own rule is; `held.way(1)` asks for it. Only a way with `built: true` is offered; the others come with
-# MF18.S3d. `says` are the words the player's choice is given to the engine with (`fight_move`'s `talent_says`):
+# kind's own rule is; `held.way(1)` asks for it. Only a way with `built: true` is offered, and since
+# MF18.S3d all are. `says` are the words the player's choice is given to the engine with (`fight_move`'s `talent_says`):
 # `foe` stands for a foe's id, `intent` for one of a foe's moves, `mark` for a mark on a foe, such as `f1:burning`.
 ways:
   jump:
@@ -48,9 +48,12 @@ ways:
     - text: "If the first skill fails, the next one costs nothing too."
       built: true
     - text: "It also works for the first skill you use after a short rest, outside a fight."
+      built: true
   foresight:
     - text: "Outside a fight, once a day, you learn what a person plans to do next."
-    - text: "You also see which move a foe would choose if you guard."
+      built: true
+    - text: "You also get +2 when you guard against a heavy attack."
+      built: true
   second_element:
     - text: "It works both ways: skills of the second affinity also count as the first."
       built: true
@@ -74,6 +77,7 @@ ways:
       built: true
       says: {companion: "this turn it saves the companion, not the character"}
     - text: "It also works outside fights, once a day: a fall, a trap or a poison."
+      built: true
   pool_swap:
     - text: "It works the other way too: you may pay a stamina price with mana."
       built: true
@@ -88,7 +92,9 @@ ways:
       built: true
   cure:
     - text: "It works on other people, whoever they are."
+      built: true
     - text: "It can cure a poison or an illness instead of an Injury."
+      built: true
   second_wind:
     - text: "You may give the extra move to your companion."
       built: true
@@ -116,16 +122,22 @@ ways:
       built: true
       says: {companion: "this turn the shade takes an attack meant for the companion"}
     - text: "Outside a fight, you may ask the shade one question instead."
+      built: true
   choose_find:
     - text: "You also see what grows here before you spend the time."
+      built: true
     - text: "You may take one more of what you chose."
+      built: true
   no_waste:
-    - text: "A failed craft still gives a weaker version of the item."
-    - text: "You may try the same craft again at once."
+    - text: "When a craft fails, you still sell what is left of it for a quarter of the item's price."
+      built: true
+    - text: "When a craft fails, you try once more at once, with the same materials."
+      built: true
   once:trick:
     - text: "It works on every foe that can see it."
       built: true
     - text: "It works outside a fight, once a day."
+      built: true
   once:change:
     - text: "You choose the move the foe makes instead."
       built: true
@@ -145,6 +157,7 @@ ways:
       built: true
   once:cow:
     - text: "It works outside a fight, once a day: one person backs down."
+      built: true
     - text: "Every weaker foe that sees it guards too."
       built: true
   once:settle:
@@ -161,19 +174,28 @@ ways:
     - text: "You choose which two affinities, again after each full rest."
       built: true
     - text: "Everyday spells of one can be cast as the other."
+      built: true
   innate:
-    - text: "It works twice a day."
+    - text: "You get one more use of it each day."
+      built: true
     - text: "You can bring one other person along, or let them do it."
+      built: true
   guest:
-    - text: "You choose the guest from two."
+    - text: "Two guests come, and you may take the other one instead."
+      built: true
     - text: "The guest also brings one Common fight skill."
+      built: true
   toll:
     - text: "You may pay with mana instead of HP."
-    - text: "It works on your companion's failed roll too."
+      built: true
+    - text: "Once a day, it can turn your companion's miss in a fight into a hit instead."
+      built: true
+      says: {companion: "pay the toll if your companion misses this turn"}
   price_swap:
     - text: "It works for stamina prices too."
       built: true
-    - text: "It works with a skill you don't have enough mana for at all."
+    - text: "If the skill you paid for this way fails, you get the price back."
+      built: true
   held_spell:
     - text: "The attack you hold leaves its mark."
       built: true
@@ -181,11 +203,13 @@ ways:
       built: true
       says: {companion: "the companion lets the held spell go"}
   own_start:
-    - text: "You also start one step in after a short rest, outside a fight."
+    - text: "The first fight after a short rest starts one more step in."
+      built: true
     - text: "You choose which of your affinities starts a step in."
       built: true
   join_free:
-    - text: "Your companion's skill can be one half of it."
+    - text: "Your companion's attack that turn almost always hits."
+      built: true
     - text: "The joined skill that costs nothing has no wait afterwards."
       built: true
   own_on_miss:
@@ -199,7 +223,8 @@ ways:
     - text: "The bonus also works on tricks and on talking a foe down."
       built: true
   join_again:
-    - text: "The second time, one half may be a different skill."
+    - text: "The joined skill you use again costs half."
+      built: true
     - text: "It works on any skill, not only a joined one."
       built: true
   own_from_any:
@@ -214,10 +239,13 @@ ways:
     - text: "At the end of a fight you won, you also heal for what you still hold."
       built: true
   own_early:
-    - text: "You may spend it on somebody else's roll."
+    - text: "You may spend it on your companion instead: in the next fight, their first attack almost always hits and does twice the damage."
+      built: true
     - text: "You may spend it after you see the roll."
+      built: true
   own_carry:
-    - text: "It also keeps through a short rest."
+    - text: "What you carry over also keeps through a full rest."
+      built: true
     - text: "Once a day, all of it carries over, not only one step."
       built: true
   moving_spark:
@@ -232,13 +260,19 @@ ways:
       built: true
   half_right:
     - text: "Once a day, ask which of the two is the false one."
-    - text: "It works on what other people tell you: one true thing, one false."
+      built: true
+    - text: "It also works when a roll to get something out of a person fails."
+      built: true
   win_room:
     - text: "People who weren't there hear of it by the next day."
+      built: true
     - text: "It works on a crowd that is angry with you."
+      built: true
   knows_someone:
     - text: "The person can stay useful: you may go back to them."
+      built: true
     - text: "It works outside towns, in a camp, an inn or on the road."
+      built: true
   battle_medic:
     - text: "You may call on it on top of another move, for a third as much."
       built: true
@@ -261,24 +295,29 @@ ways:
       built: true
   know_outcome:
     - text: "It works outside a fight, once a day."
+      built: true
     - text: "You also see your companion's next roll, and may swap the two."
       built: true
   make_weakness:
     - text: "The weakness stays until your next full rest, for that foe and every other of its kind."
       built: true
-    - text: "You may name your companion's affinity."
+    - text: "Your companion's attacks on that foe do half again as much damage."
+      built: true
   distrust_magic:
     - text: "It protects your companion too: a heavy attack made with an affinity takes one hit less from them."
       built: true
     - text: "Healing skills heal you in full."
       built: true
   useful_curse:
-    - text: "You may switch the flaw off for one scene a day, with what it gives."
+    - text: "Once a day, you may switch the flaw off for an hour, with what it gives."
+      built: true
     - text: "Choose a second flaw. You get what comes with it, but not the flaw."
       built: true
   small_companion:
-    - text: "It can carry a small thing back to you, or hide one."
-    - text: "At each full rest, you may give it a different skill."
+    - text: "It can also bring one small thing back to you, or hide one."
+      built: true
+    - text: "It can hold two skills at a time."
+      built: true
   # MF18.S3c: the 18 new Talents.
   pay_double:
     - text: "Works on guard skills too."
@@ -374,6 +413,37 @@ ways:
     - text: "You may choose the same one again, as often as you like."
       built: true
     - text: "You may swap it once in the middle of the day."
+      built: true
+  take_time:
+    - text: "Taking the hour also gives +2 to the skill's roll."
+      built: true
+    - text: "Nothing attacks or interrupts you during that hour."
+      built: true
+  quick_recovery:
+    - text: "Your companion gets it too, so one who is hurt can fight again a day sooner."
+      built: true
+    - text: "It also ends exhaustion, or else one strain."
+      built: true
+  rumour:
+    - text: "You may name somebody else as the one who started it, and people believe that too."
+      built: true
+    - text: "It travels to the next town as well."
+      built: true
+  want:
+    - text: "It works on a foe in a fight."
+      built: true
+    - text: "You also learn what they are most afraid to lose."
+      built: true
+  friend:
+    - text: "It works at the start of a fight: they stop one foe for the first turn."
+      built: true
+      says: {foe: "the foe your friend holds back on the first turn"}
+    - text: "You choose who comes."
+      built: true
+  leave_spell:
+    - text: "You can have two waiting at the same time."
+      built: true
+    - text: "When it goes off, you know at once who set it off, wherever you are."
       built: true
 # What a skill's mark is where a way speaks of one and the skill leaves none itself: a condition the affinity's own
 # skills leave, never one that stops the foe's attack.
@@ -626,3 +696,27 @@ pairs:
     why: "both heal you, and this one does not cost your move."
   - of: [quick_drink, second_wind]
     why: "both give you more to do in a turn when you are hurt."
+  - of: [take_time, cure]
+    why: "an hour pays for the Mend that cures."
+  - of: [take_time, leave_spell]
+    why: "an hour pays for the skill you leave behind."
+  - of: [quick_recovery, mana_from_pain]
+    why: "both give mana back that a fight has cost you."
+  - of: [quick_recovery, all_mana]
+    why: "one empties your mana, and the other brings part of it back right after the fight."
+  - of: [rumour, win_room]
+    why: "one wins over the people who are there, and the other reaches those who are not."
+  - of: [rumour, knows_someone]
+    why: "someone you know in town is a good person to start a rumour with."
+  - of: [rumour, friend]
+    why: "one gives people a reason to like you, and the other makes a friend turn up."
+  - of: [want, talk_fight]
+    why: "you know what to offer, and you can offer it on top of your move."
+  - of: [want, once:settle]
+    why: "you know what to offer, and one offer a fight can't fail."
+  - of: [want, innate]
+    why: "both are for getting your way with words."
+  - of: [friend, knows_someone]
+    why: "both let you call on somebody when you need help."
+  - of: [leave_spell, held_spell]
+    why: "both have a skill ready before you need it."
