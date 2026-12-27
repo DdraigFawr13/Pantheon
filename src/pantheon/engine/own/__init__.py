@@ -72,6 +72,7 @@ from pantheon.engine.own import (
     varied_s12,
     varied_s13,
     varied_s14,
+    ways,
     wind,
 )
 from pantheon.engine.own.parts import (
@@ -177,14 +178,16 @@ def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:
     skills, rows = _running_rows(state, data)
     found = [(joined.rule_of(skill), row) for skill, row in skills if not _small(state, skill)]
     found += [(RULES[row.id], row) for row in rows if row.id in RULES]
+    found += ways.running(state, data)  # MF18.S7e.
     if len(found) > 1:
         found.sort(key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
     return found
 
 
 def _small(state: GameState, skill: Skill) -> bool:
-    """Whether this is a small use of it, which leaves its own rule out while the move is made (D-258)."""
-    return state.fight is not None and state.fight.used_small(skill.id)
+    """Whether this is a small use of it, or one that only blocks, which leaves its own rule out while the
+    move is made (D-258)."""
+    return state.fight is not None and state.fight.used_bare(skill.id)
 
 
 def _ruled(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -223,7 +226,8 @@ def _acting(
     """The same, where they may change the fight: what a skill's own rule does is that skill's doing, and
     what a path's does is that of the skill in use, if one is (`Simulation.by`)."""
     for p, row in _paths(sim.state, sim.rules.data) if found is None else found:
-        with sim.done_by(row.id if isinstance(p, joined.Joined) else sim.by):
+        by = row.skills[0] if isinstance(p, ways.GrownWay) else row.id  # Its row is of a way and a skill.
+        with sim.done_by(by if isinstance(p, joined.Joined | ways.GrownWay) else sim.by):
             yield p, row
 
 
@@ -520,7 +524,8 @@ def ordered(sim: Simulation, choice: str | None, skill: Skill | None = None) -> 
     ]
     given = {row.id: choice if choice in some else None for _, row, some in found}
     up = [(p, row) for p, row, _ in found]
-    return [w for p, row in _acting(sim, up) for w in p.ordered(sim, row, given[row.id])]
+    said = [w for p, row in _acting(sim, up) for w in p.ordered(sim, row, given[row.id])]
+    return [*said, *(w for p, row in _acting(sim) for w in p.begins(sim, row))]
 
 
 def shared_wait(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
@@ -612,6 +617,14 @@ def hands_over(sim: Simulation) -> str | None:
 def quick(state: GameState, data: GameData, skill: Skill) -> bool:
     """Whether a skill's own rule leaves the turn's move after it (D-218)."""
     return any(p.quick(row, skill) for p, row in _paths(state, data))
+
+
+def size(state: GameState, data: GameData, foe: Foe, skill: Skill | None, clean: bool = True) -> int:
+    """How big an attack on this foe is now, in percent, by the rules at work (MF18.S7e)."""
+    percent = 100
+    for p, row in _paths(state, data):
+        percent = percent * p.size(state, data, row, foe, skill, clean) // 100
+    return percent
 
 
 def ignores_guard(state: GameState, data: GameData, foe: Foe, skill: Skill | None) -> bool:

@@ -273,6 +273,14 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
             heeds = _heeds(state, data, check, skill)
             return card("", [*heeds, *chosen, _still(_attackers(state, data), state)])
     assert state.fight is not None
+    use, heeds = state.fight.way_use, _heeds(state, data, check, skill)
+    if use is not None and use.says and not check.get("choice"):  # What a word on a grown skill does first.
+        sim = Simulation(state, RngStreams.from_seed(0), rules, 0)
+        chosen = _carried_out(sim, state, skill, None)
+        state, up = sim.state, sim.state.fight.standing if sim.state.fight is not None else []
+        if check.get("target") and not any(f.id == check["target"] for f in up):
+            return card("", [*chosen, FINDS_NOBODY])
+    assert state.fight is not None
     foe = next((f for f in state.fight.standing if f.id == check.get("target")), None)
     made: Card | None = None
     stat = check.get("stat")
@@ -293,7 +301,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if made is None:
         return None
     first = [
-        *_heeds(state, data, check, skill),
+        *heeds,
         *snowed(state),
         *_while_casting(state, move, skill),
         *growth_cards.use_lines(state, data, skill, foe, stat),
@@ -303,7 +311,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     return _with(made, first, chosen)
 
 
-def _carried_out(sim: Simulation, state: GameState, skill: Skill | None, choice: str) -> list[str]:
+def _carried_out(sim: Simulation, state: GameState, skill: Skill | None, choice: str | None) -> list[str]:
     """What an order does to the foes, with `sim` (a copy) changed by it."""
     before = {f.id: f for f in state.fight.standing} if state.fight is not None else {}
     hear_orders(sim, choice, skill)
