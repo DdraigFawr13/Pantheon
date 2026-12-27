@@ -173,6 +173,14 @@ def test_d256_a_trade_that_improves_gear_has_rare_parts_on_its_road() -> None:
     assert gear.coming(sim.state, DATA) == "part"
 
 
+def test_d256_a_find_beside_rare_parts_keeps_its_three_levels() -> None:
+    sim = at(5, "dagger")
+    sim.state.profession, sim.state.gear_step = "leatherworker", 4
+    assert not gear.due(sim.state, DATA)
+    sim.state.level = 7
+    assert gear.due(sim.state, DATA)
+
+
 @pytest.mark.parametrize("found", [2, 3, 4])
 def test_d256_gear_is_due_at_level_5_whenever_the_last_was_found(found: int) -> None:
     sim = at(found, "dagger")

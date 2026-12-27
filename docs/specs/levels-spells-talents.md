@@ -113,7 +113,7 @@ One PR each, each in a fresh session from an up to date `main`.
 | S3c, S3d | The new Talents for fights; then those for outside fights and the remaining ways | S3b |
 | S4 | Slower levels. **Built 2026-12-27** (D-256 "S4 as built") | nothing |
 | S5 | No skill picks from levels; skills from deeds | S3b |
-| S6a, S6b | The level moment: mock-up, then build | S3b for the build |
+| S6a, S6b | The level moment: mock-up, then build. **Built 2026-12-27** (D-256 "S6b as built") | S3b for the build |
 | S7a to S7e | Skills grow with use: design with its own round (approved), two builds, then a way for each affinity, designed and built (`skill-growth.md`) | S7b on S1 |
 | S8a, S8b | Ledger tasks: mock-up, then build | S8b on S6b and S5 |
 | S9 | A fresh blind player to Level 6, and the report | the rest |
