@@ -108,8 +108,9 @@ One PR each, each in a fresh session from an up to date `main`.
 |---|---|---|
 | S1 | Costs and what comes back; every kit measured again. **Built 2026-12-27** (D-256 "S1 as built") | nothing |
 | S2 | The engine holds several Talents; no change in play | nothing |
-| S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | nothing |
-| S3b | Its build, with the check at Levels 6 and 9 | S1, S2, S3a's form |
+| S3a | Levels give Talents; design of the growth choices and new Talents (approved, D-257) | nothing |
+| S3b | Offers, growth and the older fight Talents' ways, with the check at Levels 6 and 9 (`new-talents.md`) | S1, S2 |
+| S3c, S3d | The new Talents for fights; then those for outside fights and the remaining ways | S3b |
 | S4 | Slower levels. **Built 2026-12-27** (D-256 "S4 as built") | nothing |
 | S5 | No skill picks from levels; skills from deeds | S3b |
 | S6a, S6b | The level moment: mock-up, then build | S3b for the build |

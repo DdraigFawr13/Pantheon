@@ -1,6 +1,6 @@
 # New Talents and how Talents grow (MF18.S3a)
 
-- **Status:** Proposed 2026-12-27 (D-257). Waits for the owner on round `questions-new-talents-1`. Nothing here is built before the answers; the build is MF18.S3b.
+- **Status:** Approved 2026-12-27 (D-257): every recommendation, nothing vetoed. The builds are MF18.S3b to S3d.
 - **Read with it:** `docs/specs/levels-spells-talents.md` (D-256: a new Talent at Levels 3, 6 and 9, one grows at Levels 4 and 7), D-197, D-207, D-216, `docs/names.md`, `docs/specs/ability-text.md`.
 - **Fights behind it:** `docs/playtests/new-talents-2026-12-27.md`.
 
@@ -141,7 +141,7 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 - **The best stack found** may pass it. After the change to Take the Hit it wins about 89 % at Level 9 and 93 % at Level 6.
 - S3b measures every new Talent and every way that touches a fight in the engine. One that adds over 10 points alone at Level 9, or a way that adds over 5, is turned down.
 
-## Build, if approved
+## Build
 
 | Part | What |
 |---|---|
