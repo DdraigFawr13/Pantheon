@@ -59,7 +59,7 @@ def test_the_two_runs_together_hold_every_test() -> None:
     first, second = (half["paths"].split() for half in ci["tests"]["strategy"]["matrix"]["include"])
     assert first == [f"--ignore={path}" for path in second]  # What one half leaves out, the other runs.
     assert all(path.startswith("tests/") and (ROOT / path).exists() for path in second)
-    assert [c.split("#")[0].strip() for c in _commands(ci["windows"])] == ['uv run pytest -m ""']
+    assert [c.split("#")[0].strip() for c in _commands(ci["windows"])] == ['uv run pytest -n auto -m ""']
     fights = _workflow("kit-fights.yml")["jobs"]["kit-fights"]
     assert _commands(fights) == [f"uv run pytest -n auto -m {MARK}"]
     assert "continue-on-error" not in json.dumps(fights)  # A failure turns the run red.
