@@ -104,6 +104,7 @@ def test_d261_three_talents_with_nothing_in_common() -> None:
         assert len({(m, c) for m, c, _ in rows}) == 3  # Never two that differ in the gift alone.
         if len(mine) > 1:
             assert len({m for m, _, _ in rows}) == len({c for _, c, _ in rows}) == 3
+            assert len({gift for _, _, gift in rows}) == 3
 
 
 def test_d261_no_talent_is_dealt_twice() -> None:

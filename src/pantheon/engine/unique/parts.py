@@ -132,10 +132,10 @@ def deal(
     had: Collection[str] = (),
     skills: Sequence[Skill] | None = None,
 ) -> list[str]:
-    """Three Talents to choose from, with three different moments and three different changes: two that share
-    one come only when nothing else is left of the character's own. None that an earlier character `had` is
-    dealt again. When a character's own parts run out, a gift of any other affinity makes new Talents, then a
-    moment or a change of any other, and then any parts do."""
+    """Three Talents to choose from, with three different moments, changes and gifts: two that share a
+    moment or a change come only when nothing else is left of the character's own. None that an earlier
+    character `had` is dealt again. When a character's own parts run out, a gift of any other affinity makes
+    new Talents, then a moment or a change of any other, and then any parts do."""
     table = _table(data)
     mine = [a for a in affinities if a in table.affinities]
     all_ = list(table.affinities)
@@ -152,6 +152,9 @@ def deal(
         open_ = [p for p in pairs(table, of, half) if not useful or (works[p[0]] and works[p[1]])]
         while len(picks) < _OFFER:
             left = _left(table, open_, gifts, picks, differs)
+            given = {t.rsplit("_", 1)[1] for t in picks}
+            if not had.issuperset(fresh := [t for t in left if t.rsplit("_", 1)[1] not in given]):
+                left = fresh
             if had.issuperset(left):
                 break
             place = rng.roll("unique", len(left)) - 1
