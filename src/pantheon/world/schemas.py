@@ -1164,6 +1164,35 @@ class SkillDeeds(_Strict):
     job_rank: str  # The lowest rank of a job that counts.
 
 
+class TaskCount(_Strict):
+    """An engine event that counts for a small task, with a condition on it in the reveal-gate language."""
+
+    event: str
+    when: str | None = None
+
+
+class SmallTask(_Strict):
+    """One of the Ledger's small tasks (MF18.S8b, D-256, `engine/tasks.py`)."""
+
+    id: str = Field(pattern=_ID)
+    name: str
+    goal: int = Field(ge=1)
+    needs: Literal["weaves", "outside_spell", "tricks", "recipes", "jobs"] | None = None
+    pays: tuple[str, ...] = ()  # Item ids; the first of use to the character. None of them: silver.
+    counts: tuple[TaskCount, ...] = Field(min_length=1)
+    how: str
+
+
+class LedgerTasks(_Strict):
+    held: int = Field(ge=1)
+    swaps: int = Field(ge=0)
+    silver: int = Field(ge=1)
+    rows: tuple[SmallTask, ...]
+
+    def row(self, task_id: str) -> SmallTask | None:
+        return next((r for r in self.rows if r.id == task_id), None)
+
+
 class WeaveTerms(_Strict):
     cost_percent_per_change: int = Field(ge=0)
     risk_percent_per_change: int = Field(ge=0, le=100)
@@ -2519,6 +2548,7 @@ class GameData(_Strict):
     sizes: Sizes | None = None
     skill_growth: SkillGrowth | None = None
     talent_growth: TalentGrowth | None = None
+    ledger_tasks: LedgerTasks | None = None  # D-256; None in canon without them: none are dealt.
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.
