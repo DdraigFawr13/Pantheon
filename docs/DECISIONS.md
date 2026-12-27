@@ -2685,6 +2685,16 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   5. The offer of a home has a folded list, "What you could build", with every room, what it gives and its price.
 - **Checked:** the new tests fail on the old code; 12 faults planted one at a time are each caught. All 25 timelines from copies of the saves load the same on old and new code but for the new field. The page was looked at 390 px wide.
 - **S1 assumed:** (a) only someone gone for good ends their visit, not one shut in for a while. (b) The visit ends without a line in the Ledger, which already says when a companion is lost. (c) The road ahead assumes each step is won at once and each part used.
+- **S2a and S3a, the mock-up** (2026-12-27, **Accepted** by the owner the same day, in the project chat: "I approve all as recommended"; round `mockup-approval-weapon-and-moves-1` closed with no answer saved on it): https://claude.ai/artifact/Pf3mi91E6J2KHDpTABQs4G, source `mockups/weapon-and-moves.html` and `mockups/weapon-and-moves-table.html`. What was approved, all eight as recommended:
+  1. A foe counts for a weapon when the player's own attack finishes it, spells and what the attack left on it (burning) too, while the weapon is in use. Not one talked down or finished by a companion.
+  2. The three best show: by Tier, then elites, then the newest, each kind once. No count of all.
+  3. The history stays with the piece when it is improved or renamed, and goes when it is sold or lost.
+  4. It is only on the card; the narrator isn't told.
+  5. A pair is one skill leaving something on the foe or ground and another skill doing more because of it. Both cards get the note.
+  6. Each move is noted once and counted after that. The newest three show. A skill without notes says nothing.
+  7. Tricks without a skill get a short list under the skills.
+  8. One Ledger line when a move is noted; for a weapon only when an elite joins its best three.
+- **What S2b and S3b need** (read in the code 2026-12-27): no event says that a second skill did more because of a first; `Foe.left_by` knows only who left a condition, so the build adds that. Neither `foe_hit` nor `trick_done` keeps the day or place. `improve_words.change` tells only the damage, and the card also shows the gain to hit. How far old saves can be filled in from their events is an assumption to check.
 
 ## D-266 Fixes from the growth playtest (MF20)
 
