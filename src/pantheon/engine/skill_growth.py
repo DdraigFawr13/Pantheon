@@ -1,0 +1,617 @@
+"""Skills that grow the way they are used (MF18.S7b, D-258; docs/specs/skill-growth.md).
+
+A skill's successful uses bring it a growth, and the player picks one of three ways it can grow. Two of the
+three come from what they did with the skill (`note`), and one is drawn. A way is a row of
+`world/data/skill_growth.yaml`; this module says which skills each one fits, makes the offers and takes the
+answers. What a way does in a fight is asked here by the code that prices, sizes and lands a move:
+
+- `row` changes the skill itself: its name, its wait and its price. `traits.skill_data` goes through it.
+- `check` and `used` take what the player says with the move (`FightMove.grown`); it stands on the fight as
+  `Fight.way_use` until the exchange ends, so previews and the commit read the same.
+- `percent` is the size of its attack, and `has` asks for the ways that work by themselves.
+
+Another way, or one for a single affinity (MF18.S7e), is a row there and a rule here or where the fight asks.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from pantheon.engine import own_paths
+from pantheon.engine.state import STRONGER, GameState, GrownSkill, GrowthOffer, WayUse, apply_event, own_copy
+from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.world.schemas import GameData, Skill, SkillGrowth, Way
+
+if TYPE_CHECKING:
+    from pantheon.engine.tools import FightMove
+
+SPLIT, AFTER_BLOCK, CARRY, SPARE = "split", "after_block", "carry", "spare"
+HALF, STRIKE_BACK, MIX, SOONER = "half", "strike_back", "mix", "sooner"
+KEEP = "keep"  # The answer that leaves a level of Insight as it is.
+ATTACKS, BLOCKS = ("bolt", "strike"), ("ward", "guard", "wall")
+HEAVY = "heavy"
+# What a small attack still does besides its damage: its marks, and what its damage is made of.
+SMALL_KEEPS = frozenset({"condition", "extra_hit", "ignore_guard", "chain", "spread", "story"})
+STREAM = "growth"
+
+TEXT = (
+    "Your skills now grow the way you use them. After {first} successful uses of a skill, and again after "
+    "{second}, you choose one of three ways for it to grow. This takes the place of Insight. Every use you "
+    "have made counts.{kept}"
+)
+KEPT = (
+    " The Insight you have stays, as a growth called Stronger. You can trade each level once for another "
+    "way: {skills}."
+)
+
+
+class GrownUse(BaseModel):
+    """How a skill that has grown is used this time. Each part needs the way of growing named beside it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    split: str | None = Field(
+        default=None, description="Split It: the id of the second foe the skill is aimed at."
+    )
+    small: bool = Field(
+        default=False,
+        description="Half Price: true for the small version, at half the price. A small block also needs "
+        "target, the one foe whose attack it stops.",
+    )
+    spare: bool = Field(
+        default=False, description="Stop Short: true to leave the target alive if this would beat it."
+    )
+    counts_as: str | None = Field(
+        default=None, description="Mix In: which of the skill's two affinities it counts as this time."
+    )
+
+
+# What a skill is --------------------------------------------------------------------------------------------
+
+
+def grown(state: GameState, skill_id: str) -> GrownSkill:
+    """How this skill has grown, to read."""
+    return state.skill_growth.get(skill_id) or GrownSkill()
+
+
+def has(state: GameState, skill: Skill | None, way: str) -> bool:
+    return skill is not None and skill.id in state.skill_growth and way in state.skill_growth[skill.id].ways
+
+
+_ROWS: dict[tuple[str, str | None, int], tuple[Skill, Skill]] = {}
+
+
+def row(state: GameState, data: GameData, skill: Skill) -> Skill:
+    """The skill's row as it has grown: the player's name for it, and Sooner's wait and price."""
+    mine = state.skill_growth.get(skill.id)
+    if mine is None or data.skill_growth is None:
+        return skill
+    more = data.skill_growth.way(SOONER).percent if SOONER in mine.ways else 100
+    if mine.name is None and more == 100:
+        return skill
+    key = (skill.id, mine.name, more)
+    kept = _ROWS.get(key)
+    if kept is None or kept[0] is not skill:
+        changed: dict[str, Any] = {"name": mine.name or skill.name}
+        if more != 100:
+            changed |= {"cooldown": max(1, skill.cooldown - 1), "cost": math.ceil(skill.cost * more / 100)}
+        if len(_ROWS) > 256:
+            _ROWS.clear()
+        kept = _ROWS[key] = (skill, skill.model_copy(update=changed))
+    return kept[1]
+
+
+# Which ways fit it ------------------------------------------------------------------------------------------
+
+
+def _attack(state: GameState, data: GameData, skill: Skill) -> bool:
+    return skill.form in ATTACKS and not own_paths.no_hit(data, skill)
+
+
+def _block(state: GameState, data: GameData, skill: Skill) -> bool:
+    return skill.form in BLOCKS and not own_paths.no_block(data, skill)
+
+
+def _hold(state: GameState, data: GameData, skill: Skill) -> bool:
+    """A hold of one turn has no turn to give up for a second foe."""
+    return skill.form == "bind" and hold_turns(state, data, skill) > 1
+
+
+def hold_turns(state: GameState, data: GameData, skill: Skill) -> int:
+    from pantheon.engine.effects import active, exiling
+    from pantheon.engine.magic import size_of
+
+    away = exiling(active(state, data, skill))
+    return int(
+        away.params["exchanges"]
+        if away is not None
+        else size_of(state, data, skill.id)["condition_exchanges"]
+    )
+
+
+def _waits(state: GameState, data: GameData, skill: Skill) -> bool:
+    return skill.cooldown > 1 and skill.cost > 0
+
+
+def _numbers(state: GameState, data: GameData, skill: Skill) -> bool:
+    from pantheon.engine.magic import insight_counts
+
+    return insight_counts(data, skill)
+
+
+def _mixes(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Weakness and resistance change what an attack takes off a foe, and nothing about a hold."""
+    return _attack(state, data, skill) and skill.affinity is not None and bool(others(state, skill))
+
+
+FITS: dict[str, Callable[[GameState, GameData, Skill], bool]] = {
+    "attack": _attack,
+    "block": _block,
+    "hold": _hold,
+    "waits": _waits,
+    "numbers": _numbers,
+    "mix": _mixes,
+}
+
+
+def others(state: GameState, skill: Skill) -> list[str]:
+    """The character's affinities that this skill does not have, for Mix In."""
+    return [a for a, rank in state.affinities.items() if rank > 0 and a not in skill.affinities]
+
+
+def _canon(state: GameState, data: GameData, skill_id: str) -> Skill | None:
+    """The skill's row before anything grew on it."""
+    from pantheon.engine.traits import plain_skill
+
+    return plain_skill(state, data, skill_id)
+
+
+def fitting(state: GameState, data: GameData, skill: Skill, trade: bool = False) -> list[Way]:
+    """The ways this skill can still grow, in the order of the table."""
+    table = data.skill_growth
+    if table is None or skill.pool is None or skill.form is None:
+        return []
+    mine = grown(state, skill.id).ways
+    return [
+        w
+        for w in table.rows
+        if (not trade if w.again else w.id not in mine)
+        and (w.affinity is None or w.affinity in skill.affinities)
+        and any(FITS[f](state, data, skill) for f in w.fits)
+    ]
+
+
+# The offer --------------------------------------------------------------------------------------------------
+
+
+def earned(state: GameState, table: SkillGrowth, skill_id: str) -> int:
+    """How many growths its successful uses have brought it."""
+    open_now = table.uses if state.tier >= table.last_from_tier else table.uses[:-1]
+    return sum(state.skill_clean_uses.get(skill_id, 0) >= n for n in open_now)
+
+
+def _next(state: GameState, data: GameData) -> tuple[Skill, int, list[Way], bool] | None:
+    """The first skill owed a growth: which one it is, what fits, and whether it is a trade of old Insight.
+    One with too few ways waits, and its uses go on counting."""
+    table = data.skill_growth
+    if table is None or state.fight is not None or state.growth_offer is not None or state.old_growth:
+        return None
+    for skill_id in state.skills:
+        mine = grown(state, skill_id)
+        trade = mine.trades > 0
+        if not trade and len(mine.ways) >= earned(state, table, skill_id):
+            continue
+        skill = _canon(state, data, skill_id)
+        ways = fitting(state, data, skill, trade) if skill is not None else []
+        if skill is not None and len(ways) >= table.least:
+            growth = mine.ways.count(STRONGER) - mine.trades + 1 if trade else len(mine.ways) + 1
+            return skill, growth, ways, trade
+    return None
+
+
+def due(state: GameState, data: GameData) -> bool:
+    """Whether something is to be said or offered before the next turn."""
+    told = state.old_growth and state.fight is None and data.skill_growth is not None
+    return told or _next(state, data) is not None
+
+
+def offer(sim: Simulation) -> None:
+    """The news for a game from before D-258, once, then the next choice: one at a time, never in a fight."""
+    _tell(sim)
+    found = _next(sim.state, sim.rules.data)
+    if found is None:
+        return
+    skill, growth, ways, trade = found
+    table = sim.rules.data.skill_growth
+    assert table is not None
+    done = sim.state.skill_deeds.get(skill.id, {})
+    fillers = [w for w in ways if w.again]  # Stronger, only where too few others fit.
+    ways = [w for w in ways if not w.again]
+    by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[: table.ways - 1]
+    picked, left = list(by_deed), [w for w in ways if w not in by_deed]
+    if growth == table.own_way_at:  # The affinity's own way is sure to be seen (D-258).
+        picked += [w for w in left if w.affinity is not None][:1]
+        left = [w for w in left if w not in picked]
+    while left and len(picked) < table.ways:
+        picked.append(left.pop(sim.rng.roll(STREAM, len(left)) - 1))
+    picked += fillers[: table.ways - len(picked)]
+    options = [o for w in picked for o in _options(sim.state, skill, w)]
+    did = {w.id: done[w.id] for w in by_deed}
+    sim.emit(
+        "growth_offered",
+        {
+            "skill": skill.id,
+            "growth": growth,
+            "options": options,
+            **({"did": did} if did else {}),
+            **({"trade": True} if trade else {}),
+        },
+    )
+
+
+def _options(state: GameState, skill: Skill, way: Way) -> list[str]:
+    return [f"{MIX}:{a}" for a in others(state, skill)] if way.id == MIX else [way.id]
+
+
+def _tell(sim: Simulation) -> None:
+    state, data, table = sim.state, sim.rules.data, sim.rules.data.skill_growth
+    if table is None or not state.old_growth or state.fight is not None:
+        return
+    kept, quiet = {}, []
+    for skill_id, level in state.insight.items():
+        skill = _canon(state, data, skill_id)
+        if skill is not None and _numbers(state, data, skill):
+            kept[skill_id] = level
+        else:
+            quiet.append(skill_id)
+    names = [skill.name for i in kept if (skill := _canon(state, data, i)) is not None]
+    text = TEXT.format(
+        first=table.uses[0],
+        second=table.uses[1],
+        kept=KEPT.format(skills=", ".join(names)) if names else "",
+    )
+    sim.emit("growth_told", {"text": text, "kept": kept, "quiet": quiet})
+
+
+def choose(sim: Simulation, choice: str) -> None:
+    """A player command: how the skill on offer grows, for good. A level of Insight may stay as it is."""
+    open_ = sim.state.growth_offer
+    if open_ is None:
+        raise Rejected("no skill is waiting to grow")
+    if sim.state.fight is not None:
+        raise Rejected("a skill grows between fights")
+    choice = choice.strip().lower()
+    options = [*open_.options, *([KEEP] if open_.trade else [])]
+    if choice not in options:
+        raise Rejected(f"choose one of {', '.join(options)}")
+    way, _, affinity = choice.partition(":")
+    sim.emit(
+        "growth_chosen",
+        {
+            "skill": open_.skill,
+            "way": STRONGER if way == KEEP else way,
+            **({"affinity": affinity} if affinity else {}),
+            **({"trade": True} if open_.trade else {}),
+        },
+    )
+    offer(sim)
+
+
+# Its name ---------------------------------------------------------------------------------------------------
+
+
+def nameable(state: GameState, data: GameData) -> list[str]:
+    """The skills held that have grown enough to carry a name of the player's, and have none."""
+    table = data.skill_growth
+    if table is None:
+        return []
+    return [
+        s for s in state.skills if (g := grown(state, s)).name is None and len(g.ways) >= table.name_after
+    ]
+
+
+def name_skill(sim: Simulation, said: str) -> None:
+    """A player command: `<skill id>: <name>`, or the name alone for the first skill that may have one."""
+    from pantheon.engine.improve import checked_name
+    from pantheon.engine.traits import known_skills
+
+    state, data = sim.state, sim.rules.data
+    skill_id, colon, name = said.partition(":")
+    skill_id = skill_id.strip().lower() if colon else next(iter(nameable(state, data)), "")
+    name = name if colon else said
+    table = data.skill_growth
+    if table is None or skill_id not in state.skills or len(grown(state, skill_id).ways) < table.name_after:
+        raise Rejected("a skill can have a name of yours once it has grown twice")
+    name = checked_name(name, name, "a skill's")
+    taken = {s.name.casefold() for i, s in known_skills(state, data).items() if i != skill_id}
+    if name.casefold() in taken:
+        raise Rejected(f"another skill is called {name}")
+    sim.emit("skill_named", {"skill": skill_id, "name": name})
+
+
+# What the player sees ---------------------------------------------------------------------------------------
+
+
+def way_name(data: GameData, option: str) -> str:
+    """A way as an offer names it: `Mix In: Frost`."""
+    assert data.skill_growth is not None
+    way, _, affinity = option.partition(":")
+    name = data.skill_growth.way(way).name
+    return f"{name}: {data.affinities.label(affinity)}" if affinity else name
+
+
+def way_text(data: GameData, option: str) -> str:
+    assert data.skill_growth is not None
+    way, _, affinity = option.partition(":")
+    found = data.skill_growth.way(way)
+    return found.text.format(
+        percent=found.percent,
+        more=found.percent - 100,
+        affinity=data.affinities.label(affinity) if affinity else "",
+    )
+
+
+def ways_of(state: GameState, skill_id: str) -> list[str]:
+    """How a skill has grown, as `way_name` and `way_text` read it."""
+    mine = grown(state, skill_id)
+    return [f"{MIX}:{mine.mix}" if w == MIX else w for w in mine.ways]
+
+
+def why(data: GameData, offered: GrowthOffer, option: str) -> str:
+    """What the player did that puts this way on offer, and how often; empty for one that was drawn."""
+    assert data.skill_growth is not None
+    way = option.partition(":")[0]
+    times = offered.did.get(way, 0)
+    said = data.skill_growth.way(way).did
+    if not times or not said:
+        return ""
+    fights = way in (SPARE, MIX)  # Counted by the fight, not by the use.
+    return f"You {said}, {times} {'fight' if fights else 'time'}{'s' if times > 1 else ''}."
+
+
+def progress(state: GameState, data: GameData, skill: Skill) -> tuple[int, int] | None:
+    """Its successful uses, and how many bring the next growth; None where none is to come now."""
+    table = data.skill_growth
+    if table is None or skill.pool is None or skill.form is None or skill.id not in state.skills:
+        return None
+    taken = max(len(grown(state, skill.id).ways), earned(state, table, skill.id))
+    open_now = table.uses if state.tier >= table.last_from_tier else table.uses[:-1]
+    if (
+        taken >= len(open_now)
+        or len(fitting(state, data, _canon(state, data, skill.id) or skill)) < table.least
+    ):
+        return None
+    return state.skill_clean_uses.get(skill.id, 0), open_now[taken]
+
+
+# Used in a fight --------------------------------------------------------------------------------------------
+
+
+def _asked(args: FightMove) -> WayUse | None:
+    said = args.grown
+    if said is None or not (said.split or said.small or said.spare or said.counts_as):
+        return None
+    counts_as = said.counts_as.lower() if said.counts_as else None
+    return WayUse(
+        skill=(args.skill or "").lower(),
+        split=said.split,
+        small=said.small,
+        spare=said.spare,
+        counts_as=counts_as,
+    )
+
+
+def check(state: GameState, data: GameData, args: FightMove) -> WayUse | None:
+    """What the player says about a grown skill with this move, or Rejected, before anything is paid."""
+    use = _asked(args)
+    if use is None:
+        return None
+    skill = _canon(state, data, use.skill)
+    if skill is None or use.skill not in state.skills:
+        raise Rejected("grown goes with a skill on the sheet that has grown")
+    if args.long is not None or args.trick is not None or args.move not in ("attack", "guard", "cast"):
+        raise Rejected("grown goes with a skill's own attack, block or hold, not a trick or a two-turn spell")
+    asked = ((SPLIT, use.split), (HALF, use.small), (SPARE, use.spare), (MIX, use.counts_as))
+    assert data.skill_growth is not None
+    if _by_talent(state, data, args):
+        raise Rejected("grown goes with a skill that is paid for now, in its own form")
+    for way, wanted in asked:
+        if wanted and not has(state, skill, way):
+            raise Rejected(f"{skill.name} has not grown that way: it needs {data.skill_growth.way(way).name}")
+    fight = state.fight
+    assert fight is not None
+    if use.split is not None:
+        near = [f.id for f in fight.others(args.target)]
+        if use.split not in near:
+            raise Rejected(f"grown.split names a second foe within reach: {near}")
+    if use.small and args.weave:
+        raise Rejected("a small version takes no weave")
+    if use.small and skill.form in BLOCKS and args.target not in [f.id for f in fight.standing]:
+        raise Rejected("a small block needs target: the one foe whose attack it stops")
+    if use.spare:
+        from pantheon.engine.settle import last_guardian
+
+        if last_guardian(state, data):
+            raise Rejected("the rift's last guardian cannot be spared; it must be beaten")
+    mine = [*skill.affinities, grown(state, skill.id).mix]
+    if use.counts_as is not None and use.counts_as not in mine:
+        raise Rejected(f"{skill.name} counts as one of {[a for a in mine if a]}")
+    return use
+
+
+def _by_talent(state: GameState, data: GameData, args: FightMove) -> bool:
+    """Whether the Talent called on lets the skill go for free, or in another form."""
+    from pantheon.engine import talent_moves, talents
+
+    held = talents.called(state, data, args)
+    act = talents.act_of(held) if held is not None else None
+    return act in talent_moves.ON_TOP or act == "swap"
+
+
+def _said(use: WayUse | None) -> dict[str, Any]:
+    return use.model_dump(exclude_defaults=True) if use is not None else {}
+
+
+def using(state: GameState, data: GameData, args: FightMove) -> GameState:
+    """The state as this move finds it: the way its skill is used stands on the fight. A copy, for a preview;
+    the move itself has put it there already (`used`)."""
+    if state.fight is None or (args.grown is None and state.fight.way_use is None):
+        return state
+    use = check(state, data, args)
+    if use == state.fight.way_use:
+        return state
+    state = own_copy(state)
+    apply_event(state, "way_used", _said(use))
+    return state
+
+
+_SAY = {SPLIT: "split", HALF: "small", SPARE: "spare"}
+
+
+def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
+    """What the narrator is told of grown skills: the ways that work by the player's word, as `GrownUse` names
+    them, the ones that work by themselves, and the player's own name for the skill."""
+    if data.skill_growth is None:
+        return {}
+    found: dict[str, dict[str, Any]] = {}
+    for skill_id in state.skills:
+        mine, skill = grown(state, skill_id), _canon(state, data, skill_id)
+        if not mine.ways or skill is None:
+            continue
+        said = [_SAY[w] for w in mine.ways if w in _SAY]
+        if MIX in mine.ways:
+            said.append(f"counts_as: {' or '.join([*skill.affinities, str(mine.mix)])}")
+        itself = [w for w in dict.fromkeys(mine.ways) if w not in _SAY and w != MIX]
+        found[skill_id] = {
+            **({"called": mine.name} if mine.name else {}),
+            **({"grown": said} if said else {}),
+            **({"by_itself": [data.skill_growth.way(w).name for w in itself]} if itself else {}),
+        }
+    return found
+
+
+def used(sim: Simulation, args: FightMove) -> None:
+    """The move begins: how its skill is used holds until the exchange ends, or the next move of the turn."""
+    fight = sim.state.fight
+    if fight is None or (args.grown is None and fight.way_use is None):
+        return
+    use = check(sim.state, sim.rules.data, args)
+    if use != fight.way_use:
+        sim.emit("way_used", _said(use))
+
+
+def use_of(state: GameState, skill: Skill | None) -> WayUse | None:
+    """How this skill is being used now, if the player said something about it."""
+    use = state.fight.way_use if state.fight is not None else None
+    return use if use is not None and skill is not None and use.skill == skill.id else None
+
+
+def small(state: GameState, skill: Skill | None) -> bool:
+    return skill is not None and state.fight is not None and state.fight.used_small(skill.id)
+
+
+def price(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
+    """The price of the small version, rounded up."""
+    if not small(state, skill) or data.skill_growth is None:
+        return cost
+    return math.ceil(cost * data.skill_growth.way(HALF).percent / 100)
+
+
+def percent(state: GameState, data: GameData, skill: Skill | None, split: bool = False) -> int:
+    """How big each hit of this attack is, in percent of a plain one. `split`: on one of the two foes it is
+    aimed at."""
+    table = data.skill_growth
+    if table is None or skill is None or skill.id not in state.skill_growth or state.fight is None:
+        return 100
+    size, use = 100, use_of(state, skill)
+    if use is not None and use.small:
+        size = size * table.way(HALF).percent // 100
+    if state.fight.blocked and has(state, skill, AFTER_BLOCK):
+        size = size * table.way(AFTER_BLOCK).percent // 100
+    if split and use is not None and use.split:
+        size = size * table.way(SPLIT).percent // 100
+    return size
+
+
+def part(size: int, percent_: int) -> int:
+    return size if percent_ == 100 else math.ceil(size * percent_ / 100)
+
+
+def weighs_as(state: GameState, skill: Skill | None, mine: list[str]) -> list[str]:
+    """The affinities it counts as for what a foe is weak to or resists: the one the player said (Mix In)."""
+    use = use_of(state, skill)
+    return [use.counts_as] if use is not None and use.counts_as else mine
+
+
+# What was done with it --------------------------------------------------------------------------------------
+
+
+def _counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
+    """Whether its uses count toward a growth: not one that is lent, wished for, or that never costs."""
+    known = skill is not None and skill.pool is not None and skill.form is not None
+    return known and data.skill_growth is not None and skill is not None and skill.id in state.skills
+
+
+def deeds(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
+    """What using this skill now would count as, seen before it is paid for."""
+    fight = state.fight
+    if fight is None or skill is None or not _counts(state, data, skill):
+        return []
+    have, most = (state.mana, state.max_mana) if skill.pool == "mana" else (state.stamina, state.max_stamina)
+    aims = skill.form in ATTACKS or skill.form == "bind"
+    seen = (
+        (SPLIT, aims and len(fight.standing) > 1),
+        (AFTER_BLOCK, skill.form in ATTACKS and fight.blocked),
+        (HALF, skill.form in (*ATTACKS, *BLOCKS) and have * 2 < most),
+        (SOONER, skill.id in fight.rested),
+    )
+    return [way for way, done in seen if done]
+
+
+def note(sim: Simulation, skill: Skill | None, did: list[str], clean: bool) -> None:
+    """A skill of a fight has been rolled: what it was used for, before its blow lands and may end it all."""
+    state = sim.state
+    if skill is None or not clean or state.fight is None or not _counts(state, sim.rules.data, skill):
+        return
+    if did or skill.id not in state.fight.clean_skills:
+        done = {"skill": skill.id, "did": dict.fromkeys(did, 1), "of": list(skill.affinities)}
+        sim.emit("skill_deeds_noted", done)
+
+
+def did(sim: Simulation, skill: Skill | None, way: str, times: int) -> None:
+    """The skill has just done this: brought foes down, or stopped heavy attacks."""
+    if times > 0 and skill is not None and _counts(sim.state, sim.rules.data, skill):
+        sim.emit("skill_deeds_noted", {"skill": skill.id, "did": {way: times}})
+
+
+def talked(sim: Simulation) -> None:
+    fight = sim.state.fight
+    if fight is not None and not fight.talked and sim.rules.data.skill_growth is not None:
+        sim.emit("foe_talked_to", {})
+
+
+def outside(sim: Simulation, skill: Skill) -> dict[str, bool]:
+    """What `skill_resolved` says of a use outside a fight: only so many of one skill count each day."""
+    state, table = sim.state, sim.rules.data.skill_growth
+    if table is None:
+        return {}
+    today = state.counted_today.get(skill.id, 0) if state.counted_day == state.day else 0
+    return {"outside": True, **({"uncounted": True} if today >= table.a_day else {})}
+
+
+# After a fight, with Stop Short -----------------------------------------------------------------------------
+
+
+def owing(state: GameState) -> list[str]:
+    """The foes left alive today who still owe one true answer."""
+    return [s.name for s in state.spared if s.day == state.day]
+
+
+def owes_answer(state: GameState, name: str) -> str | None:
+    """The name of the spared foe who still owes one true answer today."""
+    said = name.strip().casefold()
+    return next((n for n in owing(state) if n.casefold() == said), None)

@@ -22,6 +22,7 @@ from pantheon.engine import (
     own_paths,
     prices,
     rare_foes,
+    skill_growth,
     way_out,
 )
 from pantheon.engine.combat import would_answer, would_pull, would_spend
@@ -89,7 +90,8 @@ def weakness(state: GameState, data: GameData, check: dict[str, Any], skill: Ski
             return ""
     elif check.get("long") or skill.form not in effects.HIT_FORMS:
         return ""
-    weak = [a for a in attack_affinities(state, data, skill) if a in weak_to(data, foe)]
+    mine = skill_growth.weighs_as(state, skill, attack_affinities(state, data, skill))
+    weak = [a for a in mine if a in weak_to(data, foe)]
     if not weak:
         return ""
     return (

@@ -24,6 +24,7 @@ from pantheon.engine import (
     rare_field,
     rare_foes,
     settle,
+    skill_growth,
     talent_moves,
     talents,
     way_out,
@@ -37,9 +38,10 @@ from pantheon.engine.preview import chance
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import check_terms
+from pantheon.engine.tools import FightMove, check_terms
 from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli import (
+    growth_cards,
     new_cards,
     own_lines,
     varied_cards_s8,
@@ -221,6 +223,12 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         return None
     state = foe_hp.current(state, rules.data)
     assert state.fight is not None
+    if check.get("grown"):  # As the player says it is used: every line below reads it so (D-258).
+        try:
+            state = skill_growth.using(state, rules.data, FightMove.model_validate(check))
+        except (Rejected, ValueError):
+            return None  # It has not grown that way, or the second foe is gone.
+        assert state.fight is not None
     data, move = rules.data, str(check["move"])
     if is_trick(check):
         return _trick(state, rules, check)
@@ -229,6 +237,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     skill = skill_data(state, data, check.get("skill"))
     if skill is None and check.get("skill"):
         return None
+    assert state.fight is not None
     if own.another(state, data, move, skill, check.get("target"), check.get("choice")) is not None:
         fight = state.fight.model_copy(update={"free_move": True})  # A card reads it as Second Wind's (MF16).
         state = state.model_copy(update={"fight": fight})
@@ -269,7 +278,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     if move == "attack" and foe is not None:
         made = _attack(state, rules, foe, skill, stat, check.get("also") or (), check.get("choice"))
     elif move == "guard":
-        made = _block(state, data, skill, stat)
+        made = _block(state, data, skill, stat, foe)
     elif move == "flee":
         made = _run(state, data, skill, stat, check.get("choice"))
     elif move == "cast" and skill is not None:
@@ -286,6 +295,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         *_heeds(state, data, check, skill),
         *snowed(state),
         *_while_casting(state, move, skill),
+        *growth_cards.use_lines(state, data, skill, foe, stat),
     ]
     if move == "attack" and not snowed(state) and (weak := weakness(state, data, check, skill)):
         first.append(weak)
@@ -796,7 +806,20 @@ def _now(state: GameState, data: GameData, use: Use) -> list[str]:
     return said
 
 
-def _block(state: GameState, data: GameData, skill: Skill | None, stat: str | None) -> Card | None:
+def _small_block(state: GameState, data: GameData, skill: Skill, foe: Foe) -> Card:
+    """A block for half the price (Half Price, D-258): it meets one attack, and does nothing else."""
+    say = f"You block {foe.name}'s attack. Your [[roll|roll]] decides how much:"
+    rows = {
+        k: v.replace("You take ", f"{foe.name}'s attack does ", 1)
+        for k, v in block_results(state, data, skill).items()
+    }
+    others = [f for f in _attackers(state, data) if f.id != foe.id]
+    return card("", [_still(others, state)] if others else [], (say, rows))
+
+
+def _block(
+    state: GameState, data: GameData, skill: Skill | None, stat: str | None, foe: Foe | None = None
+) -> Card | None:
     if skill is not None and skill.form not in BLOCKS:
         return None
     say = "You block this turn's attacks. Your [[roll|roll]] decides how much:"
@@ -805,6 +828,8 @@ def _block(state: GameState, data: GameData, skill: Skill | None, stat: str | No
         return card("", ["There is no attack to block, so your [[roll|roll]] changes nothing."])
     if skill is None:
         return card("", [], (say, block_results(state, data, None)))
+    if foe is not None and state.fight is not None and state.fight.used_small(skill.id):
+        return _small_block(state, data, skill, foe)
     use, made = in_use(state, data, skill, stat), rule_card(state, data, skill, stat)
     none = ["There is no attack to block this turn."] if nothing else []
     return _bare(made, [*none, *_now(state, data, use), *_ally(state, data, skill)])
@@ -866,6 +891,10 @@ def _cast(
         again = foe.id in fight.held_last and own.grips(state, data, skill, choice)
         note = [f"{foe.name} stopped being Held last turn, so this can't make it Held now."] if again else []
         others = [f for f in attackers if f.id != foe.id]
+        use = skill_growth.use_of(state, skill)
+        if use is not None and use.split:  # Two foes, each for a turn less than the card of the skill says.
+            made = _split_hold(state, data, skill, foe, use.split)
+            others = [f for f in others if f.id != use.split]
         more = [_still(others, state)] if others else []
         return _bare(made, [*note, *_ally(state, data, skill), *more])
     if skill.form == "sense" and written(state, skill) is not None:  # It leaves the turn's move (D-218).
@@ -878,6 +907,18 @@ def _cast(
         }
         return card("", [*_ally(state, data, skill), _still(attackers, state)], (SAY, rolls))
     return None
+
+
+def _split_hold(state: GameState, data: GameData, skill: Skill, foe: Foe, second: str) -> Card:
+    """A hold aimed at two foes (Split It, D-258)."""
+    assert state.fight is not None
+    turns = skill_growth.hold_turns(state, data, skill) - 1
+    other = next(f.name for f in state.fight.foes if f.id == second)
+    made = rule_card(state, data, skill)
+    word = "Away" if effects.exiling(effects.active(state, data, skill)) is not None else "Held"
+    does = [f"{foe.name} and {other} are [[{word.lower()}|{word}]] {span(turns)}."]
+    rest = [line for line in made["does"] if not line.startswith("The foe you choose is ")]
+    return {**made, "does": [*does, *rest]}
 
 
 def _study(state: GameState, data: GameData, foe: Foe) -> Card:

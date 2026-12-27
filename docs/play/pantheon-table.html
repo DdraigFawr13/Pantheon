@@ -863,12 +863,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
-    const box = el("div", "wline"), skill = g.kind !== "point", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const box = el("div", "wline"), skill = g.kind !== "point", grows = g.kind === "growth", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const going = open ? [] : (along[g.kind] || []).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -940,10 +940,11 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   function alongItems(s) { // Each as the page says it and as `session tap` reads it.
     if (!s || !s.created || s.dead || s.retired) return [];
     const offer = (kind) => (s.choice_groups || []).find((g) => g.kind === kind && g.waits), found = [];
-    const point = offer("point"), skill = offer("skill"), p = s.paths;
+    const point = offer("point"), skill = offer("skill"), growth = offer("growth"), p = s.paths;
     const named = (g, id) => (g ? g.options : []).find((o) => o.id === id);
     if (point && (along.point || []).length <= point.count) (along.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
     (along.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
+    (along.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
     if (along.paths && p && p.open && !s.fight) {
       const two = along.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
       if (two.length === 2 && !two.every((x) => x.carried)) found.push({ kind: "paths", id: null, text: `Carry ${two.map((x) => x.name).join(" and ")}`, item: `paths ${along.paths.join(" ")}` });
@@ -1751,10 +1752,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
     const sub = t.beast ? `It goes by “${t.kind}” until you name it; play on meanwhile.` : t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
-    box.append(el("h2", null, t.beast ? "Name your beast" : t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
+    box.append(el("h2", null, t.beast ? "Name your beast" : t.skill ? "Name your skill, if you like" : t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
     if (t.rule && !t.about) box.append(el("div", "talentrule", t.rule)); // Its card is right above.
     const row = el("form", "namerow"); row.autocomplete = "off";
-    const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : "Your Talent's name");
+    const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : t.skill ? "Your skill's name" : "Your Talent's name");
     const go = el("button", "primary", t.optional ? "Rename" : "Name it"); go.type = "submit"; go.classList.add("go");
     const err = el("div", "err");
     row.addEventListener("submit", (ev) => {
@@ -1762,7 +1763,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       const name = input.value.trim();
       if (!/^[\p{L}' -]{2,40}$/u.test(name) || !/\p{L}/u.test(name)) { err.textContent = "Use 2 to 40 letters, spaces, apostrophes or hyphens."; return; }
       err.textContent = "";
-      send(t.beast ? `Pantheon beast: name "${name}"` : `Pantheon choose: talent_name "${name}"`, go);
+      send(t.beast ? `Pantheon beast: name "${name}"` : t.skill ? `Pantheon choose: skill_name "${t.skill}: ${name}"` : `Pantheon choose: talent_name "${name}"`, go);
     });
     row.append(input, go); box.append(row, el("div", "sub", "2 to 40 letters; spaces, apostrophes and hyphens are fine."), err);
     if (t.optional) {
@@ -2326,7 +2327,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", s.skills_help || "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
     skills.append(list((s.skill_list || []).map((k) => {
-      const li = el("li"), head = rich("div", null, `${k.name} · rank ${k.rank}` + (k.insight ? ` · [[insight|Insight ${k.insight}]]` : ""));
+      const li = el("li"), head = rich("div", null, `${k.name} · rank ${k.rank}` + (k.grown ? ` · [[growth|${k.grown}]]` : ""));
       if (k.rarity) head.append(el("span", "pill", k.rarity));
       if (k.affinity) head.append(el("span", "pill", k.affinity));
       if (k.fx) head.append(el("div", "sub", k.fx));
