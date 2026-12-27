@@ -236,7 +236,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S2 the groundwork in the engine: everything but the Journal, the ending's pay and its changed place, with the toll story repaired (J1 to J9 in the spec): **done** (D-236 "S2 as built").
 - S3a a mock-up, for the owner's approval: the Journal's story lines and the end card. **Waits on:** nothing. **Done**, approved 2026-12-25: https://claude.ai/artifact/CNbhgQQpWz2Y8iHwxW5SmD (D-236 "S3a"). For S3: `mockups/story-lines-table.html` holds the page's edits; the Threads card must show when only a story is in it; `openTurn` opens at the scene when a story ended; if the pay brings a Level, the Character tab must not open over the end card (as after a Trial, D-223); an ending roll's own card goes above the end card.
 - S3 the Journal's clues and the paying ending (J10 to J13): **done** (D-236 "S3 as built").
-- S4 the slow mystery. **Waits on:** nothing. Written in the voice of `prompts/narrator.md` (MV.S3).
+- S4 the slow mystery: **done** 2026-12-27 (D-236 "S4 as built").
 - S5 a blind playtest of the mystery, and its fixes. **Waits on:** S4.
 - S6 one grand evening. S7 two short stories. Side by side. **Wait on:** S5.
 - S8 the villain (design first, then builds). **Waits on:** S6, S7 and MF9.S5.
@@ -413,7 +413,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S4 slower levels. **Waits on:** nothing.
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.
 - S6a the level moment, a mock-up; S6b its build. **Waits on:** S6b on S3b.
-- S7a skills that grow with use, a design with its own round; S7b its build. **Waits on:** S7b on S1.
+- S7a skills that grow with use, a design with its own round (**approved 2026-12-27**, D-258, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights; S7c the ways for both and outside; S7d the design of one way for each affinity that only its skills can take (the owner's addition); S7e its build, with a list to veto from. **Waits on:** S7b on S1, not beside S3b; S7c on S7b; S7d on nothing; S7e on S7c and S7d.
 - S8a Ledger tasks, a mock-up; S8b its build. **Waits on:** S8b on S6b.
 - S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
 

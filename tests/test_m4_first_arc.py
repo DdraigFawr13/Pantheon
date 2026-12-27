@@ -28,6 +28,7 @@ CANON = WORLD.data
 FLAGS = set(WORLD.flags)
 ARC = Path(__file__).parents[1] / "world" / "arcs" / "rooks_toll.yaml"
 DAY = 1440
+TOLL = next(a for a in CANON.arcs if a.id == "rooks_toll")
 
 
 def _next(sim: Simulation) -> Simulation:
@@ -55,7 +56,7 @@ def _begun() -> Simulation:
 def test_canon_has_the_approved_outline() -> None:
     """Owner round questions-arc-1: outline A, 6 beats in the Ford Reaches, Veshra and Kaul, Hale, the
     Ironmarch and the Tallyhouse, and the Toll War clock; nothing else."""
-    [arc] = CANON.arcs
+    arc = TOLL
     assert (arc.id, arc.region, len(arc.beats)) == ("rooks_toll", "ford_reaches", 6)
     effects = [
         e for b in arc.beats for e in (b.on_done, b.on_failed, b.on_missed, *(w.effects for w in b.ways)) if e
@@ -69,7 +70,7 @@ def test_canon_has_the_approved_outline() -> None:
 def test_every_beat_has_two_ways_through_that_differ_and_the_world_moves_unasked() -> None:
     """D-135 (2): at least two ways through each beat, with different lasting effects; a failed one still
     changes the world. No step waits for a date or runs out, and the story asks from Level 3 (D-236)."""
-    [arc] = CANON.arcs
+    arc = TOLL
     for beat in arc.beats:
         assert len(beat.ways) >= 2, beat.id
         effects = [w.effects.model_dump_json() for w in beat.ways]
