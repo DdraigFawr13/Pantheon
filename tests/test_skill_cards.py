@@ -16,7 +16,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Creature, Fight, Foe, GameState, HeldTalent
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
-from pantheon.engine.traits import skill_data
+from pantheon.engine.traits import rolled_stat, skill_data
 from pantheon.ui.cli import cards, fight_cards, glossary, skill_cards
 from pantheon.world.schemas import EffectKind
 from tests.engine.test_magic import force  # The fixture is imported so pytest finds it here.
@@ -49,10 +49,11 @@ def facing(skill: str | None, *foes: Foe, **more: Any) -> Simulation:
     return Simulation(state, RngStreams.from_seed(1), CANON, 1)
 
 
-def use(sim: Simulation, skill: str | None, outcome: Outcome | None, move: str = "") -> None:
+def use(sim: Simulation, skill: str | None, outcome: Outcome | None, move: str = "", stat: str = "") -> None:
+    """The move made at this result, on the stat its skill rolls or on `stat`."""
     row = skill_data(sim.state, DATA, skill)
     how = move or FORM_MOVES[str(row.form)]  # type: ignore[union-attr]
-    resolve_exchange(sim, how, "f1", outcome, row, stat="vigor")
+    resolve_exchange(sim, how, "f1", outcome, row, stat=stat or rolled_stat(sim.state, DATA, skill, "vigor"))
 
 
 def lost_hp(sim: Simulation, since: int) -> int:
@@ -106,7 +107,7 @@ def test_d211_every_attack_card_says_the_hp_the_engine_takes(uncounted: None) ->
         extra = 0 if others is None else 1 if others[1] == "One" else int(others[1])
         for outcome, first in zip(Outcome, (0, one, base, base + one), strict=True):
             sim = facing(skill)
-            use(sim, skill, outcome)
+            use(sim, skill, outcome, stat="vigor")
             assert sim.state.fight is not None
             source = {"chain", "tie", "throw"}
             hits = [p for t, p in sim.events if t == "foe_hit" and p.get("source") not in source]
@@ -294,10 +295,10 @@ def test_d211_a_fight_choice_names_what_each_foe_loses_and_who_still_attacks() -
     sim = facing("all_teeth", foe(hits=9), foe(2, "guard", 1), counts={"icicle": 2})
     said = results(_choice(sim, "attack", "all_teeth"))
     assert said["Triumph"] == (
-        "Foe 1 loses 112 HP (203 left) and can't attack you this turn. You use up 2 icicles. "
+        "Foe 1 loses 148 HP (167 left) and can't attack you this turn. You use up 2 icicles. "
         "No foe attacks you this turn."
     )
-    assert said["Success at a cost"] == "Foe 1 loses 28 HP (287 left). Foe 1 still attacks you."
+    assert said["Success at a cost"] == "Foe 1 loses 37 HP (278 left). Foe 1 still attacks you."
     assert said["Failure"] == "No foe loses HP. Foe 1 still attacks you."
     assert _choice(sim, "attack", target="f2")["does"] == ["Foe 2 is [[blocking|blocking]] this turn."]
     assert results(_choice(sim, "attack", target="f2"))["Success"].startswith("No foe loses HP.")
@@ -339,7 +340,8 @@ def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> 
         if ROWS[skill].form == "shape":  # For life outside fights.
             continue
         sim = facing(skill)
-        there = skill_cards.rule_card(sim.state, DATA, ROWS[skill], "vigor")  # What `_choice` rolls.
+        rolls = rolled_stat(sim.state, DATA, skill, "vigor")  # What `_choice` rolls.
+        there = skill_cards.rule_card(sim.state, DATA, ROWS[skill], rolls)
         card = _choice(sim, FORM_MOVES[str(ROWS[skill].form)], skill)
         assert set(there["does"]) <= set(card["does"]), skill
 
@@ -352,7 +354,7 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
         assert len(results(card)) == 4 and not BANNED.search(cards.as_text(card)), move
     assert (
         results(_choice(sim, "settle"))["Triumph"]
-        == "Foe 1 loses 70 HP and gives up. Foe 2 still attacks you."
+        == "Foe 1 calms by 70 and gives up. Foe 2 still attacks you."
     )
     assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
     state: GameState = sim.state.model_copy(update={"fight": None})
@@ -379,8 +381,11 @@ def test_d210_a_card_has_a_line_for_each_turn_of_a_long_version() -> None:
     for skill in carded:
         text, row = cards.as_text(CARDS[skill]), ROWS[skill].long
         assert row is not None
-        for line in ("Long version, turn 1: ", "Long version, turn 2: ", row.casting.says, row.lands.says):
-            line = skill_cards.in_own_hp(somebody(), DATA, line)
+        me = somebody()
+        rolls = rolled_stat(me, DATA, skill, "")  # What it does at once is not rolled for.
+        turns = ("Long version, turn 1: ", "Long version, turn 2: ")
+        lands = skill_cards.in_own_hp(me, DATA, row.lands.says, rolls)
+        for line in (*turns, skill_cards.in_own_hp(me, DATA, row.casting.says), lands):
             assert cards.plain(line).replace(" %", "\u00a0%") in text
 
 
