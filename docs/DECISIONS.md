@@ -2538,6 +2538,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Assumed in S5c:** the two ranges, 250 to 350 and 400 to 550 words. The narrator is told to aim at 280 and 430, because it writes past its aim. The test row on length (E6) now asks that most turns stand inside the length they were asked for.
 - **Known limits:** `pantheon play` (the API loop) still gets a new floor's look one turn late. Talks run long, small ones too.
 
+## D-261 One unique Talent at the start, feats from levels (MF18.S11)
+
+- **Status:** Accepted (owner, 2026-12-27, round `questions-unique-talents-1`): built from parts of the character's own affinities; the game deals three and one is picked; a new feat at 3, one grows at 6, a new feat at 9; characters in play keep all they have as feats and pick a unique Talent on top. The veto list and "What did I miss?" were left blank, so its eight defaults stand.
+- **What the owner asked for** (2026-12-27): "I thought talents were supposed to be just a single start of game thing. Anything earned on levels should be akin to feats. Talents should be completely unique for everyone and at least moderately useful", tied to the affinities "in some way", and feats "less often than in current gameplay at least". This is newer than D-256 (2) and D-257 (2) and (3), a new Talent at Levels 3, 6 and 9 and growth at 4 and 7, and replaces them once built.
+- **Decision:** as in `docs/specs/unique-talents.md`: (1) a Talent is built from the character's own affinities, a moment, a change and a gift, and never dealt twice; (2) three are dealt at the start and one is picked; (3) a feat at Levels 3 and 9, and one grows at Level 6; (4) today's ordinary Talents, S3c's 18 and S3d's 6 are the feats, rules unchanged; (5) characters in play keep all they hold, as feats, and get a unique Talent on top; (6) the 19 Legendary Talents stay, one character each, with a gift from the mix; (7) the Talent grows only with a new Tier, and is named from its parts, which the player may change; (8) the parts for the other 19 affinities go to the owner as a list to veto from before they are built.
+- **Until it is built** D-257 stands in play. S3c (PR 476) waits for S11b.
+- **Why:** measured in `docs/playtests/unique-talents-2026-12-27.md`: 10 of 13 sample Talents add 3 to 10 wins in 100 at some Level, and a usual character stays under the 85 % line.
+
 ## D-262 Six fixes from the Codex audit
 
 - **Status:** Accepted (owner, 2026-12-27, card "Build the six small fixes the Codex audit got right?": Build all six). D-261 is MF18.S11's (PR 479). The audit is on branch `docs/pantheon-audit-repair-guide`, which stays unmerged and undeleted.
