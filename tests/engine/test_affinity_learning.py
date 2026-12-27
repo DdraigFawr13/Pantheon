@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Any
 
 from pantheon.engine import affinity, mixes
-from pantheon.engine.progression import _outside_skills, absorb_shard, first_pick, level_up, pick_skill
-from pantheon.engine.state import CP_PER_SP, GameState, first_offer_key, xp_to_next
-from pantheon.engine.timeline import Rejected, Rules, Simulation
+from pantheon.engine.progression import absorb_shard, first_pick, pick_skill
+from pantheon.engine.state import CP_PER_SP, GameState, first_offer_key
+from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.narrator.loop import SCRIBE_TOOLS
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import ledger_lines, main
@@ -241,59 +241,10 @@ def test_mas2_name_teacher_is_a_scribe_tool() -> None:
     assert "name_teacher" in SCRIBE_TOOLS
 
 
-# `ledger_offers`: Levels 3, 5, 7 and 9 of a tier offer Common skills of awake affinities (D-223, MF8.S9).
+# Not each offer of an affinity's skills is its starting pick.
 
 
-def _to_level(sim: Simulation, level: int) -> None:
-    while sim.state.level < level:
-        sim.emit("xp_gained", {"amount": xp_to_next(sim.state.level), "kind": "milestone", "reason": "setup"})
-        level_up(sim)
-
-
-def test_mas2_ledger_offers_can_be_switched_off() -> None:
-    sim = made()
-    sim.state.skill_offers.clear()
-    rules = DATA.affinity_rules.model_copy(update={"ledger_offers": False})
-    sim.rules = Rules(DATA.model_copy(update={"affinity_rules": rules}), sim.rules.flag_roles)
-    _to_level(sim, 9)
-    assert sim.state.skill_offers == []
-
-
-def test_eng07_d223_levels_3_5_7_and_9_offer_a_common_skill_the_character_can_learn() -> None:
-    everyday, offered = DATA.everyday_magic(), set()
-    for seed in range(1, 9):  # Real starts: no affinity may leave a level with nothing to pick.
-        sim = made(seed)
-        while sim.state.skill_offers:
-            pick_skill(sim, sim.state.skill_offers[0][0])
-        came = []
-        for level in range(2, 20):
-            _to_level(sim, level)
-            for offer in sim.state.skill_offers:
-                came.append(level)
-                offered |= set(offer)
-                assert len(set(offer)) == 3
-                if everyday & set(offer):  # Only once nothing else for life outside fights is left (D-242).
-                    assert set(_outside_skills(sim.state, DATA)) <= everyday
-                assert all(affinity.learnable(sim.state, DATA, SKILLS[s]) for s in offer)
-                assert all(SKILLS[s].rarity == "common" for s in offer)
-                assert all(set(affinity.gating(DATA, SKILLS[s])) & set(sim.state.affinities) for s in offer)
-            for offer in list(sim.state.skill_offers):
-                pick_skill(sim, offer[-1])
-                assert sim.state.skills[offer[-1]] == 1
-        assert came == [3, 5, 7, 9, 13, 15, 17, 19]
-    assert {SKILLS[s].affinity is None for s in offered} == {True, False}  # Weapon skills come too.
-
-
-def test_eng07_d223_two_levels_at_once_never_offer_the_same_skill() -> None:
-    sim = made()
-    waiting = [list(o) for o in sim.state.skill_offers]
-    _to_level(sim, 9)
-    assert sim.state.skill_offers[: len(waiting)] == waiting  # The start's own picks still come first.
-    everything = [s for offer in sim.state.skill_offers for s in offer]
-    assert len(sim.state.skill_offers) == len(waiting) + 4 and len(set(everything)) == len(everything)
-
-
-def test_eng07_d223_a_levels_skill_is_not_called_a_starting_pick() -> None:
+def test_eng07_d223_an_offer_from_play_is_not_called_a_starting_pick() -> None:
     sim = made()
     while sim.state.skill_offers:
         pick_skill(sim, sim.state.skill_offers[0][0])

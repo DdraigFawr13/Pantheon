@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from pantheon.engine import affinity, progression, rare, talents, trial_fight, trials
+from pantheon.engine import affinity, big_deeds, progression, rare, talents, trial_fight, trials
 from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
 from pantheon.engine.combat import INJURY_AMOUNT
@@ -397,12 +397,14 @@ def _new_skill(state: GameState, events: list[tuple[str, dict[str, Any]]]) -> st
 
 
 def _new_skills(state: GameState, data: GameData) -> str:
-    """Where new skills come from on the affinity rules, for the Skills help."""
-    if not state.level or not (levels := [str(n) for n in progression.skill_levels(state, data)]):
+    """Where new skills come from on the affinity rules, for the Skills help (D-256)."""
+    if not state.level or not affinity.on(state):
         return ""
+    done, of = big_deeds.progress(state, data)
     return (
-        f" You pick a new Common skill at Levels {', '.join(levels[:-1])} and {levels[-1]}. Others come from "
-        "lessons in towns, full rests and skill shards."
+        f" Every {of} big deeds, you pick a new Common skill. To do one, "
+        f"{big_deeds.how(data.affinity_rules.skill_deeds)}. You have done {min(done, of)} of {of}. Other "
+        "skills come from lessons in towns, full rests and skill shards."
     )
 
 
