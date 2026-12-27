@@ -250,7 +250,7 @@ endings:  # They read the clock itself: the flag a full clock sets comes later i
   - id: war
     when: clock.grain_war >= 6
     effects: {flags: {story.rooks_ended_in_war: true}}
-    shown: The tolls went unsettled too long, and Hale and the Ironmarch have gone to war over them.
+    shown: Hale and the Ironmarch have gone to war over the tolls.
     place: {id: cinder_ford, text: "Soldiers hold the toll landing, and half the caravan yard stands empty."}
     pays: {xp: major}
   - id: accord
@@ -268,7 +268,7 @@ endings:  # They read the clock itself: the flag a full clock sets comes later i
   - id: unsettled
     effects: {flags: {story.rooks_ended_unsettled: true}}
     shown: There is no war and no peace. The tolls are paid with a hand near a blade.
-    place: {id: cinder_ford, text: "The toll landing has two sets of scales now, and every load is weighed twice."}
+    place: {id: cinder_ford, text: "Nobody at the toll landing trusts a weighing yet, and every load is weighed twice."}
     pays: {xp: major}
 left:
   effects:

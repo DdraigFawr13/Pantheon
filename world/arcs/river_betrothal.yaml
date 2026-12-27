@@ -108,7 +108,7 @@ beats:
           standing: {drovash: "+slight"}
       - id: tell
         text: "tell him, or both of them, that the other asked for the same"
-        after: You told Ned that Cecily had asked you for the very same thing.
+        after: Ned learned that Cecily had asked you for the very same thing.
         effects:
           flags: {story.river_betrothal_told: true}
           standing: {veshra: "+slight"}
@@ -230,42 +230,42 @@ beats:
           flags: {story.river_betrothal_left_him: true}
     on_failed:
       flags: {story.river_betrothal_left_him: true}
-endings:  # First what the water took, then the pair, and in both whether Humphrey is gone.
+endings:  # First what the water took, then the pair, and in both whether Humphrey can still get the weir.
   - id: drowned
     when: beat.rb_dance == "failed" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
     effects: {flags: {story.river_betrothal_ended_drowned: true}}
-    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Humphrey Overbury is gone and has no claim to the weir. The two houses buried their dead together."
+    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Humphrey Overbury has no claim to the weir any more. The two houses buried their dead together."
     place: {id: two_mills, text: "The broken posts of the dancing floor still stand over the millrace, and nobody at the Two Mills will have them taken out. Nobody dances there."}
     pays: {xp: minor}
   - id: drowned_keeper
     when: beat.rb_dance == "failed"
     effects: {flags: {story.river_betrothal_ended_drowned_keeper: true}}
-    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Each house blames the other, and there will be no wedding. By their old bond a quarrel gives the weir to a keeper: Humphrey Overbury, who weeps whenever he speaks of that night."
+    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Each house blames the other, and no wedding can mend it. By their old bond a quarrel gives the weir to a keeper: Humphrey Overbury, who weeps whenever he speaks of that night."
     place: {id: two_mills, text: "The two mills at the weir no longer greet each other. Humphrey Overbury takes a tenth of every sack and puts flowers on the graves."}
     pays: {xp: minor}
   - id: wedding
     when: way.rb_pair == "wed" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
     effects: {flags: {story.river_betrothal_ended_wedding: true}}
-    shown: "Cecily and Ned will marry on terms of their own: he keeps the mills, and she has her barge from spring to harvest. Humphrey Overbury is gone and has no claim to the weir."
-    place: {id: two_mills, text: "Both mills have new wheels. From spring to harvest Ned Wilderspin hangs a lantern over the weir every night, so that Cecily's barge can find it."}
+    shown: "Cecily and Ned will marry on terms of their own: he has his mill, and she has her barge. Humphrey Overbury has no claim to the weir any more."
+    place: {id: two_mills, text: "Both mills have new wheels. Whenever Cecily's barge is out, Ned Wilderspin hangs a lantern over the weir, so that it can find its way home."}
     pays: {xp: major, item: ward_charm}
   - id: parted
     when: way.rb_pair == "part" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
     effects: {flags: {story.river_betrothal_ended_parted: true}}
-    shown: "Cecily and Ned called it off together, and are better friends for it. There was money for one new wheel and not for two. Humphrey Overbury is gone and has no claim to the weir."
+    shown: "Cecily and Ned called it off together, and are better friends for it. There was money for one new wheel and not for two. Humphrey Overbury has no claim to the weir any more."
     place: {id: two_mills, text: "Only one of the two mills still turns, and both houses work in it. Cecily Overbury's barge ties up at the other one."}
     pays: {xp: major, item: glass_lens}
   - id: uproar
     when: way.rb_pair == "ruin" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
     effects: {flags: {story.river_betrothal_ended_uproar: true}}
-    shown: "Nobody will ever speak of that wedding again, and people will speak of that feast for years. The two houses are not on speaking terms, but Humphrey Overbury is gone and has no claim to the weir."
-    place: {id: two_mills, text: "The two mills at the weir send each other notes by way of Posy Wilderspin, who charges for it. There is still pie on the rafters."}
+    shown: "Nobody will ever speak of that wedding again, and people will speak of that feast for years. The two houses are not on speaking terms, but Humphrey Overbury has no claim to the weir any more."
+    place: {id: two_mills, text: "The two mills at the weir send each other notes by way of Posy Wilderspin, who charges for it. There is still pie where nobody can reach it."}
     pays: {xp: major, item: rune_street}
   - id: betrothed
     when: way.rb_humphrey == "show" or way.rb_humphrey == "send"
     effects: {flags: {story.river_betrothal_ended_betrothed: true}}
-    shown: "Humphrey Overbury is gone and has no claim to the weir. The betrothal stands as the two houses wanted it, and Cecily and Ned will marry at midsummer."
-    place: {id: two_mills, text: "Both mills have new wheels. Cecily has sold her share in the barge, and she and Ned are very polite to each other."}
+    shown: "Humphrey Overbury has no claim to the weir any more. The betrothal stands as the two houses wanted it, and Cecily and Ned will marry."
+    place: {id: two_mills, text: "Both mills have new wheels. Cecily and Ned are very polite to each other."}
     pays: {xp: major}
   - id: keeper
     when: way.rb_pair == "ruin"
@@ -276,8 +276,8 @@ endings:  # First what the water took, then the pair, and in both whether Humphr
   - id: wedding_watched
     when: way.rb_pair == "wed"
     effects: {flags: {story.river_betrothal_ended_wedding_watched: true}}
-    shown: "Cecily and Ned will marry on terms of their own: he keeps the mills, and she has her barge from spring to harvest. Humphrey Overbury will give the toast, and by the two houses' old bond the weir is his if they ever quarrel."
-    place: {id: two_mills, text: "Both mills have new wheels, and Cecily's barge comes home at harvest. Humphrey Overbury has a chair at both tables, and asks kindly whether anybody has quarrelled."}
+    shown: "Cecily and Ned will marry on terms of their own: he has his mill, and she has her barge. Humphrey Overbury will give the toast, and by the two houses' old bond the weir is his if they ever quarrel."
+    place: {id: two_mills, text: "Both mills have new wheels, and Cecily's barge comes and goes. Humphrey Overbury has a chair at both tables, and asks kindly whether anybody has quarrelled."}
     pays: {xp: major}
   - id: parted_watched
     when: way.rb_pair == "part"

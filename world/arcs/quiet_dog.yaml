@@ -181,8 +181,8 @@ endings:  # With the honey gone, people who still have their water win back the 
   - id: grieving
     when: way.qd_honey == "stop" and (way.qd_sale == "undo" or way.qd_sale == "hold")
     effects: {flags: {story.quiet_dog_ended_grieving: true}}
-    shown: "There is no more honey, and a year of grief and anger has come back at once. The fields belong to the valley again: with clear heads, and the water still theirs, the farmers would not let Barnaby Crewe keep them."
-    place: {id: fallowdene, text: "People in Fallowdene weep, laugh and quarrel again. Some neighbours no longer speak to each other, and Button barks at every stranger."}
+    shown: "There is no more honey, and a year of grief and anger has come back at once. The fields belong to the valley again, and so does the water. Nobody there signs a paper unread any more."
+    place: {id: fallowdene, text: "People in Fallowdene weep, laugh and quarrel again. Old quarrels are awake again, and Button barks at every stranger."}
     pays: {xp: milestone, item: fine_rifters_cloak}
   - id: grieving_poor
     when: way.qd_honey == "stop"
@@ -193,7 +193,7 @@ endings:  # With the honey gone, people who still have their water win back the 
   - id: chosen
     when: way.qd_honey == "tell" and (way.qd_sale == "undo" or way.qd_sale == "hold")
     effects: {flags: {story.quiet_dog_ended_chosen: true}}
-    shown: "Fallowdene knows what the honey does, and each house has chosen for itself. The fields belong to the valley again: now that they know, and with the water still theirs, the farmers would not let Barnaby Crewe keep them."
+    shown: "Fallowdene knows what the honey does, and each house has chosen for itself. The fields belong to the valley again, and so does the water."
     place: {id: fallowdene, text: "Some houses in Fallowdene still eat the honey and some do not. Those that do leave a jar on the doorstep, so that visitors know."}
     pays: {xp: milestone, item: fine_rifters_cloak}
   - id: chosen_poor
@@ -205,8 +205,8 @@ endings:  # With the honey gone, people who still have their water win back the 
   - id: content
     when: way.qd_sale == "undo"
     effects: {flags: {story.quiet_dog_ended_content: true}}
-    shown: "Fallowdene has its fields back, and still eats its honey. Nobody there quarrels, and nobody grieves."
-    place: {id: fallowdene, text: "Everybody in Fallowdene is kind and nothing troubles them. Jory Tansley is the only one who still cries there, and he has stopped asking anybody why."}
+    shown: "Fallowdene has its fields back, and still eats its honey. Nobody there quarrels."
+    place: {id: fallowdene, text: "Everybody in Fallowdene is kind and nothing troubles them. Jory Tansley still cries there now and then, and people are very kind about it."}
     pays: {xp: milestone, item: pearl_pendant}
   - id: meadow
     when: way.qd_sale == "hold"

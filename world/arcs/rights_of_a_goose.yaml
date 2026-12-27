@@ -79,7 +79,7 @@ beats:
     ways:
       - id: agree
         text: "agree that the goose takes the blame, and Linney pays"
-        after: You shook hands with the judge behind the cider barrels.
+        after: You agreed to the judge's quiet bargain.
         effects:
           flags: {story.goose_bargain: true}
           standing: {drovash: "+slight"}
@@ -101,7 +101,7 @@ beats:
       - id: he_tells
         text: "bring Linney to stand up and tell it himself"
         needs: [the_fire]
-        after: "You gave Hobart Linney the chance to tell it himself, and he took it."
+        after: "You brought Hobart Linney to stand up and tell it himself."
         effects:
           flags: {story.goose_judge_owned_up: true}
           standing: {veshra: "+notable"}
@@ -130,30 +130,30 @@ endings:
   - id: owned_up
     when: way.rg_verdict == "he_tells"
     effects: {flags: {story.goose_ended_owned_up: true}}
-    shown: "Hobart Linney told Haverstoke that he burned down its barn, and that the goose saved his life. The court cleared her of the fire and found her guilty of breaking his leg, and she has to pay him one egg a week."
-    place: {id: haverstoke, text: "Hobart Linney is building Haverstoke a new barn with his own hands, limping, and Tibby Marsh judges the cases. A goose called Duchess walks into any house she likes."}
+    shown: "Hobart Linney told Haverstoke that he burned down its barn, and that the goose saved his life. The court cleared her of the fire."
+    place: {id: haverstoke, text: "Haverstoke has a new barn, and nobody smokes in it, Hobart Linney least of all. A goose called Duchess walks into any house she likes."}
     pays: {xp: major, item: silver_ring}
   - id: named
     when: way.rg_verdict == "name_him"
     effects: {flags: {story.goose_ended_named: true}}
-    shown: "Haverstoke knows that its judge burned down the barn and let a goose take the blame. He dropped the charge about his leg, and Duchess went free. Hobart Linney had to sell his house to pay for the barn."
-    place: {id: haverstoke, text: "Haverstoke has a new barn and no judge. Hobart Linney lives in one room behind the cider shed, and Tibby Marsh crosses the green so as not to meet him."}
+    shown: "Haverstoke knows that its judge burned down the barn and let a goose take the blame. He dropped the charge about his leg, and Duchess went free. The new barn is his to pay for."
+    place: {id: haverstoke, text: "Haverstoke has a new barn, and Hobart Linney is still paying for it. People there greet the goose before they greet him."}
     pays: {xp: major, item: strong_tonic}
   - id: cleared
     when: way.rg_verdict == "nobody"
     effects: {flags: {story.goose_ended_cleared: true}}
-    shown: "Duchess was cleared of the fire. For the broken leg the court fined her one egg a week, and Prudence Oakes keeps her cottage. Nobody was found to blame, so every house in Haverstoke pays its share for the barn."
+    shown: "Duchess was cleared of the fire, and Prudence Oakes keeps her cottage. Nobody was found to blame, so every house in Haverstoke pays its share for the barn."
     place: {id: haverstoke, text: "Every house in Haverstoke is a little poorer for the new barn. People still argue about who burned the old one, and bow to the goose to be on the safe side."}
     pays: {xp: major}
   - id: sent_away
     when: way.rg_offer == "agree"
     effects: {flags: {story.goose_ended_sent_away: true}}
-    shown: "Duchess was found guilty of the fire and the broken leg, and was sent away from Haverstoke. The judge kept his word: the fine was paid quietly, and Prudence Oakes keeps her cottage."
-    place: {id: haverstoke, text: "Prudence Oakes still has her cottage in Haverstoke, and an empty goose pen that she sweeps every day. The judge has sold his horse, and he has stopped hearing cases."}
+    shown: "Duchess was found guilty of the fire and the broken leg, and was sent away from Haverstoke. Prudence Oakes keeps her cottage."
+    place: {id: haverstoke, text: "Prudence Oakes still has her cottage in Haverstoke, but Duchess is gone, and nobody says her name in front of the judge."}
     pays: {xp: minor}
   - id: convicted
     effects: {flags: {story.goose_ended_convicted: true}}
-    shown: "Duchess was found guilty of the fire and the broken leg. Prudence Oakes lost her cottage to pay for the barn, and she and her goose left Haverstoke the same evening."
+    shown: "Duchess was found guilty of the fire and the broken leg, and Prudence Oakes's cottage was forfeit for the barn."
     place: {id: haverstoke, text: "Prudence Oakes's cottage in Haverstoke stands empty with a paper nailed to its door. The new barn is up, and nobody likes to talk about the trial."}
     pays: {xp: minor}
 left:
