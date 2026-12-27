@@ -50,10 +50,10 @@ own_things:
     stock: power
     skills: [gather_power, release_power]
     offer: [gather_power]
-    # gain: a turn with a spell. attack: more chances in 100 for each power. cost: more mana for each. full: hits at 3.
+    # gain: a turn with a spell. attack: hundredths for each power. cost: more mana for each. full: hits at 3.
     params: {gain: 1, attack: 4, cost: 2, full: 1}
     short: "Use a spell every turn. Your spells hit better and cost more, until you stop or let the power out."
-    text: "Each turn in a row in which you use a skill that costs mana gives you 1 power, up to 3. Each power makes your attack spells 4 in 100 surer and all your spells cost 2 more mana. At 3 power a good hit with a spell does 1 more hit. A turn without a spell takes all your power away."
+    text: "Each turn in a row in which you use a skill that costs mana gives you 1 power, up to 3. Your attack spells get +1 to hit with 1 power, and +2 with 2 or 3. Each power makes all your spells cost 2 more mana. At 3 power a good hit with a spell does 1 more hit. A turn without a spell takes all your power away."
   - id: pour
     affinity: arcane
     order: 2

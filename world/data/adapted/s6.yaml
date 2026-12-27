@@ -7,7 +7,7 @@ conditions:
   - {id: lifted, name: up in the air, effect: no_blow}  # Tornado
 
 effects:
-  - {id: own_mf7_blizzard, affinity: frost, name: Blizzard, kind: own, params: {does: rule, turns: 3, one_in: 2, penalty: 15, holds: 1, says: "for 3 turns, this one included, each foe's attack misses you 1 time in 2, a foe that misses can't attack on the next turn, and your own attacks have 15 fewer chances in 100 to succeed"}, grows: {}}
+  - {id: own_mf7_blizzard, affinity: frost, name: Blizzard, kind: own, params: {does: rule, turns: 3, one_in: 2, penalty: 15, holds: 1, says: "for 3 turns, this one included, each foe's attack misses you 1 time in 2, a foe that misses can't attack on the next turn, and your own attacks have −3"}, grows: {}}
   - {id: own_mf7_scalding_steam, affinity: flame, name: Scalding Steam, kind: own, params: {does: rule, no_hit: 1, hits: 2, blind: 2, says: "every burning foe takes 2 hits and stops burning, and every other foe is blinded for 2 turns"}, grows: {}}
   - {id: own_mf7_shared_life, affinity: life, name: Shared Life, kind: own, params: {does: rule, no_hit: 1, turns: 2, hits: 1, says: "for 3 turns, this one included, each turn in which you heal costs that foe 1 hit"}, grows: {}}
   - {id: own_mf7_carry_a_voice, affinity: wind, name: Carry a Voice, kind: extra_move, params: {}, grows: {}}
@@ -22,7 +22,7 @@ effects:
   - {id: own_mf7_black_fire, affinity: flame, name: Black Fire, kind: own, params: {does: rule, no_hit: 1, exchanges: 3, one_in: 2, says: "it burns for 3 turns, and while it burns its attacks miss you 1 time in 2"}, grows: {}}
 
 skills:
-  - {id: blizzard, name: Blizzard, affinity: frost, joins: wind, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Block. For 3 turns, this one included, each foe's attack misses you 1 time in 2, and a foe that misses can't attack on the next turn. Your own attacks have 15 fewer chances in 100 to succeed while it lasts. No use outside a fight", effects: [own_mf7_blizzard]}
+  - {id: blizzard, name: Blizzard, affinity: frost, joins: wind, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Block. For 3 turns, this one included, each foe's attack misses you 1 time in 2, and a foe that misses can't attack on the next turn. Your own attacks have −3 while it lasts. No use outside a fight", effects: [own_mf7_blizzard]}
   - {id: scalding_steam, name: Scalding Steam, affinity: flame, joins: tide, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Every burning foe takes 2 hits and stops burning. Every other foe is blinded for 2 turns, this one included: its attacks do half damage", effects: [own_mf7_scalding_steam]}
   - {id: shared_life, name: Shared Life, affinity: life, joins: binding, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "No damage at once. For 3 turns, this one included, each turn in which you heal costs that foe 1 hit", effects: [own_mf7_shared_life]}
   - {id: carry_a_voice, name: Carry a Voice, affinity: wind, joins: song, form: move, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, classes: [], affinity_only: true, fx: "Choose a foe. It hears its name behind it and turns round: it can't attack or guard this turn. Then you take your move as usual. Outside a fight, once a day, talk for a minute with anyone you have met, wherever they are", effects: [own_mf7_carry_a_voice, own_mf7_carry_a_voice_2]}

@@ -7,7 +7,7 @@
 # every foe. worst: what Slam to the Ground does on it; none: what it does on plain ground.
 icy:
   name: Icy ground
-  says: a blow at you misses 1 time in 4; fleeing is 10 harder; a clean Flame hit melts it
+  says: a blow at you misses 1 time in 4; you get −2 to run away; a clean Flame hit melts it
   gone: The ice is gone
   miss_one_in: 4
   misses: slips on the ice and misses
@@ -22,7 +22,7 @@ wet:
   bars: burning
 dark:
   name: Dark ground
-  says: a blow at you misses 1 time in 4; your Shadow skills have +10; a clean Light hit ends it
+  says: a blow at you misses 1 time in 4; your Shadow skills get +2; a clean Light hit ends it
   gone: The light is back
   miss_one_in: 4
   misses: strikes at the dark and misses

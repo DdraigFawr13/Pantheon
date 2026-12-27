@@ -159,7 +159,7 @@
   offer: [forge_blade, forge_armour]
   params: {gain: 1, pulled: 2, most: 24}   # gain: a turn. pulled: with both paths. most: of an edge, and of armour.
   short: "Land clean hits or guard against blows to gather metal, then forge an edge or armour."
-  text: "Each turn you land a clean hit, or guard against a blow, hammers the metal by 1, up to 3. Then you choose what to make of it: an edge or armour. What you forge lasts the whole fight, up to 24 of each."
+  text: "Each turn you land a clean hit, or guard against a blow, hammers the metal by 1, up to 3. Then you choose what to make of it: an edge or armour. What you forge lasts the whole fight, up to +5 for your attacks and 24 defence."
 - id: magnet
   affinity: iron
   order: 2

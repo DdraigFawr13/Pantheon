@@ -11,4 +11,4 @@ changes:
   - {id: stone_golem, to: {cooldown: 4, fx: "Block, and a stone golem stands beside you. It takes the first attack on you each turn, 3 in all. Then it waits 4 turns"}}
   - {id: everywhere_at_once, to: {cooldown: 4, fx: "Move, and you get a second move this turn. A portal opens where you were. Then it waits 4 turns"}}
   - {id: forge_armour, to: {effects: [own_mf7_forge_armour], fx: "Block, and use all your metal. You get 5 defence for each, for the rest of the fight"}}
-  - {id: hold_firm, to: {fx: "Block, and stand firm. While you are Firm, the attacks of one turn never take more than 18 % of your full HP, and your attacks have 5 fewer chances in 100 to succeed. Used again, it ends"}}
+  - {id: hold_firm, to: {fx: "Block, and stand firm. While you are Firm, the attacks of one turn never take more than 18 % of your full HP, and your attacks have −1. Used again, it ends"}}
