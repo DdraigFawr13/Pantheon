@@ -1,0 +1,415 @@
+# A villain met several times (MF11.S8c, D-234 "a villain", D-263). Kept from the owner like sealed canon (AGENTS.md,
+# D-135): tell the owner only its shape, mood and length. The rules it follows: docs/specs/woven-stories.md and
+# docs/specs/written-stories.md. Three meetings with other adventures in between. Three truths, none behind a roll.
+# Every step can be closed without a fight, a failed one still leads to an ending, and he may fall at any time.
+id: luckiest_man
+name: The Luckiest Man in the Reaches
+region: ford_reaches
+length: several sittings, with other adventures in between
+offer: >-
+  Rollo Hathersage, a Rifter whom the whole town loves, is a hand short for a day's work on the river. He pays in
+  full, and he says that nobody has ever been bored in his company.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 5
+  asks: >-
+    Rollo Hathersage comes in, and the room gets louder. He pays an old woman's slate, asks a carter how the baby
+    sleeps, and lets people touch his sleeve for luck. Then he sits down by the character: he has a grain barge to
+    bring down the river and is a hand short. It is a day's work, honestly paid, and he asks as if he would like the
+    company.
+sheet: >-
+  Rollo leads crews into rifts. He always comes home, and his crews often don't. By his articles, which he reads aloud
+  as a joke and everybody thinks fair, the shares of the lost go to whoever comes home. What nobody has put together:
+  he signs people with no kin, sends them down first, pulls up the rope and keeps their shares. It pays, and he likes
+  being cheered. He is truly fond of them all, and that changes nothing. Give him no sad past and no excuse. He never
+  repents, gloats or threatens; caught, he is disappointed, as a friend would be.
+
+  Finding out is the easy part, and being believed is the hard one: everybody loves him. In the first meeting let him
+  be a joy, with no hint, look or shadow. If you wink, the story is lost.
+
+  The crew Hanne was on went down before this story began, and all are thought dead. She lives, and hides in the loft
+  over Winifred's shop. Ros has never lost anybody lightly; she says only that she would not go down with a man that
+  lucky.
+
+  Harrow Shaft is an old tin mine half a day north. A ledge halfway down is as deep as anybody goes. The rift at the
+  bottom stays shut, and nobody explains it.
+people:
+  - {name: Rollo Hathersage, role: Rifter captain, knows: all of it, wants: to be loved and paid, voice: "warm, very funny, remembers your mother's name"}
+  - {name: Abel Gorse, role: his rope-man, knows: all of it, wants: not to think about it, voice: "mutters, looks at his hands"}
+  - {name: Alfie Marrable, role: "potboy, 22, a foundling", knows: that he feeds Hanne, wants: to be one of Rollo's, voice: "eager, quotes Rollo"}
+  - {name: Winifred Sloe, role: cobbler, knows: whose boots came back, wants: no trouble, voice: "talks to your feet"}
+  - {name: Hanne Brook, role: the one who got out, knows: what the rope did, wants: not to be found, voice: "low, stops at every noise"}
+  - {name: Ros Dunmere, role: Rifter captain, knows: whom he signs, wants: proof, voice: "tired, exact"}
+  - {name: Edric Pell, role: Registrar, knows: every share ever drawn, wants: a true register, voice: "dry, patient"}
+foes:
+  - id: rollo
+    lead: [Rollo Hathersage, Rollo, Lucky Rollo]
+    called: [Rollo Hathersage, Rollo, Lucky Rollo, Abel Gorse, Gorse, hired hand]
+    who: "Rollo with Gorse, or in town with a friend who steps in, called Rollo's friend; a third is Rollo's hired hand"
+    fights: whoever goes for him or bars his way
+    strength:
+      1: {elite: 1, standard: 1, minion: 1}
+      6: {standard_up: 1, standard: 1}
+      7: {standard_up: 1, elite: 1}
+      8: {standard_up: 1, elite: 1, minion: 1}
+      9: {standard_up: 2}
+      11: {elite: 1, standard: 1, minion: 1}
+    eased:
+      - when: way.lr_ledge == "raise" or way.lr_offer == "stop"
+        strength:
+          1: {elite: 1}
+          6: {standard_up: 1}
+          11: {elite: 1}
+    turn: "Rollo stops talking. Nobody has ever heard him quiet before, and he doesn't smile again."
+  - called: [looter]
+    who: two looters on the drifting barge
+    fights: whoever stops them
+    strength: &pair
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      11: {elite: 1, minion: 1}
+  - called: [admirer]
+    who: "two of Rollo's admirers in the Lantern"
+    fights: "whoever calls him a liar and dares them"
+    strength: *pair
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: rope
+    shown: Rollo Hathersage pulls up the rope himself, and leaves his crews below.
+    clues:
+      - "Hanne says that she watched him wind up the rope while her crew stood below and called to him"
+      - "Gorse, drunk, beaten, paid or treated kindly, says that he and Rollo wind up the rope on Rollo's word, with the crew still down there and calling"
+      - "the rope that Rollo says broke hangs whole in his shed by the river, and the boy who minds his mules says that he saw Rollo wind it up with nobody on it, while people called from below, and heard him say that they would stop by morning"
+  - id: shares
+    shown: "Rollo Hathersage signs people nobody will ask after, and keeps their shares when they don't come home."
+    clues:
+      - "Ros has asked in every town: of the people his last three crews lost none had any kin, he had asked each of them about it before he signed them, and he drew every one of their shares himself"
+      - "Winifred says that he asks her which of her customers live alone, that those are the ones he signs, and that he has told her, laughing, what the shares of the lost ones brought him"
+      - "Rollo says so himself, pleasantly, to somebody who has signed with him or whom he takes for one of his own kind"
+  - id: hanne
+    shown: "Hanne Brook came up alive from one of Rollo Hathersage's rifts, and is hiding from him."
+    clues:
+      - "Winifred sold new boots to Hanne Brook, whom the town has toasted among Rollo's dead, and Hanne begged her not to tell Rollo that she lives"
+      - "Hanne tells the character herself that she was on Rollo's crew, got out and is hiding from him; she does so once they have stood up to him, or once she hears that they ask after that crew"
+      - "Alfie, who carries bread to her, says that Hanne Brook of Rollo's lost crew is alive, that she hides from Rollo, and that she shakes when his name is said; he thinks that she is ashamed of having lived when the others didn't"
+meetings:
+  - when: town == "cinder_ford"
+    meanwhile:
+      - effects:
+          rumour: "Rollo Hathersage took a crew of five into a rift in the hills, and he alone came up. In Cinder Ford nobody lets him pay for a drink."
+  - when: town == "cinder_ford"
+    meanwhile:
+      - when: way.lr_alfie == "warn"
+        effects:
+          rumour: "Lucky Rollo is signing a new crew. Alfie Marrable, the potboy at the Drowned Lantern, says that he is still thinking about it."
+      - effects:
+          rumour: "Lucky Rollo is signing a new crew. Alfie Marrable, the potboy at the Drowned Lantern, has a new hat and tells everybody that he is on it."
+beats:
+  # The first meeting: the good day.
+  - id: lr_day
+    when: not beaten.rollo
+    proof: happens
+    brief: >-
+      The day on the river, with Rollo, Gorse, and Alfie, the potboy from the Drowned Lantern in Cinder Ford, who has
+      begged a few days off to carry their food. They sing, the food is good, and Rollo is the best company the
+      character has ever had. Then the grain barge breaks loose with eleven people on it and drifts for the weir. Put
+      the danger before the player and stop: the idea that saves most of them is the character's own, and Rollo does
+      what they say, gladly. If the player has no idea, the last rope is theirs to make fast, so that something was
+      their doing. Two men loot the barge while it drifts, for a player who wants a fight. The step is done once the
+      people are off the barge, however that went.
+  - id: lr_kin
+    when: beat.lr_day and not beaten.rollo
+    proof: choice
+    brief: >-
+      On the way home in the dusk, tired and happy, they pass a bottle round. Rollo pays in full, and a little over.
+      Then he asks, kindly, who would come looking if the character didn't come home some night. If they have named
+      somebody or owe somebody, he remembers it. It is the warmest talk of the day, so play it so, and let nobody
+      frown.
+    ways:
+      - id: nobody
+        text: say that nobody would come looking
+        after: You told Rollo Hathersage that nobody would come looking for you.
+        effects:
+          flags: {story.luckiest_man_nobody: true}
+      - id: somebody
+        text: "name somebody who would, real or made up"
+        after: You told Rollo Hathersage who would come looking for you.
+        effects:
+          flags: {story.luckiest_man_somebody: true}
+      - id: ask
+        text: "turn the question on him, or don't answer it; he laughs and says that everybody would come looking for him"
+        after: You didn't tell Rollo Hathersage whether anybody would come looking for you.
+        effects:
+          flags: {story.luckiest_man_asked: true}
+  # The second meeting: the toast.
+  - id: lr_toast
+    meeting: 2
+    when: not beaten.rollo
+    proof: choice
+    brief: >-
+      A wake in the Drowned Lantern for the five whom Rollo lost in the hills; Hanne was on an earlier crew and is not
+      one of them. He speaks beautifully about each of them, by name, and people weep. Then, to cheer everybody up, he
+      tells the story of the barge, and in it he does what the character did. He raises his cup to them: "And this one
+      held my coat." The room loves it. Stop there and let the player answer. If they say how it really was, the room
+      goes cold; Rollo agrees at once, praises them, and somehow comes out of it better. Two of his admirers would hit
+      them for it. If a roll spoils what they say, that is still their answer: record the step failed. Going away
+      without a word is letting him have it. Winifred is there, looking at people's boots, and Ros stands at the back
+      and doesn't drink. Gorse is out of town.
+    ways:
+      - id: let
+        text: "let him have the story: smile, drink or say nothing"
+        after: You let Rollo Hathersage tell your story as his own.
+        effects:
+          flags: {story.luckiest_man_let: true}
+          standing: {drovash: "+slight"}
+      - id: claim
+        text: say in front of everybody how it really was
+        after: You told the Lantern who really saved the people on the barge.
+        effects:
+          flags: {story.luckiest_man_claimed: true}
+          standing: {veshra: "+slight"}
+      - id: share
+        text: "tell it as something the two of them did together, which wins the room"
+        after: "You told it as something you and Rollo Hathersage did together, and the room cheered you both."
+        effects:
+          flags: {story.luckiest_man_shared: true}
+          standing: {drovash: "+slight", veshra: "+slight"}
+    on_failed:
+      flags: {story.luckiest_man_let: true}
+  - id: lr_alfie
+    meeting: 2
+    when: not beaten.rollo
+    proof: choice
+    brief: >-
+      That same evening Alfie catches the character by the barrels. He wants to sign on with Rollo. He has practised
+      how he will say it, he has no family to ask, and so he asks them whether he should.
+    ways:
+      - id: urge
+        text: tell him to sign
+        after: You told Alfie Marrable to sign on with Rollo.
+        effects:
+          flags: {story.luckiest_man_urged: true}
+      - id: warn
+        text: "tell him not to; he is hurt, and thinks about it"
+        after: You told Alfie Marrable not to sign on with Rollo.
+        effects:
+          flags: {story.luckiest_man_warned: true}
+          standing: {maru_ghen: "+slight"}
+      - id: watch
+        text: "leave it to him, and promise to keep an eye on him"
+        after: You promised Alfie Marrable to keep an eye on him.
+        effects:
+          flags: {story.luckiest_man_promised: true}
+          standing: {kaul: "+slight"}
+  # The third meeting: the offer, the shaft, and what becomes of him.
+  - id: lr_offer
+    meeting: 3
+    when: not beaten.rollo
+    proof: choice
+    brief: >-
+      Rollo is delighted to see the character. If the character has fought him, he says in front of everybody that
+      there are no hard feelings, and nearly means it. In the morning he takes six people to Harrow Shaft, to a rift
+      that nobody has recorded yet. All six are cheerful, and none has kin. Alfie is one of them after all, with a
+      rope of his own if the character warned him. Whoever told Rollo that nobody would come looking is offered a
+      place on the crew; anybody else a day's pay for holding the second rope. He pays double to somebody who shared
+      the story of the barge, is careful with one who claimed it, and tells one who let him have it how little they
+      mind things. Today and tonight there is time to ask around: Winifred, Ros and Hanne are all in town. Agreeing to
+      go doesn't close this step: record it only once the crew has set out, or is sure to stay. If they leave without
+      the character, record it failed: they can come after them.
+    ways:
+      - id: sign
+        text: sign on and go down with the crew
+        after: You signed on with Rollo Hathersage and went down Harrow Shaft with his crew.
+        effects:
+          flags: {story.luckiest_man_signed: true}
+      - id: hold_rope
+        text: "take the job at the top of the shaft, or follow them there in secret"
+        after: You went to Harrow Shaft and stayed at the top.
+        effects:
+          flags: {story.luckiest_man_at_the_top: true}
+      - id: stop
+        text: "keep the crew from leaving town at all"
+        needs: [rope]
+        after: You kept Rollo Hathersage's new crew from ever leaving town.
+        effects:
+          flags: {story.luckiest_man_stopped: true}
+          standing: {maru_ghen: "+notable"}
+    on_failed:
+      rumour: "Lucky Rollo has taken six people out to Harrow Shaft, in the hills north of Cinder Ford."
+  - id: lr_ledge
+    meeting: 3
+    when: since.lr_offer >= 1 and not way.lr_offer == "stop"
+    proof: choice
+    brief: >-
+      Harrow Shaft, with six people on the ledge halfway down. Something stirs below, it never comes up to them, and
+      the lamps shake. Then the rope starts to go up. Rollo and Gorse stand at the windlass (a hired man, if Gorse has
+      fallen), and Rollo says, not unkindly, that it is a pity. To somebody holding the second rope he says that this
+      will do, and to wind it up now. A character on the ledge can climb, but not everybody there can. If they
+      promised to look after Alfie, he looks up for them; if they told him to sign, he tells them that he isn't sorry
+      he came. If Rollo has fallen, Gorse has run, the windlass is broken, and the six must still be got out. Gorse
+      gives way to somebody who tells him that his own share is next. A fight here is at the head of the shaft.
+      Winning it doesn't close this step by itself: it is done once people are up. It has failed when nobody was got
+      out. The character always gets up alive.
+    ways:
+      - id: raise
+        text: "get everybody up: by strength, magic, another rope, or by winning Gorse over"
+        after: You got everybody up from the ledge in Harrow Shaft.
+        effects:
+          flags: {story.luckiest_man_all_up: true}
+          standing: {maru_ghen: "+notable", kaul: "+slight"}
+      - id: some
+        text: "get up only those who can climb, or be got out quickly"
+        after: "You got some of them up from the ledge in Harrow Shaft, and had to leave the others."
+        effects:
+          flags: {story.luckiest_man_some_up: true}
+    on_failed:
+      flags: {story.luckiest_man_none_up: true}
+  - id: lr_rollo
+    meeting: 3
+    when: (beat.lr_ledge or way.lr_offer == "stop") and not beaten.rollo
+    proof: choice
+    brief: >-
+      What becomes of Rollo. That evening he is giving a toast in the Drowned Lantern, to the dead or to a day that
+      went well, and the room is with him. If the six are alive, his story is that they panicked and he held the rope
+      alone, and six frightened people nobody knows stand against his word; if they never left, it is that somebody
+      talked them out of their fortune. If he gave in at the windlass, they have him: there is no toast and no offer,
+      and whatever they do with him closes the first way. He is glad to see the character, takes them aside, and
+      offers a third of every share and his friendship if they back his story. Hanne comes if they ask her and say
+      that they will stand beside her; that and walking in with her take no roll. The first way closes only when a
+      fight with him has been won and he yields or falls; he smiles, and then he doesn't. If the character goes away
+      with nothing done about him, or loses the fight, record it failed.
+    ways:
+      - id: fight
+        text: "bring him down by force, now or at the windlass"
+        after: You fought Rollo Hathersage and beat him.
+        effects:
+          flags: {story.luckiest_man_fought: true}
+          standing: {kaul: "+notable"}
+      - id: square
+        text: walk into the Lantern in the middle of his toast with Hanne Brook beside them
+        needs: [rope, hanne]
+        after: You walked into the Lantern with Hanne Brook in the middle of his toast.
+        effects:
+          flags: {story.luckiest_man_shown: true}
+          standing: {veshra: "+notable"}
+      - id: names
+        text: "have Registrar Pell read out in the square every name Rollo ever signed, and what he drew for each: his luck, as a list"
+        needs: [shares]
+        after: You had every name he ever signed read out in the square.
+        effects:
+          flags: {story.luckiest_man_names_read: true}
+          standing: {tallyhouse: "+notable"}
+      - id: deal
+        text: "take his offer, and back his story"
+        after: You took a third of the shares and backed Rollo Hathersage's story.
+        effects:
+          flags: {story.luckiest_man_dealt: true}
+          standing: {drovash: "+notable", veshra: "-notable"}
+    on_failed:
+      flags: {story.luckiest_man_got_away: true}
+  # If he falls before his last crew has left town.
+  - id: lr_after
+    when: beaten.rollo and not beat.lr_offer
+    proof: choice
+    brief: >-
+      Rollo is dead, and the character killed the best-loved man in the Reaches. The reeve looks into it and lets it
+      be, and nobody else will look at them. The whole of Cinder Ford comes to the burial. Alfie carries the hat.
+      Gorse, if he lives, leaves early, and Hanne comes out of hiding to see for herself that he is dead. Only the
+      character can say whether he was the man they thought he was. Let them ask around first if they want to; Rollo's
+      strongbox stands in his shed by the river. Whoever speaks against him with nothing to show for it is not
+      believed, and that is silent.
+    ways:
+      - id: tell
+        text: "bring Hanne Brook to the burial, and tell them what he did"
+        needs: [hanne]
+        after: You brought Hanne Brook to the burial and told Cinder Ford what he had done.
+        effects:
+          flags: {story.luckiest_man_told: true}
+          standing: {veshra: "+notable"}
+      - id: silent
+        text: "say nothing, or say it and not be believed"
+        after: You let Cinder Ford bury the man it loved.
+        effects:
+          flags: {story.luckiest_man_silent: true}
+      - id: pay
+        text: "spend his strongbox on stones for the crews he lost, and say nothing"
+        needs: [shares]
+        after: You spent his strongbox on gravestones and told nobody.
+        effects:
+          flags: {story.luckiest_man_stones: true}
+          standing: {maru_ghen: "+notable"}
+endings:  # First the early fall, then what was done about him, and in each whether his last crew lives.
+  - id: early_true
+    when: way.lr_after == "tell"
+    effects: {flags: {story.luckiest_man_ended_early_true: true}}
+    shown: "Rollo Hathersage is dead, and Cinder Ford has heard what he did to his crews. Half the town believes it."
+    place: {id: cinder_ford, text: "Rollo Hathersage's mug hangs in the Drowned Lantern with its face to the wall. Half of Cinder Ford greets you, and the other half crosses the street."}
+    pays: {xp: major}
+  - id: early_paid
+    when: way.lr_after == "pay"
+    effects: {flags: {story.luckiest_man_ended_early_paid: true}}
+    shown: "Rollo Hathersage is dead, and Cinder Ford mourns him. There are new stones in the burying ground for people whom nobody had asked after, and nobody knows who paid for them."
+    place: {id: cinder_ford, text: "There is a row of new stones in the burying ground at Cinder Ford, for Rifters without kin. Somebody has begun to leave flowers."}
+    pays: {xp: major}
+  - id: early
+    when: beat.lr_after
+    effects: {flags: {story.luckiest_man_ended_early: true}}
+    shown: "Rollo Hathersage is dead, and Cinder Ford will never know what he was. It has ordered a statue."
+    place: {id: cinder_ford, text: "A statue of Rollo Hathersage stands by the ford, and its sleeve is already shiny from people touching it. Some people in Cinder Ford cross the street when they see you."}
+    pays: {xp: minor}
+  - id: square
+    when: way.lr_rollo == "square" and (way.lr_ledge == "raise" or way.lr_offer == "stop")
+    effects: {flags: {story.luckiest_man_ended_square: true}}
+    shown: "Nobody shouted. One after another they put down their cups and left the Lantern, and Rollo Hathersage went on telling his story to an empty room. He left town that night, alone. His last crew is alive, all six."
+    place: {id: cinder_ford, text: "Six people who nearly went down a shaft for good have a table of their own in the Drowned Lantern, and Hanne Brook sits with them. Nobody in Cinder Ford touches a sleeve for luck any more."}
+    pays: {xp: milestone, item: fine_ward_charm}
+  - id: square_late
+    when: way.lr_rollo == "square"
+    effects: {flags: {story.luckiest_man_ended_square_late: true}}
+    shown: "Nobody shouted. One after another they put down their cups and left the Lantern, and Rollo Hathersage went on telling his story to an empty room. He left town that night, alone. It came too late for the people who never came up from Harrow Shaft."
+    place: {id: cinder_ford, text: "On the bar of the Drowned Lantern stands a cup for everybody who did not come up from Harrow Shaft, and nobody will move them."}
+    pays: {xp: major}
+  - id: names
+    when: way.lr_rollo == "names" and (way.lr_ledge == "raise" or way.lr_offer == "stop")
+    effects: {flags: {story.luckiest_man_ended_names: true}}
+    shown: "Edric Pell read for most of an hour, a name and a sum, a name and a sum, and nobody laughed. Rollo Hathersage was gone before he had finished. The last crew on the list was standing in the square, alive."
+    place: {id: cinder_ford, text: "A board stands in the square at Cinder Ford with the name of everybody Rollo Hathersage ever signed. His last crew comes by now and then to correct the spelling."}
+    pays: {xp: milestone, item: fine_ward_charm}
+  - id: names_late
+    when: way.lr_rollo == "names"
+    effects: {flags: {story.luckiest_man_ended_names_late: true}}
+    shown: "Edric Pell read for most of an hour, a name and a sum, a name and a sum, and nobody laughed. Rollo Hathersage was gone before he had finished. The last names on the list were from Harrow Shaft."
+    place: {id: cinder_ford, text: "A board stands in the square at Cinder Ford with the name of everybody Rollo Hathersage ever signed. On market days people read it aloud."}
+    pays: {xp: major}
+  - id: felled
+    when: (way.lr_rollo == "fight" or beaten.rollo) and (way.lr_ledge == "raise" or way.lr_offer == "stop")
+    effects: {flags: {story.luckiest_man_ended_felled: true}}
+    shown: "Rollo Hathersage's luck ran out when he fought you. His last crew is alive, all six of them, and they will not hear a word against you."
+    place: {id: cinder_ford, text: "Six people in Cinder Ford tell anybody who will listen that they are alive because of you. Some people still say that he was the best man they ever knew."}
+    pays: {xp: milestone, item: fine_strong_tonic}
+  - id: drop
+    when: way.lr_rollo == "fight" or beaten.rollo
+    effects: {flags: {story.luckiest_man_ended_drop: true}}
+    shown: "Rollo Hathersage's luck ran out when he fought you. It came too late for the people he had left in Harrow Shaft."
+    place: {id: harrow_shaft, text: "A rope still hangs down Harrow Shaft. People come out from Cinder Ford, stand at the edge and call, and wait a while before they go home."}
+    pays: {xp: major}
+  - id: partner
+    when: way.lr_rollo == "deal"
+    effects: {flags: {story.luckiest_man_ended_partner: true}}
+    shown: "You backed Rollo Hathersage's story, and Cinder Ford believed the two of you. He toasts you by name now, and he pays you your third to the last coin."
+    place: {id: cinder_ford, text: "In the Drowned Lantern people touch your sleeve for luck as well as Rollo Hathersage's. He is asking around for a new crew."}
+    pays: {xp: major}
+  - id: beaten_back
+    when: way.lr_ledge == "raise" or way.lr_offer == "stop"
+    effects: {flags: {story.luckiest_man_ended_beaten_back: true}}
+    shown: "Rollo Hathersage got away with it. His last crew is alive, all six, and none of them will sign with him again. The town says that they lost their nerve."
+    place: {id: cinder_ford, text: "Rollo Hathersage still drinks for free in the Drowned Lantern. Six people in Cinder Ford get up and leave whenever he comes in, and he always wishes them a good evening."}
+    pays: {xp: major}
+  - id: toast
+    effects: {flags: {story.luckiest_man_ended_toast: true}}
+    shown: "Rollo Hathersage got away with it. He came home from Harrow Shaft and spoke beautifully about the people who hadn't."
+    place: {id: cinder_ford, text: "There are new names on the wall of the Drowned Lantern, and Rollo Hathersage drinks to them every evening. People touch his sleeve for luck."}
+    pays: {xp: minor}
+left:
+  effects:
+    flags: {story.luckiest_man_left: true}
+    rumour: "Some in Cinder Ford still drink to Lucky Rollo's luck, and some have stopped."

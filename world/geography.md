@@ -39,6 +39,7 @@ Caldrenne is roughly 2,400 km east to west and 1,800 km north to south.
 | The Two Mills | Ford Reaches | Two mill-houses that face each other across one weir, half a day's walk upriver from Cinder Ford and a day's from Brannock |
 | Haverstoke | Ford Reaches | Village on the Rooks' Road that brews cider, half a day's walk from Cinder Ford and from Brannock |
 | Wrenfold | Ford Reaches | Sheep village in the hills above the Rooks' Road, a day's walk from Cinder Ford and from Brannock |
+| Harrow Shaft | Ford Reaches | Old tin mine in the hills, long shut, half a day's walk north of Cinder Ford |
 | The Long Wall | Hale Plains, on the Ironmarch border | A fortified line, half-staffed |
 | Eldermere | Antler Wilds | A lake the clans hold sacred |
 | The Black Orchard | Barrow-Lands | Fruit that grows from graves; forbidden harvest |

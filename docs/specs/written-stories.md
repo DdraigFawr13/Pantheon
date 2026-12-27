@@ -1,6 +1,6 @@
 # Written stories: how one starts, holds its place and ends (MF11.S1)
 
-- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now. S5d changed R6 and R12 and added `foes` after the second playtest (D-236 "S5d as built"). S6 changed R12 and added `since.<step>` (D-236 "S6 as built"). S7 is two stories more and changed no rule (D-236 "S7 as built"). S8b added stories with several meetings, in a spec of their own (D-263 "S8b as built").
+- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now. S5d changed R6 and R12 and added `foes` after the second playtest (D-236 "S5d as built"). S6 changed R12 and added `since.<step>` (D-236 "S6 as built"). S7 is two stories more and changed no rule (D-236 "S7 as built"). S8b added stories with several meetings, in a spec of their own (D-263 "S8b as built"). S8c is the first of them (D-263 "S8c as built").
 - **Decision:** D-236. **Why these rules:** D-234 and `docs/research/2026-12-25-adventure-ideas.md`. **Extends:** `docs/specs/branching.md`. **Amends:** D-135 (2) and (4), D-144 (2) and (4), D-145 (1), D-148 and D-225 (1), as D-236 lists.
 - Safe for the owner to read: no story is told here. Numbers are first guesses, kept in data.
 
@@ -200,7 +200,7 @@ None of the owner's four games on the `saves` branch holds a step yet; all are o
 | Mystery (S4) | sheet, truths, ways that need them, a choice of endings | nothing planned |
 | Evening (S6) | several steps open at once, `happens` for what the evening brings | **built:** `since.<step>` in place of the planned `story.turns`, and R12 waits for a step that only waits for turns |
 | Short stories (S7) | one to three steps, `length`, smaller pay | nothing planned |
-| Villain (S8) | endings, `holds`, conditions on level and place | **the rules are built (S8b)**, `docs/specs/woven-stories.md` (D-263): between its meetings other stories may run, and R12 waits. The story itself is S8c |
+| Villain (S8) | endings, `holds`, conditions on level and place | **the rules are built (S8b)**, `docs/specs/woven-stories.md` (D-263): between its meetings other stories may run, and R12 waits. So is the story (S8c) |
 | Strange rift (S9) | sheet, truths, a choice of endings | designed, and kept from the owner (D-264) |
 | Heist (S10) | ways that need truths | what MF2.S5 and S6 build |
 | Own past (later) | the start condition | paths for origin, debt and flaw |
