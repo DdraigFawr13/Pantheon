@@ -12,7 +12,7 @@ import pytest
 
 from pantheon.engine import arcs, companion, past, rare_finds, rival, stories
 from pantheon.engine.checks import Outcome
-from pantheon.engine.state import GameState, StoryRun, replay
+from pantheon.engine.state import GameState, Hook, StoryRun, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.wayback import way_back
@@ -20,7 +20,7 @@ from pantheon.narrator.assemble import due_material
 from pantheon.storage.db import Database
 from pantheon.ui.cli import session
 from pantheon.ui.cli.app import ledger_lines
-from pantheon.world.arcs import arc_problems
+from pantheon.world.arcs import MAX_WAIT, arc_problems
 from pantheon.world.schemas import Arc
 from tests.conftest import WORLD
 from tests.engine import test_companion_story, test_rare_finds_d208, test_written_companions
@@ -300,6 +300,7 @@ def test_d236_what_happens_needs_no_proof() -> None:
 
 IN_A_ROW = shape("row", {"a": "", "b": "beat.row_a", "c": "beat.row_b"}, ("one", "two"))
 TWO_THEN_ONE = shape("pair", {"a": "", "b": "", "c": "beat.pair_a and beat.pair_b"}, ("one",))
+EVENING = shape("eve", {"a": "", "b": "since.eve_a >= 3", "c": "since.eve_b >= 1"})
 SINGLE = shape("single", {"a": ""}, ("one", "two", "three"))
 KNOWING = shape("knowing", {"a": "", "b": "beat.knowing_a and truth.who"}, ("one", "two"))
 KNOWING = KNOWING.model_copy(
@@ -353,6 +354,9 @@ def walk(arc: Arc) -> set[str]:
                 ended.add(sim.state.stories[arc.id].ending)
                 continue
             assert sim.state.day == state.day
+            if stories.to_come(sim.state, data, sim.turn):  # Its next step comes with a few more turns.
+                sim = later(sim, MAX_WAIT)
+                stories.settle(sim)
             found = arcs.due_beats(sim.state, data)
             assert found, f"{arc.id} is stuck after {sorted(state.beats.items())}"
             for _, beat in found:
@@ -368,10 +372,60 @@ def walk(arc: Arc) -> set[str]:
 
 
 @pytest.mark.parametrize(
-    "arc", [*WORLD.data.arcs, FERRY, IN_A_ROW, TWO_THEN_ONE, SINGLE, KNOWING], ids=lambda a: a.id
+    "arc", [*WORLD.data.arcs, FERRY, IN_A_ROW, TWO_THEN_ONE, SINGLE, KNOWING, EVENING], ids=lambda a: a.id
 )
 def test_d236_every_path_ends(arc: Arc, uncounted: None) -> None:
     assert walk(arc) == {e.id for e in arc.endings}
+
+
+# MF11.S6: a step that comes by itself, some turns after another closed.
+
+
+def test_d236_a_step_comes_by_itself_some_turns_later() -> None:
+    sim = running(EVENING)
+    assert record(sim, "eve_a", "failed") == ""
+    closed = sim.turn
+    stories.settle(sim)
+    owed = Hook(id=99, turn=0, description="a debt", due_condition="soon", due_day=0)
+    sim.state = sim.state.model_copy(update={"hooks": [owed]}, deep=True)
+    told: list[str] = []
+    while sim.turn < closed + 3:  # Nothing is open, and the story neither ends nor lets anything else in.
+        assert sim.state.story is not None and sim.state.story_holds and _leads(sim) == ""
+        assert arcs.due_beats(sim.state, sim.rules.data) == []
+        assert "is not due" in record(sim, "eve_b", "failed")
+        sim = later(sim)
+        told += [x for x in stories.lines(sim.state, sim.rules.data, sim.turn) if "Comes by itself" in x]
+        assert "No step is open right now" in stories.lines(sim.state, sim.rules.data, sim.turn)[-1]
+        stories.settle(sim)
+    assert [line.split("later: ")[1].split(".")[0] for line in told] == [
+        "eve_b in 3 scenes",
+        "eve_b after the next scene",
+        "eve_b after this scene",
+    ]
+    assert [b.id for _, b in arcs.due_beats(sim.state, sim.rules.data)] == ["eve_b"]
+    assert _leads(sim) == "story:eve"
+
+
+def test_d236_a_menu_may_still_lead_to_the_story_when_its_only_open_step_closed_this_turn() -> None:
+    sim = running(EVENING)
+    sim.told_way = "story:eve"  # As this turn's brief asked.
+    assert record(sim, "eve_a", "failed") == ""
+    actions = [{"label": "Wait by the gate", "cost": "the cold"}, {"label": "Go home"}, {"label": "Sit"}]
+    stray = [{**actions[0], "leads_to": "story:other"}, *actions[1:]]
+    assert not apply_tool(sim, "suggest_actions", {"actions": stray}).accepted
+    led = [{**actions[0], "leads_to": "story:eve"}, *actions[1:]]
+    result = apply_tool(sim, "suggest_actions", {"actions": led})
+    assert result.accepted, result.reason
+
+
+def test_d236_a_story_that_waits_can_be_let_go() -> None:
+    sim = running(EVENING)
+    assert record(sim, "eve_a", "failed") == ""
+    stories.settle(sim)
+    sim = later(sim)
+    stories.offer(sim, "eve", leave=True)
+    assert stories.answer(sim, yes=False).startswith("[I let ")
+    assert sim.state.stories["eve"].result == "left"
 
 
 # J5: left alone, it asks.
@@ -579,6 +633,12 @@ def test_d236_the_card_unlocks_the_page(ferry: Game, tmp_path: Path, leave: bool
         (lambda a: a["beats"][1]["ways"][1].update(needs=["no_truth"]), "no_truth"),
         (lambda a: a["beats"][1]["ways"][0].update(needs=["who"]), "test_road"),
         (lambda a: a["beats"][2].update(ways=[{"id": "x", "text": "PLANTED", "after": "x"}]), "test_ashes"),
+        (lambda a: a["beats"][1].update(when="since.test_toll >= 0"), "waits for turns"),
+        (lambda a: a["beats"][1].update(when="since.test_toll >= 11"), "waits for turns"),
+        (lambda a: a["beats"][1].update(when="since.test_toll <= 2"), "waits for turns"),
+        (lambda a: a["beats"][1].update(when="not since.test_toll >= 2"), "waits for turns"),
+        (lambda a: a["beats"][1].update(when="since.no_such >= 2"), "since.no_such"),
+        (lambda a: a["endings"][0].update(when="since.test_toll >= 2"), "since.test_toll"),
         (lambda a: a.update(sheet="PLANTED " * 460), "words"),
         (lambda a: a.update(people=a["people"] * 8), "people"),
     ],

@@ -271,6 +271,7 @@ class StoryRun(BaseModel):
     turn: int
     moved: int
     opened: dict[str, int] = Field(default_factory=dict)
+    closed: dict[str, int] = Field(default_factory=dict)  # The turn each step closed, for `since` (MF11.S6).
     truths: list[str] = Field(default_factory=list)  # Found, in order (MF11.S3).
     reached: bool = False  # The character has come to its place, or moved it on (MF11.S5d).
 
@@ -2996,6 +2997,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.beat_ways[payload["beat"]] = payload["way"]
             if state.story is not None and state.story.id == payload.get("arc"):
                 state.story.moved = payload.get("turn", state.story.moved)
+                state.story.closed[payload["beat"]] = state.story.moved
                 state.story.reached = True
                 _wake(state, state.story.id)
             for hook in state.hooks:

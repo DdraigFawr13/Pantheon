@@ -54,6 +54,8 @@ def way_back(state: GameState, data: GameData) -> WayBack | None:
         return None
     if (story := _story(state, data)) is not None and story.id not in state.way_rests:
         return story
+    if state.story_holds and state.story is not None and not arcs.due_beats(state, data):
+        return None  # Its next step comes by itself in a few turns, and nothing calls them away (MF11.S6).
     hooks = sorted(
         (
             h

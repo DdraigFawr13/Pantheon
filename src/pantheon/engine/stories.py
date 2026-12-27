@@ -23,6 +23,7 @@ from pantheon.engine.progression import gain_xp
 from pantheon.engine.state import START_SHRINE, GameState, StoryNear, StoryPast
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.turns_up import foes_in, from_level, words_of
+from pantheon.world.arcs import MAX_WAIT
 from pantheon.world.gates import evaluate, parse
 from pantheon.world.names import foe_words
 from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding, StoryFoes
@@ -40,6 +41,27 @@ def _ready(state: GameState, arc: Arc, view: dict[str, Any]) -> list[Beat]:
         if b.id not in state.beats
         and (b.id in state.beats_due or not b.when or evaluate(parse(b.when), view))
     ]
+
+
+def _since(state: GameState, turn: int) -> dict[str, Any]:
+    """`since.<step>`: how many turns ago each step of the running story closed (MF11.S6)."""
+    closed = state.story.closed if state.story is not None else {}
+    return {"since": {beat: turn - was for beat, was in closed.items()}}
+
+
+def to_come(state: GameState, data: GameData, turn: int) -> list[tuple[Beat, int]]:
+    """The running story's steps that only wait for turns to pass, the soonest first, each with how many
+    turns after this one it opens. While there is one, the story does not end."""
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    if arc is None or state.story is None:
+        return []
+    view, found, known = precondition_view(state, data), [], set(state.story.opened)
+    for later in range(MAX_WAIT + 1):
+        for beat in _ready(state, arc, {**view, **_since(state, turn + later)}):
+            if beat.id not in known:
+                known.add(beat.id)
+                found.append((beat, later))
+    return found
 
 
 def _other_offer(state: GameState) -> bool:
@@ -84,7 +106,7 @@ def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
     if now is None or now.id != story:
         kind = "running" if leave else "near"
         raise Rejected(f"{story} is not a story that is {kind}" + (f"; {now.id} is" if now else ""))
-    if leave and not arcs.due_beats(state, data):
+    if leave and not arcs.due_beats(state, data) and not to_come(state, data, sim.turn):
         raise Rejected(f"{story} has no open step, so it ends with this turn anyway")
     sim.count_call("offer_story", 1)
     sim.emit("story_offered", {"story": story, "leave": leave, "turn": sim.turn})
@@ -241,7 +263,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         _pay(sim)  # First: the scene has told the end, also when a fight broke out in it.
     if state.fight is not None or state.downed:
         return
-    view = precondition_view(state, data)
+    view = {**precondition_view(state, data), **_since(state, sim.turn)}
     _adopt(sim, view)
     if story:
         _lapse(sim)
@@ -250,7 +272,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
         _open_steps(sim, running, view)
     if not story:
         return
-    if running is not None and not arcs.due_beats(state, data):
+    if running is not None and not arcs.due_beats(state, data) and not to_come(state, data, sim.turn):
         ending = next(e for e in running.endings if not e.when or evaluate(parse(e.when), view))
         _end(sim, running, ending.id, left=False)
         arcs.run_effects(sim, ending.effects, f"story:{running.id}", running.name, witnessed=True)
@@ -453,10 +475,15 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
     if closed:
         lines.append("  So far: " + "; ".join(f"{b.id} {_how(state, b)}" for b in closed) + ".")
     found = arcs.due_beats(state, data)
-    if not found:
+    coming = to_come(state, data, turn) if turn is not None else []
+    if not found and not coming:
         note = "  No step is open any more. The scene after this one tells how it ends, so don't tell it yet."
         return [*lines, note]
     lines += _truth_lines(arc, state.story.truths)
+    lines += _coming_lines(coming)
+    if not found:
+        note = "  No step is open right now, and the story is not over: let the player do as they like in it."
+        return [*lines, note]
     lines.append(
         "  Open steps, most urgent first. Offer them, never force one. Close one with record_beat when the "
         "player has chosen, not when the scene leans that way: one a turn, with the way they took when it "
@@ -479,6 +506,15 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         if beat.ways:
             lines.append("  Ways through: " + "; ".join(_way(w, state.story.truths) for w in beat.ways))
     return lines
+
+
+def _coming_lines(coming: list[tuple[Beat, int]]) -> list[str]:
+    """The steps that come by themselves, by id: what they hold is told once they open (MF11.S6)."""
+    if not coming:
+        return []
+    when = {0: "after this scene", 1: "after the next scene"}
+    steps = "; ".join(f"{b.id} {when.get(n, f'in {n + 1} scenes')}" for b, n in coming)
+    return [f"  Comes by itself later: {steps}. Don't play it before it opens."]
 
 
 def _way(way: BeatWay, found: list[str]) -> str:
