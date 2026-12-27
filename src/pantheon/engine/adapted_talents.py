@@ -18,6 +18,7 @@ from pantheon.engine import affinity, jobs, limits, mix_talents, talent_draw, ta
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, WEAK, apply_condition
 from pantheon.engine.state import Foe, GameState, Npc
+from pantheon.engine.talents_held import Held, one, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import known_skills
 from pantheon.world.schemas import HOLDABLE, GameData, Skill
@@ -43,13 +44,9 @@ _INSULTED, _NEXT = "insulted", "next_roll"  # On the foe: the turn it was insult
 _DIGIT = re.compile(r"\d")
 
 
-def _is(state: GameState, data: GameData, kind: str) -> bool:
-    return talents.kind(state, data) == kind
-
-
 def _note(state: GameState, data: GameData, kind: str, key: str) -> Any:
     """What this Talent keeps for good, while it is held."""
-    return state.skill_notes.get(kind, {}).get(key) if _is(state, data, kind) else None
+    return state.skill_notes.get(kind, {}).get(key) if one(state, data, kind) is not None else None
 
 
 def _plain(words: str, what: str) -> str:
@@ -61,13 +58,12 @@ def _plain(words: str, what: str) -> str:
     return told
 
 
-def _outside(state: GameState, data: GameData, kind: str) -> str:
-    """The Talent's name, or Rejected: another is held, it was used too lately, or this is no time for it."""
-    if why := talents.refusal(state, data, kind):
-        raise Rejected(why)
+def _outside(state: GameState, data: GameData, kind: str) -> Held:
+    """The Talent, or Rejected: it is not held, it was used too lately, or this is no time for it."""
+    held = talents.ready(state, data, kind)
     if state.fight is not None or state.downed:
         raise Rejected("not in a fight or while the character is Downed")
-    return talents.label(state, data)
+    return held
 
 
 # Half Right -------------------------------------------------------------------------------------------------
@@ -76,13 +72,13 @@ def _outside(state: GameState, data: GameData, kind: str) -> str:
 def half_right(sim: Simulation, outcome: Outcome, category: str | None, move: str | None, finds: bool) -> str:
     """A roll to know or find something out has failed: the engine settles which of two things told is the
     true one. Returns what the narrator must do, or nothing."""
-    state, data = sim.state, sim.rules.data
-    if outcome is not Outcome.FAILURE or state.fight is not None or not _is(state, data, "half_right"):
+    held = one(sim.state, sim.rules.data, "half_right")
+    if outcome is not Outcome.FAILURE or sim.state.fight is not None or held is None:
         return ""
     if not (finds or category in _KNOWING or move in _FINDING):
         return ""
     first = sim.rng.roll("world", 2) == 1
-    sim.emit("half_right_due", {"true_first": first, "name": talents.label(state, data)})
+    sim.emit("half_right_due", {"true_first": first, "name": held.label})
     return _half_words(first)
 
 
@@ -102,7 +98,7 @@ def record_half_truth(sim: Simulation, first: str, second: str) -> dict[str, Any
     first, second = _plain(first, "the first thing"), _plain(second, "the second thing")
     if first.casefold() == second.casefold():
         raise Rejected("the two things must differ: one is true and one is false")
-    told = {"first": first, "second": second, "name": talents.label(state, sim.rules.data)}
+    told = {"first": first, "second": second, "name": talents.name_of(state, sim.rules.data, "half_right")}
     sim.emit("half_truth_told", {**told, "true_first": state.half_due})
     return {"recorded": 2}
 
@@ -131,7 +127,7 @@ def _persuaded(sim: Simulation) -> tuple[bool, str | None]:
 def win_the_room(sim: Simulation, listeners: Sequence[str]) -> dict[str, Any]:
     """Whoever listened takes it as the one who was persuaded did: they agree, and warm if that one warmed."""
     state, data = sim.state, sim.rules.data
-    name = _outside(state, data, "win_room")
+    held = _outside(state, data, "win_room")
     done, who = _persuaded(sim)
     if not done:
         raise Rejected("it follows a check that persuaded someone this turn")
@@ -143,8 +139,8 @@ def win_the_room(sim: Simulation, listeners: Sequence[str]) -> dict[str, Any]:
     if not people:
         raise Rejected("name the known people who were listening, besides the one who was persuaded")
     warmed = any(t == "disposition_changed" and p.get("id") == who for t, p in sim.events)
-    sim.emit("room_won", {"name": name, "people": [p.name for p in people]})
-    talent_limits.spend(sim)
+    sim.emit("room_won", {"name": held.label, "people": [p.name for p in people]})
+    talent_limits.spend(sim, held)
     turns = []
     for person in people if warmed else ():
         try:
@@ -163,20 +159,20 @@ def _and(words: Sequence[str]) -> str:
 # Knows Someone ----------------------------------------------------------------------------------------------
 
 
-def contact_name(sim: Simulation) -> str:
-    """Refuse a contact that cannot be called on now. Returns the Talent's name."""
-    name = _outside(sim.state, sim.rules.data, "knows_someone")
+def contact_held(sim: Simulation) -> Held:
+    """Refuse a contact that cannot be called on now. Returns the Talent."""
+    held = _outside(sim.state, sim.rules.data, "knows_someone")
     if jobs.town_of(sim.state, sim.rules.data) is None:
-        raise Rejected(f"{name} works in a town")
-    return name
+        raise Rejected(f"{held.label} works in a town")
+    return held
 
 
 def call_contact(sim: Simulation, npc: str, gives: str, what: str) -> dict[str, Any]:
     """Someone the character knows here does one thing for them. `tools` introduces them if they are new."""
-    name = contact_name(sim)
+    held = contact_held(sim)
     person, what = trust.known(sim.state, npc), _plain(what, "what they do")
-    sim.emit("contact_called", {"name": name, "npc": person.name, "gives": gives, "what": what})
-    talent_limits.spend(sim)
+    sim.emit("contact_called", {"name": held.label, "npc": person.name, "gives": gives, "what": what})
+    talent_limits.spend(sim, held)
     return {"npc": person.name, "gives": gives, "summary": f"{person.name} does it with no roll: {what}."}
 
 
@@ -204,11 +200,11 @@ def _animal_options(state: GameState, data: GameData) -> dict[str, str]:
 
 def send_animal(sim: Simulation, errand: str, where: str, what: str) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
-    name = _outside(state, data, "small_companion")
+    held = _outside(state, data, "small_companion")
     where = _plain(where, "where it goes")
     what = _plain(what, "the message" if errand == "message" else "what it saw")
-    sim.emit("animal_sent", {"name": name, "errand": errand, "where": where, "what": what})
-    talent_limits.spend(sim)
+    sim.emit("animal_sent", {"name": held.label, "errand": errand, "where": where, "what": what})
+    talent_limits.spend(sim, held)
     return {"summary": f"It goes unseen and comes back safe. {where}: {what}."}
 
 
@@ -221,9 +217,10 @@ def curse(state: GameState, data: GameData) -> str | None:
 
 
 def flee_bonus(state: GameState, data: GameData, move: str | None) -> list[tuple[str, int]]:
-    if move != "flee" or curse(state, data) != "limp":
+    held = one(state, data, "useful_curse")
+    if held is None or move != "flee" or curse(state, data) != "limp":
         return []
-    return [(CURSES["limp"], -int(talents.params(state, data)["flee"]))]
+    return [(CURSES["limp"], -int(held.params["flee"]))]
 
 
 def check_sneak(state: GameState, data: GameData, category: str | None = "stealth") -> None:
@@ -237,20 +234,23 @@ def check_sneak(state: GameState, data: GameData, category: str | None = "stealt
 def command(sim: Simulation, what: str) -> None:
     """Know the Outcome looks at the next roll, A Useful Curse is chosen, Small Companion is given a skill."""
     state, data, wanted = sim.state, sim.rules.data, what.strip().lower()
-    kind, name = talents.kind(state, data), talents.label(state, data)
+    held = _commanded(state, data, wanted)
+    if held is None:
+        raise Rejected("the character's Talent asks for no such choice")
+    kind, name = held.kind, held.label
     if kind == "know_outcome":
         if wanted != "look":
             raise Rejected("say look, to see the next roll")
-        _look(sim, name)
+        _look(sim, held)
     elif kind == "useful_curse":
-        if (held := curse(state, data)) is not None:
-            raise Rejected(f"{CURSES[held]} was chosen, and it is for good")
+        if (flaw := curse(state, data)) is not None:
+            raise Rejected(f"{CURSES[flaw]} was chosen, and it is for good")
         if wanted not in CURSES:
             raise Rejected(f"choose one of: {', '.join(CURSES)}")
         if state.fight is not None:
             raise Rejected("a flaw is chosen outside a fight")
         _keep(sim, kind, {"curse": wanted}, f"{name}: {CURSES[wanted]}, for good")
-    elif kind == "small_companion":
+    else:
         if state.fight is not None:
             raise Rejected("the animal is given a skill outside a fight")
         options = _animal_options(state, data)
@@ -258,8 +258,15 @@ def command(sim: Simulation, what: str) -> None:
         if wanted not in options:
             raise Rejected(f"it can hold one of: {', '.join(options) or 'none of the skills on the sheet'}")
         _keep(sim, kind, {"skill": wanted}, f"{name}: it holds {options[wanted]}")
-    else:
-        raise Rejected("the character's Talent asks for no such choice")
+
+
+def _commanded(state: GameState, data: GameData, wanted: str) -> Held | None:
+    """Which Talent the player's words are for: the only one that takes any, or the one they fit."""
+    able = {t.kind: t for t in working(state, data, "know_outcome", "useful_curse", "small_companion")}
+    if len(able) > 1:
+        kind = "know_outcome" if wanted == "look" else "useful_curse" if wanted in CURSES else ""
+        return able.get(kind) or able.get("small_companion") or next(iter(able.values()))
+    return next(iter(able.values()), None)
 
 
 def _keep(sim: Simulation, kind: str, what: dict[str, str], tag: str) -> None:
@@ -269,13 +276,13 @@ def _keep(sim: Simulation, kind: str, what: dict[str, str], tag: str) -> None:
 # Know the Outcome -------------------------------------------------------------------------------------------
 
 
-def _look(sim: Simulation, name: str) -> None:
-    fight = sim.state.fight
+def _look(sim: Simulation, held: Held) -> None:
+    name, fight = held.label, sim.state.fight
     if fight is None or sim.state.downed:
         raise Rejected(f"{name} works in a fight")
-    if fight.talent_uses >= int(talents.params(sim.state, sim.rules.data)["uses"]):
+    if not talents.fight_left(sim.state, held):
         raise Rejected(f"{name} is spent for this fight")
-    sim.emit("talent_used", {"talent": sim.state.talent, "name": name, "act": "look"})
+    sim.emit("talent_used", {"talent": held.id, "name": name, "act": "look"})
     see_roll(sim, name)
 
 
@@ -318,9 +325,9 @@ def weakens(state: GameState, data: GameData, args: FightMove) -> str:
     return found
 
 
-def check_call(state: GameState, data: GameData, args: FightMove, act: str, skill: Skill | None) -> None:
+def check_call(state: GameState, data: GameData, args: FightMove, held: Held, skill: Skill | None) -> None:
     """Refuse a call on one of these that cannot be, from state alone (GAME-02)."""
-    name = talents.label(state, data)
+    name, act = held.label, talents.act_of(held)
     if args.talent_affinity is not None and act not in (WEAKEN, mix_talents.SPARK):
         raise Rejected("talent_affinity is for a Talent that names an affinity")
     if act == PUSH and (skill is None or not state.cooldowns.get(skill.id)):
@@ -328,13 +335,13 @@ def check_call(state: GameState, data: GameData, args: FightMove, act: str, skil
     if act == WEAKEN:
         weakens(state, data, args)
     if act == mix_talents.SPARK:
-        mix_talents.check_spark(state, data, args, skill)
+        mix_talents.check_spark(state, data, args, name, skill)
     if act == PET:
-        held = animal_skill(state, data)
-        if held is None:
+        carried = animal_skill(state, data)
+        if carried is None:
             raise Rejected(f"the animal holds no skill yet: {_CHOOSE}")
-        if (args.skill or "").lower() != held:
-            raise Rejected(f"the animal holds {held}; name it as the skill")
+        if (args.skill or "").lower() != carried:
+            raise Rejected(f"the animal holds {carried}; name it as the skill")
         if args.weave:
             raise Rejected(f"{name} takes no weave")
     if act == MEDIC:
@@ -344,9 +351,9 @@ def check_call(state: GameState, data: GameData, args: FightMove, act: str, skil
 _CHOOSE = "the player picks with `session talent <skill>`, outside a fight"
 
 
-def called(sim: Simulation, act: str, args: FightMove, foe: Foe | None, name: str) -> str:
+def called(sim: Simulation, held: Held, act: str, args: FightMove, foe: Foe | None) -> str:
     """What the call does as the move begins, after `talent_used`. Returns the words."""
-    state, data = sim.state, sim.rules.data
+    state, data, name = sim.state, sim.rules.data, held.label
     assert state.fight is not None
     if act == INSULT and foe is not None:
         _on_foe(sim, foe, _INSULTED, state.fight.exchange, f"{name}: {foe.name} comes for you next turn")
@@ -360,7 +367,7 @@ def called(sim: Simulation, act: str, args: FightMove, foe: Foe | None, name: st
         return mix_talents.move_spark(sim, args, name)
     if act == PUSH:
         skill = known_skills(state, data)[str(args.skill).lower()]
-        if sim.rng.roll("combat", int(talents.params(state, data)["one_in"])) > 1:
+        if sim.rng.roll("combat", int(held.params["one_in"])) > 1:
             return f"{name}: {skill.name} works again at once."
         limits.burn(sim, skill, f"{name}: {skill.name} burns out until your next full rest")
         return f"{name}: {skill.name} works again at once, then burns out until the next full rest."
@@ -381,11 +388,10 @@ def goaded(state: GameState, foe: Foe) -> bool:
     return state.fight is not None and foe.own.get(_INSULTED) == state.fight.exchange - 1
 
 
-def second_target_left(state: GameState, data: GameData) -> bool:
-    """Whether a missed attack skill would hit another foe now."""
-    if state.fight is None or not _is(state, data, "second_target"):
-        return False
-    return state.fight.talent_uses < int(talents.params(state, data)["uses"])
+def second_target_left(state: GameState, data: GameData) -> Held | None:
+    """The Talent by which a missed attack skill would hit another foe now."""
+    held = one(state, data, "second_target")
+    return held if held is not None and talents.fight_left(state, held) else None
 
 
 def second_target(sim: Simulation, target: str | None, skill: Skill | None) -> tuple[list[str], int]:
@@ -394,13 +400,14 @@ def second_target(sim: Simulation, target: str | None, skill: Skill | None) -> t
     from pantheon.engine import combat  # It imports this module.
 
     state, data = sim.state, sim.rules.data
-    if skill is None or state.fight is None or not second_target_left(state, data):
+    held = second_target_left(state, data)
+    if skill is None or state.fight is None or held is None:
         return [], 0
     others = [f for f in state.fight.others(target, sim.also) if not combat.guards(data, f)]
     if not others:
         return [], 0
-    foe, name = others[0], talents.label(state, data)
-    said = {"talent": state.talent, "name": name, "act": "second", "foe": foe.id, "foe_name": foe.name}
+    foe, name = others[0], held.label
+    said = {"talent": held.id, "name": name, "act": "second", "foe": foe.id, "foe_name": foe.name}
     sim.emit("talent_used", said)
     return [combat.plain_hit(sim, foe, name)], int(not foe.hp)
 
@@ -431,9 +438,10 @@ def medic(sim: Simulation, args: FightMove) -> str:
     from pantheon.engine import companion
 
     state, data = sim.state, sim.rules.data
-    assert state.fight is not None
-    whom, name, share = _heals_whom(state, data, args), talents.label(state, data), _percent(state, data)
-    sim.emit("talent_used", {"talent": state.talent, "name": name, "act": MEDIC})
+    held = one(state, data, "battle_medic")
+    assert state.fight is not None and held is not None
+    whom, name, share = _heals_whom(state, data, args), held.label, int(held.params["percent"])
+    sim.emit("talent_used", {"talent": held.id, "name": name, "act": MEDIC})
     if whom == "self":
         size = min(math.ceil(state.max_hp * share / 100), state.mendable)
         sim.emit("effect_applied", {"kind": "heal", "amount": size, "source": "talent", "reason": name})
@@ -448,19 +456,16 @@ def medic(sim: Simulation, args: FightMove) -> str:
     return f"{name}: {words}."
 
 
-def _percent(state: GameState, data: GameData) -> int:
-    return int(talents.params(state, data)["percent"])
-
-
 # A fight's start, and the blows -----------------------------------------------------------------------------
 
 
 def started(sim: Simulation) -> None:
     """Loud Blood: every foe starts the fight frightened."""
     state, data = sim.state, sim.rules.data
-    if curse(state, data) == "loud" and state.fight is not None:
+    held = one(state, data, "useful_curse")
+    if held is not None and curse(state, data) == "loud" and state.fight is not None:
         for foe in state.fight.standing:
-            apply_condition(sim, foe, "frightened", int(talents.params(state, data)["turns"]))
+            apply_condition(sim, foe, "frightened", int(held.params["turns"]))
 
 
 def distrusts(state: GameState, data: GameData, foe: Foe, percent: int) -> int:
@@ -481,36 +486,41 @@ def foe_notes(state: GameState, data: GameData, foe: Foe) -> list[str]:
 def lines(state: GameState, data: GameData) -> list[str]:
     """The narrator's due material for these Talents."""
     found = _half_lines(state)
-    kind, name = talents.kind(state, data), talents.label(state, data)
-    if (flaw := curse(state, data)) is not None:
-        found.append(f"{name}: {_FLAWS[flaw]}")
-    elif kind == "useful_curse" and state.fight is None:
-        found.append(
-            f"{name}: the player has yet to choose a flaw (`session talent limp`, `pale` or `loud`)."
-        )
-    if state.fight is not None or kind is None or talents.refusal(state, data, kind) is not None:
-        return found
-    match kind:
+    for held in working(state, data):
+        found += _ready_lines(state, data, held)
+    return found
+
+
+def _ready_lines(state: GameState, data: GameData, held: Held) -> list[str]:
+    name = held.label
+    if held.kind == "useful_curse":
+        if (flaw := curse(state, data)) is not None:
+            return [f"{name}: {_FLAWS[flaw]}"]
+        if state.fight is not None:
+            return []
+        return [f"{name}: the player has yet to choose a flaw (`session talent limp`, `pale` or `loud`)."]
+    if state.fight is not None or talent_limits.refusal(state, held) is not None:
+        return []
+    match held.kind:
         case "win_room":
-            found.append(
+            return [
                 f"{name} is ready: when the player calls on it as a check persuades someone, every known "
                 "person who was listening takes it the same way. Record it with win_the_room."
-            )
-        case "knows_someone":
-            if jobs.town_of(state, data) is not None:
-                found.append(
-                    f"{name} is ready: when the player calls on it, they know someone in this town. The "
-                    "player says who that is and how they met; ask if they did not. The person gets them one "
-                    "meeting, one piece of news or one hiding place, with no roll. Record it with "
-                    "call_contact."
-                )
+            ]
+        case "knows_someone" if jobs.town_of(state, data) is not None:
+            return [
+                f"{name} is ready: when the player calls on it, they know someone in this town. The "
+                "player says who that is and how they met; ask if they did not. The person gets them one "
+                "meeting, one piece of news or one hiding place, with no roll. Record it with "
+                "call_contact."
+            ]
         case "small_companion":
-            found.append(
+            return [
                 f"{name} is ready: the character's small animal can carry one message or look at one place "
                 "today, when the player sends it. It is not seen and needs no roll. Record it with "
                 "send_animal."
-            )
-    return found
+            ]
+    return []
 
 
 _FLAWS = {
@@ -533,18 +543,16 @@ def _half_lines(state: GameState) -> list[str]:
     return found
 
 
-def now(state: GameState, data: GameData) -> str:
+def now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent holds at this moment, after its rule on the sheet, with a space in front."""
-    kind = talents.kind(state, data)
+    kind = held.kind
     if kind == "useful_curse":
         flaw = curse(state, data)
         return f" Yours: {CURSES[flaw]}." if flaw else " Not chosen yet: limp, pale or loud."
     if kind == "small_companion":
         skill = animal_skill(state, data)
-        held = f" It holds {known_skills(state, data)[skill].name}." if skill else " It holds no skill yet."
-        return held + talent_limits.now(state, talents.params(state, data)).replace(
-            " Ready", " Its errand is ready"
-        )
+        holds = f" It holds {known_skills(state, data)[skill].name}." if skill else " It holds no skill yet."
+        return holds + talent_limits.now(state, held).replace(" Ready", " Its errand is ready")
     if kind == "know_outcome" and (roll := next_roll(state)):
         return f" Your next roll: {worth(roll)}."
     return ""

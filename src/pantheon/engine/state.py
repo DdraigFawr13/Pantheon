@@ -748,6 +748,19 @@ class TrickDone(BaseModel):
     then: str | None = None  # The second result, if it came.
 
 
+class TalentInFight(BaseModel):
+    """What a fight keeps for one of the Talents held, by its id in `Fight.talents` (D-256)."""
+
+    uses: int = 0  # Times it was called on, or gave its one use, in this fight (D-197).
+    free_used: int = 0  # Skill uses it paid for: `first_cast_free` and `join_free` (magic S2).
+    free_exchange: int = 0  # The exchange of the last of them (its check_bonus).
+    stands: int = 0  # Unfallen saves spent (D-084).
+    streak: int = 0  # `momentum`: its bonus from clean hits in a row (D-156).
+    riposte: bool = False  # `riposte`: a guard stopped every blow, so the next attack gets its bonus.
+    echo_form: str | None = None  # `echo`: the form of the last clean skill; its next costs less.
+    gleaned: bool = False  # A tied `windfall`: one of its affinities' skills felled a foe.
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
@@ -763,11 +776,9 @@ class Fight(BaseModel):
     foreseen: bool = False  # Omens were read this fight (once a fight).
     wall: int = 0  # A Wall still standing: every blow's percent is cut by this next exchange (magic S1).
     held_last: list[str] = Field(default_factory=list)  # Foes whose hold ended last exchange: no stun-lock.
-    free_used: int = 0  # Skill uses this fight that a `first_cast_free` Talent paid for (magic S2).
+    talents: dict[str, TalentInFight] = Field(default_factory=dict)  # By Talent id (D-256).
     stolen_element: str | None = None  # An element a foe's blow lent (Stolen Weave, D-079).
     stolen_left: int = 0  # Costed skills left that use it.
-    free_exchange: int = 0  # The exchange of the last free skill use (its check_bonus).
-    stands_used: int = 0  # Unfallen saves spent this fight (D-084).
     self_effects: list[SelfEffect] = Field(default_factory=list)  # Signatures up on the character (D-102).
     sustain_used: bool = False  # Sustain's one use this fight is spent; tried after an Unfallen save (D-103).
     extra_move: bool = False  # A Surge gave a second move: the exchange's blows wait for it (D-102).
@@ -776,11 +787,6 @@ class Fight(BaseModel):
     )
     weave: list[str] = Field(default_factory=list)  # The change ids that move added.
     hurt_by: list[str] = Field(default_factory=list)  # Affinities that cost HP, for `hurt_lesson` (D-207).
-    streak: int = 0  # A `momentum` Talent's bonus from clean hits in a row (D-156).
-    riposte: bool = False  # A `riposte` Talent's guard stopped every blow: the next attack gets its bonus.
-    echo_form: str | None = None  # An `echo` Talent: the form of the last clean skill, its next costs less.
-    gleaned: bool = False  # A tied `windfall` Talent: one of its affinities' skills felled a foe.
-    talent_uses: int = 0  # Times a `once` Talent was called on in this fight (D-197).
     shades: int = 0  # Shades in front of the character, each to take one blow (D-197).
     winded: bool = False  # A `second_wind` Talent has fired this fight.
     free_move: bool = False  # Its move is still to come: the next one goes before the foes' blows.
@@ -821,6 +827,10 @@ class Fight(BaseModel):
     held_once: list[str] = Field(default_factory=list)  # Elites that a trick's ground has held.
     back: int = 0  # The exchange the character came back into it in (Back Way, MF16.S10c).
 
+    def of_talent(self, talent_id: str) -> TalentInFight:
+        """What this fight keeps for one Talent, to read."""
+        return self.talents.get(talent_id) or TalentInFight()
+
     @property
     def standing(self) -> list[Foe]:
         return [f for f in self.foes if f.hp > 0]
@@ -860,7 +870,7 @@ class Fight(BaseModel):
 # What does not wait in a fight the character has left (MF16.S10c). The rest is as they left it, with what
 # they have used up in it.
 _PASSED = {
-    *("momentum", "form", "wall", "self_effects", "streak", "riposte", "rare", "casting", "cover"),  # Turns.
+    *("momentum", "form", "wall", "self_effects", "rare", "casting", "cover"),  # Turns.
     *("extra_move", "free_move", "first_act", "weave_skill", "weave", "held_wall", "held_block"),  # The move.
     *("held_last", "harm", "harm_by", "lost_now", "lost_last", "ambush", "back"),  # The turns before.
     *("shell", "tie", "body", "friend", "friend_blows", "ally"),  # What was around them.
@@ -891,6 +901,8 @@ class LeftFight(BaseModel):
         """The fight as they come back into it. `ally`: whoever fought beside them still does."""
         kept = self.fight.model_dump(exclude=_PASSED)
         fight = Fight(**kept, ally=own_copy(self.fight.ally) if ally and self.fight.ally else None)
+        for held in fight.talents.values():
+            held.streak, held.riposte = 0, False
         fight.exchange += 1  # So that nothing of "last turn" holds.
         fight.back = fight.exchange
         for foe in fight.foes:
@@ -1113,6 +1125,26 @@ class TrialNews(BaseModel):
     turn: int
 
 
+class HeldTalent(BaseModel):
+    """One of the character's Talents and what it keeps outside a fight (D-256)."""
+
+    id: str
+    name: str | None = None  # The player's own name for it (A11).
+    facets: list[int] = Field(default_factory=list)  # Tiers whose growth step it gained (A10).
+    ways: list[int] = Field(default_factory=list)  # Which of its two ways to grow it took, 1 or 2 (D-256).
+    spent_on: int | None = None  # The day one with `every_days` was last used (D-207).
+    silent_until: int | None = None  # The day it works again, once silent (D-207).
+    cured_on: int | None = None  # The day a `cure` last cured an Injury (D-197).
+    used_day: int = 0  # The day an `innate` gift or a `toll` was last used (D-079, D-197).
+    used: int = 0  # Its uses that day.
+
+    def used_on(self, day: int) -> int:
+        return self.used if self.used_day == day else 0
+
+    def use_today(self, day: int) -> None:
+        self.used, self.used_day = self.used_on(day) + 1, day
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -1312,25 +1344,18 @@ class GameState(BaseModel):
     branch_offers: list[str] = Field(default_factory=list)  # An open offer, in A9's order.
     path: str | None = None  # The class path picked at level 5, for life (skills rework S2, D-099).
     path_offers: list[str] = Field(default_factory=list)  # An open path offer, in classes.yaml order.
-    talent: str | None = None  # The Talent picked from the offer (magic S2, D-056).
-    talent_name: str | None = None  # The player's own name for it (A11).
+    talents: list[HeldTalent] = Field(default_factory=list)  # In the order they came (D-256).
     talent_offers: list[str] = Field(default_factory=list)  # An open offer: three Talent ids.
+    talent_adds: bool = False  # The open offer is for one more Talent, not for a swap (D-256).
     talent_draw: int = 0  # Which draw rules made the open offer (D-197).
-    talent_cured_on: int | None = None  # The day a `cure` Talent last cured an Injury (D-197).
-    talent_facets: list[int] = Field(default_factory=list)  # Tiers whose growth step it gained (A10).
     talent_swap_done: bool = False  # The one swap offer (D-079) was settled, or the Talent came after it.
-    gift_day: int = 0  # The day an Odd Gift was last used (D-079).
-    gift_used: int = 0  # Its uses that day.
     guest: str | None = None  # The affinity visiting a `guest` Talent until the next full rest (D-197).
     guest_skills: list[str] = Field(
         default_factory=list
     )  # Its everyday spells, usable at rank 1, never kept.
-    toll_day: int = 0  # The day a `toll` Talent last paid for a check (D-197).
-    toll_used: int = 0  # Its uses that day.
+    morning_skill: str | None = None  # What a `morning_gift` Talent lends until the next full rest (D-207).
     held_spell: str | None = None  # The spell a `held_spell` Talent has ready (D-197).
     spells_held: int = 0  # How many it has held since the last full rest.
-    talent_spent_on: int | None = None  # The day a Talent with `every_days` was last used (D-207).
-    talent_silent_until: int | None = None  # The day a silent Talent works again (D-207).
     taken_back: int | None = None  # The last turn a `take_back` Talent undid (D-207).
     sworn_off: str = ""  # What a Swear It Off Talent gave up: guard, mend, flee or an affinity (D-207).
     one_start: bool = False  # Began with one skill for each affinity; towns teach the rest (D-214).
@@ -1359,10 +1384,20 @@ class GameState(BaseModel):
     word_closed_turn: int | None = None  # When the last such word ended, met or not.
 
     @property
+    def talent_ids(self) -> list[str]:
+        """The Talents held, in the order they came."""
+        return [t.id for t in self.talents]
+
+    @property
+    def lent_skills(self) -> list[str]:
+        """What a Talent lends until the next full rest: a guest's spells (D-197) and a morning's (D-207)."""
+        return [*self.guest_skills, *([self.morning_skill] if self.morning_skill else [])]
+
+    @property
     def usable_skills(self) -> dict[str, int]:
-        """Every skill the character can use now, with its rank: their own, a guest's (D-197) and a wished one
-        (D-208). What they own, train, trade or lose is `skills`."""
-        lent = [*self.guest_skills, *([self.wish] if self.wish else [])]
+        """Every skill the character can use now, with its rank: their own, those a Talent lends and a wished
+        one (D-208). What they own, train, trade or lose is `skills`."""
+        lent = [*self.lent_skills, *([self.wish] if self.wish else [])]
         return {**self.skills, **{s: 1 for s in lent if s not in self.skills}}
 
     @property
@@ -1549,6 +1584,23 @@ def _answered(state: GameState) -> None:
         state.rest_offers.remove(offer)
 
 
+def _held(state: GameState, payload: dict[str, Any]) -> HeldTalent:
+    """The Talent an event is about. An event from when a character held one alone may not name it (D-256)."""
+    named = payload.get("talent")
+    if named is None and len(state.talents) == 1:
+        return state.talents[0]
+    found = next((t for t in state.talents if t.id == named), None)
+    if found is None:
+        raise ValueError(f"an event about a Talent the character does not hold: {named}")
+    return found
+
+
+def _in_fight(state: GameState, payload: dict[str, Any]) -> TalentInFight:
+    """What the fight keeps for the Talent an event is about."""
+    assert state.fight is not None
+    return state.fight.talents.setdefault(_held(state, payload).id, TalentInFight())
+
+
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
     """Apply one resolved event in place. An unknown event is an error, never a silent skip (GAME-05)."""
     match type_:
@@ -1678,20 +1730,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload["outcome"] != "failure":
                 state.half_due = None
             if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
-                state.toll_used = state.toll_used + 1 if state.toll_day == state.day else 1
-                state.toll_day = state.day
+                _held(state, payload).use_today(state.day)
             elif not payload.get("way"):  # Always Another Way counts by `talent_spent` (D-207).
                 state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "guest_arrived":
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
         case "skill_lent":  # Morning Gift (D-207): one skill, until the next full rest.
-            state.guest, state.guest_skills = None, [payload["skill"]]
+            state.morning_skill = payload["skill"]
         case "turn_began":  # Where a turn a `take_back` Talent may undo begins; not state itself.
             pass
         case "turn_taken_back":  # `legend_back.live` has left the turn out; this counts the use.
-            state.talent_spent_on, state.taken_back = payload["day"], payload["turn"]
+            _held(state, payload).spent_on, state.taken_back = payload["day"], payload["turn"]
         case "talent_spent":
-            state.talent_spent_on = state.day
+            _held(state, payload).spent_on = state.day
         case "talent_marked":  # What a Legendary Talent keeps during a fight (D-207).
             assert state.fight is not None
             marks = state.fight.talent_marks | payload["set"]
@@ -1711,8 +1762,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             fewer = {k: n if k == but else n - off for k, n in state.cooldowns.items()}
             state.cooldowns = {k: n for k, n in fewer.items() if n > 0}
         case "skill_forgotten":  # A Skill for a Life (D-207).
-            assert state.fight is not None
-            state.fight.talent_uses += 1
+            _in_fight(state, payload).uses += 1
             state.wounds -= payload["heal"]
             state.skills.pop(payload["skill"])
             state.cooldowns.pop(payload["skill"], None)
@@ -1731,7 +1781,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "lesson_declined":
             state.lesson_offer = []
         case "talent_silenced":
-            state.talent_silent_until = payload["until"]
+            _held(state, payload).silent_until = payload["until"]
         case "spell_held":
             state.held_spell = payload["skill"]
             state.spells_held += 1
@@ -2021,14 +2071,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "talent_offered":
             state.talent_offers = list(payload["options"])
             state.talent_draw = payload.get("draw", 0)
+            state.talent_adds = bool(payload.get("adds"))
         case "talent_chosen":
-            state.talent, state.talent_offers = payload["talent"], []
+            if payload.get("adds") or not state.talents:
+                state.talents.append(HeldTalent(id=payload["talent"]))
+            else:  # From when a character held one alone (D-256): the new one takes its place and its name.
+                state.talents = [state.talents[0].model_copy(update={"id": payload["talent"]})]
+            state.talent_offers, state.talent_adds = [], False
             state.talent_swap_done = bool(payload.get("settled"))  # Chosen after D-079: no swap offer.
         case "talent_swapped":
-            state.talent, state.talent_name, state.talent_offers = payload["to"], None, []
+            left = _held(state, {})  # Only someone with one swaps it, and only its facets stay (D-079).
+            state.talents[state.talents.index(left)] = HeldTalent(id=payload["to"], facets=left.facets)
+            state.talent_offers = []
             state.guest, state.guest_skills, state.held_spell = None, [], None
-            state.talent_spent_on, state.talent_silent_until = None, None
-            state.sworn_off = ""
+            state.morning_skill, state.sworn_off = None, ""
             state.kept_roll, state.kept_called, state.lesson_offer = 0, False, []
             state.talent_swap_done = True
         case "talent_swap_declined":
@@ -2042,21 +2098,22 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if not state.fight.stolen_left:
                 state.fight.stolen_element = None
         case "last_stand":
-            assert state.fight is not None
-            state.fight.stands_used += 1
+            _in_fight(state, payload).stands += 1
         case "gift_used":
-            state.gift_used = state.gift_used + 1 if state.gift_day == state.day else 1
-            state.gift_day = state.day
+            _held(state, payload).use_today(state.day)
             if "npc" in payload:
                 state.persuaded_on[payload["npc"]] = state.day
         case "talent_named":
-            state.talent_name = payload["name"]
+            _held(state, payload).name = payload["name"]
         case "talent_facet_gained":
-            state.talent_facets.append(payload["tier"])
+            _held(state, payload).facets.append(payload["tier"])
+        case "talent_grown":  # One of its two ways to grow is taken (D-256).
+            _held(state, payload).ways.append(payload["way"])
         case "skill_spent":
             if payload.get("free") and state.fight is not None:
-                state.fight.free_used += 1
-                state.fight.free_exchange = state.fight.exchange
+                paid = _in_fight(state, payload)
+                paid.free_used += 1
+                paid.free_exchange = state.fight.exchange
             if payload["pool"] == "mana":
                 state.mana_spent += payload["cost"]
             elif payload["pool"] == "stamina":
@@ -2189,7 +2246,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.weave_skill, state.fight.weave = None, []
         case "talent_used":
             assert state.fight is not None
-            state.fight.talent_uses += 1
+            _in_fight(state, payload).uses += 1
             if payload["act"] == "release":
                 state.held_spell = None
             if "intent" in payload:
@@ -2231,11 +2288,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.exchange += 1
                 state.fight.lost_last, state.fight.lost_now = state.fight.lost_now, 0
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
-                talent = payload.get("talent", {})  # The new Talent kinds' fight marks (D-156).
-                state.fight.streak = talent.get("streak", state.fight.streak)
-                state.fight.riposte = talent.get("riposte", state.fight.riposte)
-                state.fight.echo_form = talent.get("echo_form", state.fight.echo_form)
-                state.fight.gleaned = talent.get("gleaned", state.fight.gleaned)
+                marked = payload.get("talents", {})  # What the Talents keep in a fight, by id (D-156).
+                if payload.get("talent"):  # From when there was one Talent (D-256).
+                    marked = {_held(state, {}).id: payload["talent"]}
+                for held, marks in marked.items():
+                    for key, value in marks.items():
+                        setattr(_in_fight(state, {"talent": held}), key, value)
                 state.fight.opened = state.fight.opened or payload.get("attacked", False)
                 state.fight.struck = state.fight.struck or payload.get("struck", False)
                 if "wall" in payload:
@@ -2543,7 +2601,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "injury_cured":
             del state.injuries[payload["index"]]
             if payload.get("talent"):
-                state.talent_cured_on = state.day
+                _held(state, {"talent": payload.get("talent_id")}).cured_on = state.day
             if payload.get("injured_skill"):
                 state.skills[payload["injured_skill"]] += payload["amount"]
             else:

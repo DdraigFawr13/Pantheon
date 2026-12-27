@@ -154,7 +154,8 @@ from pantheon.engine.state import (
     renown_cost,
     xp_to_next,
 )
-from pantheon.engine.talent_days import toll, toll_price, tollable
+from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
+from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -279,7 +280,7 @@ from pantheon.ui.cli.rare_cards import screen as rare_screen
 from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
 from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
-from pantheon.ui.cli.talent_cards import talent_card, talent_view
+from pantheon.ui.cli.talent_cards import talent_card, talent_views
 from pantheon.ui.cli.trick_cards import is_trick
 from pantheon.ui.cli.weave_cards import change_cards, weave_card, woven_card, woven_choice, woven_lines
 from pantheon.ui.cli.words import STAT_WORDS, move_rule
@@ -1082,7 +1083,9 @@ class Session:
             if rerollable(run.sim) is not None:
                 out("The check failed and a reroll is left: ask the player; `session reroll` rolls it.")
             if tollable(run.sim) is not None:
-                price = toll_price(run.sim.state, run.sim.rules.data)
+                payer = toll_held(run.sim.state, run.sim.rules.data)
+                assert payer is not None
+                price = toll_price(run.sim.state, payer)
                 out(f"The check failed: ask if the player pays {price} HP to pass; `session toll` pays it.")
             if run.could_forget:
                 out(
@@ -1090,8 +1093,8 @@ class Session:
                     f"skill for good to stay up: {', '.join(run.could_forget)}. "
                     "`session forget <skill>` does it."
                 )
-            name = talents.label(run.sim.state, run.sim.rules.data)
             if passable(run.sim) is not None:
+                name = talents.name_of(run.sim.state, run.sim.rules.data, "another_way")
                 out(
                     escape(
                         f"The check failed: if it was to get past something, ask if the player uses {name}; "
@@ -1099,6 +1102,7 @@ class Session:
                     )
                 )
             if keepable(run.sim) is not None:
+                name = talents.name_of(run.sim.state, run.sim.rules.data, "saved_luck")
                 out(
                     escape(
                         f"A good roll: ask if the player puts it away with {name}, which makes this check "
@@ -2133,18 +2137,15 @@ class Session:
                 option["about"] = path_card(state, data, option["id"])
         if state.talent_offers:
             swap = talents.swap_open(state)
-            held = data.talent_of(state.talent) if swap else None
+            held = every(state, data)
+            more = "One more Talent: one of three, yours for good"
             group(
                 "talent",
                 "Swap your Talent for one of three, once, or keep it"
                 if swap
-                else "Your Talent: one of three, yours for good",
+                else (more if held else "Your Talent: one of three, yours for good"),
                 [(o, t.name, t.rarity.capitalize()) for o in state.talent_offers if (t := data.talent_of(o))]
-                + (
-                    [("keep", f"Keep {state.talent_name or (held.name if held else 'it')}", "")]
-                    if swap
-                    else []
-                ),
+                + ([("keep", f"Keep {held[0].label if held else 'it'}", "")] if swap else []),
             )
             for option in groups[-1]["options"]:
                 offered = data.talent_of(option["id"])
@@ -2305,7 +2306,7 @@ class Session:
 
     def offer_reroll(self, sim: Simulation, talent_id: str) -> None:
         """A Talent from a reroll the page showed: put that hand on offer first, so it is logged (D-246)."""
-        if talent_id not in sim.state.talent_offers and sim.state.talent is None:
+        if talent_id not in sim.state.talent_offers and not sim.state.talents:
             hands = self.talent_hands(self.timeline())
             if hand := next((h for h in hands if talent_id in h), None):
                 rerolls.offer(sim, hand)
@@ -2641,6 +2642,9 @@ class Session:
                         "filled": clock.filled if value >= clock.segments else "",
                     }
                 )
+        held = talent_views(state, data)
+        nameless = talents.unnamed(state)  # An optional rename, never a gate (D-080 (11)).
+        naming = next(({**t, "optional": True} for t in held if nameless and t["id"] == nameless.id), None)
         shown = {
             "created": True,
             "people_name": people.name if people else state.people,
@@ -2771,10 +2775,9 @@ class Session:
             "stamina": state.stamina,
             "trait": trait.name if trait else "",
             "attunement": (state.attunement or "").capitalize(),
-            "talent": talent_view(state, data),
-            "talent_naming": (  # An optional rename, never a gate (D-080 (11)).
-                {**(talent_view(state, data) or {}), "optional": True} if talents.unnamed(state) else None
-            ),
+            "talent": held[0] if held else None,
+            **({"talents": held} if len(held) > 1 else {}),
+            "talent_naming": naming,
             "beast_naming": beasts.naming(state),
             "fight": fight,
             "codex": self.codex(state, logged),

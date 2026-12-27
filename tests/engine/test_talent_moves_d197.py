@@ -11,6 +11,7 @@ from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.ui.cli.app import ledger_lines
+from tests.engine import one_talent
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
 
@@ -287,6 +288,6 @@ def test_d197_a_loose_magic_kick_never_downs_the_character(force: Any) -> None:
 
 def test_d197_the_sheet_counts_the_uses_left() -> None:
     sim = held("spare_motion")
-    assert "fight_uses" not in (talents.summary(sim.state, DATA) or {})
+    assert "fight_uses" not in one_talent.summary(sim.state, DATA)
     fight(sim, "strike", "strike")
-    assert (talents.summary(sim.state, DATA) or {})["fight_uses"] == 1
+    assert one_talent.summary(sim.state, DATA)["fight_uses"] == 1

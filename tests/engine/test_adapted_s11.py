@@ -19,6 +19,7 @@ from pantheon.ui.cli import skill_cards, talent_cards
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world import adapted
 from pantheon.world.schemas import Skill
+from tests.engine import one_talent
 from tests.engine.own.test_shadow import the
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, character, fight, force, move, of
@@ -418,7 +419,7 @@ def test_d216_moving_spark_skips_a_wait_and_moves_on(force: Any) -> None:
     assert "cooling down" in refused(sim, **snare)
     done = move(sim, **{**snare, "target": "f2"}, talent=True)
     assert of(done["events"], "condition_applied") and "the spark goes to Frost" in said(done)
-    assert "The spark is in Frost" in str(talents.summary(sim.state, DATA))
+    assert "The spark is in Frost" in str(one_talent.summary(sim.state, DATA))
     assert "the spark is in Frost now" in " ".join(ledger_lines(done["events"], DATA))
     assert "sits in Frost" in refused(sim, **snare, talent=True)
     grip = {"move": "cast", "target": "f1", "skill": "hoarfrost_grip"}
@@ -482,7 +483,7 @@ def test_d216_the_third_of_three_affinities_gets_its_best_result(force: Any) -> 
     force(MISS)  # It does not matter what comes of the first two, and the third would fail too.
     for skill in FIRST[:2]:
         assert use(sim, skill)["result"]["outcome"] == "failure"
-    assert "In the row: Flame, then Frost" in str(talents.summary(sim.state, DATA))
+    assert "In the row: Flame, then Frost" in str(one_talent.summary(sim.state, DATA))
     third = {"stat": "vigor", "move": "attack", "target": "f1", "skill": FIRST[2]}
     terms = check_terms(sim.state, DATA, third)
     assert terms.odds.outcome is BEST and "third affinity" in terms.sure
@@ -492,7 +493,7 @@ def test_d216_the_third_of_three_affinities_gets_its_best_result(force: Any) -> 
     assert "the third gets its best result" in " ".join(ledger_lines(done["events"], DATA))
     for skill in FIRST:  # Once a fight.
         assert use(sim, skill)["result"]["outcome"] == "failure"
-    assert "Spent for this fight" in str(talents.summary(sim.state, DATA))
+    assert "Spent for this fight" in str(one_talent.summary(sim.state, DATA))
     assert same(sim)
 
 

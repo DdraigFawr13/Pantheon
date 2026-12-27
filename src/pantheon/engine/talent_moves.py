@@ -15,6 +15,7 @@ from pantheon.engine import adapted_talents, effects, foe_hp, legend_fights, own
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, apply_condition, hit_conditions, hit_length
 from pantheon.engine.state import Foe, GameState
+from pantheon.engine.talents_held import Held, one, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill
 
@@ -63,12 +64,11 @@ _BONUS_MOVES = {
 }
 
 
-def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None) -> int:
-    """What the Talent's grown `check_bonus` adds to this fight move."""
+def bonus(state: GameState, held: Held, move: str | None, used: Skill | None) -> int:
+    """What a Talent's grown `check_bonus` adds to this fight move."""
     if state.fight is None or move is None:
         return 0
-    kind, p = talents.kind(state, data), talents.params(state, data)
-    act = talents.act_of(state, data)
+    kind, act = held.kind, talents.act_of(held)
     counts = (
         (
             act not in (None, "release", "again", *adapted_talents.CALLS)
@@ -76,12 +76,12 @@ def bonus(state: GameState, data: GameData, move: str | None, used: Skill | None
             and move in RIDES[act]
             and (act not in AIMED or move == "settle")
         )
-        or move in _BONUS_MOVES.get(kind or "", ())
+        or move in _BONUS_MOVES.get(kind, ())
         or (kind == "held_spell" and state.fight.extra_move)
         or (kind == "second_wind" and state.hp * 2 < state.max_hp)
         or (kind == "wild" and used is not None and _spell(used))
     )
-    return int(p.get("check_bonus", 0)) if counts else 0
+    return int(held.params["check_bonus"]) if counts else 0
 
 
 def _spell(skill: Skill) -> bool:
@@ -102,14 +102,17 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
     if not args.talent:
         if args.talent_target is not None:
             raise Rejected("talent_target goes with talent: true")
+        if args.which_talent is not None:
+            raise Rejected("which_talent goes with talent: true")
         if args.move == adapted_talents.MOVE:
             raise Rejected("move talent needs talent: true")
         return
-    act = talents.act_of(state, data)
-    if act is None or state.fight is None:
+    held = talents.called(state, data, args)
+    act = talents.act_of(held) if held is not None else None
+    if held is None or act is None or state.fight is None:
         raise Rejected("the character's Talent is not one to call on in a fight")
-    name = talents.label(state, data)
-    if not talents.uses_left(state, data):
+    name = held.label
+    if not talents.uses_left(state, held):
         raise Rejected("no spell is held" if act == "release" else f"{name} is spent for this fight")
     if args.move not in RIDES[act]:
         raise Rejected(f"{name} goes with {' or '.join(RIDES[act])}")
@@ -123,7 +126,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
         if args.weave:
             raise Rejected(f"{name} takes no weave")
         return
-    adapted_talents.check_call(state, data, args, act, skill)
+    adapted_talents.check_call(state, data, args, held, skill)
     if act == "again":
         if skill is None or skill.joins is None:
             raise Rejected(f"{name} uses a joined skill")
@@ -137,7 +140,7 @@ def check(state: GameState, data: GameData, args: FightMove, skill: Skill | None
     if act in ("swap", "trick"):
         if args.weave:
             raise Rejected(f"{name} takes no weave")
-        _check_turned(state, data, args, act, skill, name)
+        _check_turned(state, args, held, act, skill)
     if act in AIMED:
         foe = next((f for f in state.fight.reachable if f.id == aimed_at(args)), None)
         if foe is None:
@@ -157,9 +160,8 @@ def _check_heal(state: GameState, data: GameData, args: FightMove, skill: Skill 
         raise Rejected(f"{name} needs an attack that the character's own thing adds hits to")
 
 
-def _check_turned(
-    state: GameState, data: GameData, args: FightMove, act: str, skill: Skill | None, name: str
-) -> None:
+def _check_turned(state: GameState, args: FightMove, held: Held, act: str, skill: Skill | None) -> None:
+    name = held.label
     if skill is None or skill.id not in state.usable_skills:
         raise Rejected(f"{name} needs a skill from the sheet")
     if act == "trick":
@@ -170,7 +172,7 @@ def _check_turned(
     if skill.form not in wanted:
         kinds = "a guard skill to attack" if args.move == "attack" else "an attack skill to guard"
         raise Rejected(f"{name} uses {kinds}")
-    if not talents.counts(state, data, skill):
+    if not talents.counts(held, skill):
         raise Rejected(f"{name} is not for {skill.name}")
 
 
@@ -183,10 +185,11 @@ def let_go(skill: Skill) -> Skill:
 def turned(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> Skill | None:
     """The move's skill as the Talent turns it: an attack skill as a Ward, a guard skill as a Strike, an
     everyday spell as a Bind. Its own signatures belong to its own form, so `own_effect` runs them apart."""
-    act = talents.act_of(state, data)
-    if args.talent and act in ON_TOP and skill is not None:
+    held = talents.called(state, data, args)
+    act = talents.act_of(held) if held is not None else None
+    if act in ON_TOP and skill is not None:
         return let_go(skill)
-    if not args.talent or skill is None or act not in ("swap", "trick"):
+    if skill is None or act not in ("swap", "trick"):
         return skill
     form = "bind" if act == "trick" else "ward" if args.move == "guard" else "strike"
     return skill.model_copy(update={"form": form, "effects": ()})
@@ -196,11 +199,12 @@ def call(sim: Simulation, args: FightMove) -> str:
     """Spend a use as the move begins; a turned blow (`turn`) spends its own when it lands. Returns the
     line."""
     state, data = sim.state, sim.rules.data
-    act = talents.act_of(state, data)
-    if not args.talent or act is None or act in ("turn", "medic") or state.fight is None:
+    held = talents.called(state, data, args)
+    act = talents.act_of(held) if held is not None else None
+    if held is None or act is None or act in ("turn", "medic") or state.fight is None:
         return ""
-    name = talents.label(state, data)
-    found: dict[str, Any] = {"talent": state.talent, "name": name, "act": act}
+    name = held.label
+    found: dict[str, Any] = {"talent": held.id, "name": name, "act": act}
     said = f"{name}."
     foe: Foe | None = None
     if act in AIMED:
@@ -213,7 +217,7 @@ def call(sim: Simulation, args: FightMove) -> str:
             f"{name}: {foe.name} {'changes its mind' if act == 'change' else 'thinks better of it'}: {label}."
         )
     sim.emit("talent_used", found)
-    return adapted_talents.called(sim, act, args, foe, name) if act in adapted_talents.CALLS else said
+    return adapted_talents.called(sim, held, act, args, foe) if act in adapted_talents.CALLS else said
 
 
 def _guard_intent(data: GameData) -> str:
@@ -256,9 +260,10 @@ def _shown_blow(data: GameData, foe: Foe) -> int:
 
 def turn_blow(sim: Simulation, foe: Foe) -> str:
     """Spare Motion: the guard stopped the blow and the foe takes the hit."""
-    state = sim.state
-    name = talents.label(state, sim.rules.data)
-    sim.emit("talent_used", {"talent": state.talent, "name": name, "act": "turn", "foe": foe.id})
+    held = talents.with_act(sim.state, sim.rules.data, "turn")
+    assert held is not None
+    name = held.label
+    sim.emit("talent_used", {"talent": held.id, "name": name, "act": "turn", "foe": foe.id})
     lost = foe_hp.land(sim, foe, 1, source="talent").damage
     end = "is down." if not foe.hp else f"has {foe.hp} left."
     return f"{name} turns the blow back: {foe.name} loses {lost} HP and {end}"
@@ -268,54 +273,59 @@ def turn_blow(sim: Simulation, foe: Foe) -> str:
 
 
 def jumps(sim: Simulation) -> list[tuple[Foe, str, str | None]]:
-    """`jump`: for each foe that just fell with the Talent's condition on it, the next foe it goes to, and
+    """`jump`: for each foe that just fell with a Talent's condition on it, the next foe it goes to, and
     the skill that left it. Read before the exchange closes, while the fallen still carry it."""
-    state, data = sim.state, sim.rules.data
-    if talents.kind(state, data) != "jump" or state.fight is None:
+    fight, found = sim.state.fight, []
+    if fight is None:
         return []
-    condition = str(talents.params(state, data)["condition"])
-    fallen = [
-        f for f in state.fight.foes if not f.hp and not f.settled and f.conditions.get(condition, 0) > 0
-    ]
-    free = [f for f in state.fight.reachable if not f.conditions.get(condition)]
-    return [(foe, condition, was.left_by.get(condition)) for was, foe in zip(fallen, free, strict=False)]
+    for held in working(sim.state, sim.rules.data, "jump"):
+        condition = str(held.params["condition"])
+        fallen = [f for f in fight.foes if not f.hp and not f.settled and f.conditions.get(condition, 0) > 0]
+        free = [f for f in fight.reachable if not f.conditions.get(condition)]
+        pairs = zip(fallen, free, strict=False)
+        found += [(foe, condition, was.left_by.get(condition)) for was, foe in pairs]
+    return found
 
 
 def jump(sim: Simulation, found: list[tuple[Foe, str, str | None]]) -> None:
     """Put it on them once the exchange has closed, so it bites from the next one."""
+    tags = _leap_tags(sim)
     for foe, condition, by in found:
-        turns, said = hit_length(sim.rules.data, condition), _leap_tag(sim, condition)
+        turns = hit_length(sim.rules.data, condition)
         with sim.done_by(by):
-            apply_condition(sim, foe, condition, turns, said)
+            apply_condition(sim, foe, condition, turns, tags[condition])
 
 
-def _leap_tag(sim: Simulation, condition: str) -> str:
-    known = sim.rules.data.condition_of(condition)
-    return f"{talents.label(sim.state, sim.rules.data)}: {known.name if known else condition}"
+def _leap_tags(sim: Simulation) -> dict[str, str]:
+    """By the condition that jumps: the Talent it jumps by, and what it is called."""
+    data, found = sim.rules.data, {}
+    for held in working(sim.state, data, "jump"):
+        condition = str(held.params["condition"])
+        known = data.condition_of(condition)
+        found[condition] = f"{held.label}: {known.name if known else condition}"
+    return found
 
 
 def leapt(sim: Simulation, events: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
     """The lines of what `jump` did in these events."""
-    if talents.kind(sim.state, sim.rules.data) != "jump":
-        return []
-    tag = _leap_tag(sim, str(talents.params(sim.state, sim.rules.data)["condition"]))
-    return [f"{tag} leaps to {p['name']}." for t, p in events if p.get("tag") == tag]
+    tags = set(_leap_tags(sim).values())
+    return [f"{p['tag']} leaps to {p['name']}." for t, p in events if p.get("tag") in tags]
 
 
 def raise_shade(sim: Simulation, skill: Skill | None, dropped: int) -> str:
     """`shade`: a foe felled by a skill that counts leaves a shade in front of the character."""
-    state, data = sim.state, sim.rules.data
-    if not dropped or talents.kind(state, data) != "shade" or not talents.counts(state, data, skill):
+    held = one(sim.state, sim.rules.data, "shade") if dropped else None
+    if held is None or not talents.counts(held, skill):
         return ""
-    name = talents.label(state, data)
+    name = held.label
     sim.emit("shade_raised", {"name": name})
     return f"{name}: its shade steps in front of the character."
 
 
 def foresight(sim: Simulation) -> int:
     """How many moves past the shown one the character sees of each foe."""
-    state, data = sim.state, sim.rules.data
-    return int(talents.params(state, data)["ahead"]) if talents.kind(state, data) == "foresight" else 0
+    held = one(sim.state, sim.rules.data, "foresight")
+    return int(held.params["ahead"]) if held is not None else 0
 
 
 def catch_wind(sim: Simulation, damage: int) -> str:
@@ -323,9 +333,10 @@ def catch_wind(sim: Simulation, damage: int) -> str:
     state, fight = sim.state, sim.state.fight
     if fight is None or fight.winded or not damage or state.downed or state.hp * 2 >= state.max_hp:
         return ""
-    if talents.kind(state, sim.rules.data) != "second_wind":
+    held = one(state, sim.rules.data, "second_wind")
+    if held is None:
         return ""
-    name = talents.label(state, sim.rules.data)
+    name = held.label
     sim.emit("wind_caught", {"name": name})
     return f"{name}: the character's next move comes before the foes strike again."
 
@@ -335,14 +346,15 @@ def wild(sim: Simulation, skill: Skill, outcome: Outcome, target: str | None) ->
     brought down, the line)."""
     state, data = sim.state, sim.rules.data
     fight = state.fight
-    if talents.kind(state, data) != "wild" or outcome not in CLEAN or not _spell(skill):
+    held = one(state, data, "wild")
+    if held is None or outcome not in CLEAN or not _spell(skill):
         return 0, ""
     if fight is None or not fight.reachable or data.talents is None:
         return 0, ""
     rows = data.talents.wild
     row = rows[sim.rng.roll("combat", len(rows)) - 1]
     foe = next((f for f in fight.reachable if f.id != target), fight.reachable[0])
-    name = talents.label(state, data)
+    name = held.label
     sim.emit("wild_rolled", {"name": name, "row": row.id, "text": row.text, "bad": row.bad})
     dropped, tail = 0, ""
     match row.does:

@@ -10,10 +10,12 @@ import pytest
 from pantheon.engine import affinity, magic, talent_days, talent_draw, talents, tools
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import replay
+from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.narrator.assemble import state_view
 from pantheon.narrator.notices import reroll_notice
+from tests.engine import one_talent
 from tests.engine.test_talent_moves_d197 import DATA, HOUND, fight, force, held, move, of, refused
 from tests.engine.test_weaves import MOVE as WOVEN_MOVE
 from tests.engine.test_weaves import _woven_sim
@@ -104,7 +106,7 @@ def test_d197_a_guest_comes_with_each_full_rest_and_leaves_nothing(force: Any) -
         assert set(sim.state.guest_skills) <= set(DATA.affinity_kits[guest]) and sim.state.skills == own
         seen.add(guest)
     assert len(seen) > 2 and replay(sim.events) == sim.state
-    found = talents.summary(sim.state, DATA)
+    found = one_talent.summary(sim.state, DATA)
     assert found is not None and "Visiting now: " in found["rule"]
     assert set(sim.state.guest_skills) <= set(state_view(sim.state, DATA)["skills"])
 
@@ -140,7 +142,7 @@ def test_d197_the_toll_turns_a_failed_check_once_a_day(force: Any) -> None:
     with pytest.raises(Rejected, match="used today"):
         talent_days.toll(sim, second)
     sim.emit("time_advanced", {"minutes": 1440, "reason": "x"})
-    assert talents.tolls_left(sim.state, DATA) == 1
+    assert talents.day_left(sim.state, every(sim.state, DATA)[0]) == 1
 
 
 def test_d197_the_toll_never_drops_the_character_or_buys_a_success(force: Any) -> None:
@@ -149,7 +151,7 @@ def test_d197_the_toll_never_drops_the_character_or_buys_a_success(force: Any) -
     with pytest.raises(Rejected, match="just failed"):
         talent_days.toll(sim, check(sim).data["check_id"])
     force(Outcome.FAILURE)
-    low = sim.state.hp - talent_days.toll_price(sim.state, DATA)
+    low = sim.state.hp - talent_days.toll_price(sim.state, every(sim.state, DATA)[0])
     sim.emit("effect_applied", {"kind": "damage", "amount": low, "source": "x", "reason": "x"})
     with pytest.raises(Rejected, match="would drop"):
         talent_days.toll(sim, check(sim).data["check_id"])
@@ -225,7 +227,8 @@ def test_d197_a_held_spell_goes_on_top_of_a_move(force: Any, monkeypatch: pytest
     sim = fight(sim, "strike", "strike")
     view = state_view(sim.state, DATA)["talent"]
     assert view["fight_uses"] == 1 and view["held_spell"] == BOLT
-    assert talents._now(sim.state, DATA) == " Held now: Icicle."  # As canon names `rime_dart`.
+    (mine,) = every(sim.state, DATA)
+    assert talents._now(sim.state, DATA, mine) == " Held now: Icicle."  # As canon names `rime_dart`.
     before = sim.state.mana
     assert "name it as the skill" in refused(sim, move="attack", target="f1", talent=True)
     force(Outcome.FAILURE)

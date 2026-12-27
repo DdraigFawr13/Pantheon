@@ -1,65 +1,56 @@
-"""Talents: one rule of the character's own that changes how their skills work (magic S2; D-056, D-058).
+"""Talents: rules of the character's own that change how their skills work (magic S2; D-056, D-058).
 
 The engine offers three (A3), the player picks one and names it (A11), and it gains a facet at each tier from
-Tier 2 (A10). Every amount comes from `world/data/talents.yaml`; the narrator only suggests a name in prose.
-This module holds no fight rules: `traits.skill_cost`, `magic.bonuses` and `combat` read `params` from here.
+Tier 2 (A10). A character may hold several (D-256): `talents_held` says which are at work, and here is how
+those of one kind add up. Every amount comes from `world/data/talents.yaml`; the narrator only suggests a name
+in prose. This module holds no fight rules: `traits.skill_cost`, `magic.bonuses` and `combat` ask here.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import talent_draw, talent_limits
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, HeldTalent, TalentInFight
+from pantheon.engine.talents_held import Held, every, grown, one, silent_left, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.lookup import row_of
-from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill, Talent
+from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill
+
+if TYPE_CHECKING:
+    from pantheon.engine.tools import FightMove
 
 _NAME = re.compile(r"^(?:[^\W\d_]|[' -])+$")  # Letters (any script), spaces, apostrophes, hyphens (A11).
 
 
-def talent(state: GameState, data: GameData) -> Talent | None:
-    return data.talent_of(state.talent)
-
-
-def params(state: GameState, data: GameData) -> dict[str, Any]:
-    """The Talent's params after every facet gained: the base params plus each growth step's adds."""
-    chosen = talent(state, data)
-    if chosen is None or data.talents is None:
-        return {}
-    found: dict[str, Any] = {"check_bonus": 0, **chosen.params}
-    for tier in state.talent_facets:
-        for step in data.talents.growth.get(chosen.kind, ()):
-            if tier in step.tiers:
-                for key, amount in step.add.items():
-                    found[key] = int(found.get(key, 0)) + amount
-    return found
-
-
-def free_cast(state: GameState, data: GameData, skill: Skill) -> bool:
-    """`first_cast_free` and `join_free`: the first `casts` uses of each fight cost 0. Costless use none."""
-    fight = state.fight
-    if fight is None or skill.pool is None or kind(state, data) not in ("first_cast_free", "join_free"):
-        return False
-    if kind(state, data) == "join_free" and skill.joins is None:
-        return False  # Free Combination: joined skills only (MP3.S13).
-    return fight.free_used < int(params(state, data)["casts"])
+def free_by(state: GameState, data: GameData, skill: Skill) -> Held | None:
+    """The Talent that pays for this use: `first_cast_free` and `join_free` make the first `casts` uses of
+    each fight cost 0. Costless use none, and a joined skill uses up Free Combination first (MP3.S13)."""
+    if state.fight is None or skill.pool is None:
+        return None
+    kinds = (*(("join_free",) if skill.joins is not None else ()), "first_cast_free")
+    for kind in kinds:
+        for t in working(state, data, kind):
+            if t.in_fight(state).free_used < int(t.params["casts"]):
+                return t
+    return None
 
 
 def discount_percent(state: GameState, data: GameData, skill: Skill) -> int:
-    """`discount`: a percent off skills of the target form or affinity (A5 caps it with the class's)."""
-    if kind(state, data) != "discount":
-        return 0
-    p = params(state, data)
-    return int(p["percent"]) if p["target"] in (skill.form, *skill.affinities) else 0
+    """`discount`: a percent off skills of the target form or affinity, added up (A5 caps it with the
+    class's)."""
+    mine = (skill.form, *skill.affinities)
+    return sum(
+        int(t.params["percent"]) for t in working(state, data, "discount") if t.params["target"] in mine
+    )
 
 
-def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
+def counts(held: Held, skill: Skill | None) -> bool:
     """A new-kind Talent's skill filter (D-156): any skill, or with `affinities`, only a skill of one of them.
     No skill (a plain attack or guard) counts only for a Talent with no affinities."""
-    wanted = params(state, data).get("affinities") or []
+    wanted = held.params.get("affinities") or []
     if not wanted:
         return True
     return skill is not None and any(a in wanted for a in skill.affinities)
@@ -67,11 +58,18 @@ def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
 
 def echo_cost(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
     """`echo` (D-156): a skill of the last clean skill's form costs `percent` less in this fight, rounded
-    down, never below 1; it comes after every other discount."""
-    fight = state.fight
-    if fight is None or not cost or kind(state, data) != "echo" or fight.echo_form != skill.form:
+    down, never below 1; it comes after every other discount. Of two, the larger cut counts."""
+    if state.fight is None or not cost:
         return cost
-    return max(1, cost * (100 - int(params(state, data)["percent"])) // 100)
+    cuts = [
+        int(t.params["percent"])
+        for t in working(state, data, "echo")
+        if t.in_fight(state).echo_form == skill.form
+    ]
+    return max(1, cost * (100 - max(cuts)) // 100) if cuts else cost
+
+
+_MARKING = ("momentum", "riposte", "echo", "windfall")
 
 
 def fight_marks(
@@ -82,65 +80,85 @@ def fight_marks(
     clean: bool,
     stopped: bool,
     felled: bool,
-) -> dict[str, Any]:
-    """What an exchange leaves for the new kinds (D-156), as `exchange_ended`'s `talent` payload.
+) -> dict[str, dict[str, Any]]:
+    """What an exchange leaves for the new kinds (D-156), as `exchange_ended`'s `talents` payload, by the
+    Talent's id.
 
     `momentum`: a clean hit that counts adds `per`, up to `cap`; any attack that is not clean resets it.
     `riposte`: a guard that counts and stopped every blow readies the bonus; any attack spends it.
     `echo`: a costed skill sets the form a clean one that counts leaves, or clears it.
     `windfall`: a felling attack with a skill that counts marks the fight for a tied Talent."""
-    fight, chosen = state.fight, kind(state, data)
-    if fight is None or chosen is None:
+    if state.fight is None:
         return {}
-    p = params(state, data)
-    if chosen == "momentum" and move == "attack":
-        if not clean:
-            return {"streak": 0}
-        if counts(state, data, skill):
-            return {"streak": min(int(p["cap"]), fight.streak + int(p["per"]))}
-    if chosen == "riposte":
-        if move == "attack" and fight.riposte:
-            return {"riposte": False}
-        if move == "guard" and stopped and counts(state, data, skill):
-            return {"riposte": True}
-    if chosen == "echo" and skill is not None and skill.pool is not None:
-        return {"echo_form": skill.form if clean and counts(state, data, skill) else None}
-    if chosen == "windfall" and felled and p.get("affinities") and counts(state, data, skill):
-        return {"gleaned": True}
+    found = {
+        t.id: _marks(t, t.in_fight(state), move, skill, clean, stopped, felled)
+        for t in working(state, data, *_MARKING)
+    }
+    return {i: marks for i, marks in found.items() if marks}
+
+
+def _marks(
+    held: Held, now: TalentInFight, move: str, skill: Skill | None, clean: bool, stopped: bool, felled: bool
+) -> dict[str, Any]:
+    p, mine = held.params, counts(held, skill)
+    match held.kind:
+        case "momentum" if move == "attack":
+            if not clean:
+                return {"streak": 0}
+            if mine:
+                return {"streak": min(int(p["cap"]), now.streak + int(p["per"]))}
+        case "riposte":
+            if move == "attack" and now.riposte:
+                return {"riposte": False}
+            if move == "guard" and stopped and mine:
+                return {"riposte": True}
+        case "echo" if skill is not None and skill.pool is not None:
+            return {"echo_form": skill.form if clean and mine else None}
+        case "windfall" if felled and p.get("affinities") and mine:
+            return {"gleaned": True}
     return {}
 
 
-def extra_loot_rolls(state: GameState, data: GameData) -> int:
-    """`windfall` (D-156): more loot rolls after a won fight; a tied Talent only when one of its affinities'
-    skills felled a foe."""
-    fight = state.fight
-    if fight is None or kind(state, data) != "windfall":
-        return 0
-    p = params(state, data)
-    return int(p["rolls"]) if not p.get("affinities") or fight.gleaned else 0
+def extra_loot_rolls(state: GameState, data: GameData) -> list[str]:
+    """`windfall` (D-156): the name of a Talent for each extra loot roll after a won fight; a tied Talent only
+    when one of its affinities' skills felled a foe."""
+    if state.fight is None:
+        return []
+    return [
+        t.label
+        for t in working(state, data, "windfall")
+        if not t.params.get("affinities") or t.in_fight(state).gleaned
+        for _ in range(int(t.params["rolls"]))
+    ]
 
 
-def refund(state: GameState, data: GameData, skill: Skill) -> bool:
+def refund(state: GameState, data: GameData, skill: Skill) -> Held | None:
     """`refund` (D-197): a failed skill of the Talent's affinity gives its cost back."""
-    return kind(state, data) == "refund" and params(state, data)["target"] in skill.affinities
+    return next((t for t in working(state, data, "refund") if t.params["target"] in skill.affinities), None)
 
 
-def cure_ready(state: GameState, data: GameData) -> bool:
+def cure_ready(state: GameState, data: GameData) -> Held | None:
     """`cure` (D-197): an Injury to lift, and enough days since the last one the Talent lifted."""
-    if kind(state, data) != "cure" or not state.injuries:
-        return False
-    last = state.talent_cured_on
-    return last is None or state.day - last >= int(params(state, data)["days"])
+    if not state.injuries:
+        return None
+    return next(
+        (
+            t
+            for t in working(state, data, "cure")
+            if t.own.cured_on is None or state.day - t.own.cured_on >= int(t.params["days"])
+        ),
+        None,
+    )
 
 
 def finds_chosen(state: GameState, data: GameData) -> int:
     """`choose_find` (D-197): how many of a gathering's finds the character picks."""
-    return int(params(state, data)["picks"]) if kind(state, data) == "choose_find" else 0
+    return sum(int(t.params["picks"]) for t in working(state, data, "choose_find"))
 
 
 def no_waste(state: GameState, data: GameData) -> bool:
     """`no_waste` (D-197): a failed craft keeps its materials, a failed gathering still brings one find."""
-    return kind(state, data) == "no_waste"
+    return one(state, data, "no_waste") is not None
 
 
 def gift_serves(p: dict[str, Any], purpose: str) -> bool:
@@ -148,18 +166,19 @@ def gift_serves(p: dict[str, Any], purpose: str) -> bool:
     return purpose in GIFT_PURPOSES if p.get("purpose") == ANY_PURPOSE else purpose == p.get("purpose")
 
 
-def work_bonus(state: GameState, data: GameData, work: str) -> tuple[str, int] | None:
+def work_bonuses(state: GameState, data: GameData, work: str) -> list[tuple[str, int]]:
     """`tradecraft` (D-156): a bonus on the profession's `works` (craft, gather). `choose_find` and `no_waste`
     add only what their facets have grown (D-197)."""
     if state.profession is None:
-        return None
-    p, chosen = params(state, data), kind(state, data)
-    grown = int(p.get("check_bonus", 0))
-    if grown and (chosen == "no_waste" or (chosen == "choose_find" and work == "gather")):
-        return (label(state, data), grown)
-    if chosen != "tradecraft":
-        return None
-    return (label(state, data), int(p["bonus"])) if work in p["works"] else None
+        return []
+    found = []
+    for t in working(state, data, "tradecraft", "choose_find", "no_waste"):
+        if t.kind == "tradecraft":
+            n = int(t.params["bonus"]) if work in t.params["works"] else 0
+        else:
+            n = int(t.params["check_bonus"]) if t.kind == "no_waste" or work == "gather" else 0
+        found += [(t.label, n)] if n else []
+    return found
 
 
 PARTS = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth"}  # Of `distrust_magic`, in words.
@@ -168,42 +187,44 @@ PARTS = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth"}  # Of `distrust_
 def part_less(state: GameState, data: GameData, amount: int) -> int:
     """`distrust_magic` (D-216): what a blow by magic or a healing skill comes to, less its `part` rounded
     down; anything else as it is."""
-    if kind(state, data) != "distrust_magic":
-        return amount
-    return amount - amount // int(params(state, data)["part"])
+    held = one(state, data, "distrust_magic")
+    return amount if held is None else amount - amount // int(held.params["part"])
 
 
-def label(state: GameState, data: GameData) -> str:
-    """The Talent as a bonus is labelled: the player's name for it, else its own."""
-    chosen = talent(state, data)
-    return state.talent_name or (chosen.name if chosen else "Talent")
-
-
-def kind(state: GameState, data: GameData) -> str | None:
-    """The kind of the Talent at work: None with no Talent, or while it is silent (D-207)."""
-    chosen = talent_limits.acting(state, data)
-    return chosen.kind if chosen else None
+def name_of(state: GameState, data: GameData, wanted: str) -> str:
+    """What the Talent held of this kind is called, a silent one too, for a line about what it did."""
+    return next((t.label for t in every(state, data) if t.kind == wanted), "Talent")
 
 
 def refusal(state: GameState, data: GameData, wanted: str) -> str | None:
-    """Why a Talent of this kind cannot be used now, or None: another is held, it was used too lately, or it
-    is silent (D-207)."""
-    chosen = talent(state, data)
-    if chosen is None or chosen.kind != wanted:
+    """Why no Talent of this kind can be used now, or None: none is held, it was used too lately, or it is
+    silent (D-207)."""
+    whys = [talent_limits.refusal(state, t) for t in every(state, data) if t.kind == wanted]
+    if not whys:
         return "no Talent of the character's does this"
-    return talent_limits.refusal(state, params(state, data), label(state, data))
+    return None if None in whys else whys[0]
 
 
-def offer_talents(sim: Simulation, swap: bool = False, legend: bool | None = None) -> None:
+def ready(state: GameState, data: GameData, wanted: str) -> Held:
+    """The Talent of this kind that can be used now, or Rejected with why there is none."""
+    if why := refusal(state, data, wanted):
+        raise Rejected(why)
+    return next(t for t in working(state, data, wanted) if talent_limits.refusal(state, t) is None)
+
+
+def offer_talents(
+    sim: Simulation, swap: bool = False, legend: bool | None = None, adds: bool = False
+) -> None:
     """Offer three Talents that work for the character (`talent_draw`, D-197). `legend` settles beforehand
-    whether one is Legendary (`fate.start`)."""
+    whether one is Legendary (`fate.start`). `adds`: the pick joins those held (D-256); `swap`: it takes the
+    place of the one held."""
     state, data = sim.state, sim.rules.data
     if data.talents is None:
         return
     owed = talent_draw.from_before(state)
     picks = talent_draw.draw(state, data, sim.rng, swap, legend)
     if picks:
-        extra: dict[str, Any] = {"swap": True} if swap else {}
+        extra: dict[str, Any] = {"swap": True} if swap else {"adds": True} if adds else {}
         if owed or not swap:
             extra["draw"] = talent_draw.DRAW
         sim.emit("talent_offered", {"options": picks, **extra})
@@ -211,24 +232,24 @@ def offer_talents(sim: Simulation, swap: bool = False, legend: bool | None = Non
 
 def stale(state: GameState) -> bool:
     """An open first offer made by an older draw: nobody has picked, so it is drawn again (D-197)."""
-    return state.talent is None and bool(state.talent_offers) and state.talent_draw < talent_draw.DRAW
+    return not state.talents and bool(state.talent_offers) and state.talent_draw < talent_draw.DRAW
 
 
 def legend_swap_due(state: GameState) -> bool:
     """The one swap offer of a fated character who chose a Talent before the Legendaries (D-207 (4)). It waits
     for a fight to end."""
-    chose = state.talent is not None and not state.talent_offers
+    chose = len(state.talents) == 1 and not state.talent_offers
     return chose and state.fight is None and talent_draw.from_before(state)
 
 
 def swap_due(state: GameState, data: GameData) -> bool:
     """One swap offer: for a fated character who chose before the Legendaries, or for a Talent chosen before
-    the rule kinds (D-079): named, unsettled, no open offer."""
+    the rule kinds (D-079): named, unsettled, no open offer. Nobody who holds several is owed one (D-256)."""
     if legend_swap_due(state):
         return data.talents is not None
     if data.talents is None or not data.talents.featured_kinds or state.talent_swap_done:
         return False
-    return state.talent is not None and state.talent_name is not None and not state.talent_offers
+    return len(state.talents) == 1 and state.talents[0].name is not None and not state.talent_offers
 
 
 def due(state: GameState) -> bool:
@@ -237,13 +258,13 @@ def due(state: GameState) -> bool:
     from before D-059 (opening gods drawn) keeps the old order: once it has a class or walks the Unwritten
     path."""
     started = not state.opening_gods or state.class_id is not None or bool(state.flags.get("unwritten_path"))
-    return state.created and started and state.talent is None and (not state.talent_offers or stale(state))
+    return state.created and started and not state.talents and (not state.talent_offers or stale(state))
 
 
-def unnamed(state: GameState) -> bool:
-    """A chosen Talent the player has not named. It keeps its base name, and naming it never blocks a turn
-    (D-080 (11))."""
-    return state.talent is not None and state.talent_name is None
+def unnamed(state: GameState) -> HeldTalent | None:
+    """The first Talent held that the player has not named. It keeps its base name, and naming it never blocks
+    a turn (D-080 (11))."""
+    return next((t for t in state.talents if t.name is None), None)
 
 
 def ensure_talent_offer(sim: Simulation) -> None:
@@ -256,67 +277,93 @@ def ensure_talent_offer(sim: Simulation) -> None:
 
 
 def swap_open(state: GameState) -> bool:
-    return state.talent is not None and bool(state.talent_offers)
+    return bool(state.talents) and bool(state.talent_offers) and not state.talent_adds
 
 
 def choose_talent(sim: Simulation, talent_id: str) -> None:
     """Pick from the open offer. With a Talent already held, the offer is the one swap: a pick swaps it and
-    asks for a new name (facets stay by tier), and `keep` declines (D-079)."""
+    asks for a new name (facets stay by tier), and `keep` declines (D-079). An offer that `adds` is for one
+    more (D-256)."""
     state = sim.state
     if talent_id == "keep":
         if not swap_open(state):
             raise Rejected("there is no swap offer to decline")
-        sim.emit("talent_swap_declined", {"talent": state.talent})
+        sim.emit("talent_swap_declined", {"talent": state.talents[0].id})
         return
-    if state.talent is not None and not swap_open(state):
+    if state.talents and not state.talent_offers:
         raise Rejected("the character already has a Talent")
     if talent_id not in state.talent_offers:
         raise Rejected(f"{talent_id} is not on offer")
     chosen = sim.rules.data.talent_of(talent_id)
     assert chosen is not None
-    if state.talent is not None:
-        sim.emit("talent_swapped", {"from": state.talent, "to": talent_id})
+    if talent_id in state.talent_ids:
+        raise Rejected(f"the character already has {chosen.name}")
+    if swap_open(state):
+        sim.emit("talent_swapped", {"from": state.talents[0].id, "to": talent_id})
         return
-    sim.emit(
-        "talent_chosen", {"talent": talent_id, "name": chosen.name, "rarity": chosen.rarity, "settled": True}
-    )
+    more = {"adds": True} if state.talents else {}
+    pick = {"talent": talent_id, "name": chosen.name, "rarity": chosen.rarity, "settled": True}
+    sim.emit("talent_chosen", pick | more)
     gain_facets(sim, 1)  # A save already past Tier 1 gets the facets of the tiers it has reached (A10).
 
 
-def name_talent(sim: Simulation, name: str) -> None:
-    """A11: 2 to 40 characters of letters, spaces, apostrophes and hyphens; names need not be unique."""
-    name = " ".join(name.split())
-    if sim.state.talent is None:
+def named_as(state: GameState, data: GameData, wanted: str) -> Held:
+    """The Talent held that goes by this id or name, its own or the player's, or Rejected."""
+    known, said = every(state, data), " ".join(wanted.split()).casefold()
+    found = next((t for t in known if said in (t.id, t.label.casefold(), t.row.name.casefold())), None)
+    if found is None:
+        raise Rejected(f"the character's Talents are {', '.join(t.id for t in known) or 'none yet'}")
+    return found
+
+
+def name_talent(sim: Simulation, name: str, talent_id: str | None = None) -> None:
+    """A11: 2 to 40 characters of letters, spaces, apostrophes and hyphens; names need not be unique. With no
+    Talent said, it is for the first one without a name, else for the newest."""
+    state, name = sim.state, " ".join(name.split())
+    if not state.talents:
         raise Rejected("choose a Talent before naming it")
+    if talent_id is None:
+        held = (unnamed(state) or state.talents[-1]).id
+    else:
+        held = named_as(state, sim.rules.data, talent_id).id
     if not 2 <= len(name) <= 40 or not _NAME.match(name) or not any(c.isalpha() for c in name):
         raise Rejected("a Talent's name is 2 to 40 letters, with spaces, apostrophes or hyphens")
-    sim.emit("talent_named", {"name": name})
+    sim.emit("talent_named", {"talent": held, "name": name})
 
 
 def gain_facets(sim: Simulation, old_tier: int) -> None:
-    """A facet per tier entered, Tier 2 to 7 (A10); the Unwritten enter tiers by Crossings (D-119)."""
+    """A facet per tier entered, Tier 2 to 7 (A10), for each Talent that has growth steps; the Unwritten enter
+    tiers by Crossings (D-119)."""
     state, data = sim.state, sim.rules.data
-    if not _grows(state, data):
-        return
-    for tier in range(max(2, old_tier + 1), min(state.tier, 7) + 1):
-        if tier in state.talent_facets:
+    for held in every(state, data):
+        if not _grows(held, data):
             continue
-        payload = {"tier": tier, "params": _after(state, data, tier), "talent": state.talent}
-        sim.emit("talent_facet_gained", {**payload, "name": label(state, data)})
+        for tier in range(max(2, old_tier + 1), min(state.tier, 7) + 1):
+            if tier in held.own.facets:
+                continue
+            after = grown(data, held.row, [*held.own.facets, tier])
+            shown = {k: v for k, v in after.items() if k != "check_bonus" or v}
+            payload = {"tier": tier, "params": shown, "talent": held.id, "name": held.label}
+            sim.emit("talent_facet_gained", payload)
 
 
-def _grows(state: GameState, data: GameData) -> bool:
-    """Whether the Talent held has growth steps. A Legendary has none until the growth round (D-207 (5))."""
-    chosen = talent(state, data)
-    return chosen is not None and data.talents is not None and bool(data.talents.growth.get(chosen.kind))
+def _grows(held: Held, data: GameData) -> bool:
+    """Whether the Talent has growth steps. A Legendary has none until the growth round (D-207 (5))."""
+    return data.talents is not None and bool(data.talents.growth.get(held.row.kind))
 
 
-def _after(state: GameState, data: GameData, tier: int) -> dict[str, Any]:
-    state.talent_facets.append(tier)
-    try:
-        return {k: v for k, v in params(state, data).items() if k != "check_bonus" or v}
-    finally:
-        state.talent_facets.remove(tier)
+WAYS = (1, 2)  # The two ways each Talent can grow (D-256).
+
+
+def grow(sim: Simulation, talent_id: str, way: int) -> None:
+    """One Talent held grows in one of its two ways; it may take the other another time (D-256). Nothing
+    offers this yet, and no way does anything: MF18.S3 brings both."""
+    held = named_as(sim.state, sim.rules.data, talent_id)
+    if way not in WAYS:
+        raise Rejected("a Talent grows in way 1 or 2")
+    if way in held.own.ways:
+        raise Rejected(f"{held.label} has grown that way already")
+    sim.emit("talent_grown", {"talent": held.id, "way": way, "name": held.label})
 
 
 # Words for each kind's rule, filled from the current params. The page, the sheet and the Ledger use these.
@@ -803,46 +850,39 @@ _STEP_WORDS: dict[str, Callable[[int], str]] = {
 }
 
 
-def stands_left(state: GameState, data: GameData) -> int:
-    """Unfallen saves left in this fight (D-084); 0 without a `last_stand` Talent or outside a fight."""
-    if kind(state, data) != "last_stand" or state.fight is None:
-        return 0
-    return max(0, int(params(state, data)["saves"]) - state.fight.stands_used)
+def stand_ready(state: GameState, data: GameData) -> Held | None:
+    """The `last_stand` Talent with an Unfallen save left in this fight (D-084)."""
+    if state.fight is None:
+        return None
+    mine = working(state, data, "last_stand")
+    return next((t for t in mine if t.in_fight(state).stands < int(t.params["saves"])), None)
 
 
 def pays_from(state: GameState, data: GameData) -> str | None:
     """The pool an Iron Breath Talent may pay a mana cost from (D-084), else None."""
-    if kind(state, data) != "pool_swap":
-        return None
-    return str(params(state, data)["pays_from"])
+    held = one(state, data, "pool_swap")
+    return str(held.params["pays_from"]) if held is not None else None
 
 
-def pays_in(state: GameState, data: GameData) -> str | None:
-    """What a `price_swap` Talent pays a mana cost in, `hp` or `coin` (D-197), else None."""
-    return str(params(state, data)["pays"]) if kind(state, data) == "price_swap" else None
+def safe_swap(state: GameState, data: GameData) -> bool:
+    """Whether overspending the pool Iron Breath pays from brings no backlash: its Tier 3 facet."""
+    return any(t.params.get("no_backlash") for t in working(state, data, "pool_swap"))
 
 
-def tolls_left(state: GameState, data: GameData) -> int:
-    """Failed checks a `toll` Talent can still turn today (D-197)."""
-    if kind(state, data) != "toll":
-        return 0
-    used = state.toll_used if state.toll_day == state.day else 0
-    return max(0, int(params(state, data)["uses"]) - used)
+def pays_in(state: GameState, data: GameData, what: str) -> Held | None:
+    """The `price_swap` Talent that pays a mana cost in `hp` or `coin` (D-197)."""
+    return next((t for t in working(state, data, "price_swap") if t.params["pays"] == what), None)
+
+
+def day_left(state: GameState, held: Held) -> int:
+    """Uses left today of an `innate` gift (D-079) or a `toll` (D-197)."""
+    return max(0, int(held.params["uses"]) - held.own.used_on(state.day))
 
 
 def holds_left(state: GameState, data: GameData) -> int:
     """Spells a `held_spell` Talent can still hold before a full rest (D-197)."""
-    if kind(state, data) != "held_spell":
-        return 0
-    return max(0, int(params(state, data)["spells"]) - state.spells_held)
-
-
-def gift_left(state: GameState, data: GameData) -> int:
-    """Odd Gift uses left today (D-079); 0 without an `innate` Talent."""
-    if kind(state, data) != "innate":
-        return 0
-    used = state.gift_used if state.gift_day == state.day else 0
-    return max(0, int(params(state, data)["uses"]) - used)
+    held = one(state, data, "held_spell")
+    return max(0, int(held.params["spells"]) - state.spells_held) if held is not None else 0
 
 
 def _and(items: Sequence[int | str], word: str = "and") -> str:
@@ -850,22 +890,17 @@ def _and(items: Sequence[int | str], word: str = "and") -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + f" {word} " + words[-1]
 
 
-def next_facet(state: GameState, data: GameData) -> str | None:
+def next_facet(state: GameState, data: GameData, held: Held) -> str | None:
     """The next growth step, for the Character tab: "At Tier 2: ..."."""
-    chosen = talent(state, data)
-    if chosen is None or not _grows(state, data):
+    if not _grows(held, data):
         return None
     if state.level == 0 and not state.unwritten:  # Crossings bring facets (D-119).
         return None
-    upcoming = [t for t in range(max(2, state.tier + 1), 8) if t not in state.talent_facets]
-    if not upcoming:
+    facets = held.own.facets
+    tier = next((t for t in range(max(2, state.tier + 1), 8) if t not in facets), None)
+    if tier is None:
         return None
-    tier = upcoming[0]
-    state.talent_facets.append(tier)
-    try:
-        return f"At Tier {tier}: {rule(chosen.kind, params(state, data))}"
-    finally:
-        state.talent_facets.remove(tier)
+    return f"At Tier {tier}: {rule(held.kind, grown(data, held.row, [*facets, tier]))}"
 
 
 # Kinds called on with a move, and their act (MP3.S13, D-207).
@@ -883,61 +918,91 @@ CALLED = {
 }
 
 
-def act_of(state: GameState, data: GameData) -> str | None:
-    now = kind(state, data)
-    if now is None:
-        return None
-    if now == "held_spell":
+def act_of(held: Held) -> str | None:
+    """What calling on it with a move does, or None for one that works by itself."""
+    if held.kind == "held_spell":
         return "release"  # Called on like a `once`, while a spell is held.
-    if now in CALLED:
-        return CALLED[now]
-    return str(params(state, data)["act"]) if now == "once" else None
+    return str(held.params["act"]) if held.kind == "once" else CALLED.get(held.kind)
 
 
-def uses_left(state: GameState, data: GameData) -> int:
+def callable_now(state: GameState, data: GameData) -> list[Held]:
+    """The Talents at work that a move can call on."""
+    return [t for t in working(state, data) if act_of(t) is not None]
+
+
+def with_act(state: GameState, data: GameData, act: str | None) -> Held | None:
+    """The first Talent at work whose act this is. Of the acts the rules ask about by name, no two Talents
+    share one."""
+    return next((t for t in callable_now(state, data) if act_of(t) == act), None)
+
+
+def called(state: GameState, data: GameData, args: FightMove) -> Held | None:
+    """The Talent this move calls on: the one named, else the only one the move could call on (D-256). None
+    when it calls on none, or none can be called on."""
+    if not args.talent:
+        return None
+    able = callable_now(state, data)
+    if args.which_talent is not None:
+        named = named_as(state, data, args.which_talent)
+        if named.id not in [t.id for t in able]:
+            raise Rejected(f"{named.label} is not one to call on in a fight")
+        return named
+    if len(able) > 1:
+        from pantheon.engine.talent_moves import RIDES  # It imports this module.
+
+        fitting = [t for t in able if args.move in RIDES[str(act_of(t))]]
+        if len(fitting) != 1:
+            ids = ", ".join(t.id for t in fitting or able)
+            raise Rejected(f"say in which_talent which Talent is called on: {ids}")
+        able = fitting
+    return next(iter(able), None)
+
+
+def uses_left(state: GameState, held: Held) -> int:
     """How often the Talent can still be called on in this fight."""
-    if state.fight is None or act_of(state, data) is None:
+    if state.fight is None or act_of(held) is None:
         return 0
-    if kind(state, data) == "held_spell":
+    if held.kind == "held_spell":
         return int(state.held_spell is not None)
-    if kind(state, data) in ("own_heal", "all_or_nothing", "push_luck"):
+    if held.kind in ("own_heal", "all_or_nothing", "push_luck"):
         return 1  # On any attack it can ride.
-    return max(0, int(params(state, data)["uses"]) - state.fight.talent_uses)
+    return fight_left(state, held)
 
 
-def _called_now(state: GameState, chosen: Talent) -> bool:
-    return chosen.kind in ("once", "held_spell", *CALLED) and state.fight is not None
+def fight_left(state: GameState, held: Held) -> int:
+    """What is left in this fight of a Talent's `uses` a fight."""
+    return max(0, int(held.params["uses"]) - held.in_fight(state).uses) if state.fight is not None else 0
 
 
-def _now(state: GameState, data: GameData) -> str:
+def _now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent is doing at this moment, after its rule on the sheet."""
-    if state.guest is not None:
+    if state.guest is not None and held.kind == "guest":
         names = [s.name for s in data.skills if s.id in state.guest_skills]
         spells = f" ({_and(names)})" if names else ""
         return f" Visiting now: {data.affinities.label(state.guest)}{spells}."
-    if state.guest_skills and kind(state, data) == "morning_gift":
-        return f" Lent now: {_and([s.name for s in data.skills if s.id in state.guest_skills])}."
-    if kind(state, data) == "befriend":
+    if silent := talent_limits.silent_words(state, held):
+        return silent
+    if state.morning_skill and held.kind == "morning_gift":
+        return f" Lent now: {_and([s.name for s in data.skills if s.id == state.morning_skill])}."
+    if held.kind == "befriend":
         return _friend_now(state)
     kept = next((t.name for t in data.own_things if t.id == state.own_kept), None)
-    if kept is not None and kind(state, data) == "own_carry":
+    if kept is not None and held.kind == "own_carry":
         return f" Kept for the next fight: {kept}."
-    if state.own_early and kind(state, data) == "own_early":
+    if state.own_early and held.kind == "own_early":
         return " Ready for your next roll." if state.own_early == "armed" else " Used until your next fight."
-    from pantheon.engine import adapted_talents, legend_fights, mix_talents  # They import this module.
+    if state.held_spell is not None and held.kind == "held_spell":
+        spell = row_of(data.skills, state.held_spell)
+        return f" Held now: {state.held_spell if spell is None else spell.name}."
+    from pantheon.engine import adapted_talents, legend_fights, legend_rolls, mix_talents  # They import us.
 
-    if noted := adapted_talents.now(state, data) or mix_talents.now(state, data):
-        return noted
-
-    if said := legend_fights.now(state, data):
-        return said
-    spell = row_of(data.skills, state.held_spell)
-    held = state.held_spell if spell is None else spell.name
-    from pantheon.engine import legend_rolls  # It reads the skills' rules, which read this module.
-
-    if kept_luck := legend_rolls.now(state, data):
-        return kept_luck
-    return f" Held now: {held}." if held else talent_limits.now(state, params(state, data))
+    return (
+        adapted_talents.now(state, data, held)
+        or mix_talents.now(state, data, held)
+        or legend_fights.now(state, data, held)
+        or legend_rolls.now(state, data, held)
+        or talent_limits.now(state, held)
+    )
 
 
 def _friend_now(state: GameState) -> str:
@@ -948,20 +1013,24 @@ def _friend_now(state: GameState) -> str:
     return f" In your next fight: {state.friend}." if state.friend else ""
 
 
-def summary(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The screen's `talent`: name, rarity, rule, the Talent it came from and the next growth step."""
-    chosen = talent(state, data)
-    if chosen is None:
-        return None
-    now = _now(state, data)
+def summaries(state: GameState, data: GameData) -> list[dict[str, Any]]:
+    """Each Talent held for the screen: name, rarity, rule, the Talent it came from and the next growth
+    step."""
+    return [_summary(state, data, t) for t in every(state, data)]
+
+
+def _summary(state: GameState, data: GameData, held: Held) -> dict[str, Any]:
+    now = _now(state, data, held)
+    in_play = state.fight is not None and held.kind in ("once", "held_spell", *CALLED)
+    left = uses_left(state, held) if not silent_left(state, held.own) else 0
     return {
-        "id": chosen.id,
-        "name": state.talent_name or chosen.name,
-        "named": state.talent_name is not None,
-        "base": chosen.name,
-        "rarity": chosen.rarity.capitalize(),
-        "rule": rule(chosen.kind, params(state, data)) + now,
+        "id": held.id,
+        "name": held.label,
+        "named": held.own.name is not None,
+        "base": held.row.name,
+        "rarity": held.row.rarity.capitalize(),
+        "rule": rule(held.kind, held.params) + now,
         "now": now.strip(),
-        "next": next_facet(state, data),
-        **({"fight_uses": uses_left(state, data)} if _called_now(state, chosen) else {}),
+        "next": next_facet(state, data, held),
+        **({"fight_uses": left} if in_play else {}),
     }

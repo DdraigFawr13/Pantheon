@@ -14,6 +14,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import _trade_view
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.schemas import OUTSIDE_KINDS, Talent
+from tests.engine import one_talent
 from tests.engine.test_affinity_rite import _choices, made
 from tests.engine.test_magic import DATA, RULES, fight, force, move, of
 
@@ -185,7 +186,7 @@ def test_d197_a_mend_that_is_not_clean_cures_nothing(force: Any) -> None:
     sim = _holding("steady_mender", MEND)
     sim.emit("injury_gained", HURT)
     assert _mend(sim).accepted
-    assert len(sim.state.injuries) == 1 and sim.state.talent_cured_on is None
+    assert len(sim.state.injuries) == 1 and one_talent.held(sim.state).cured_on is None
 
 
 # Work -------------------------------------------------------------------------------------------------------

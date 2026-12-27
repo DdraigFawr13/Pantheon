@@ -159,7 +159,7 @@ def test_the_affinity_path_scenes_start_with_what_they_test(tmp_path: Path, caps
             states[scene] = db.load_state(db.latest_timeline() or "")
     assert [t.id for t in own_paths.started(states["paths"], data)] == ["hidden", "momentum", "carried_marks"]
     assert [t.id for t in own_paths.carried(states["paths"], data)] == ["hidden", "momentum"]
-    assert states["joined"].talent == "repeat_combination" and own_paths.ruled(states["joined"], data)
+    assert states["joined"].talent_ids == ["repeat_combination"] and own_paths.ruled(states["joined"], data)
     assert own_talents.can_spend_early(states["early"], data)
 
 

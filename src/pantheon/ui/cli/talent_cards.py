@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, talents
+from pantheon.engine import affinity, talents, talents_held
 from pantheon.engine.magic import hit_length
 from pantheon.engine.state import GameState
 from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed
@@ -130,10 +130,10 @@ def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
     return _writers()[talent.kind](Held(state, data, talent))
 
 
-def talent_view(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The screen's `talent`: what the engine says of the one held, and its card."""
-    said, chosen = talents.summary(state, data), data.talent_of(state.talent)
-    return {**said, "about": talent_card(state, data, chosen)} if said is not None and chosen else said
+def talent_views(state: GameState, data: GameData) -> list[dict[str, Any]]:
+    """For the screen, each Talent held: what the engine says of it, and its card."""
+    held = zip(talents.summaries(state, data), talents_held.every(state, data), strict=True)
+    return [{**said, "about": talent_card(state, data, t.row)} for said, t in held]
 
 
 # Skills and affinities --------------------------------------------------------------------------------------

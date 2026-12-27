@@ -88,6 +88,7 @@ from pantheon.engine.state import (
     Grudge,
     Tie,
 )
+from pantheon.engine.talents_held import working
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.traits import next_momentum, trait_of
 from pantheon.world.schemas import GameData, Skill
@@ -373,9 +374,10 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
     """HP lost to blows, or to held harm as it comes off: what saves from a Down is tried first."""
     state = sim.state
     amount = min(rare_story.share_harm(sim, amount), state.hp)  # Blood Kin takes half first (D-208).
-    if amount and amount >= state.hp and talents.stands_left(state, sim.rules.data):
+    stand = talents.stand_ready(state, sim.rules.data) if amount and amount >= state.hp else None
+    if stand is not None:
         # Unfallen: a blow that would Down the character leaves 1 HP instead, `saves` times a fight (D-084).
-        sim.emit("last_stand", {"talent": state.talent, "name": talents.label(state, sim.rules.data)})
+        sim.emit("last_stand", {"talent": stand.id, "name": stand.label})
         amount = state.hp - 1
     held = effects.sustaining(state.fight) if state.fight is not None else None
     if amount and amount >= state.hp and held is not None:
@@ -487,14 +489,14 @@ def _end_exchange(
     walled: bool = False,
     hitters: Sequence[Foe] = (),
     hurt: int = 0,
-    talent: dict[str, Any] | None = None,
+    talent: dict[str, dict[str, Any]] | None = None,
     target: str | None = None,
     settling: bool = False,
     act: str = "",
     opened: int = 0,
 ) -> int:
     """Close the exchange; returns the HP a `regrow` mended at its end. `talent`: the new Talent kinds' fight
-    marks (D-156). `target`: the foe the player aimed at, for the companion (MF.S6), who holds
+    marks, by Talent id (D-156). `target`: the foe the player aimed at, for the companion (MF.S6), who holds
     back while the character is `settling` one (D-189). `act`: what the move was, and `opened`: where its
     events begin, for the affinities' own paths (MP3)."""
     state = sim.state
@@ -562,7 +564,7 @@ def _end_exchange(
             "intents": intents,
             "momentum": momentum,
             "attacked": attacked,
-            **({"talent": talent} if talent else {}),
+            **({"talents": talent} if talent else {}),
             **({"oath_regen": oath_regen} if oath_regen else {}),
             **ticked,
             **wall,
@@ -651,14 +653,15 @@ def _lend_element(sim: Simulation, acting: list[Foe], damage: int) -> str | None
     """Stolen Weave (`turncoat`): a damaging blow from a foe with an element lends that element to the next
     skills; the first such foe by id lends, and a new lending replaces the old (D-079)."""
     state, data = sim.state, sim.rules.data
-    if not damage or talents.kind(state, data) != "turncoat" or state.fight is None:
+    thieves = working(state, data, "turncoat")
+    if not damage or not thieves or state.fight is None:
         return None
     lender = next(
         (f for f in sorted(acting, key=lambda f: f.id) if f.affinity and _blow_percent(sim, f) > 0), None
     )
     if lender is None:
         return None
-    skills = int(talents.params(state, data)["skills"])
+    skills = sum(int(t.params["skills"]) for t in thieves)
     sim.emit("element_lent", {"element": lender.affinity, "foe": lender.id, "skills": skills})
     return f"{lender.name}'s {lender.affinity} lingers for the next spell."
 
@@ -870,7 +873,7 @@ def further_targets(state: GameState, data: GameData, skill: Skill | None) -> in
     counts = [int(a.params["foes"]) - (a.kind == "tie") for a in acts if a.kind in ("chain", "spread", "tie")]
     counts.append(own.goes_on(state, data, skill, acts))
     one_more = any(a.kind == "throw" for a in acts)
-    one_more = one_more or adapted_talents.second_target_left(state, data)
+    one_more = one_more or adapted_talents.second_target_left(state, data) is not None
     return max(most, *counts, int(one_more), 0)
 
 
@@ -1400,7 +1403,7 @@ def resolve_exchange(
     if move == "item" and not state.fight.extra_move and (said_item := own.hands_over(sim)) is not None:
         sim.emit("extra_move_granted", {"tag": said_item} | first)  # MF7: the thing was handed over.
         return _first_of_two(sim, [f"{said_item}."], hits, left, opened)
-    if second:  # A Surge: the second move comes before the foes' blows (D-102).
+    if second and state.fight.standing:  # A Surge: the second move comes before the foes' blows (D-102).
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if turned_skill is not None and outcome is not None and ended is None:
@@ -1419,7 +1422,9 @@ def resolve_exchange(
     if two or (
         act in talent_moves.ON_TOP and ended is None and state.fight.standing
     ):  # Spell in Hand (D-197).
-        name = talents.label(state, sim.rules.data)
+        called = talents.with_act(state, sim.rules.data, act)
+        assert called is not None
+        name = called.label
         done = {"talent": True, "tag": name, "attacked": opens, "struck": struck, "block": block}
         sim.emit("extra_move_granted", done | first)
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
@@ -1434,7 +1439,7 @@ def resolve_exchange(
         block = min(100, block + state.fight.held_block)
         words.append(f"What was let go first stops {state.fight.held_block} percent of what comes.")
     if state.fight.free_move and ended is None and state.fight.standing:  # Second Wind (D-197).
-        name = talents.label(state, sim.rules.data)
+        name = talents.name_of(state, sim.rules.data, "second_wind")
         spent = {"talent": True, "tag": name, "attacked": opens, "struck": struck}
         if trick is not None:  # What it stops waits for the blows, after the next move (D-254).
             spent["block"] = max(block, state.fight.held_block)
@@ -1535,7 +1540,7 @@ def resolve_exchange(
     words += late
     percent, warded = rare_field.ward(sim, percent, hitters)  # Spell Trigger (D-208).
     words += warded
-    stands, sustained = state.fight.stands_used, state.fight.sustain_used
+    sustained = state.fight.sustain_used
     triggers = sum(e.kind == "trigger" for e in state.fight.self_effects)
     shell, before = state.fight.shell, len(sim.events)
     damage, held = _hurt(sim, percent, "blows in the exchange")
@@ -1551,8 +1556,7 @@ def resolve_exchange(
         words.append("A blow that would bring the character down does not: Sustain leaves 1 HP.")
     if sum(e.kind == "trigger" for e in state.fight.self_effects) < triggers:
         words.append("A blow that would bring the character down does not: a trigger keeps them standing.")
-    if state.fight.stands_used != stands:
-        name = talents.label(state, sim.rules.data)
+    for name in [p["name"] for t, p in sim.events[before:] if t == "last_stand"]:
         words.append(f"A blow that would bring the character down does not: {name} stays up at 1 HP.")
     if damage:
         words.append(f"Blows land for {damage} HP, leaving {state.hp}.")

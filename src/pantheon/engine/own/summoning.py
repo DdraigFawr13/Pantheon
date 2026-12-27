@@ -19,6 +19,7 @@ from pantheon.engine.own.parts import (
     Later,
     Path,
     Turn,
+    aimed,
     burn,
     chosen,
     doing,
@@ -176,8 +177,8 @@ class YourCreature(Path):
         choice: str | None,
     ) -> list[str]:
         if (rush := doing(acts, "rush")) is not None:
-            foe = next(f for f in fight_of(sim.state).reachable if f.id == target)
-            _strikes(sim, foe, int(rush.params["hits"]))
+            if (foe := aimed(sim.state, target)) is not None:
+                _strikes(sim, foe, int(rush.params["hits"]))
             return []
         if (call := doing(acts, "creature")) is None:
             return []
@@ -544,7 +545,8 @@ class WingedGuardian(Mine):
         if choice == LIFT_YOU:
             note(sim, GUARDIAN, _now(sim.state) + row.params["turns"] - 1)
             return ["Great wings close around the character."]
-        foe = next(f for f in fight_of(sim.state).reachable if f.id == target)
+        if (foe := aimed(sim.state, target)) is None:
+            return []
         put(sim, foe, AWAY, row.params["exchanges"], f"{row.name}: {AWAY} ({row.params['exchanges']})")
         note(sim, FALLS, _now(sim.state) + row.params["exchanges"] - 1, foe)
         return [f"Great wings carry {foe.name} up and away."]

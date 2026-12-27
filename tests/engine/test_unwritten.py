@@ -11,6 +11,7 @@ from pantheon.engine.state import GameState, xp_to_next
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.trial_scene import face, open_trial
 
 assert WORLD.data is not None
@@ -134,7 +135,7 @@ def test_d119_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch()
         if face(trial) == "ascend":
             state = trial.state
             assert state.tier == 2 and state.renown == 11 and state.level == 0
-            assert 2 in state.talent_facets and state.branch_offers == []
+            assert 2 in one_talent.held(state).facets and state.branch_offers == []
             assert affinity_cap(state) == 3
             return
     pytest.fail("no seed in 1 to 79 ascended")
