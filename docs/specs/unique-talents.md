@@ -63,7 +63,7 @@ One PR each, each in a fresh session.
 | S11b | Feats: the word on every page, the new rhythm, S3c's 18 as feats (PR 476), owed choices kept | nothing |
 | S11c | The parts of the other 19 affinities, as a list to veto from. Texts only, so it runs beside S11b. Written: `unique-talent-parts.md` | approved |
 | S11d | The Talent in the engine: moments, changes, gifts, the deal, the page; every pair of a moment and a change measured; switched off. Built: D-261 "S11d as built" | S11b, S11c |
-| S11e | Fated and Legendary, characters in play, and switched on for everyone | S11d |
+| S11e | Fated and Legendary, characters in play, and switched on for everyone. Built: D-261 "S11e as built" | S11d |
 
 S3d follows S11b. S7e is not touched.
 

@@ -1,8 +1,8 @@
 """Rerolls of one part of a new character: the Talents alone, or the affinities alone (D-246).
 
 A Talent hand is drawn as creation draws the first offer, from the character's own seed (ENG-03), so no odds
-change. When the affinities are rolled again the Talents on offer stay, but for one that would do nothing with
-the new affinities.
+change. A unique Talent is made of the affinities, so each roll of those has hands of its own (D-261). Where
+none are dealt, the Talents on offer stay, but for one that would do nothing with the new affinities.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pantheon.engine.rng import RngStreams, reroll_seeds
 from pantheon.engine.state import GameState
 from pantheon.engine.talents import first_offer, stale
 from pantheon.engine.timeline import Simulation
-from pantheon.engine.unique import parts
+from pantheon.engine.unique.kept import KIND
 from pantheon.world.schemas import GameData
 
 
@@ -25,16 +25,23 @@ def talent_hands(
     creation left it, so a pick made since then changes none of them."""
     if data.talents is None or sheet.talents or not sheet.talent_offers or stale(sheet):
         return []
-    seeds = reroll_seeds(seed, count, "talents")
-    return [first_offer(sheet, data, RngStreams.from_seed(s), had) for s in seeds]
+    dice = [RngStreams.from_seed(s) for s in reroll_seeds(seed, count, "talents")]
+    if not any(t.startswith(f"{KIND}_") for t in sheet.talent_offers):
+        # Made before there were unique ones: as they were dealt.
+        return [talent_draw.draw(sheet, data, rng, swap=False) for rng in dice]
+    return [first_offer(sheet, data, rng, had) for rng in dice]
+
+
+def hands_of(
+    sheet: GameState, data: GameData, seed: int, count: int, had: Collection[str]
+) -> list[list[str]]:
+    """The offer of a character as creation leaves it, and then its rerolls."""
+    return [[*sheet.talent_offers], *talent_hands(sheet, data, seed, count, had)]
 
 
 def keep_talents(sheet: GameState, data: GameData, hands: list[list[str]]) -> list[list[str]]:
     """These offers as the character on `sheet` can have them. A Talent that would do nothing for it gives way
     to one of its own offer: a Rare one for a Rare one, and one of another kind of rule, if it can."""
-    if parts.dealt(sheet, data):  # Made of the affinities: with others, the character's own offer (D-261).
-        whole = [all(parts.fits(sheet, data, t) for t in hand) for hand in hands]
-        return [hand if ok else [*sheet.talent_offers] for hand, ok in zip(hands, whole, strict=True)]
     fits = talent_draw.workable(sheet, data)
     kind = {t.id: t.kind for t in (data.talents.talents if data.talents is not None else ())}
     found = []

@@ -45,7 +45,7 @@ def with_floor(**changes: Any) -> Any:
 def test_d206_the_odds_table() -> None:
     assert FATED.innate == DATA.affinity_rules.rite.strong == (25, 30)
     assert FATED.weaker == {"usual": (0, 2), "wild": (1, 2)} and FATED.rare_one_in == 4
-    assert (FLOOR.least, FLOOR.tries) == (288, 20)
+    assert (FLOOR.least, FLOOR.tries) == (275, 20)
 
 
 @pytest.mark.usefixtures("uncounted")
@@ -57,7 +57,7 @@ def test_d206_every_fated_start_is_in_the_lucky_quarter() -> None:
         sim = fated(seed)
         found, state = extras(sim), sim.state
         assert fate.points(state, DATA, found) >= FLOOR.least, seed
-        assert rare_talents(sim) >= 1 and len(set(state.talent_offers)) == 3, seed
+        assert len(set(state.talent_offers)) == 3, seed
         assert FATED.innate[0] <= state.affinity_values["flame"] <= FATED.innate[1], seed
         weaker[len(found)] += 1
         rare += bool(set(found) & RARE)
@@ -106,14 +106,14 @@ def test_d206_a_chosen_second_is_kept_and_does_not_count_as_rare() -> None:
         + FLOOR.awake[2]
         + FLOOR.strong[int(weaker >= 25)]
         + FLOOR.rare_extras[0]
-        + FLOOR.rare_talents[talent_draw.rare_count(DATA, state.talent_offers)]
+        + FLOOR.legends[len(LEGENDS & {*state.talent_offers})]
     )
 
 
 def test_d206_a_wild_rite_takes_it() -> None:
     for seed in range(1, 30):
         sim = made(seed, **WILD, fate="fated")
-        assert len(sim.state.affinities) in (3, 4) and rare_talents(sim) >= 1
+        assert len(sim.state.affinities) in (3, 4)
         assert max(affinity.awake(sim.state).values()) >= FATED.innate[0]
 
 

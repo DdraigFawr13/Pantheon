@@ -15,6 +15,7 @@ from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import FightMove, check_preview, own_stat, skill_price
 from pantheon.engine.traits import skill_data
+from pantheon.engine.unique import kept as unique_kept
 
 WARNS = "warns"  # On a fight move that waits: what the player is told before it rolls.
 _OWN_WAY = ("long", "weave", "talent", "trait", "rare", "choice", "grown", "talent_says")  # Decide for
@@ -48,7 +49,13 @@ def warning(state: GameState, rules: Rules, check: dict[str, Any], said: str) ->
     stat = own_stat(state, rules.data, check)["stat"]
 
     def after(outcome: Outcome) -> GameState:
-        return foretell(state, rules, foe.id, outcome, skill, stat, move.also)[0]
+        found = foretell(state, rules, foe.id, outcome, skill, stat, move.also)[0]
+        if unique_kept.of(found) is None:
+            return found
+        found = found.model_copy(deep=True)
+        assert found.fight is not None and found.fight.unique is not None
+        found.fight.unique.now = None  # A unique Talent noting the result does nothing by itself (D-261).
+        return found
 
     failed = after(Outcome.FAILURE)
     if after(Outcome.SUCCESS) != failed:

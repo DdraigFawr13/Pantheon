@@ -53,7 +53,8 @@ def waiting_lines(state: GameState, data: GameData) -> list[str]:
     if state.talent_adds:
         rows = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
         named = ", ".join(f"{t.id} ({t.name})" for t in rows)
-        found.append(f"a new feat: {named} (`session choose talent <id>`, between any two turns)")
+        what = "a unique Talent of their own" if state.talent_first else "a new feat"
+        found.append(f"{what}: {named} (`session choose talent <id>`, between any two turns)")
     if ways := options(state, data):
         named = "; ".join(f"{o['id']} ({o['name']}: {plain(o['about']['lead'])})" for o in ways)
         found.append(f"{TITLE}: {named} (`session choose talent_growth <id>`, between any two turns)")

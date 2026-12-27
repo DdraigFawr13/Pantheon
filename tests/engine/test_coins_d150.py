@@ -124,6 +124,7 @@ def test_d150_talent_offers_ignore_people_and_origin() -> None:
     assert picks[0] == picks[1] and len(picks[0]) == 3
 
 
+@pytest.mark.usefixtures("before_unique")
 def test_d153_new_talents_batch_spreads_offers() -> None:
     """D-153: 22 more Talents on existing rule kinds; across 40 characters no Talent fills half the offers."""
     from pantheon.engine import talents

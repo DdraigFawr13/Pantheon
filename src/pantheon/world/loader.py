@@ -1035,6 +1035,9 @@ def _unique_talent_problems(data: GameData, affinities: set[str]) -> list[str]:
         moment, _, change = pair.partition(" ")
         if moment not in table.moments or change not in table.changes:
             problems.append(f"unique talents: {pair} is no moment and change")
+    for gift, feat in table.repeats.items():
+        if table.gift(gift) is None or data.talent_of(feat) is None:
+            problems.append(f"unique talents: {gift} is no gift or {feat} is no feat")
     return problems
 
 

@@ -1001,6 +1001,7 @@ class UniqueTalents(_Strict):
     taken: tuple[str, ...] = ()  # Pairs, "moment change", whose name the game uses already.
     once: tuple[str, ...] = ()  # Pairs that work once a fight.
     never: tuple[str, ...] = ()  # Pairs that are not dealt.
+    repeats: dict[str, str] = Field(default_factory=dict)  # A gift, and the feat that does the same.
     affinities: dict[str, TalentParts]
 
     @cached_property
@@ -1223,7 +1224,7 @@ class FatedFloor(_Strict):
     awake: dict[int, int]  # By how many wake.
     strong: dict[int, int]  # By how many after the first are strong (D-217).
     rare_extras: dict[int, int]  # By how many beyond the first two are rare.
-    rare_talents: dict[int, int]  # By how many Talents on offer are Rare.
+    legends: dict[int, int]  # By how many Talents on offer are Legendary; a unique one has no rarity (D-261).
 
 
 class FatedRules(_Strict):
@@ -1245,7 +1246,7 @@ class FatedRules(_Strict):
             (floor.awake, range(2, 3 + most)),
             (floor.strong, range(3)),
             (floor.rare_extras, range(1 + most)),
-            (floor.rare_talents, range(4)),
+            (floor.legends, range(2)),
         )
         if any(not set(wanted) <= set(row) for row, wanted in rows):
             raise ValueError("the fated floor needs points for everything a fated start can roll")

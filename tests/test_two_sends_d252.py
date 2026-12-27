@@ -44,8 +44,11 @@ def groups_at(screen: dict[str, Any], roll: int, hand: int = 0) -> list[tuple[st
     found = []
     for g in screen["choice_groups"]:
         if g["kind"] == "talent":
-            kept = screen["rerolls"][roll - 1]["hands"] if roll else {}
-            found.append(("talent", list(kept.get(str(hand), screen["talent_hands"]["hands"][hand]))))
+            hands, cards = screen["talent_hands"]["hands"], screen["talent_hands"]["cards"]
+            if roll:  # Each roll has Talents of its own (D-261).
+                own = start_picks.unpacked(screen["starts"])["talents"]
+                hands, cards = own["rows"][roll - 1], own["cards"]
+            found.append(("talent", [cards[key]["id"] for key in hands[hand]]))
         elif g["kind"] != "skill" or not roll:
             found.append((g["kind"], [o["id"] for o in g["options"]]))
     if roll:

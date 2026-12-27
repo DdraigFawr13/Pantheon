@@ -28,9 +28,8 @@ def test_the_kept_rolls_ahead_are_those_worked_out_anew() -> None:
     assert remake.ahead(choices, RULES, seed) is kept
     assert [s for s, _ in kept] == list(reroll_seeds(seed, remake.BATCH))
     fresh = conftest._REAL_AHEAD(choices, RULES, seed)
-    shown = remake.talents_shown(own, DATA, [own.talent_offers])
     for _ in range(2):  # Worked out, then given again.
-        assert remake.rows(kept, DATA, shown) == conftest._REAL_ROWS(fresh, DATA, shown)
+        assert remake.rows(kept, DATA) == conftest._REAL_ROWS(fresh, DATA)
         assert start_picks.cards([(seed, own), *kept], DATA) == conftest._REAL_STARTS(
             [(seed, own), *fresh], DATA
         )

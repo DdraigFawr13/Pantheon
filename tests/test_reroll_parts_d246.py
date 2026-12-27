@@ -6,6 +6,8 @@ from typing import Any
 import pytest
 
 from pantheon.engine import rerolls, talent_draw
+from pantheon.engine.unique import parts
+from pantheon.ui.cli import start_picks
 from tests.conftest import WORLD
 from tests.test_remake_d244 import FATED
 from tests.test_session import Game
@@ -22,8 +24,10 @@ def game(tmp_path: Path, capsys: Any) -> Game:
 
 def _hand(screen: dict[str, Any], roll: int, hand: int) -> list[str]:
     """The Talents the page has in view beside affinity roll `roll`, 0 being the character's own."""
-    kept = screen["rerolls"][roll - 1]["hands"] if roll else {}
-    return list(kept.get(str(hand), screen["talent_hands"]["hands"][hand]))
+    if not roll:
+        return list(screen["talent_hands"]["hands"][hand])
+    talents = start_picks.unpacked(screen["starts"])["talents"]  # Each roll has its own (D-261).
+    return [talents["cards"][key]["id"] for key in talents["rows"][roll - 1][hand]]
 
 
 def test_eng_03_a_rerolled_talent_is_taken_and_nothing_else_changes(game: Game, tmp_path: Path) -> None:
@@ -52,44 +56,54 @@ def test_d246_only_a_talent_of_a_hand_can_be_taken(game: Game, tmp_path: Path) -
     assert game.state()[0].talent_offers == state.talent_offers
 
 
-def test_d246_a_hand_is_drawn_by_the_rules_of_the_first_offer(game: Game, tmp_path: Path) -> None:
+def test_d261_a_hand_is_dealt_by_the_rules_of_the_first_offer(game: Game, tmp_path: Path) -> None:
     for extra in (FATED, ("--fresh", "--ruleset", "affinity", "--second", "space")):
         hands = _create(game, tmp_path, *extra)["talent_hands"]["hands"]
-        fits = talent_draw.workable(game.state()[0], DATA)
-        assert all(len(set(h)) == 3 and set(h) <= fits for h in hands)
-        if game.state()[0].fated:
-            assert all(talent_draw.rare_count(DATA, h) for h in hands)
+        state = game.state()[0]
+        legends = {t.id for t in talent_draw.legends(state, DATA)}
+        skills = talent_draw.in_reach(state, DATA)
+        for hand in hands:
+            assert len(set(hand)) == 3 and all(t.startswith("unique_") for t in hand[:2])
+            assert hand[2] in legends or hand[2].startswith("unique_")
+            made = [t.split("_")[1:3] for t in hand if t.startswith("unique_")]
+            assert all(parts.suits(DATA, part, skills) for pair in made for part in pair)
 
 
-def test_eng_03_new_affinities_keep_the_talents_in_view(game: Game, tmp_path: Path) -> None:
+def test_eng_03_each_roll_of_the_affinities_has_talents_of_its_own(game: Game, tmp_path: Path) -> None:
+    """D-261: what the page shows beside a roll is what the character it makes is offered."""
     first, before = _create(game, tmp_path, *FATED), game.state()[0]
-    rows = first["rerolls"]
-    clean = next((r, h) for r in range(1, 21) for h in range(1, 21) if str(h) not in rows[r - 1]["hands"])
-    mixed = next((r, int(h)) for r in range(1, 21) for h in rows[r - 1]["hands"])
-    for roll, hand in (clean, mixed):
+    assert first["talent_hands"]["per_roll"] and not any(r["hands"] or r["cards"] for r in first["rerolls"])
+    seen = []
+    for roll, hand in ((1, 0), (4, 3), (20, 2)):
         shown = _hand(first, roll, hand)
         code, out = game("remake", str(roll), first["timeline"], "--talents", str(hand))
         assert code == 0, out
-        after = game.state()[0]
-        assert after.talent_offers == shown
-        assert set(shown) <= talent_draw.workable(after, DATA)  # Each does something for it.
-        assert after.stats == before.stats
-        assert _screen(game, tmp_path)["rolled"]["affinities"] == rows[roll - 1]["affinities"]
+        after, screen = game.state()[0], _screen(game, tmp_path)
+        assert after.talent_offers == shown and after.stats == before.stats
+        assert screen["rolled"]["affinities"] == first["rerolls"][roll - 1]["affinities"]
+        assert shown == screen["talent_hands"]["hands"][0]  # Rerolling goes on from the hand taken.
+        seen.append(tuple(shown))
         first = _create(game, tmp_path, "--fresh", *FATED)  # The same seed: the same character again.
-        rows = first["rerolls"]
-    assert _hand(first, *clean) == first["talent_hands"]["hands"][clean[1]]
+    assert len({*seen, tuple(before.talent_offers)}) == 4
 
 
+def test_d261_a_page_with_no_room_brings_fewer_talents_for_each_roll(
+    game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    whole = _create(game, tmp_path, *FATED)
+    size, talents = len(start_picks.page_text(whole)), start_picks.unpacked(whole["starts"])["talents"]
+    assert {len(hands) for hands in talents["rows"]} == {21}
+    monkeypatch.setattr(start_picks, "PAGE_BYTES", size - 10)
+    less = _screen(game, tmp_path)
+    fewer = start_picks.unpacked(less["starts"])["talents"]
+    assert [hands[: len(fewer["rows"][0])] for hands in talents["rows"]] == fewer["rows"]
+    assert {len(hands) for hands in fewer["rows"]} == {11} and len(start_picks.page_text(less)) < size
+
+
+@pytest.mark.usefixtures("before_unique")
 def test_d246_a_talent_gives_way_only_where_it_would_do_nothing(game: Game, tmp_path: Path) -> None:
-    first = _create(game, tmp_path, *FATED)
-    hands = first["talent_hands"]["hands"]
-    for row in first["rerolls"]:
-        cards = first["talent_hands"]["cards"] | row["cards"]
-        for number, now in row["hands"].items():
-            was = hands[int(number)]
-            assert len(set(now)) == 3 and set(now) <= set(cards)
-            assert [a for a, b in zip(was, now, strict=True) if a == b] == [t for t in was if t in now]
-            assert talent_draw.rare_count(DATA, now)  # A fated offer still holds a Rare one.
+    """For a character whose first offer was drawn before the unique ones."""
+    _create(game, tmp_path, *FATED)
     state = game.state()[0]
     fits = talent_draw.workable(state, DATA)
     assert DATA.talents is not None
@@ -97,6 +111,20 @@ def test_d246_a_talent_gives_way_only_where_it_would_do_nothing(game: Game, tmp_
     kept = next(t for t in sorted(fits) if t not in state.talent_offers)
     [now] = rerolls.keep_talents(state, DATA, [[kept, misfit]])
     assert now[0] == kept and now[1] in state.talent_offers
+
+
+def test_d261_an_offer_from_before_the_unique_ones_stays_as_it_was_dealt(
+    game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new character left unpicked over the change: their three and every reroll they were shown."""
+    assert DATA.unique_talents is not None
+    monkeypatch.setitem(DATA.unique_talents.__dict__, "dealt", False)
+    was = _create(game, tmp_path, *FATED)
+    monkeypatch.setitem(DATA.unique_talents.__dict__, "dealt", True)
+    now = _screen(game, tmp_path)
+    assert now["talent_hands"]["hands"] == was["talent_hands"]["hands"]
+    assert not any(t.startswith("unique_") for hand in now["talent_hands"]["hands"] for t in hand)
+    assert all(t.startswith("unique_") for t in _hand(now, 3, 0)[:2])  # A new roll is a new character.
 
 
 def test_d246_a_wrong_hand_changes_nothing(game: Game, tmp_path: Path) -> None:
@@ -110,7 +138,10 @@ def test_d246_no_talent_rerolls_once_the_opening_begins(game: Game, tmp_path: Pa
     _create(game, tmp_path)
     game.choose_start()
     assert game("begin")[0] == 0
-    assert _screen(game, tmp_path)["talent_hands"] == {"hands": [], "cards": {}}
+    assert _screen(game, tmp_path)["talent_hands"] == {
+        **{"hands": [], "cards": {}},
+        "per_roll": False,
+    }
 
 
 def test_d246_the_page_turns_talents_itself_and_sends_the_ones_in_view() -> None:
