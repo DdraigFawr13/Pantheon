@@ -306,7 +306,7 @@ def test_d236_a_storys_standing_says_what_the_character_did(monkeypatch: pytest.
         for i, after in (("a", "You spared the ferryman, and the town woke."), ("b", "The bell rang."))
     )
     sim = meet()
-    story = type("Story", (), {"id": "s", "name": "The Ferry"})()
+    story = type("Story", (), {"id": "s", "name": "The Ferry", "loop": None})()
     step = type("Step", (), {"id": "b", "on_done": BeatEffects(), "ways": ways})()
     for way in "ab":
         arcs.close(sim, story, step, "done", "x", way)

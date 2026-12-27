@@ -136,7 +136,7 @@ class CarryAVoice(Joined):
         person = trust.find(state, target)
         if person is None:
             return f"{target} is not someone the character has met"
-        if person.gone:
+        if person.away:
             return trust.out_of_reach(person)
         used = state.skill_notes.get(row.id, {}).get("day")
         return f"{row.name} works once a day outside a fight" if used == state.day else None

@@ -6,7 +6,7 @@ What goes by chance is rolled on the `world` stream.
 
 from __future__ import annotations
 
-from pantheon.engine import rare_story, rifts, settle, trust
+from pantheon.engine import rare_story, settle, trust
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, helped_at
@@ -51,8 +51,7 @@ TASK = "hook"  # In Set a Task's notes: the thread that stands for the task.
 
 def _last_floor(sim: Simulation) -> bool:
     """A rift's last floor, whose guardian must be beaten (D-189)."""
-    here = rifts.current(sim.state, sim.rules.data)
-    return here is not None and here[1].n == here[0].floors[-1].n
+    return settle.last_guardian(sim.state, sim.rules.data)
 
 
 def _half(foe: Foe) -> int:
@@ -136,7 +135,7 @@ class EndAllCurses(Joined):
 
     def no_use(self, state: GameState, data: GameData, row: OwnThing, target: str) -> str | None:
         person = trust.find(state, target)
-        return trust.out_of_reach(person) if person is not None and person.gone else None
+        return trust.out_of_reach(person) if person is not None and person.away else None
 
     def use(self, sim: Simulation, row: OwnThing, target: str) -> str:
         """On the character, on someone they know, or on anyone else the story has at hand."""
@@ -202,7 +201,7 @@ class CallThemBack(Joined):
 
     def no_use(self, state: GameState, data: GameData, row: OwnThing, target: str) -> str | None:
         person = trust.find(state, target)
-        if person is None or person.fate == "":
+        if person is None or not person.away:
             return None  # Someone the story has just seen die; it alone knows.
         if person.fate != "dies":
             return f"{trust.out_of_reach(person)}, not dead"
@@ -337,8 +336,10 @@ class SetATask(Joined):
         name, _, what = (part.strip() for part in target.partition(":"))
         if not name or not what:
             return "target must be who, a colon and the one thing they must do: Osk: bring back the bell"
+        if state.nothing_lasts:  # A story's own rift (D-264).
+            return "whoever is asked in here will have forgotten it at the next beginning"
         person = trust.find(state, name)
-        if person is not None and person.gone:
+        if person is not None and person.away:
             return trust.out_of_reach(person)
         if rare_story.beaten(state, name) is not None:
             return None

@@ -163,6 +163,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
         "offer_story",  # Only while a written story may start or is under way (D-236).
         "find_truth",  # Only while one is under way (D-236).
         "hold_end",  # Only while a scene tells a story's end (D-236).
+        "skip_hours",  # Only in one kind of written story's rift (D-264).
         "make_deal",
         "ask_truth",
         "use_rare_skill",
@@ -364,6 +365,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "offer_story",  # Only while a story is near or under way (D-236; tests/test_stories_d236.py).
         "find_truth",  # Only while one is under way (D-236; tests/test_stories_s3_d236.py).
         "hold_end",  # Only while a scene tells a story's end (D-236; tests/test_story_promises_d236.py).
+        "skip_hours",  # Only in one kind of story's rift (D-264; tests/test_strange_rift_d264.py).
         "make_deal",  # Each offered only to who holds its Talent (D-207; test_legend_people_d207.py).
         "ask_truth",
         "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).

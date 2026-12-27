@@ -22,9 +22,24 @@ CORE_LOOT = "rift_core"  # The loot table a closed core rolls, if rewards.yaml h
 
 
 def _rift_of(state: GameState, data: GameData, rift_id: str) -> Rift | None:
-    """A rift from canon, or an open small one from the save (MF.S4)."""
+    """A rift from canon, an open small one from the save (MF.S4), or a loop story's own (D-264)."""
     small = small_rifts.find(state, rift_id)
-    return small.rift if small is not None else data.rift_of(rift_id)
+    return small.rift if small is not None else data.rift_of(rift_id) or _of_story(data, rift_id)
+
+
+def _of_story(data: GameData, story: str) -> Rift | None:
+    """The rift a loop story plays in (MF11.S9b, D-264): one floor with the story's id, no foes, no core."""
+    arc = data.arc_of(story)
+    if arc is None or arc.loop is None:
+        return None
+    inside = arc.loop.rift
+    floor = RiftFloor(n=1, tier=inside.tier, name=inside.name, text=inside.text, foes=())
+    return Rift(id=arc.id, name=inside.name, place=arc.loop.place, floors=(floor,))
+
+
+def _no_floors(state: GameState) -> None:
+    if state.in_story_rift:
+        raise Rejected("in here there is nothing to clear, no way further down and no core: play its story")
 
 
 def current(state: GameState, data: GameData) -> tuple[Rift, RiftFloor] | None:
@@ -74,7 +89,8 @@ def _floor_payload(rift: Rift, floor: RiftFloor) -> dict[str, Any]:
 def enter(sim: Simulation, rift_id: str, reason: str) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     wanted = rift_id.strip().lower()
-    known = [*data.rifts, *(r.rift for r in state.small_rifts)]
+    own = _of_story(data, state.story.id) if state.story is not None else None
+    known = [*data.rifts, *(r.rift for r in state.small_rifts), *([own] if own is not None else [])]
     rift = next((r for r in known if r.id == wanted), None) or next(
         (r for r in known if r.name.lower() == wanted), None
     )
@@ -92,12 +108,17 @@ def enter(sim: Simulation, rift_id: str, reason: str) -> dict[str, Any]:
         raise Rejected(f"{rift.name} is closed for good")
     if state.place != rift.place:
         raise Rejected(f"{rift.name} is entered at its own place; travel_to {rift.place} first")
-    sim.emit("rift_entered", {**_floor_payload(rift, rift.floors[0]), "reason": reason})
+    story = {"story": True} if rift is own else {}
+    arc, loop = data.arc_of(rift.id), state.story.loop if state.story is not None else None
+    if story and arc is not None and arc.loop is not None and loop and loop.used_up(arc.loop.passes):
+        raise Rejected(f"{rift.name} takes nobody in again")
+    sim.emit("rift_entered", {**_floor_payload(rift, rift.floors[0]), **story, "reason": reason})
     return _floor_payload(rift, rift.floors[0])
 
 
 def descend(sim: Simulation, reason: str) -> dict[str, Any]:
     rift, floor = _here(sim)
+    _no_floors(sim.state)
     if not is_clear(sim.state, rift, floor.n):
         raise Rejected(f"floor {floor.n} is not clear; win its fight and clear_floor first")
     below = rift.floor(floor.n + 1)
@@ -111,6 +132,7 @@ def clear_floor(sim: Simulation, reason: str) -> dict[str, Any]:
     """A floor whose fight was won is cleared once: floor XP, and a loot roll if the table exists."""
     state, data = sim.state, sim.rules.data
     rift, floor = _here(sim)
+    _no_floors(sim.state)
     assert state.rift is not None
     if is_clear(state, rift, floor.n):
         raise Rejected(f"floor {floor.n} is already clear")
@@ -146,6 +168,7 @@ def close_core(sim: Simulation, reason: str) -> dict[str, Any]:
     rolls the core's loot and takes the character out: the rift is closed for good."""
     state, data = sim.state, sim.rules.data
     rift, floor = _here(sim)
+    _no_floors(sim.state)
     small = small_rifts.find(state, rift.id)
     if rift.core is None and small is None:
         raise Rejected(f"{rift.name} has no core to destroy")
@@ -223,7 +246,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
     else:
         rift, floor = found
         floors = [(rift, f) for f in (floor, rift.floor(floor.n + 1)) if f is not None]
-    if not floors:
+    if not any(f.foes for _, f in floors):
         return []
     return [
         "The only foes a rift's floor has (start_fight with kind; put no other in the story there, and never "
@@ -239,9 +262,9 @@ def lines(state: GameState, data: GameData) -> list[str]:
 
 def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> None:
     """Inside a rift every foe is a kind from the floor's list (D-116), and every fight there is the floor's
-    group size (D-134)."""
+    group size (D-134). A story's own rift has rules of its own (`engine/story_loop.py`)."""
     found = current(state, data)
-    if found is None:
+    if found is None or state.in_story_rift:
         return
     rift, floor = found
     if floor.group is not None and len(kinds) != floor.group:

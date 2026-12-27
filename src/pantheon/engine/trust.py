@@ -81,7 +81,7 @@ def known(state: GameState, name: str) -> Npc:
     person = find(state, name)
     if person is None:
         raise Rejected(f"{name} is not someone the character knows; introduce_npc them first")
-    if person.gone:
+    if person.away:
         raise Rejected(out_of_reach(person))
     if rare_story_state.in_ice(state, person.id):
         raise Rejected(f"{person.name} is in the ice, and nothing reaches them until it thaws")
@@ -89,7 +89,9 @@ def known(state: GameState, name: str) -> Npc:
 
 
 def out_of_reach(person: Npc) -> str:
-    """Why nothing can be done with someone who is gone."""
+    """Why nothing can be done with someone who is away."""
+    if person.shut_in:
+        return f"{person.name} is still in there, and cannot be reached from out here"
     return {
         "goes": f"{person.name} has gone their own way for good",
         "dies": f"{person.name} is dead",
@@ -199,7 +201,7 @@ def persuade(sim: Simulation, person: Npc) -> str:
 def warmed(person: Npc, day: int) -> str:
     """That they have warmed to the character today, and whether that is all one day gives (D-242); empty on
     any other day, for someone out of reach, and while a betrayal holds them back."""
-    if person.gone or person.betrayed or person.warm_day != day or not person.warm_today:
+    if person.away or person.betrayed or person.warm_day != day or not person.warm_today:
         return ""
     if person.warm_today >= FULL_WARMTH:
         return "warmed to you, as much as one day allows"
@@ -219,6 +221,8 @@ def already_warm(deed: dict[str, Any]) -> str:
 
 def fate_words(person: Npc) -> str:
     """Why they are out of reach, for the narrator; empty while they are not."""
+    if person.shut_in:
+        return " Still in there: out of reach while the character is outside."
     return {
         "lost": " Lost: left behind and never found.",
         "goes": " Gone their own way for good.",
@@ -252,7 +256,7 @@ def person_line(person: Npc, day: int | None = None) -> str:
 def close_promise(sim: Simulation, hook_id: int, kept: bool, missed: bool = False) -> None:
     hook = next(h for h in sim.state.hooks if h.id == hook_id)
     person = find(sim.state, hook.who)
-    if person is None or person.gone or not hook.promise:
+    if person is None or person.away or not hook.promise:
         return
     end = "and kept your word" if kept else "and missed the day" if missed else "and did not"
     text = f"You promised to {hook.promise}, {end}."
@@ -292,6 +296,8 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
     visits = [h for h in state.hooks if h.visit]
     if state.wonders.dead_since is not None:  # Nobody visits the dead (False Death, D-208).
         return None
+    if state.in_story_rift:  # Nor finds a way in there (D-264).
+        return None
     if state.fight is not None or state.downed or any(not h.resolved for h in visits):
         return None
     if visits and state.day - (visits[-1].day or 0) < VISIT_GAP_DAYS:
@@ -300,7 +306,7 @@ def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None
         n
         for n in state.npcs
         if n.id != skip
-        and not n.gone
+        and not n.away
         and not rare_story_state.in_ice(state, n.id)
         and not any(h.companion_step and not h.resolved and h.who == n.name for h in state.hooks)
         and (state.companion is None or n.id != state.companion.npc)

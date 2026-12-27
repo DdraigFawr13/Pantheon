@@ -6,6 +6,8 @@ lore files; each turn adds the known people and places (engine fields plus every
 the chapter summaries and any released secret, then asks for the terms this turn puts in play.
 
 Each public lore file's opening, the text before its first `##` heading, is always sent (the core digest).
+A section's table of places is sent in part: what lies near, and what is named now. So a new place in canon
+takes no room from other lore.
 Nothing secret or sealed is indexed unless the engine has released it (NAR-02).
 """
 
@@ -23,6 +25,8 @@ from pantheon.storage.db import Summary
 from pantheon.world.loader import World
 
 LORE_CAP = 4_000  # Estimated tokens for the whole layer, the core digest included (D-086 Builder notes).
+PLACES_NEAR = 10  # Rows of one region's places sent unasked, first in canon first; others wait to be named.
+_MORE_PLACES = "(Canon has more places; these are the ones near or named now.)"
 # Sent whole in the cached system block (layer 2) or at the opening, so never indexed again here.
 _NOT_INDEXED = ("overview", "power_tiers", "pantheon", "protagonist_seed")
 _STATIC = "section"
@@ -183,6 +187,11 @@ def _short(name: str) -> str:
     return name[4:] if name.lower().startswith("the ") else name
 
 
+def _row_name(line: str) -> str:
+    """The first cell of a Markdown table's row, without its bold marks; empty for any other line."""
+    return line.split("|")[1].strip(" *") if line.startswith("|") else ""
+
+
 class LoreIndex:
     """The in-memory FTS5 index over public lore, rebuilt from `world/` once per process."""
 
@@ -253,6 +262,32 @@ class LoreIndex:
             if term.lower() not in (t.lower() for t in out):
                 out.append(term)
         return out
+
+    def places_now(self, state: GameState, said: str) -> set[str]:
+        """The places worth a row this turn: where the character is, each one that `said`, an open hook or the
+        written story at hand names, and the first `PLACES_NEAR` of this region and of any region named."""
+        data = self.world.data
+        if data is None:
+            return set()
+        texts = [said, *(h.description for h in state.hooks if not h.resolved)]
+        held = state.story or state.story_near
+        if held is not None and (arc := data.arc_of(held.id)) is not None:
+            texts.append(arc.model_dump_json())
+        text = "\n".join(texts)
+        places = data.regions.places
+        now = {p.name for p in places if p.id == state.place or _contains(text, _short(p.name))}
+        for region in data.regions.regions:
+            if region.id == state.region or _contains(text, _short(region.name)):
+                now.update([p.name for p in places if p.region == region.id][:PLACES_NEAR])
+        return now
+
+    def _only_places(self, body: str, now: set[str]) -> str:
+        """The section without the table rows of places that are not in `now`."""
+        data = self.world.data
+        every = {p.name for p in data.regions.places} if data is not None else set()
+        lines = body.split("\n")
+        kept = [ln for ln in lines if (name := _row_name(ln)) not in every or name in now]
+        return "\n".join([*kept, "", _MORE_PLACES]) if len(kept) < len(lines) else body
 
     def _dynamic_rows(
         self, state: GameState, summaries: list[Summary], skip: str
@@ -325,9 +360,12 @@ class LoreIndex:
         rows = [("secret", i, i, self.world.by_id(i).body) for i in pinned]
         terms = self.terms(state, player_input, last_scene)
         rows += [r for r in self._search(terms) if not (r[0] == "secret" and r[1] in pinned)]
+        now = self.places_now(state, f"{player_input}\n{last_scene}")
         texts = {s.text for s in summaries}
         told = {t for t in texts if t in skip} | {body for kind, _, _, body in rows if kind == "chapter"}
         for kind, ref, heading, body in rows:
+            if kind == _STATIC:
+                body = self._only_places(body, now)
             if kind in ("person", "place"):  # The search read all of it; what is told already stays out.
                 body = "\n".join(ln for ln in body.split("\n") if ln not in told)
             text = self._render(kind, ref, heading, body)

@@ -6,7 +6,7 @@ from there. What goes by chance is rolled on the `world` stream, as the ground's
 
 from __future__ import annotations
 
-from pantheon.engine import bestiary, rifts, settle
+from pantheon.engine import bestiary, settle
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import guarding, has_effect
@@ -311,8 +311,7 @@ class TurnToStone(Joined):
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
         later = []
-        here = rifts.current(sim.state, sim.rules.data)
-        guardian = here is not None and here[1].n == here[0].floors[-1].n
+        guardian = settle.last_guardian(sim.state, sim.rules.data)
         for foe in fight_of(sim.state).standing:
             step = self._step(sim.state, foe)
             if step == 3 and foe.threat != "elite" and not guardian:

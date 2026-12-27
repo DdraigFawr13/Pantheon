@@ -21,6 +21,7 @@ from pydantic import ValidationError
 from pantheon.world.companions import place_of
 from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.names import name_words, same_name
+from pantheon.world.loop_arcs import loop_problems, pass_problems
 from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData, StoryEnding, StoryFoes, StoryMeeting
 from pantheon.world.yamlio import read_yaml
 
@@ -102,6 +103,9 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
     so no two stories make up the same person."""
     texts = [arc.sheet, *(t for p in arc.people for t in (p.name, p.role, p.knows, p.wants, p.voice))]
     texts += [t for f in arc.foes for t in (*f.called, f.who, f.fights, f.turn)]
+    texts += [p.as_ for p in arc.people]
+    if arc.loop is not None:
+        texts += [arc.loop.rift.text, *arc.loop.hours, *(n.text for n in arc.loop.nudges)]
     words = sum(len(text.split()) for text in texts)
     problems = [f"sheet, people and foes take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
     if len(arc.people) > MAX_PEOPLE:
@@ -109,15 +113,16 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
     notables = [n.name for n in data.regions.notables]
     seen: list[list[str]] = []
     for n, person in enumerate(arc.people, 1):
-        words_ = name_words(person.name)
-        if not words_ or any(same_name(words_, other) for other in seen):
-            problems.append(f"person {n}: a name like another's in this story")
-        seen.append(words_)
-        if person.name in notables:
-            continue
-        if any(same_name(words_, other) for other in (*taken, *map(name_words, notables))):
-            problems.append(f"person {n}: the name is taken")
-        taken.append(words_)
+        for name in filter(None, (person.name, person.as_)):
+            words_ = name_words(name)
+            if not words_ or any(same_name(words_, other) for other in seen):
+                problems.append(f"person {n}: a name like another's in this story")
+            seen.append(words_)
+            if name in notables:
+                continue
+            if any(same_name(words_, other) for other in (*taken, *map(name_words, notables))):
+                problems.append(f"person {n}: the name is taken")
+            taken.append(words_)
     return problems
 
 
@@ -125,7 +130,7 @@ def _own_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[str]
     problems = [*_sheet_problems(arc, data, taken), *_truth_problems(arc), *_foe_problems(arc, data)]
     played = {b.meeting for b in arc.beats}
     problems += [f"meeting {n} has no step" for n in range(1, arc.last_meeting + 1) if n not in played]
-    return problems
+    return problems + loop_problems(arc, data)
 
 
 def _meanwhile_problems(
@@ -253,8 +258,9 @@ def _own_when_problems(arc: Arc, text: str, data: GameData, *, step: bool = Fals
     since = beats if step else None
     beaten = {f.id for f in arc.foes if f.id is not None}
     flags = _flags_set(arc)
+    passes = arc.loop.passes if arc.loop is not None else None
     return _when_problems(
-        text, data, beats, with_ways, truths=truths, flags=flags, since=since, beaten=beaten
+        text, data, beats, with_ways, truths=truths, flags=flags, since=since, beaten=beaten, passes=passes
     )
 
 
@@ -293,6 +299,7 @@ def _when_problems(
     flags: set[str] | None = None,
     since: set[str] | None = None,
     beaten: set[str] | None = None,
+    passes: int | None = None,
 ) -> list[str]:
     """What a condition reads that it may not. With `flags` None, any flag may be read."""
     try:
@@ -302,7 +309,11 @@ def _when_problems(
     problems = []
     if _reads_since(node) != _waits(node):
         problems.append(f"when waits for turns only as since.<step> >= 1 to {MAX_WAIT}, and not under a not")
+    if passes is not None:
+        problems += pass_problems(node, passes)
     for path in sorted(node.paths()):
+        if path == "pass" and passes is not None:
+            continue
         head, _, rest = path.partition(".")
         known = {
             "flags": bool(rest) if flags is None else rest in flags,
