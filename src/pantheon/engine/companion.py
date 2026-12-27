@@ -16,11 +16,12 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import effects, foe_hp, grudges, own_story, past, talents, trust, written
+from pantheon.engine import effects, foe_hp, grudges, own_story, past, talent_ways, talents, trust, written
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.state import Ally, Beast, Companion, EventRecord, Foe, GameState, Npc
+from pantheon.engine.talents_held import Held, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import (
     AllyTrait,
@@ -351,6 +352,7 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     rules = _rules(sim.rules.data)
     chance = _act_of(sim.rules.data, ally.style, ally.act).draw
     guarded, held = ally.guarded, effects.holding(fight, companion=True) is not None
+    shade_ready, stood, spared = shade_for_ally(sim), False, []
     for foe in hitters if chance else ():
         if adapted_talents.goaded(state, foe):  # Cutting Words (D-216): it goes for the character alone.
             continue
@@ -359,6 +361,12 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
         kin = ally.hits_left <= 1 and rare_story.takes_for_kin(
             state, sim.rules.data, ally.npc, combat.blow_percent(state, sim.rules.data, foe)
         )
+        if shade_ready:  # The shade stands in front of the companion this turn (D-257).
+            shade_ready = False
+            sim.emit("shade_struck", {"foe": foe.id})
+            words.append(f"A shade takes {foe.name}'s blow, meant for {ally.name}, and is gone.")
+            spared.append(foe)
+            continue
         if held or guarded or ally.take_blows or kin:
             percent = 100 if held or guarded else ally.take_percent if ally.take_blows else 50
             how = "hold" if held else "trait" if guarded else "take" if ally.take_blows else "kin"
@@ -377,7 +385,17 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
         shielded = ally.shield > 0
         full = rules.heavy_blow_hits if foe.intent == "heavy" else 1
         most = ally.hits_left - (1 if fight.holy else 0)  # Nobody falls on holy ground (MF16).
-        hits = min(most, full - (1 if shielded else 0))
+        distrusts = talent_ways.grew(state, sim.rules.data, "distrust_magic", 1)
+        if foe.intent == "heavy" and foe.affinity and distrusts is not None:  # D-257.
+            full = max(0, full - 1)
+        hits = max(0, min(most, full - (1 if shielded else 0)))
+        if hits and hits >= ally.hits_left and not stood and (stand := _stands(sim)) is not None:
+            stood = True  # For the whole turn, as it does for the character.
+            tag = f"{stand.label}: {ally.name} would go down, and stays up"
+            sim.emit("last_stand", {"talent": stand.id, "name": stand.label, "tag": tag})
+            words.append(f"{tag}.")
+        if stood:
+            hits = min(hits, ally.hits_left - 1)
         left = ally.hits_left - hits
         sim.emit(
             "companion_hit",
@@ -398,7 +416,20 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
         )
         if not left:
             _get_hurt(sim, _tag(ally))
-    return drawn, words
+    return [*drawn, *spared], words
+
+
+def shade_for_ally(sim: Simulation) -> bool:
+    """Whether a shade waits this turn for an attack meant for the companion (D-257)."""
+    fight, held = sim.state.fight, talent_ways.grew(sim.state, sim.rules.data, "shade", 1)
+    return fight is not None and fight.shades > 0 and talent_ways.said(sim.state, held, "companion")
+
+
+def _stands(sim: Simulation) -> Held | None:
+    """`last_stand`, way 1 (D-257): its one use saves the companion, when the player says so."""
+    stand = talents.stand_ready(sim.state, sim.rules.data)
+    saves = stand is not None and stand.way(1) and talent_ways.said(sim.state, stand, "companion")
+    return stand if saves else None
 
 
 def shared(events: Sequence[EventRecord]) -> dict[str, int]:
@@ -432,13 +463,17 @@ def act(sim: Simulation, target: str | None, strike: bool = True) -> None:
 def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     """A heal, then a strike at the player's target if it still stands, else at the first foe. A foe they fell
     is not the player's (`dropped`)."""
+    from pantheon.engine import adapted_talents  # It imports this module.
+
     state, fight = sim.state, sim.state.fight
     if fight is None or fight.ally is None or not fight.ally.hits_left:
         return
     ally = fight.ally
     rule = _act_of(sim.rules.data, ally.style, ally.act)
     if rule.heal and state.mendable and not state.downed:
-        size = talents.part_less(state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100))
+        size = talents.part_less(
+            state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100), healing=True
+        )
         amount = min(state.mendable, size)
         sim.emit(
             "effect_applied",
@@ -455,7 +490,10 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
         return
     bonus = ally.hit_bonus + (ally.steady if ally.steady_left else 0)
     chance = hit_chance(sim.rules.data, ally.tier, ally.trusted, rule, foe, bonus)
-    hit = sim.rng.roll("companion", 100) <= chance
+    seen = fight.talent_marks.get(adapted_talents.ALLY_NEXT)  # Looked at already (D-257).
+    hit = (seen or sim.rng.roll("companion", 100)) <= chance
+    if seen:
+        sim.emit("talent_marked", {"set": {adapted_talents.ALLY_NEXT: 0}})
     bonded = not hit and ally.bond
     if bonded:  # Once a fight, their first miss hits instead (MF.S6b), or a beast's (Sure Bite).
         sim.emit("companion_bond", _tag(ally))
@@ -467,6 +505,8 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
             apply_condition(sim, foe, "prone", ally.prone + 1, tag="Bring Down")
         if ally.prone:
             sim.emit("beast_prone", {"name": ally.name, "foe": foe.id})
+    else:
+        adapted_talents.ally_missed(sim, foe, foe_hp.companion_hit(sim.state, sim.rules.data, ally.tier))
 
 
 class Helped(NamedTuple):
@@ -495,6 +535,10 @@ def fight_over(sim: Simulation, result: str) -> None:
     ally = fight.ally if fight is not None else None
     if ally is None or ally.hits_left or result not in ("fled", "reckoning"):
         return
+    if result == "fled" and any(
+        t.params["act"] == "flee" and t.way(1) for t in working(sim.state, sim.rules.data, "once")
+    ):
+        return  # Take the Door (D-257): they always get away too.
     until = sim.state.day + _rules(sim.rules.data).search_days
     sim.emit("companion_left_behind", {**_tag(ally), "until": until})
 

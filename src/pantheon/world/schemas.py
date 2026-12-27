@@ -844,6 +844,11 @@ class Talent(_Strict):
     excludes_trait: str | None = None  # A class id: not offered to that class (its trait already does this).
     offered: bool = True  # False: never drawn, but kept for a character who holds it (D-197).
 
+    @property
+    def rule_key(self) -> str:
+        """Its kind, or `once:<act>`: Talents with one key work alike and grow alike (D-257)."""
+        return f"once:{self.params['act']}" if self.kind == "once" else self.kind
+
     @model_validator(mode="after")
     def _params_fit_kind(self) -> Talent:
         if set(self.params) != TALENT_PARAMS[self.kind]:
@@ -874,6 +879,32 @@ class Talents(_Strict):
     growth: dict[TalentKind, tuple[GrowthStep, ...]]  # One facet per tier reached, Tier 2 to 7 (A10).
     featured_kinds: tuple[TalentKind, ...] = ()  # The one swap offer draws only from these (D-079, D-197).
     legend_one_in: int = Field(default=20, ge=1)  # An ordinary first offer holds a Legendary (D-206 (2)).
+
+
+class TalentWay(_Strict):
+    """One of the two ways a kind of Talent grows (D-257). What it does is where the kind's own rule is."""
+
+    text: str
+    built: bool = False  # Only a way that does something is offered.
+    # The words the player's choice reaches the engine in: `foe` a foe's id, `intent` a move, else itself.
+    says: dict[str, str] = Field(default_factory=dict)
+
+
+class TalentPair(_Strict):
+    """Two kinds of Talent that work together, and why, for the third Talent of an offer (D-257)."""
+
+    of: tuple[str, str]
+    why: str
+
+
+class TalentGrowth(_Strict):
+    """More Talents as a character levels, and how each grows (docs/specs/new-talents.md, D-257)."""
+
+    offers: tuple[int, ...]
+    grows: tuple[int, ...]
+    ways: dict[str, tuple[TalentWay, TalentWay]]  # By `Talent.rule_key`.
+    marks: dict[str, str]  # By affinity: the condition its mark is, for a skill that leaves none itself.
+    pairs: tuple[TalentPair, ...]
 
 
 class RareSkill(_Strict):
@@ -2437,6 +2468,7 @@ class GameData(_Strict):
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     skill_growth: SkillGrowth | None = None
+    talent_growth: TalentGrowth | None = None
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.

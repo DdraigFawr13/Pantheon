@@ -863,12 +863,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
-    const box = el("div", "wline"), skill = g.kind !== "point", grows = g.kind === "growth", many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const box = el("div", "wline"), skill = g.kind !== "point", grows = ["growth", "talent_growth"].includes(g.kind), many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const going = open ? [] : (along[g.kind] || []).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? "One more Talent to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -937,14 +937,19 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (Object.keys(along).length) all[screenPath] = along; else delete all[screenPath];
     try { localStorage.setItem(ALONG_KEY, JSON.stringify(all)); } catch {}
   }
+  // One way to grow a Talent that is still on offer (`needs`) is open once that Talent goes along (D-257).
+  const canGrow = (o) => !o.needs || (along.talent || []).includes(o.needs);
   function alongItems(s) { // Each as the page says it and as `session tap` reads it.
     if (!s || !s.created || s.dead || s.retired) return [];
     const offer = (kind) => (s.choice_groups || []).find((g) => g.kind === kind && g.waits), found = [];
-    const point = offer("point"), skill = offer("skill"), growth = offer("growth"), p = s.paths;
+    const point = offer("point"), skill = offer("skill"), growth = offer("growth"), talent = offer("talent"), grown = offer("talent_growth"), p = s.paths;
     const named = (g, id) => (g ? g.options : []).find((o) => o.id === id);
     if (point && (along.point || []).length <= point.count) (along.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
     (along.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
     (along.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
+    // D-257: a Talent and how it grows may go in one move, the Talent first.
+    (along.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `Talent: ${named(talent, id).name}`, item: `talent ${id}` }));
+    (along.talent_growth || []).filter((id) => named(grown, id) && canGrow(named(grown, id))).forEach((id) => found.push({ kind: "talent_growth", id, text: `${named(grown, id).name} grows: ${named(grown, id).about.lead}`, item: `talent_growth ${id}` }));
     if (along.paths && p && p.open && !s.fight) {
       const two = along.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
       if (two.length === 2 && !two.every((x) => x.carried)) found.push({ kind: "paths", id: null, text: `Carry ${two.map((x) => x.name).join(" and ")}`, item: `paths ${along.paths.join(" ")}` });
@@ -1093,6 +1098,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (many && picks[slotOf(g)].length > g.count) picks[slotOf(g)] = [];
       const chosen = many ? picks[slotOf(g)] : null;
       due.append(el("h2", null, g.title));
+      if (g.later) due.append(el("div", "rsub", "The Talent you choose now can grow too: choose it first."));
       if (g.more) due.append(handRow(g));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
@@ -1227,6 +1233,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // the next; the pick is sent like any other.
   let handAt = {}; // Which hand each skill pick shows, by the offer it is for.
   function handOf(s, g) {
+    if (g.kind === "talent_growth") return { ...g, options: g.options.filter(canGrow), later: !(along.talent || []).length && g.options.some((o) => !canGrow(o)) };
     if (g.kind === "talent" && talentHands(s).length > 1) return { ...g, options: talentsAt(s, rollAt.n), more: talentHands(s) };
     if (!g.more) return g;
     const cards = (startsOf(s) || {}).cards, more = g.more.map((hand) => hand.map((o) => (typeof o === "string" ? cards && cards[o] : o)));
@@ -1731,7 +1738,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const namingBox = $("naming");
   // An optional rename sits on the Character tab, under the Talent.
   function placeNaming() {
-    const tab = $("tab-character"), tc = tab.querySelector(".card.talent");
+    const tab = $("tab-character"), cards = [...tab.querySelectorAll(".card.talent")], tc = cards.find((c) => c.dataset.id === namingBox.dataset.talent) || tab.querySelector(".card.talent");
     if (!tc) { if (namingBox.parentNode !== tab) tab.prepend(namingBox); } else if (tc.nextSibling !== namingBox) tc.after(namingBox);
   }
   function renderNaming(t, blocked) {
@@ -1747,6 +1754,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (show && t.optional) dot.append(el("span", "dot"));
     if (!show) { box.replaceChildren(); box.hidden = true; return false; }
     // The Character tab is rebuilt every render, so the box (and what is typed in it) is put back each time.
+    box.dataset.talent = t.id;
     if (t.optional) placeNaming();
     else if ($("sent").nextSibling !== box) $("sent").after(box);
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
@@ -2367,7 +2375,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const talent = new DocumentFragment();
     for (const t of (s.talents || [s.talent]).filter(Boolean)) {
       const c = card(t.name, `Talent · ${t.rarity}`);
-      c.classList.add("talent");
+      c.classList.add("talent"); c.dataset.id = t.id;
       if (t.about) c.append(about(t.about)); else c.append(el("div", "talentrule", t.rule));
       if (t.now) c.append(el("div", "sub", t.now));
       if (t.next && !t.about) c.append(el("div", "sub", t.next));

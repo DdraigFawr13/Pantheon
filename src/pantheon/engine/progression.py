@@ -19,6 +19,7 @@ from pantheon.engine import (
     prices,
     rare,
     skill_growth,
+    talent_growth,
     talents,
     usable,
 )
@@ -190,6 +191,7 @@ def offer_missed_picks(sim: Simulation) -> None:
     prices.tell(sim)
     level_pace.tell(sim)
     skill_growth.offer(sim)
+    talent_growth.offer(sim)
     changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return

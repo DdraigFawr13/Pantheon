@@ -11,10 +11,10 @@ from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, talents, talents_held
+from pantheon.engine import affinity, talent_growth, talents, talents_held
 from pantheon.engine.magic import hit_length
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed
+from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed, once
 from pantheon.ui.cli.glossary import hp
 from pantheon.world.schemas import GameData, Talent
 
@@ -133,7 +133,14 @@ def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
 def talent_views(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """For the screen, each Talent held: what the engine says of it, and its card."""
     held = zip(talents.summaries(state, data), talents_held.every(state, data), strict=True)
-    return [{**said, "about": talent_card(state, data, t.row)} for said, t in held]
+    return [{**said, "about": _with_ways(state, data, t.row)} for said, t in held]
+
+
+def _with_ways(state: GameState, data: GameData, row: Talent) -> Card:
+    """The card of a Talent held, with how it has grown (D-257)."""
+    made = talent_card(state, data, row)
+    grown = [f"Grown: {text}" for text in talent_growth.taken(state, data, row.id)]
+    return once({**made, "does": [*made["does"], *grown]}) if grown else made
 
 
 # Skills and affinities --------------------------------------------------------------------------------------
@@ -531,11 +538,11 @@ def _clean(t: Held) -> Card:
 
 
 def _open(t: Held) -> Card:
-    n = t.data.combat.attack_hits["triumph"]
+    n = t.data.combat.attack_hits["success"]
     return card(
-        f"{t.often()}, make a perfect attack, but let every foe hurt you.",
+        f"{t.often()}, make an attack that is sure to work, but let every foe hurt you.",
         [
-            f"Choose it when you [[attack|attack]]. It counts as a [[roll|Triumph]]: the foe loses "
+            f"Choose it when you [[attack|attack]]. It counts as a [[roll|Success]]: the foe loses "
             f"{t.takes(n)}. You don't roll.",
             "In return, every foe that attacks this turn hurts you. That includes the foe you attack. "
             "Normally, a foe can't attack you on a turn when your attack works on it.",

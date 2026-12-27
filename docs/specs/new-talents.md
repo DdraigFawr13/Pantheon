@@ -102,7 +102,7 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 | `once: trick` | Party Tricks | It works on every foe that can see it. | It works outside a fight, once a day. |
 | `once: change` | Second Thoughts | You choose the move it makes instead. | It may hit another foe with its attack instead of you. |
 | `once: open` | Take the Hit | Only the foe you attack gets to hit you. | It works with a skill that hits every foe. |
-| `wild` | Loose Magic | When the bad result comes, you may pass it to a foe, once a fight. | You see what will happen before you cast, once a fight. |
+| `wild` | Loose Magic | When the bad result comes, a foe loses that HP instead of you, once a fight (S3b: not a whole hit). | You see what will happen before you cast, once a fight. |
 | `once: cow` | Stare Down | It works outside a fight, once a day: one person backs down. | Every weaker foe that sees it guards too. |
 | `once: settle` | Open Hand | It works again in the same fight if the first foe was the weakest one there. | The foe you settle tells you one true thing before it goes. |
 | `once: flee` | Quiet Exit | You take your companion and one other person with you. | You may come back to the same fight a turn later, unseen. |
@@ -125,7 +125,7 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 | `half_right` | Half Right | Once a day, ask which of the two is the false one. | It works on what other people tell you: one true thing, one false. |
 | `win_room` | Win the Room | People who weren't there hear of it by the next day. | It works on a crowd that is angry with you. |
 | `knows_someone` | Knows Someone | The person can stay useful: you may go back to them. | It works outside towns, in a camp, an inn or on the road. |
-| `battle_medic` | Battle Medic | You may do it on top of your move, for half as much. | It also ends one bad condition. |
+| `battle_medic` | Battle Medic | You may do it on top of your move, for a third as much (S3b; it was half). | It also ends one bad condition. |
 | `cutting_words` | Cutting Words | It works on every foe that understands you. | The foe drops its plan: a heavy attack becomes a plain one. |
 | `second_target` | Second Target | The other foe also gets the skill's mark. | It works with a companion's miss. |
 | `push_luck` | Push Your Luck | When it burns out, a short rest brings the skill back. | You may push a skill you have run out of mana for. |
@@ -149,7 +149,9 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 | S3c | The 18 new Talents for fights and those that build on another, with their ways |
 | S3d | The 6 for outside fights, and the ways of the older kinds used there |
 
-**What S2 left ready** (as its thread reported it; D-256 "S2 as built"): `talents.offer_talents(sim, adds=True)` offers one more Talent, `talents.grow(sim, id, way)` records a way but gives it no effect, rules ask `engine/talents_held.py`, and `fight_move` takes `which_talent`. The play skill and `prompts/narrator.md` still speak of one Talent, so S3b changes them.
+**S3b is built** (2026-12-27, D-257 "S3b as built"): 78 of the 116 ways of the older Talents. The words the game shows are in `world/data/talent_growth.yaml`; S3c adds a row there for each new kind (two ways, and its pairs), and S3d builds the 38 that are left.
+
+**What S2 left ready** (as its thread reported it; D-256 "S2 as built"): `talents.offer_talents(sim, adds=True)` offers one more Talent, `talents.grow(sim, id, way)` records a way but gives it no effect, rules ask `engine/talents_held.py`, and `fight_move` takes `which_talent`.
 
 A Level 4 or 7 choice shows only ways that are built, and can wait. S5 and S6b of MF18 wait for S3b only.
 

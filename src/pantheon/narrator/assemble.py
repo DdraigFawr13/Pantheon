@@ -49,6 +49,7 @@ from pantheon.engine import (
     small_rifts,
     stories,
     talent_limits,
+    talent_ways,
     talents,
     talents_held,
     titles,
@@ -364,6 +365,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **(_weave_view(state, data) if data and affinity.on(state) else {}),
         "skills": state.usable_skills,
         **({"grown_skills": grown} if data and (grown := skill_growth.told(state, data)) else {}),  # D-258.
+        **({"grown_talents": more} if data and (more := talent_ways.told(state, data)) else {}),  # D-257.
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
         **({"specialities": _speciality_view(state, data)} if state.specialities else {}),

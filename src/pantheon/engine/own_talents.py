@@ -8,9 +8,10 @@ The numbers are the Talent's params. `combat` and `tools` call these where the m
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
-from pantheon.engine import affinity, own, own_paths
+from pantheon.engine import affinity, effects, own, own_paths, talent_ways
 from pantheon.engine.own.parts import Path, heal, mark, marked
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.talents_held import Held, one
@@ -26,7 +27,26 @@ KINDS = frozenset((*STEPS, *JOINS, "own_empty", "own_heal", "own_early"))  # The
 
 
 def _mine(state: GameState, data: GameData, start: bool = False) -> OwnThing | None:
-    return own_paths.stepped(state, data, start) if affinity.on(state) else None
+    if not affinity.on(state):
+        return None
+    if start and talent_ways.grew(state, data, "own_start", 2) is not None:  # The player's choice (D-257).
+        at = state.skill_notes.get("own_start", {}).get("at")
+        if (row := _starts(state, data).get(str(at))) is not None:
+            return row
+    return own_paths.stepped(state, data, start)
+
+
+def _starts(state: GameState, data: GameData) -> dict[str, OwnThing]:
+    """By affinity, the first path carried that a fight can start a step in."""
+    found: dict[str, OwnThing] = {}
+    for row in own_paths.carried(state, data):
+        if row.step == "any":
+            found.setdefault(row.affinity, row)
+    return found
+
+
+def startable(state: GameState, data: GameData) -> list[str]:
+    return list(_starts(state, data))
 
 
 def _step(sim: Simulation, row: OwnThing, steps: int, foe: Foe | None, start: bool = False) -> list[str]:
@@ -105,6 +125,11 @@ def started(sim: Simulation) -> None:
         gives = one(state, data, "own_carry") or gives
     if gives is not None and row is not None:
         _step(sim, row, int(gives.params["steps"]), None, start=True)
+        whole = int(gives.own.kept.get("carry", 0)) if gives.kind == "own_carry" else 0
+        if whole and row.stock is not None and state.fight is not None:  # All of it, once a day (D-257).
+            own.move_stock(sim, row, max(whole, state.fight.counts.get(row.stock, 0)), f"{gives.label}. ")
+            kept_on = {k: v for k, v in gives.own.kept.items() if k != "carry"}
+            sim.emit("talent_kept", {"talent": gives.id, "keeps": kept_on})
     if early:
         sim.emit("own_early", {"to": ""})
         if early == SPENT and (first := _first_step(state, data)) is not None:
@@ -120,6 +145,10 @@ def fight_ending(sim: Simulation) -> None:
         return
     if own.RULES[row.id].holds(state, row):
         said = f"{held.label}: a step of {row.name} is kept for the next fight"
+        count = state.fight.counts.get(row.stock, 0) if row.stock is not None else 0
+        if held.way(2) and count > 1 and held.own.kept.get("day") != state.day:  # D-257.
+            sim.emit("talent_kept", {"talent": held.id, "keeps": {"carry": count, "day": state.day}})
+            said = f"{held.label}: all of your {row.name} is kept for the next fight"
         sim.emit("own_kept", {"path": row.id, "tag": said})
 
 
@@ -136,13 +165,50 @@ def missed(sim: Simulation, target: str | None) -> list[str]:
     return _step(sim, row, int(gives.params["steps"]), foe)
 
 
+def dodged(sim: Simulation) -> list[str]:
+    """Learn from Misses, way 1 (D-257): a foe's attack has missed the character."""
+    held = talent_ways.grew(sim.state, sim.rules.data, "own_on_miss", 1)
+    return missed(sim, None) if held is not None else []
+
+
+def marks_anyway(sim: Simulation, target: str | None, skill: Skill | None) -> list[str]:
+    """Learn from Misses, way 2 (D-257): once a fight, an attack skill that fails still leaves its mark."""
+    state, data = sim.state, sim.rules.data
+    held = talent_ways.grew(state, data, "own_on_miss", 2)
+    foe = next((f for f in state.fight.standing if f.id == target), None) if state.fight is not None else None
+    if held is None or foe is None or skill is None or skill.form not in _ATTACKS:
+        return []
+    if talent_ways.spent(state, held, 2):
+        return []
+    talent_ways.spend(sim, held, 2)
+    words = effects.leave_marks(sim, foe, skill)
+    return [f"{held.label}: the attack fails and still leaves its mark.", *words]
+
+
+def shared_cast(sim: Simulation, skill: Skill) -> list[str]:
+    """Shared Power, way 2 (D-257): a skill of another affinity that worked moves it, with no damage done."""
+    state, data = sim.state, sim.rules.data
+    gives, row = talent_ways.grew(state, data, "own_from_any", 2), _mine(state, data)
+    if gives is None or row is None or marked(state, SHARED) or not skill.affinities:
+        return []
+    if row.affinity in skill.affinities:
+        return []
+    mark(sim, SHARED)
+    return _step(sim, row, int(gives.params["steps"]), None)
+
+
 def shared(sim: Simulation, blow: own.Blow) -> list[str]:
     """Shared Power: a clean hit with a skill of another affinity moves it too, once a turn. Not when any hit
     does already, nor when this one has just used it up; and a joined skill of its own affinity only if
     nothing in it moves it."""
     state, data = sim.state, sim.rules.data
     gives, row = one(state, data, "own_from_any"), _mine(state, data)
-    if gives is None or row is None or blow.skill is None or not blow.hits or marked(state, SHARED):
+    if gives is None or row is None or marked(state, SHARED):
+        return []
+    if blow.skill is None and gives.way(1) and blow.hits and not own.RULES[row.id].any_hit:  # D-257.
+        mark(sim, SHARED)
+        return _step(sim, row, int(gives.params["steps"]), blow.foe)
+    if blow.skill is None or not (blow.hits or gives.way(2)):
         return []
     rule, of = own.RULES[row.id], blow.skill.affinities
     moved = row.affinity in of and (rule.fed or blow.skill.leans == row.id)
@@ -159,8 +225,46 @@ def heal_instead(sim: Simulation, hits: int) -> list[str]:
     held = one(sim.state, sim.rules.data, "own_heal")
     assert held is not None
     name = held.label
+    if talent_ways.said(sim.state, held, "companion") and _ally_hurt(sim.state, sim.rules.data):
+        return [_heal_ally(sim, held, int(held.params["percent"]) * hits)]
     healed = heal(sim, int(held.params["percent"]) * hits, name)
     return [f"{name}: {hits} extra hit{'s' if hits > 1 else ''} not struck, {healed} HP healed instead."]
+
+
+def _ally_hurt(state: GameState, data: GameData) -> int:
+    """The hits the companion in the fight has lost, if they are up."""
+    from pantheon.engine import companion  # It imports the rules below this one.
+
+    ally = state.fight.ally if state.fight is not None else None
+    return companion.full_hits(data, ally) - ally.hits_left if ally is not None and ally.hits_left else 0
+
+
+def heals_ally(state: GameState, data: GameData, says: dict[str, str]) -> Held | None:
+    """Heal Instead, way 1 (D-257): the Talent, if this move heals a companion who is hurt."""
+    held = talent_ways.grew(state, data, "own_heal", 1)
+    wants = held is not None and "companion" in says.get(held.id, "").lower().split()
+    return held if wants and _ally_hurt(state, data) else None
+
+
+def _heal_ally(sim: Simulation, held: Held, percent: int) -> str:
+    from pantheon.engine import companion
+
+    ally = sim.state.fight.ally if sim.state.fight is not None else None
+    assert ally is not None
+    full = companion.full_hits(sim.rules.data, ally)  # They count in hits, and get at least one back.
+    hits = min(math.ceil(full * percent / 100), full - ally.hits_left)
+    words = f"{ally.name} gets back {hits} hit{'' if hits == 1 else 's'}"
+    part = {"skill": held.id, "by": held.label, "name": ally.name, "part": "mend", "hits": hits}
+    sim.emit("ally_part", {**part, "words": words})
+    return f"{held.label}: {words}."
+
+
+def won(sim: Simulation) -> None:
+    """Heal Instead, way 2 (D-257): what is still held as a fight is won heals once more."""
+    state, data = sim.state, sim.rules.data
+    held, row = talent_ways.grew(state, data, "own_heal", 2), _mine(state, data)
+    if held is not None and row is not None and own.RULES[row.id].holds(state, row):
+        heal(sim, int(held.params["percent"]), held.label)
 
 
 def _empty(state: GameState, data: GameData) -> Held | None:
@@ -169,7 +273,20 @@ def _empty(state: GameState, data: GameData) -> Held | None:
     if gives is None or state.fight is None:
         return None
     stock = next((t.stock for t in own.running(state, data).values() if t.stock is not None), None)
-    return gives if stock is not None and not state.fight.counts.get(stock, 0) else None
+    if stock is None:
+        return None
+    lasts = gives.way(1) and gives.in_fight(state).emptied == state.fight.exchange  # One turn more (D-257).
+    return gives if lasts or not state.fight.counts.get(stock, 0) else None
+
+
+def emptied(state: GameState, data: GameData) -> dict[str, dict[str, int]]:
+    """As a turn begins with none held: the Talent whose bonus also counts in the next one (D-257)."""
+    gives = talent_ways.grew(state, data, "own_empty", 1)
+    if gives is None or state.fight is None:
+        return {}
+    stock = next((t.stock for t in own.running(state, data).values() if t.stock is not None), None)
+    none = stock is not None and not state.fight.counts.get(stock, 0)
+    return {gives.id: {"emptied": state.fight.exchange + 1}} if none else {}
 
 
 def defence_bonus(state: GameState, data: GameData) -> int:
@@ -184,7 +301,8 @@ def check_bonus(state: GameState, data: GameData, move: str | None) -> list[tupl
     """What they add to a check, by the Talent's name: an attack with none held, or the one roll outside a
     fight that Spend Early was called for."""
     found = []
-    if move == "attack" and (gives := _empty(state, data)) is not None:
+    gives = _empty(state, data)
+    if gives is not None and (move == "attack" or (gives.way(2) and move in ("trick", "settle"))):
         found.append((gives.label, int(gives.params["attack"])))
     early = one(state, data, "own_early")
     if early is not None and state.fight is None and state.own_early == ARMED:

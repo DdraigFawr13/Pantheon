@@ -1,5 +1,6 @@
 # Talents (docs/specs/magic.md "Talents (S2)", third-pass rules and Starter batch A2, approved with the spec, D-058).
-# One per character, picked from three the engine offers: one for fights, one for outside them, one of either sort,
+# One at the start, and one more at each Level that brings one (talent_growth.yaml, D-257), picked from three the
+# engine offers: one for fights, one for outside them, one of either sort,
 # each as likely as any other of its slot, and each works with something the character holds or can pick (D-197).
 # Tags decide which affinities a Talent fits. Batch 2 (D-153): 22 more. Batch 3 (D-156): 10 on five new kinds. `name` is a suggestion: the
 # player names their own (A11). A Talent whose excludes_trait names the character's class is not offered.

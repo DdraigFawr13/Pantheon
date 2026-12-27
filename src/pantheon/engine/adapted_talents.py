@@ -11,10 +11,21 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import affinity, jobs, limits, mix_talents, talent_draw, talent_limits, talents, trust
+from pantheon.engine import (
+    affinity,
+    foe_hp,
+    jobs,
+    limits,
+    mix_talents,
+    talent_draw,
+    talent_limits,
+    talent_ways,
+    talents,
+    trust,
+)
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN, WEAK, apply_condition
 from pantheon.engine.state import Foe, GameState, Npc
@@ -41,6 +52,7 @@ _KNOWING = ("perception", "lore", "streetwise")  # Everyday skills whose rolls f
 _FINDING = ("find", "scout", "speak")  # And the purposes of a cast that do.
 _TRUTHS_SHOWN = 5
 _INSULTED, _NEXT = "insulted", "next_roll"  # On the foe: the turn it was insulted in. On the fight: a roll.
+ALLY_NEXT = "ally_roll"  # The companion's next roll, seen too (D-257).
 _DIGIT = re.compile(r"\d")
 
 
@@ -216,6 +228,14 @@ def curse(state: GameState, data: GameData) -> str | None:
     return str(flaw) if flaw else None
 
 
+def gives(state: GameState, data: GameData, flaw: str) -> bool:
+    """Whether the character has what comes with this flaw: the one chosen, or a second one whose gift alone
+    they have (D-257)."""
+    if talent_ways.grew(state, data, "useful_curse", 2) is not None:
+        return flaw in (curse(state, data), _note(state, data, "useful_curse", "second"))
+    return flaw == curse(state, data)
+
+
 def flee_bonus(state: GameState, data: GameData, move: str | None) -> list[tuple[str, int]]:
     held = one(state, data, "useful_curse")
     if held is None or move != "flee" or curse(state, data) != "limp":
@@ -238,12 +258,20 @@ def command(sim: Simulation, what: str) -> None:
     if held is None:
         raise Rejected("the character's Talent asks for no such choice")
     kind, name = held.kind, held.label
-    if kind == "know_outcome":
+    if kind in _CHOICES:
+        _CHOICES[kind](sim, held, wanted)
+    elif kind == "know_outcome":
+        if wanted == "swap" and held.way(2):
+            _swap_rolls(sim, held)
+            return
         if wanted != "look":
-            raise Rejected("say look, to see the next roll")
+            raise Rejected("say look, to see the next roll" + ", or swap" * held.way(2))
         _look(sim, held)
     elif kind == "useful_curse":
-        if (flaw := curse(state, data)) is not None:
+        if (flaw := curse(state, data)) is not None and held.way(2):
+            _second_flaw(sim, held, flaw, wanted)
+            return
+        if flaw is not None:
             raise Rejected(f"{CURSES[flaw]} was chosen, and it is for good")
         if wanted not in CURSES:
             raise Rejected(f"choose one of: {', '.join(CURSES)}")
@@ -263,10 +291,94 @@ def command(sim: Simulation, what: str) -> None:
 def _commanded(state: GameState, data: GameData, wanted: str) -> Held | None:
     """Which Talent the player's words are for: the only one that takes any, or the one they fit."""
     able = {t.kind: t for t in working(state, data, "know_outcome", "useful_curse", "small_companion")}
+    able |= {t.kind: t for t in working(state, data, *_CHOICES) if t.way(_CHOICE_WAY[t.kind])}
     if len(able) > 1:
-        kind = "know_outcome" if wanted == "look" else "useful_curse" if wanted in CURSES else ""
+        kind = "know_outcome" if wanted in ("look", "swap") else "useful_curse" if wanted in CURSES else ""
+        kind = "wild" if wanted == "magic" else kind
+        if not kind and (named := _affinities(state, data, wanted)):
+            row = ("two_rivers",) if len(named) > 1 else ("moving_spark", "own_start")
+            kind = next((k for k in row if k in able), "")
         return able.get(kind) or able.get("small_companion") or next(iter(able.values()))
     return next(iter(able.values()), None)
+
+
+def _affinities(state: GameState, data: GameData, wanted: str) -> list[str]:
+    """The awake affinities these words name, in the order they were said."""
+    names = {n: a for a in affinity.awake(state) for n in (a, data.affinities.label(a).lower())}
+    found = [names[w] for w in re.split(r"[^\w]+", wanted) if w in names]
+    return list(dict.fromkeys(found))
+
+
+def _quiet(state: GameState, name: str) -> None:
+    if state.fight is not None:
+        raise Rejected(f"{name} is set outside a fight")
+
+
+def _pick_pair(sim: Simulation, held: Held, wanted: str) -> None:
+    """Two Rivers, way 1 (D-257): which two affinities count as each other, once between full rests."""
+    state, data = sim.state, sim.rules.data
+    _quiet(state, held.label)
+    pair = _affinities(state, data, wanted)
+    if len(pair) != 2:
+        raise Rejected(f"name two of the character's own affinities: {', '.join(affinity.awake(state))}")
+    if state.skill_notes.get(held.kind, {}).get("chosen"):
+        raise Rejected(f"{held.label} has been set since the last full rest")
+    said = " and ".join(data.affinities.label(a) for a in pair)
+    kept = {"one": pair[0], "two": pair[1], "chosen": 1}
+    sim.emit("skill_noted", {"skill": held.kind, "set": kept, "tag": f"{held.label}: {said}"})
+
+
+def _pick_start(sim: Simulation, held: Held, wanted: str) -> None:
+    """Head Start, way 2 (D-257): which affinity's own thing starts a step in."""
+    from pantheon.engine import own_talents  # It imports the affinities' own rules.
+
+    state, data = sim.state, sim.rules.data
+    _quiet(state, held.label)
+    able = own_talents.startable(state, data)
+    found = next((a for a in _affinities(state, data, wanted) if a in able), None)
+    if found is None:
+        raise Rejected(f"name one of: {', '.join(able) or 'none has a step to start with'}")
+    _keep(sim, held.kind, {"at": found}, f"{held.label}: {data.affinities.label(found)} starts a step in")
+
+
+def _place_spark(sim: Simulation, held: Held, wanted: str) -> None:
+    """Moving Spark, way 1 (D-257): where the spark sits, between fights."""
+    state, data = sim.state, sim.rules.data
+    _quiet(state, held.label)
+    found = next(iter(_affinities(state, data, wanted)), None)
+    if found is None:
+        raise Rejected(f"name one of the character's own affinities: {', '.join(affinity.awake(state))}")
+    _keep(sim, held.kind, {"at": found}, f"{held.label}: the spark is in {data.affinities.label(found)} now")
+
+
+def _look_wild(sim: Simulation, held: Held, wanted: str) -> None:
+    from pantheon.engine import talent_moves  # It imports this module.
+
+    if wanted != "magic":
+        raise Rejected("say magic, to see what the next spell does besides")
+    talent_moves.look_wild(sim, held)
+
+
+# Talents that ask for a choice between turns once they have grown in one way: that way, and the choice.
+_CHOICE_WAY = {"two_rivers": 1, "own_start": 2, "moving_spark": 1, "wild": 2}
+_CHOICES: dict[str, Callable[[Simulation, Held, str], None]] = {
+    "two_rivers": _pick_pair,
+    "own_start": _pick_start,
+    "moving_spark": _place_spark,
+    "wild": _look_wild,
+}
+
+
+def _second_flaw(sim: Simulation, held: Held, first: str, wanted: str) -> None:
+    """A Useful Curse, way 2 (D-257): what comes with a second flaw, without the flaw."""
+    state, name = sim.state, held.label
+    if (second := state.skill_notes.get(held.kind, {}).get("second")) is not None:
+        raise Rejected(f"what comes with {CURSES[str(second)]} was chosen, and it is for good")
+    left = [flaw for flaw in CURSES if flaw != first]
+    if wanted not in left:
+        raise Rejected(f"choose one of: {', '.join(left)}")
+    _quiet(state, name)
+    _keep(sim, held.kind, {"second": wanted}, f"{name}: what comes with {CURSES[wanted]}, without the flaw")
 
 
 def _keep(sim: Simulation, kind: str, what: dict[str, str], tag: str) -> None:
@@ -284,6 +396,21 @@ def _look(sim: Simulation, held: Held) -> None:
         raise Rejected(f"{name} is spent for this fight")
     sim.emit("talent_used", {"talent": held.id, "name": name, "act": "look"})
     see_roll(sim, name)
+    ally = fight.ally
+    if held.way(2) and ally is not None and ally.hits_left:  # D-257.
+        roll = sim.rng.roll("companion", 100)
+        tag = f"{name}: with {ally.name}'s next roll, {worth(roll)}"
+        sim.emit("talent_marked", {"set": {ALLY_NEXT: roll}, "tag": tag})
+
+
+def _swap_rolls(sim: Simulation, held: Held) -> None:
+    """Know the Outcome, way 2 (D-257): the character's next roll and the companion's change places."""
+    fight = sim.state.fight
+    mine, theirs = next_roll(sim.state), fight.talent_marks.get(ALLY_NEXT) if fight is not None else None
+    if not mine or not theirs:
+        raise Rejected("both rolls must have been seen, and neither used yet")
+    tag = f"{held.label}: the rolls change places. With yours, {worth(theirs)}"
+    sim.emit("talent_marked", {"set": {_NEXT: theirs, ALLY_NEXT: mine}, "tag": tag})
 
 
 def see_roll(sim: Simulation, name: str) -> None:
@@ -330,7 +457,7 @@ def check_call(state: GameState, data: GameData, args: FightMove, held: Held, sk
     name, act = held.label, talents.act_of(held)
     if args.talent_affinity is not None and act not in (WEAKEN, mix_talents.SPARK):
         raise Rejected("talent_affinity is for a Talent that names an affinity")
-    if act == PUSH and (skill is None or not state.cooldowns.get(skill.id)):
+    if act == PUSH and (skill is None or not (state.cooldowns.get(skill.id) or held.way(2))):
         raise Rejected(f"{name} is for a skill that is still waiting")
     if act == WEAKEN:
         weakens(state, data, args)
@@ -355,6 +482,8 @@ def called(sim: Simulation, held: Held, act: str, args: FightMove, foe: Foe | No
     """What the call does as the move begins, after `talent_used`. Returns the words."""
     state, data, name = sim.state, sim.rules.data, held.label
     assert state.fight is not None
+    if act == INSULT and foe is not None and any(held.way(n) for n in (1, 2)):
+        return _insults(sim, held, foe)
     if act == INSULT and foe is not None:
         _on_foe(sim, foe, _INSULTED, state.fight.exchange, f"{name}: {foe.name} comes for you next turn")
         return f"{name}: next turn {foe.name} can't guard and attacks only the character."
@@ -362,6 +491,10 @@ def called(sim: Simulation, held: Held, act: str, args: FightMove, foe: Foe | No
         weak = weakens(state, data, args)
         label = data.affinities.label(weak)
         _on_foe(sim, foe, WEAK + weak, 1, f"{name}: {foe.name} is weak to {label}")
+        for other in talent_ways.stays_weak(sim, held, foe, weak):
+            _on_foe(sim, other, WEAK + weak, 1, f"{name}: {other.name} is weak to {label}")
+        if held.way(1):
+            return f"{name}: {foe.name} and all of its kind are weak to {label} until your next full rest."
         return f"{name}: {foe.name} is weak to {label} for this fight."
     if act == mix_talents.SPARK:
         return mix_talents.move_spark(sim, args, name)
@@ -372,6 +505,27 @@ def called(sim: Simulation, held: Held, act: str, args: FightMove, foe: Foe | No
         limits.burn(sim, skill, f"{name}: {skill.name} burns out until your next full rest")
         return f"{name}: {skill.name} works again at once, then burns out until the next full rest."
     return f"{name}."
+
+
+def _insults(sim: Simulation, held: Held, foe: Foe) -> str:
+    """Cutting Words once it has grown (D-257): every foe hears it, or the one it is for drops its plan."""
+    state, data, name = sim.state, sim.rules.data, held.label
+    assert state.fight is not None
+    heard = state.fight.reachable if held.way(1) else [foe]
+    for one_foe in heard:
+        said = f"{name}: {one_foe.name} comes for you next turn"
+        _on_foe(sim, one_foe, _INSULTED, state.fight.exchange, said)
+    words = f"{name}: next turn {_and([f.name for f in heard])} can't guard and "
+    words += f"{'attacks' if len(heard) == 1 else 'attack'} only the character."
+    blows = sorted((i for i in data.combat.intents if i.damage_percent), key=lambda i: i.damage_percent)
+    plain = next(i for i in blows if i.id != "heavy" and not i.guards)
+    if held.way(2):
+        for angry in [f for f in heard if f.intent == "heavy"]:
+            tag = f"{name}: {angry.name} drops its heavy attack for a plain one"
+            what = {"foe": angry.id, "name": angry.name, "intent": plain.id, "tag": tag}
+            sim.emit("foe_turns", what)
+            words += f" {angry.name} drops its heavy attack for a plain one."
+    return words
 
 
 def _on_foe(sim: Simulation, foe: Foe, key: str, to: int, tag: str) -> None:
@@ -409,7 +563,27 @@ def second_target(sim: Simulation, target: str | None, skill: Skill | None) -> t
     foe, name = others[0], held.label
     said = {"talent": held.id, "name": name, "act": "second", "foe": foe.id, "foe_name": foe.name}
     sim.emit("talent_used", said)
-    return [combat.plain_hit(sim, foe, name)], int(not foe.hp)
+    words = [combat.plain_hit(sim, foe, name)]
+    if held.way(1) and foe.hp:  # The skill's mark as well (D-257).
+        from pantheon.engine import effects  # It imports this one's callers.
+
+        words += effects.leave_marks(sim, foe, skill)
+    return words, int(not foe.hp)
+
+
+def ally_missed(sim: Simulation, target: Foe, hit: int) -> None:
+    """Second Target, way 2 (D-257): the companion missed, so another foe takes their hit."""
+    from pantheon.engine import combat
+
+    state, data = sim.state, sim.rules.data
+    held = second_target_left(state, data)
+    if state.fight is None or held is None or not held.way(2) or state.fight.ally is None:
+        return
+    foe = next((f for f in state.fight.others(target.id) if not combat.guards(data, f)), None)
+    if foe is not None:
+        said = {"talent": held.id, "name": held.label, "act": "second", "foe": foe.id, "foe_name": foe.name}
+        sim.emit("talent_used", said)
+        foe_hp.land(sim, foe, 1, hit, source="companion", tag=state.fight.ally.name)
 
 
 # Battle Medic -----------------------------------------------------------------------------------------------
@@ -423,7 +597,9 @@ def _heals_whom(state: GameState, data: GameData, args: FightMove) -> str:
     ally = state.fight.ally
     whom = (args.talent_target or "self").strip().casefold()
     if whom in ("self", "me"):
-        if state.mendable <= 0:
+        held = one(state, data, "battle_medic")
+        eases = held is not None and held.way(2) and (state.exhausted or state.strains)
+        if state.mendable <= 0 and not eases:
             raise Rejected("HP is full; there is nothing to heal")
         return "self"
     if ally is None or whom not in ("companion", ally.name.casefold()):
@@ -433,19 +609,35 @@ def _heals_whom(state: GameState, data: GameData, args: FightMove) -> str:
     return "companion"
 
 
-def medic(sim: Simulation, args: FightMove) -> str:
-    """The whole move is healing: no roll and no cost. Returns the words."""
+def _ends_strain(sim: Simulation, held: Held) -> str:
+    """Battle Medic, way 2 (D-257): it also ends what a spell that went wrong left behind."""
+    state, ended = sim.state, []
+    stats = [("exhaustion", None)] if state.exhausted else []
+    for what, stat in [*stats, *((f"{s} strain", s) for s in sorted(state.strains))]:
+        tag = f"{held.label}: the {what} ends"
+        sim.emit(
+            "backlash_cleansed", {"effect": MEDIC, "skill": MEDIC, "tag": tag, "ended": what, "stat": stat}
+        )
+        ended.append(what)
+    return f" It ends the {_and(ended)}." if ended else ""
+
+
+def medic(sim: Simulation, args: FightMove, on_top: bool = False) -> str:
+    """The whole move is healing: no roll and no cost. `on_top`: it goes with another move, for a third
+    (D-257). Returns the words."""
     from pantheon.engine import companion
 
     state, data = sim.state, sim.rules.data
     held = one(state, data, "battle_medic")
     assert state.fight is not None and held is not None
     whom, name, share = _heals_whom(state, data, args), held.label, int(held.params["percent"])
+    share = math.ceil(share / 3) if on_top else share
     sim.emit("talent_used", {"talent": held.id, "name": name, "act": MEDIC})
     if whom == "self":
         size = min(math.ceil(state.max_hp * share / 100), state.mendable)
         sim.emit("effect_applied", {"kind": "heal", "amount": size, "source": "talent", "reason": name})
-        return f"{name}: the character heals {size} HP."
+        eased = _ends_strain(sim, held) if held.way(2) else ""
+        return f"{name}: the character heals {size} HP.{eased}"
     ally = state.fight.ally
     assert ally is not None
     full = companion.full_hits(data, ally)  # They count in hits, and get at least one back.
@@ -463,7 +655,7 @@ def started(sim: Simulation) -> None:
     """Loud Blood: every foe starts the fight frightened."""
     state, data = sim.state, sim.rules.data
     held = one(state, data, "useful_curse")
-    if held is not None and curse(state, data) == "loud" and state.fight is not None:
+    if held is not None and gives(state, data, "loud") and state.fight is not None:
         for foe in state.fight.standing:
             apply_condition(sim, foe, "frightened", int(held.params["turns"]))
 
@@ -495,7 +687,11 @@ def _ready_lines(state: GameState, data: GameData, held: Held) -> list[str]:
     name = held.label
     if held.kind == "useful_curse":
         if (flaw := curse(state, data)) is not None:
-            return [f"{name}: {_FLAWS[flaw]}"]
+            second = _note(state, data, "useful_curse", "second") if held.way(2) else None
+            if held.way(2) and second is None and state.fight is None:
+                ask = "the player may choose what comes with a second flaw (`session talent <flaw>`)"
+                return [f"{name}: {_FLAWS[flaw]} Also, {ask}."]
+            return [f"{name}: {_FLAWS[flaw]}{_GIFTS[str(second)] if second else ''}"]
         if state.fight is not None:
             return []
         return [f"{name}: the player has yet to choose a flaw (`session talent limp`, `pale` or `loud`)."]
@@ -532,6 +728,13 @@ _FLAWS = {
 }
 
 
+_GIFTS = {  # What comes with a second flaw, without the flaw (D-257).
+    "limp": " Also, the ground never knocks them over, trips them or holds them.",
+    "pale": " Also, in the dark nothing hides from them: they see all of it with no roll.",
+    "loud": " Also, their foes start every fight frightened, though they can sneak as well as anyone.",
+}
+
+
 def _half_lines(state: GameState) -> list[str]:
     found = [_half_words(state.half_due)] if state.half_due is not None else []
     if state.half_truths:
@@ -548,7 +751,9 @@ def now(state: GameState, data: GameData, held: Held) -> str:
     kind = held.kind
     if kind == "useful_curse":
         flaw = curse(state, data)
-        return f" Yours: {CURSES[flaw]}." if flaw else " Not chosen yet: limp, pale or loud."
+        second = _note(state, data, kind, "second") if held.way(2) else None
+        also = f" What comes with {CURSES[str(second)]} is yours too." if second else ""
+        return f" Yours: {CURSES[flaw]}.{also}" if flaw else " Not chosen yet: limp, pale or loud."
     if kind == "small_companion":
         skill = animal_skill(state, data)
         holds = f" It holds {known_skills(state, data)[skill].name}." if skill else " It holds no skill yet."
