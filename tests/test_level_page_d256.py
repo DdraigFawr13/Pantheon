@@ -105,8 +105,8 @@ def test_d256_a_level_from_before_has_its_choices_and_no_numbers(game: Game) -> 
 
 
 def test_d256_a_level_that_waited_for_a_fight_names_all_the_fight_paid() -> None:
-    def event(turn: int, kind: str, **payload: Any) -> dict[str, Any]:
-        return {"turn": turn, "type": kind, "payload": payload}
+    def event(turn: int, type_: str, **payload: Any) -> dict[str, Any]:
+        return {"turn": turn, "type": type_, "payload": payload}
 
     def paid(turn: int, amount: int, reason: str) -> dict[str, Any]:
         return event(turn, "xp_gained", amount=amount, kind="foes", reason=reason)
@@ -166,7 +166,7 @@ def test_d256_a_trade_that_improves_gear_has_rare_parts_on_its_road() -> None:
     sim = at(5, "dagger")
     sim.state.profession, sim.state.gear_step = "smith", 4
     rows = dict(level_page.road(sim.state, DATA))
-    assert "A rare part for your trade" == rows[2]
+    assert rows[2] == "A rare part for your trade"
     assert [n for n, said in rows.items() if "rare part" in said] == [2, 4, 6, 8, 10]
     assert gear.coming(sim.state, DATA) == ""
     sim.state.level = 6

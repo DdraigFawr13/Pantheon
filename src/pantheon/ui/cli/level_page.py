@@ -1,7 +1,7 @@
 """The Ledger page a level opens (MF18.S6b, D-256 "S6a"): what went up, what is still to choose, the better
 gear on its way and the road to the Trial. The card below the scene opens it, and it stays for as long as a
-choice of it waits. The options themselves are the screen's own `choice_groups`; this module only says which of them
-belong to the page, and every number is one the engine kept on the level's event (GAME-02)."""
+choice of it waits. The options themselves are the screen's own `choice_groups`; this module only says which
+of them belong to the page, and every number is one the engine kept on the level's event (GAME-02)."""
 
 from __future__ import annotations
 
