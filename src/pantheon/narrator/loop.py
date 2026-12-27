@@ -77,7 +77,7 @@ from pantheon.narrator import fallback, foe_moves
 from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
-from pantheon.narrator.voice import Voice, gods_line
+from pantheon.narrator.voice import gods_line
 from pantheon.storage.db import Summary
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
@@ -422,7 +422,7 @@ def _trial_words(state: GameState, data: GameData | None = None) -> dict[str, An
     }
 
 
-def trial_notes(sim: Simulation, voice: Voice | None = None) -> str:
+def trial_notes(sim: Simulation) -> str:
     """What the prose of a turn in a Trial must do, once its roll is made (MF8.S10); empty outside one. A god
     who judges it is named after the brief was written, so how they talk comes here (D-235)."""
     state, notes = sim.state, []
@@ -440,7 +440,7 @@ def trial_notes(sim: Simulation, voice: Voice | None = None) -> str:
             run = state.trial
             told = {"witness": run.witness, "place": run.place, "asks": run.asks}
             notes.append(NARRATE_OPENING.format(**words, **told))
-            if talk := gods_line(voice, (run.witness,)):
+            if talk := gods_line((run.witness,)):
                 notes.append(talk)
         notes += [f"[{trials.standing(state, sim.rules.data)}]", TRIAL_APPROACHES.format(**words)]
     return "\n".join(notes)
@@ -1063,7 +1063,6 @@ def take_turn(
     memory: Memory | None = None,
     max_input: int = budget.MAX_INPUT,
     trial: Literal["", "open", "fight"] = "",
-    voice: Voice | None = None,
     told: Sequence[str] = (),
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
@@ -1083,7 +1082,7 @@ def take_turn(
     With `trial` the turn opens the Trial or Crossing that is due, or one the player left (MF8.S10): the
     narrator says who judges it before any prose, and nothing rolls. With "fight" the player takes the fight
     way of the one that is on, and nothing rolls either (MF8.S10b).
-    `voice` is the narration skill's, when the config has it on (D-235). `told` is every scene that a trick
+    `told` is every scene that a trick
     in a fight may quote (D-254).
     """
     rng = RngStreams.from_state(rng_state, seed)
@@ -1099,7 +1098,7 @@ def take_turn(
     fitted = budget.fit(
         recent,
         memory or Memory(),
-        latest_rest(state, world, player_input, violence, recent, turn=turn, voice=voice, scenes=scenes),
+        latest_rest(state, world, player_input, violence, recent, turn=turn, scenes=scenes),
         cap,
     )
     recent = fitted.recent
@@ -1111,7 +1110,6 @@ def take_turn(
         violence,
         memory=fitted.memory,
         turn=turn,
-        voice=voice,
         scenes=scenes,
     )
     run = _Turn(client, sim, max_retries, system)
@@ -1163,7 +1161,7 @@ def take_turn(
             run.offer_toll(messages, reroll_ask)
             run.offer_way(messages, reroll_ask)
             run.offer_luck(messages, reroll_ask)
-        if notes := trial_notes(sim, voice):
+        if notes := trial_notes(sim):
             run.add_note(messages, notes)
         narration = run.narrate(messages)
         if narration is not None:

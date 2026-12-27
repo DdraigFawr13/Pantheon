@@ -16,7 +16,6 @@ from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import MAX_THINGS, apply_tool, tool_definitions
 from pantheon.narrator import loop
 from pantheon.narrator.assemble import due_material, state_view
-from pantheon.narrator.voice import fill, load_voice
 from pantheon.ui.cli.app import ledger_lines, sheet
 from pantheon.ui.cli.phone import left_off_card
 from tests.conftest import WORLD
@@ -202,9 +201,8 @@ def test_d242_a_failed_roll_leaves_standing_what_was_said() -> None:
     assert "said before" not in loop.OUTCOME_MEANINGS["success"]
 
 
-@pytest.mark.parametrize("new", [False, True])
-def test_d242_the_prompt_says_it_in_both_voices(new: bool) -> None:
-    text = fill(Path("prompts/narrator.md").read_text(encoding="utf-8"), load_voice() if new else None)
+def test_d242_the_prompt_says_it() -> None:
+    text = Path("prompts/narrator.md").read_text(encoding="utf-8")
     for rule in (
         "## Keeping your word",
         "carry_thing",
