@@ -26,6 +26,7 @@ HONEY, SALE = "qd_honey", "qd_sale"
 
 
 def _next(sim: Simulation) -> Simulation:
+    stories.begin(sim)
     stories.settle(sim)
     return Simulation(sim.state, sim.rng, sim.rules, sim.turn + 1)
 
@@ -101,6 +102,8 @@ def test_d236_every_pair_of_choices_ends_as_written_in_either_order(honey: str |
             for beat, way in order:
                 assert sim.state.story is not None
                 sim = _close(sim, beat, way)
+            assert not sim.state.stories[STORY.id].paid
+            sim = _next(sim)  # The scene that tells the end.
             past = sim.state.stories[STORY.id]
             assert (past.ending, past.paid) == (ending, True), (order, past.ending)
             assert sim.state.day == 0  # No date to wait for.

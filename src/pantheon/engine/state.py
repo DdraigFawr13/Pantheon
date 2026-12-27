@@ -253,6 +253,7 @@ class StoryNear(BaseModel):
     id: str
     turn: int
     waits: bool = False
+    waited: int = 0  # The turns it was near before the character left and came back (MF11.S5a).
 
 
 class StoryOffer(BaseModel):
@@ -279,7 +280,8 @@ class StoryPast(BaseModel):
     result: Literal["refused", "ended", "left"]
     turn: int
     ending: str = ""
-    paid: bool = False  # An ending pays once (MF11.S3).
+    paid: bool = False  # An ending pays once (MF11.S3), with the scene that tells it (MF11.S5a).
+    truths: list[str] = Field(default_factory=list)  # Kept for the Journal until then.
 
 
 class Beast(BaseModel):
@@ -1333,6 +1335,7 @@ class GameState(BaseModel):
     story: StoryRun | None = None  # The written story under way (D-236); all four absent from older saves.
     story_near: StoryNear | None = None
     story_offer: StoryOffer | None = None
+    story_waited: dict[str, int] = Field(default_factory=dict)  # Story id to turns near before it passed.
     stories: dict[str, StoryPast] = Field(default_factory=dict)
     # Place id to what ended stories changed there for good, oldest first, as `<story>.<ending>` (MF11.S3).
     place_changes: dict[str, list[str]] = Field(default_factory=dict)
@@ -1596,7 +1599,16 @@ class GameState(BaseModel):
     @property
     def story_holds(self) -> bool:
         """Whether a written story is under way and does not rest: nothing else written opens (D-236, R6)."""
-        return self.story is not None and f"story:{self.story.id}" not in self.way_rests
+        if self.story is None:
+            return self.story_closing is not None
+        return f"story:{self.story.id}" not in self.way_rests
+
+    @property
+    def story_closing(self) -> str | None:
+        """The story whose last step has closed and whose end no scene has told yet (MF11.S5a)."""
+        return next(
+            (s for s, p in self.stories.items() if p.result == "ended" and p.ending and not p.paid), None
+        )
 
     @property
     def in_trial(self) -> bool:
@@ -2754,13 +2766,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.story is not None and state.story.id == payload["arc"] and "turn" in payload:
                 state.story.opened[payload["beat"]] = payload["turn"]
         case "story_near":
-            state.story_near = StoryNear(id=payload["story"], turn=payload["turn"])
+            waited = state.story_waited.pop(payload["story"], 0)
+            state.story_near = StoryNear(id=payload["story"], turn=payload["turn"], waited=waited)
             _wake(state, payload["story"])
         case "story_waits":
             assert state.story_near is not None
             state.story_near.waits = True
         case "story_passed":
             state.story_near = None
+            if payload.get("waited"):
+                state.story_waited[payload["story"]] = payload["waited"]
             _wake(state, payload["story"])
         case "story_offered":
             state.story_offer = StoryOffer(**{**payload, "id": payload["story"]})
@@ -2778,7 +2793,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.story.moved, state.story_offer = payload["turn"], None
         case "story_ended":
             result: Literal["left", "ended"] = "left" if payload["left"] else "ended"
-            past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"])
+            found = state.story.truths if state.story is not None else []
+            past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"], truths=found)
             state.stories[payload["story"]] = past
             state.story = state.story_offer = None
             _wake(state, payload["story"])
@@ -2786,8 +2802,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.story is not None
             state.story.truths.append(payload["truth"])
             state.story.moved = payload["turn"]
+            _wake(state, payload["story"])
         case "story_paid":
             state.stories[payload["story"]].paid = True
+            state.stories[payload["story"]].truths = []
             state.place_changes.setdefault(payload["place"], []).append(
                 f"{payload['story']}.{payload['ending']}"
             )
@@ -3160,6 +3178,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if "rests" in payload:
                 state.way_shown = {}
                 state.way_rests[payload["thread"]] = payload["rests"]
+        case "way_woken":
+            state.way_shown.pop(payload["thread"], None)
+            state.way_rests.pop(payload["thread"], None)
         case "way_taken":
             state.way_shown = {}
             state.way_rests.pop(payload["thread"], None)

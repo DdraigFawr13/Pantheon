@@ -756,9 +756,9 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             return [f"[bold]Not now:[/bold] {arc.name}. It may come back later."]  # Talked past (D-242).
         case "story_ended" if p["left"]:
             return [f"You let {p['name']} go"]
-        case "story_ended" if p["ending"] and data is not None and (arc := data.arc_of(p["story"])):
-            shown = next((e.shown for e in arc.endings if e.id == p["ending"]), "")
-            return [f"[bold]Story over:[/bold] {p['name']}. {shown}".rstrip()]
+        case "story_paid" if data is not None and (arc := data.arc_of(p["story"])):
+            shown = next((e.shown for e in arc.endings if e.id == p["ending"]), "")  # Told by now (MF11.S5a).
+            return [f"[bold]Story over:[/bold] {arc.name}. {shown}".rstrip()]
     return []  # A step missed happened off-screen; its rumour, if any, carries the news.
 
 
