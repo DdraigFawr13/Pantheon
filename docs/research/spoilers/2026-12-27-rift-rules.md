@@ -21,7 +21,7 @@ Idea 9 (D-234) is a rift about people. Its hours repeat, only the character reme
 
 ## Non-goals
 
-- Loops anywhere but in a written story. Two loop stories at once. A loop story that is also woven (`woven-stories.md`, D-263, draft).
+- Loops anywhere but in a written story. Two loop stories at once. A loop story that is also woven (`woven-stories.md`, D-263).
 - Explaining what a rift is. The reason for the loop is a person, never the rift (see the story).
 - A new page, card or counter for the player.
 
@@ -120,9 +120,9 @@ endings:
 - **Amends** D-116 (only a floor's kinds fight in a rift) and D-189 (the last floor's foe can't be talked down), for a story's rift only. D-264 says so.
 - `RULES_VERSION` goes up.
 
-### Beside the villain (D-263, draft)
+### Beside the villain (D-263, approved, built first)
 
-- Neither needs the other. Both change `stories.py`, `state.py`, `world/arcs.py` and `due.py`, so they are built one after the other, in either order.
+- Neither needs the other. Both change `stories.py`, `state.py`, `world/arcs.py` and `due.py`, so they are built one after the other: S8b goes first, so S9b adds the line and test named below.
 - While the villain's story is apart, a loop story may run. He can't come back inside a rift (W2). What he does meanwhile (W8) must wait until the character is out: whoever is built second adds that line and its test.
 - A foe's `eased` strength (W14) isn't used here.
 
