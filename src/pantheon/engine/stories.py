@@ -168,7 +168,11 @@ def settle(sim: Simulation, story: bool = True) -> None:
     """Before a commit. Between turns (`story` False) it only adopts an old save's story and opens steps, so
     an ending always comes with a scene."""
     state, data = sim.state, sim.rules.data
-    if data.stories is None or not data.arcs or state.dead or state.fight is not None or state.downed:
+    if data.stories is None or not data.arcs or state.dead:
+        return
+    if story:
+        _pay(sim)  # First: the scene has told the end, also when a fight broke out in it.
+    if state.fight is not None or state.downed:
         return
     view = precondition_view(state, data)
     _adopt(sim, view)
@@ -183,7 +187,6 @@ def settle(sim: Simulation, story: bool = True) -> None:
         ending = next(e for e in running.endings if not e.when or evaluate(parse(e.when), view))
         _end(sim, running, ending.id, left=False)
         arcs.run_effects(sim, ending.effects, f"story:{running.id}", running.name, witnessed=True)
-    _pay(sim)
     _look_near(sim, view)
     _ask_quiet(sim)
 
@@ -212,13 +215,17 @@ def _end(sim: Simulation, arc: Arc, ending: str, *, left: bool) -> None:
 
 def _pay(sim: Simulation) -> None:
     """An ending pays once and changes its place (R14, R15), with the scene that told it: never in the turn
-    the last step closed. A Trial's turn has a card of its own below the scene, so the pay waits."""
+    the last step closed. The turn that ends a Trial has a card of its own, so the pay waits."""
     state, data = sim.state, sim.rules.data
-    if state.in_trial or any(type_.startswith("trial_") for type_, _ in sim.events):
+    if any(type_ == "trial_resolved" for type_, _ in sim.events):
         return
     story = sim.story_told
     ending = ending_of(data, story, state.stories[story].ending) if story is not None else None
-    if story is None or ending is None:
+    if story is None:
+        return
+    if ending is None:  # The story's file no longer has it: nothing to tell or pay, and nothing waits for it.
+        gone = {"story": story, "name": "", "ending": "", "left": False, "turn": sim.turn}
+        sim.emit("story_ended", gone)
         return
     pays, arc = ending.pays, data.arc_of(story)
     assert arc is not None

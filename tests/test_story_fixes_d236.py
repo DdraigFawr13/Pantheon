@@ -90,6 +90,34 @@ def test_d236_the_card_waits_until_a_scene_could_tell_the_end(held_up: str) -> N
     assert paid(tell(busy))
 
 
+@pytest.mark.parametrize("breaks_out", ["fight", "downed", "trial"])
+def test_d236_trouble_in_the_closing_scene_does_not_tell_the_end_twice(breaks_out: str) -> None:
+    """The scene told the end before it began, so the pay comes now and the next brief is silent."""
+    sim = later(end(running(ending_with(item=PLAIN_ITEM))))
+    stories.begin(sim)
+    if breaks_out == "downed":
+        sim.state.downed = True
+    elif breaks_out == "fight":
+        foes = [{"name": "Test Hound", "threat": "minion", "tier": 0}]
+        begun = apply_tool(sim, "start_fight", {"foes": foes, "reason": "they come"})
+        assert begun.accepted, begun.reason
+    else:
+        sim.events.append(("trial_opened", {}))
+    stories.settle(sim)
+    assert paid(sim) and sim.state.story_closing is None
+    sim.state.fight, sim.state.downed = None, False
+    assert "tells its end" not in told(sim.state, sim)
+    assert paid(tell(sim)) == []
+
+
+def test_d236_an_ending_no_longer_written_blocks_nothing() -> None:
+    lost = StoryPast(result="ended", turn=3, ending="cut_since")
+    sim = sim_of(ending_with(), at=19, stories={"single": lost})
+    assert sim.state.story_holds
+    sim = tell(sim)
+    assert paid(sim) == [] and sim.state.story_closing is None and not sim.state.story_holds
+
+
 def test_d236_nothing_else_opens_before_the_end_is_told() -> None:
     sim = end(running(ending_with()))
     assert sim.state.story is None and sim.state.story_holds
