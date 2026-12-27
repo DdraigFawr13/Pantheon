@@ -6,6 +6,7 @@ line can't drift from the rule it tells of.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from pantheon.engine import affinity, progression, rare, talents, trial_fight, trials
@@ -45,13 +46,18 @@ def row(state: GameState) -> str:
     return f"[[tier|{said}]]"
 
 
+def _ahead(state: GameState, cost: Callable[[int], int], now: int, last: int) -> int:
+    """XP still to earn for the bar the character has now and each one after it, to the last."""
+    return state.xp_bar + sum(cost(n) for n in range(now + 1, last + 1)) - state.xp
+
+
 def xp_left(state: GameState) -> int:
     """XP still to earn before the Trial to the next Tier can be faced."""
     if state.unwritten:
         if not state.tier:
-            return sum(renown_cost(r) for r in range(state.renown, _gate(state))) - state.xp
-        return max(0, sum(renown_cost(r) for r in range(state.renown, _gate(state) + 1)) - state.xp)
-    return max(0, sum(xp_to_next(n) for n in range(state.level, _gate(state) + 1)) - state.xp)
+            return 0 if state.renown else _ahead(state, renown_cost, state.renown, 0)
+        return max(0, _ahead(state, renown_cost, state.renown, _gate(state)))
+    return max(0, _ahead(state, xp_to_next, state.level, _gate(state)))
 
 
 def road(state: GameState) -> list[str]:
@@ -90,7 +96,7 @@ def past_full(state: GameState) -> str:
     own XP (`level_up`), so the rest waits for the Level after the Trial."""
     if not state.level or not state.trial_ready or not starts(state):
         return ""
-    over, up = state.xp - xp_to_next(state.level), state.level + 1
+    over, up = state.xp - state.xp_bar, state.level + 1
     more = f"The {over:,} XP past it is kept" if over else "Any XP you earn now is kept"
     called = trials.long_name(state)
     return f"Your XP bar is full. {more}, and counts once you pass your {called} and reach Level {up}."
@@ -100,9 +106,7 @@ def after_fight(state: GameState) -> str:
     """What the page says under a full XP bar in a fight: the level waits for its end (D-080, D-240)."""
     if state.fight is None or not state.level or not state.level % LEVELS_A_TIER:
         return ""
-    return (
-        "Your XP bar is full. You level up after this fight." if state.xp >= xp_to_next(state.level) else ""
-    )
+    return "Your XP bar is full. You level up after this fight." if state.xp >= state.xp_bar else ""
 
 
 def trial(state: GameState, data: GameData) -> list[str]:

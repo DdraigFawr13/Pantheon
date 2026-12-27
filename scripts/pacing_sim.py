@@ -28,7 +28,7 @@ from pathlib import Path
 
 from pantheon.engine.checks import Outcome, outcome_for
 from pantheon.engine.loot import LEVELS_PER_TIER, xp_scale
-from pantheon.engine.state import GameState, xp_to_next
+from pantheon.engine.state import GameState, plain_xp, xp_to_next
 from pantheon.world.loader import load_data
 from pantheon.world.schemas import GameData, TrialRules
 
@@ -452,7 +452,11 @@ def tier_two_report(runs: list[Run], args: argparse.Namespace, per_session: floa
         r.turns_to_gate for r in runs
     )
     hours = statistics.median(r.turns_to_tier_three for r in runs) / args.turns_per_hour
-    print(f"  Tier 2 to the Tier 3 Trial: median {hours:.1f} hours, {ratio:.2f} times Tier 1 (target 1.5).")
+    # D-014's 1.5 is of Tier 1 as it was before D-256 slowed it alone.
+    levels = range(1, TIER_ONE_LEVELS + 1)
+    target = 1.5 * sum(plain_xp(n) for n in levels) / sum(xp_to_next(n) for n in levels)
+    pace = f"{ratio:.2f} times Tier 1 (target {target:.2f})"
+    print(f"  Tier 2 to the Tier 3 Trial: median {hours:.1f} hours, {pace}.")
 
 
 def _fight_sets(rng: random.Random, args: argparse.Namespace, count: int) -> list[list[str]]:

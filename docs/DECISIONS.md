@@ -84,7 +84,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-014 Pacing, time and death
 
-- **Status:** Accepted (2026-10-30)
+- **Status:** Accepted (2026-10-30); the pace of Tier 1 changed by D-256 "S4 as built" (2026-12-27: about 11 hours, simulated)
 - **Decision:** Tier 2 in about 7 hours of play (was 8 until D-047); each later tier about 1.5 times the last (XP rewards scale with tier; numbers are engine data tuned in M1). A session covers about a week in-world. Clocks advance one segment per season, plus one more when neglected for a season. Reckonings escalate and the fourth death is final. Age is recorded (start 16 to 30) with no mechanics. Combat runs in exchanges with enemy intents shown; deeper tactics come right after the first version.
 - **Why:** owner's answers in rounds 1 to 3.
 
@@ -2409,6 +2409,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Changes, each when its slice merges:** D-223 (3) (skill picks at levels), D-058 and D-076 (one Talent for each character), D-014 (pace to Tier 2), the part of D-222 that keeps what a level gives, and in `world/power_tiers.md` the XP curve and the 5 % return. Until then the old rule stands.
 - **S2 as built** (2026-12-27, rules 2026.12.204; `engine/talents_held.py` is the way in): a character holds a list of Talents, and each keeps its own name, Tier steps, grown ways, uses and silence. Nothing offers a second one yet, so play is the same: copies of the owner's 11 saves show the same screen and the same narrator's view as before, 1,040 fights logged by the older build replay to the same state, and the Talents' balance report did not change. **Assumed**, how several work together: (a) discounts, more targets, longer marks, stolen elements and extra finds add up; of two cuts to a repeated form the larger counts; each streak, free use, last stand and gift is counted for its own Talent. (b) A gift for one purpose is used before one for any. (c) `talent: true` finds the Talent by the move, and `which_talent` names it only when two could go with that move. (d) Every Talent held takes its Tier step, and a later one gets those of the Tiers already reached. (e) Someone with several is owed no swap offer. (f) The way a Talent grows is only remembered; S3b says what it does. For S3b: `talents.offer_talents(sim, adds=True)` offers one more, `talents.grow` records a way, and the play skill and `prompts/narrator.md` still speak of one Talent. Mended with it: a skill aimed at the last foe stopped the game with an error when Loose Magic had just beaten that foe (Ghost Form and four more), and the Talents' balance report, which stopped once a kit ran out of mana under S1's prices.
 - **Why:** in the owner's run and six blind playtests mana almost never ran down (84 of 86 fights ended at 80 % or more), each character held one Talent while 47 to 66 others would have fitted, and Levels 2 and 3 came one turn apart.
+
+### S4 as built (MF18.S4, 2026-12-27, rules 2026.12.205)
+
+- **The curve:** each bar of Levels 1 to 10 takes 250 more XP, 16,768 for all of Tier 1 (was 14,268). The Unwritten pay the same for Renown (D-119). What pays XP is unchanged.
+- **D-014 changes:** the pacing simulation reaches the end of Level 10 in a median 10.8 hours (was 9.2; its play pattern is an estimate), and Level 3 at turn 14 (was 7).
+- **From Tier 2 on nothing changes** (the plan's default): rewards there are sized by the curve without the 250 (`plain_xp`), so Tier 2 still takes 13.8 hours, now 1.29 times Tier 1 and not 1.5.
+- **Games in progress** (`engine/level_pace.py`): every level and all XP stay. The longer bar starts with a notice in the Ledger, told once and never in a fight, so a level earned in that fight still comes at the old price. Copies of the owner's 11 saves keep level and XP.
+- **Assumed:** someone from before who is at Level 10 already keeps the old bar for that level and is told nothing, so a Trial that is open can't close again.
 
 ### S1 as built (MF18.S1, 2026-12-27, rules 2026.12.203)
 

@@ -44,9 +44,18 @@ def tier_at(level: int) -> int:
     return math.ceil(level / 10)
 
 
-def xp_to_next(level: int) -> int:
+EXTRA_XP = 250  # What each level of the first Tier takes on top of the curve (D-256).
+EXTRA_XP_LEVELS = 10
+
+
+def plain_xp(level: int) -> int:
+    """The curve alone: what a level took before D-256, and what rewards from Tier 2 on are sized by."""
     cost: float = 100 * float(level) ** 1.5
     return round(cost)
+
+
+def xp_to_next(level: int) -> int:
+    return plain_xp(level) + (EXTRA_XP if 1 <= level <= EXTRA_XP_LEVELS else 0)
 
 
 def renown_cost(renown: int) -> int:
@@ -1330,6 +1339,7 @@ class GameState(BaseModel):
     meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
     old_prices: bool = False  # Begun before every price doubled, and not told of it yet (`engine/prices.py`).
+    old_bars: bool = False  # Begun before levels took more XP, and not told yet (`engine/level_pace.py`).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
     skill_clean_uses: dict[str, int] = Field(default_factory=dict)  # Skill id to its own clean uses (S5).
@@ -1511,14 +1521,24 @@ class GameState(BaseModel):
         return self.in_trial and self.fight is not None and self.fight.trial
 
     @property
+    def bar_step(self) -> int:
+        """The level whose cost the XP bar has now; for the Unwritten the Renown step it reaches (D-119)."""
+        return self.renown + 1 if self.unwritten else self.level
+
+    @property
+    def xp_bar(self) -> int:
+        """The XP that the next level or Renown step takes from this character."""
+        return plain_xp(self.bar_step) if self.old_bars else xp_to_next(self.bar_step)
+
+    @property
     def trial_ready(self) -> bool:
         """Level 10, 20 and so on with XP full: the next level takes an Ascension Trial. For the Unwritten, a
         Crossing: the first from Renown 1, then at the Renown cap with XP full (D-119)."""
         if self.unwritten:
             if self.renown_tier == 0:
                 return self.renown >= 1
-            return self.renown >= self.renown_cap and self.xp >= renown_cost(self.renown)
-        return self.level > 0 and self.level % 10 == 0 and self.xp >= xp_to_next(self.level)
+            return self.renown >= self.renown_cap and self.xp >= self.xp_bar
+        return self.level > 0 and self.level % 10 == 0 and self.xp >= self.xp_bar
 
 
 def _fold_left_by(foe: Foe, mark: str, by: str | None, was: int, now: int) -> None:
@@ -1622,6 +1642,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.one_start = payload.get("one_start", False)
             state.quick = payload.get("quick", False)
             state.old_prices = "prices" not in payload
+            state.old_bars = "bars" not in payload
         case "settings_set":  # Any key may be missing (ENG-14). A `voice` in an older save does nothing.
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
@@ -2874,6 +2895,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.changes_known.append(payload.get("known", payload["skill"]))
         case "prices_changed":
             state.old_prices = False
+        case "bars_changed":
+            state.old_bars = False
         case "skill_noted":
             kept = state.skill_notes.get(payload["skill"], {}) | payload["set"]
             state.skill_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}
