@@ -2411,7 +2411,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-258 Skills grow the way you use them
 
-- **Status:** Proposed (2026-12-27, MF18.S7a). Waits for the owner on round `questions-skill-growth-1`. D-257 is MF18.S3a's (PR 458).
+- **Status:** Accepted (owner, 2026-12-27, round `questions-skill-growth-1`: every recommendation picked, no default vetoed, one thing added). Not built. D-257 is MF18.S3a's (PR 458).
 - **Decision:** as in `docs/specs/skill-growth.md`: (1) a skill grows after 5 and after 15 successful uses, and a third time at 30 from Tier 2; (2) 13 ways shared by all skills, and Stronger, a plain boost; (3) three are offered, two from what the player did with that skill and one drawn; (4) growth replaces Insight (D-104); (5) after the second growth the player may name the skill; (6) a way that adds over 5 points alone is turned down in the build; (7) two builds, S7b and S7c.
-- **Changes if accepted:** D-104's levels at 10, 30 and 60 uses, and D-223 on quiet Insight.
+- **Added by the owner** (same round, "What did I miss?"): "Some growth should be exclusive to the affinity the spell is from (where applicable)". Each of the 27 affinities gets a way that only its own skills can take, on top of the 13: designed in S7d, built in S7e.
+- **Assumed:** one way an affinity to start; it takes the "one new" place at the second growth; a joined skill may take the way of either affinity; the 27 are built and then listed for a veto. S7d may change these.
+- **Changes:** D-104's levels at 10, 30 and 60 uses, and D-223 on quiet Insight.
 - **Why:** D-251 (6) and D-256 (5) ask for it. Today's Insight offers no choice and does something for 159 of the 662 skills a character with affinities can come across. Shared ways reach all of them in 2 builds, against about 22 for ways written skill by skill (estimate). Measured in `docs/playtests/skill-growth-2026-12-27.md`: four Talents picked with some care win 59 % of Level 9's hard fights, and 67 % with an attack grown twice and a block once.

@@ -74,7 +74,7 @@ The first column's Level 2 is the turn the save shows; the replay of a changed c
 ## 5. The LitRPG feel
 
 1. **The level moment:** a full Ledger page at each level. It shows what went up from what to what, the choice this level gives, and what each level to the Trial will give. Changes the page, so a mock-up comes first (VER-06).
-2. **Skills grow with use:** a much-used skill lets the player choose how it grows. Already wanted (D-251 (6)); its design is `docs/specs/skill-growth.md` (D-258, waits for its round).
+2. **Skills grow with use:** a much-used skill lets the player choose how it grows. Already wanted (D-251 (6)); its design is `docs/specs/skill-growth.md` (D-258, approved 2026-12-27).
 3. **Ledger tasks:** a goal with its progress and its reward shown before it is done, for things the character already does.
 
 **The rhythm of Tier 1:**
@@ -113,7 +113,7 @@ One PR each, each in a fresh session from an up to date `main`.
 | S4 | Slower levels | nothing |
 | S5 | No skill picks from levels; skills from deeds | S3b |
 | S6a, S6b | The level moment: mock-up, then build | S3b for the build |
-| S7a, S7b | Skills grow with use: design with its own round, then build | S7b on S1 |
+| S7a to S7e | Skills grow with use: design with its own round (approved), two builds, then a way for each affinity, designed and built (`skill-growth.md`) | S7b on S1 |
 | S8a, S8b | Ledger tasks: mock-up, then build | S8b on S6b |
 | S9 | A fresh blind player to Level 6, and the report | the rest |
 

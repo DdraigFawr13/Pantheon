@@ -1,12 +1,12 @@
 # Skills that grow your way (MF18.S7a)
 
-- **Status:** Proposed 2026-12-27 (D-258). Waits for the owner on round `questions-skill-growth-1`. Nothing here is built before the answers; the build is MF18.S7b.
+- **Status:** Approved 2026-12-27 (D-258, round `questions-skill-growth-1`): every recommendation picked, no default vetoed, and one thing added, ways that belong to one affinity ("The affinity's own ways"). Not built; the builds are MF18.S7b, S7c and S7e.
 - **Read with it:** D-251 (6) (a much-used skill lets the player choose how it grows), D-256 and `levels-spells-talents.md`, D-104 (Insight), D-223 (quiet Insight), `new-talents.md` (D-257, how Talents grow; PR 458 until it merges), `tricks.md`, `ability-text.md`.
 - **Fights behind it:** `docs/playtests/skill-growth-2026-12-27.md`.
 
 ## Answer
 
-After 5 and after 15 successful uses a skill grows, and the player picks one of three ways. There are 13 ways, shared by all skills, and a plain fourteenth, Stronger, which is today's Insight. Two of the three offered come from what the player did with that skill. Growth replaces Insight.
+After 5 and after 15 successful uses a skill grows, and the player picks one of three ways. There are 13 ways, shared by all skills, and a plain fourteenth, Stronger, which is today's Insight. Two of the three offered come from what the player did with that skill. Growth replaces Insight. On top, each affinity gets a way that only its own skills can take.
 
 ## How it differs from a Talent's growth
 
@@ -49,7 +49,23 @@ After 5 and after 15 successful uses a skill grows, and the player picks one of 
 | **Last All Day** | blocks and skills for outside fights | 313 | Used outside a fight, it can last until your next full rest. You can have one skill lasting this way at a time. | used it again while its first use still helped you |
 | **Stronger** | skills with a number that grows | 159 | Today's Insight: each number on its card that can grow goes up one step. | (fills a place when fewer than three others fit) |
 
-What the build must know:
+## The affinity's own ways
+
+The owner added this on the round (2026-12-27): "Some growth should be exclusive to the affinity the spell is from (where applicable)".
+
+- Each of the 27 affinities gets one way of its own, on top of the 13. Only a skill of that affinity can be offered it. All but one of the 662 skills have an affinity.
+- "Where applicable": a skill without an affinity, or one the way does not fit, has the shared ways only.
+- A way of an affinity does something that affinity is about, by the owner's test for an own thing (D-199): what it is at heart, a real choice, guessable from its name. It is not a shared way with other numbers.
+- The same line for strength holds (under 5 points alone).
+
+Assumed, for the design (S7d) to test and change:
+
+1. The affinity's way takes the "one new" place at the second growth if it fits and the skill does not have it yet, so a player can count on seeing it. At the first growth, and from the third, it is drawn like any other.
+2. A joined skill may be offered the way of either of its affinities.
+3. One way an affinity is enough to start; it should fit at least half of that affinity's skills. Where no single idea does, the affinity gets two, one for attacks and one for the rest.
+4. The 27 are built and then listed for a veto, as the owner asked for new rules in MF16; they are not shown on a form first.
+
+What the build of the shared ways must know:
 
 - **Split It** is not for a hold that lasts one turn, nor for a skill that already takes every foe. A skill's own rule and its mark act on the first foe only.
 - **Carry Through** works for a Success too. The Triumph's carried hit (D-080 (3)) is part of it, not on top.
@@ -73,7 +89,14 @@ Estimates, from MF16, where a build reworked 18 to 40 skills:
 | One way of its own for each of about 100 skills, on top | 3 or 4 more |
 | Ways of its own for every skill (662, about 30 a build) | about 22 |
 
-S7b waits on S1. It changes the same files as S3b (the offers between turns, `combat.py`), so the two run one after the other.
+**Chosen:** the shared ways, and one way for each affinity on top. That adds a design and about one build (27 new rules, an estimate from MF16's sizes):
+
+- **S7b:** the count, the offer, the cards, growth in place of Insight, and the ways for fights. The offer already knows a way that belongs to one affinity, so S7e adds rows and rules, not a second offer.
+- **S7c:** the ways for both and outside, with the narrator's brief.
+- **S7d:** the design of the 27 affinity ways, each played in fights; docs only.
+- **S7e:** their build, and a list for the owner to veto from.
+
+S7b waits on S1. It changes the same files as S3b (the offers between turns, `combat.py`), so the two run one after the other. S7c waits on S7b, and S7e on S7c and S7d. S7d waits on nothing.
 
 ## Rejected
 
