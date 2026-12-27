@@ -159,12 +159,21 @@ def remember(
     return disposition_of(trust)
 
 
-def ask_bonus(state: GameState, name: str | None) -> list[tuple[str, int]]:
-    """The bonus on a check that asks this person for something, as (label, amount); none when Neutral."""
+def turned_on(person: Npc) -> bool:
+    """Whether the last thing they remember of the character was done against them (MF11.S5b, D-236)."""
+    return bool(person.deeds) and not person.deeds[-1].up
+
+
+def ask_bonus(state: GameState, name: str | None, turned: bool = False) -> list[tuple[str, int]]:
+    """The bonus on a check that asks this person for something, as (label, amount); none when Neutral.
+    Nobody helps as a friend while the character has turned on them: the check says so (`turned`), or their
+    last memory does. A kind deed after it brings the friend back."""
     if name is None:
         return []
     person = known(state, name)
     amount = ASK_BONUS[person.disposition]
+    if amount > 0 and (turned or turned_on(person)):
+        return []
     return [(f"{person.name} is {person.disposition}", amount)] if amount else []
 
 

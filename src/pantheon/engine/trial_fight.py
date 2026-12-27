@@ -14,8 +14,8 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, can_attack, check_preview
-from pantheon.engine.traits import skill_data
-from pantheon.world.schemas import Skill
+from pantheon.engine.traits import rolled_stat, skill_data
+from pantheon.world.schemas import GameData, Skill
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,9 +53,14 @@ def _attacks(state: GameState, rules: Rules) -> list[Skill | None]:
     return found
 
 
-def _move(state: GameState, skill: Skill | None) -> dict[str, Any]:
+def _stat(state: GameState, data: GameData, skill: Skill | None) -> str:
+    """The best stat, or the one the skill's affinity rolls."""
+    return rolled_stat(state, data, skill.id if skill is not None else None, foe_hp.best_stat(state))
+
+
+def _move(state: GameState, data: GameData, skill: Skill | None) -> dict[str, Any]:
     named = {"skill": skill.id} if skill is not None else {}
-    return {"move": "attack", "target": "f1", "stat": foe_hp.best_stat(state), **named}
+    return {"move": "attack", "target": "f1", "stat": _stat(state, data, skill), **named}
 
 
 def _strongest(now: GameState, rules: Rules) -> tuple[Skill | None, int, CheckOdds]:
@@ -63,9 +68,9 @@ def _strongest(now: GameState, rules: Rules) -> tuple[Skill | None, int, CheckOd
     assert now.fight is not None
     foe, best = now.fight.foes[0], []
     for skill in _attacks(now, rules):
-        after, _ = foretell(now, rules, foe.id, Outcome.SUCCESS, skill, foe_hp.best_stat(now))
+        after, _ = foretell(now, rules, foe.id, Outcome.SUCCESS, skill, _stat(now, rules.data, skill))
         assert after.fight is not None
-        odds = check_preview(now, rules.data, _move(now, skill))
+        odds = check_preview(now, rules.data, _move(now, rules.data, skill))
         best.append((foe.hp - after.fight.foes[0].hp, odds.chance, skill, odds))
     size, _, skill, odds = max(best, key=lambda row: row[:2])
     return skill, size, odds
@@ -96,7 +101,7 @@ def ensure(sim: Simulation) -> bool:
     actions = [
         {
             "label": f"Attack with {skill.name}" if skill is not None else "Attack with all you have",
-            "fight": _move(state, skill),
+            "fight": _move(state, sim.rules.data, skill),
             "violent": True,
             "cost": "it can strike back",
         },
