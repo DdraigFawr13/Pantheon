@@ -2156,6 +2156,7 @@ class Arc(_Strict):
     left: StoryLeft  # What the player's letting it go does to the world.
     meetings: tuple[StoryMeeting, ...] = ()  # The second and later ones: with any, the story is woven (D-263).
     loop: Loop | None = None  # With one, it is a loop story (MF11.S9b, D-264).
+    one_evening: bool = False  # What comes by itself comes before the character can sleep (MF11.S13).
 
     @property
     def last_meeting(self) -> int:

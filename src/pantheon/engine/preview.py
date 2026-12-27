@@ -34,6 +34,7 @@ from pantheon.engine.tools import (
     check_terms,
     outside_price,
     own_stat,
+    plain_sign,
     weave_text,
 )
 from pantheon.engine.traits import skill_data
@@ -300,9 +301,10 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any], *, ask
         return str(warns)
     said = [offers.card_words(check), LAST_CHANCE if jobs.last_chance(state, data, check) else ""]
     if asks and state.fight is None:
-        sign = str(check.get("sign") or "")
+        sign = plain_sign(str(check.get("sign") or ""))  # A waiting move holds the narrator's own spelling.
         unseen = not check.get("trial") and check.get("difficulty") not in (None, "routine")
-        said.append(f"{sign[0].upper()}{sign[1:]}." if sign else NOT_SEEN if unseen else "")
+        stop = "" if sign.endswith(("!", "?", "\u2026")) else "."
+        said.append(f"{sign[0].upper()}{sign[1:]}{stop}" if sign else NOT_SEEN if unseen else "")
     said.append(offers.same_try(check))
     if check.get("weave"):  # Its price and the backlash risk, as words (MA.S4).
         said.append(weave_text(state, data, check))

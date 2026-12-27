@@ -1529,6 +1529,7 @@ class GameState(BaseModel):
     story_offer: StoryOffer | None = None
     story_quit: str | None = None  # The player is done with it, and could not be asked yet (MF11.S12).
     story_waited: dict[str, int] = Field(default_factory=dict)  # Story id to turns near before it passed.
+    story_first: dict[str, int] = Field(default_factory=dict)  # Story id to the turn it first came near.
     stories: dict[str, StoryPast] = Field(default_factory=dict)
     # Place id to what ended stories changed there for good, oldest first, as `<story>.<ending>` (MF11.S3).
     place_changes: dict[str, list[str]] = Field(default_factory=dict)
@@ -3197,6 +3198,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.story.opened[payload["beat"]] = payload["turn"]
         case "story_near":
             waited = state.story_waited.pop(payload["story"], 0)
+            state.story_first.setdefault(payload["story"], payload["turn"])
             state.story_near = StoryNear(id=payload["story"], turn=payload["turn"], waited=waited)
             _wake(state, payload["story"])
         case "story_waits":
@@ -3223,6 +3225,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stories.pop(payload["story"], None)
             state.story_near = state.story_offer = None
             _wake(state, payload["story"])
+        case "story_hurried":  # What waits for turns comes with this one's end (MF11.S13).
+            assert state.story is not None
+            state.story.closed = {b: t - payload["turns"] for b, t in state.story.closed.items()}
         case "story_kept":
             tale = state.story_run(payload["story"])
             assert tale is not None

@@ -541,5 +541,19 @@ def screen(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """The abilities the character knows, each with its card."""
     rows = rare_use.rows(state, data)
     return [
-        {**row, **({"about": made} if (made := rare_card(state, data, row["id"])) else {})} for row in rows
+        {
+            **row,
+            **({"about": made} if (made := rare_card(state, data, row["id"])) else {}),
+            **({"spent": said} if (said := spent(row)) else {}),
+        }
+        for row in rows
     ]
+
+
+def spent(row: dict[str, Any]) -> str:
+    """Why this ability can't be used now, said while the player types its name (MF11.S13)."""
+    status = str(row["status"])
+    if status == "Not ready":
+        return f"{row['name']} is not ready. You choose which ones are after a full rest."
+    left = status.removeprefix("Used: ")
+    return f"{row['name']} is used up: {left}." if left != status else ""

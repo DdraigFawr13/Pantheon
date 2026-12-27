@@ -2929,6 +2929,10 @@ class Session:
         )
         ended = tier_cards.after_trial(state, data, events)
         story_end = story_cards.end_card(state, data, events)
+        rolled = phone.roll_moment(events, state.fight is not None)
+        failed = rolled is not None and rolled["result"].startswith("failure") and not rolled["in_fight"]
+        if rolled is not None and failed and (note := phone.toll_spent(state, data, events)):
+            rolled["note"] = note
         clocks = []
         for clock in data.clocks:
             value = clock_value(state, data, clock.id)
@@ -3140,7 +3144,7 @@ class Session:
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],
             "earlier": phone.earlier_turns(rows),
-            "roll": phone.roll_moment(events, state.fight is not None),
+            "roll": rolled,
             # These cards stand below the scene in this order, so the scene is read first (D-223, D-236,
             # D-240). A Trial's own card already tells the level or the Tier it gave.
             "trial_end": ended,
@@ -3376,7 +3380,7 @@ class Session:
         fight = state.fight
         if fight is None:
             return None
-        lost = foe_lines.last_losses(fight, events)
+        lost, talked = foe_lines.last_losses(fight, events), foe_lines.last_talks(fight, events)
         shown = [f for f in fight.foes if f.hp > 0 or foe_lines.fell_now(events, f)]
         return {
             "exchange": fight.exchange,
@@ -3399,7 +3403,7 @@ class Session:
                     "name": f.name,
                     "tier": f.tier,
                     "threat": f.threat,
-                    **foe_lines.hp_row(state, self.world.data, f, lost.get(f.id, 0)),
+                    **foe_lines.hp_row(state, self.world.data, f, lost.get(f.id, 0), talked.get(f.id, 0)),
                     "intent": intent_label(self.world.data, f.intent, f.kind),
                     "foreseen": [intent_label(self.world.data, i, f.kind) for i in f.intent_queue],
                     "cursed": fight.cursed == f.id,

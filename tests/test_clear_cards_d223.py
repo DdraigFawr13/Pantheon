@@ -145,7 +145,7 @@ def test_f18_no_choice_threatens_an_attack_before_the_second_move(check: dict[st
 def test_f227_settling_the_foe_a_companion_brought_promises_no_experience() -> None:
     sim = facing(None, plain_foe(), plain_foe(2, extra=True))
     pays, not_ = (option(sim, move="settle", target=t)["does"][0] for t in ("f1", "f2"))
-    assert "as much experience as for beating it" in pays
+    assert "as much experience as for beating them" in pays
     assert "pays no experience and no loot" in not_ and "as much experience" not in not_
 
 

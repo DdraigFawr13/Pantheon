@@ -967,23 +967,26 @@ def _settle(
     for o, passes in settle.PASSES.items():
         n, good = min(passes * size, foe.hp), o in (Outcome.TRIUMPH, Outcome.SUCCESS)
         out = n >= foe.hp
-        does = [f"calms by {n}" + (f" ({foe.hp - n} to go)" if n and not out else "")]
-        does += ["gives up"] if out else []
+        does = [f"gets {n} closer to giving in" + (f" ({foe.hp - n} to go)" if n and not out else "")]
+        does = ["gives up"] if out else does if n else ["isn't moved"]
         does += ["can't attack you this turn"] if good and not out and foe in attackers else []
         rolls[o.value] = f"{foe.name} {listed(does)}. {_still(others if good or out else attackers, state)}"
+    # Somebody with a name is no "it" (MF11.S13).
+    it, its = ("them", "their") if foe.creature is None and foe.kind is None else ("it", "its")
     pays = (  # One more foe, for a companion's sake, pays nothing (D-170).
         "This foe pays no experience and no loot. It is here only because a companion fights beside you."
         if foe.extra and not state.in_trial_fight
         else "Then you have passed. A Trial's fight pays no experience and no loot."
         if state.in_trial_fight
-        else "You get as much experience as for beating it, but there is no body to search."
+        else f"You get as much experience as for beating {it}, but there is no body to search."
     )
     why = (
-        f"You don't fight {foe.name}. You talk to it, calm it, trick it or scare it. That doesn't hurt it, "
-        f"but it counts against its {foe.hp} [[hits|HP]] as damage does. With 0 left it gives up. {pays}"
+        f"You don't fight {foe.name}. You talk to {it}, calm {it}, trick {it} or scare {it}. That doesn't "
+        f"hurt {it}, but it counts against {its} {foe.hp} [[hits|HP]] as damage does. With 0 left, "
+        f"{foe.name} gives up. {pays}"
     )
     wanted = []
     if offer:
         wants = " ".join(str(offer["wants"]).split()).strip('"')
-        wanted = [f'It wants what you offer ("{wants}"): {adds(data.combat.offer_bonus)}.']
+        wanted = [f'{foe.name} wants what you offer ("{wants}"): {adds(data.combat.offer_bonus)}.']
     return card("", [why, *wanted], (SAY, rolls))

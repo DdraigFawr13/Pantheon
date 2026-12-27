@@ -153,7 +153,7 @@ def test_eng12_a_preview_says_what_the_commit_does(force: Any) -> None:
     )
     talk = foe_lines.promise(sim.state, sim.rules, {**check, "move": "settle"})
     assert (
-        talk.short == f"Old Boar: 37 of the {105 - size} it takes to calm it"
+        talk.short == f"Old Boar: 37 of the {105 - size} needed to give in"
         and "Presence 33 + 4 for Level 1 = 37. A Triumph does 74" in talk.full
     )
 

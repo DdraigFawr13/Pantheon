@@ -352,10 +352,7 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
     for move in ("guard", "flee", "study", "settle"):
         card = _choice(sim, move)
         assert len(results(card)) == 4 and not BANNED.search(cards.as_text(card)), move
-    assert (
-        results(_choice(sim, "settle"))["Triumph"]
-        == "Foe 1 calms by 70 and gives up. Foe 2 still attacks you."
-    )
+    assert results(_choice(sim, "settle"))["Triumph"] == "Foe 1 gives up. Foe 2 still attacks you."
     assert _choice(sim, "attack", talent=True) is None and _choice(sim, "attack", weave=["spread"]) is None
     state: GameState = sim.state.model_copy(update={"fight": None})
     assert fight_cards.fight_card(state, CANON, {"move": "attack", "target": "f1"}) is None
