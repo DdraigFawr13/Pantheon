@@ -781,6 +781,9 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             p["n"] > 1 and data is not None and (arc := data.arc_of(p["story"])) and arc.loop
         ):
             return [f"[bold]{arc.loop.again}[/bold]"]
+        case "story_quit" if data is not None and (arc := data.arc_of(p["story"])):
+            when = "the fight is over" if p["fight"] else "it can"
+            return [f"[bold]Heard:[/bold] you are done with {arc.name}. The game asks you as soon as {when}."]
         case "story_ended" if p["left"]:
             return [f"You let {p['name']} go"]
         case "story_paid" if data is not None and (arc := data.arc_of(p["story"])):
@@ -2799,6 +2802,8 @@ class Game:
         self._commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
+        for line in story_cards.end_lines(sim.state, self.world.data, sim.events) if self.world.data else []:
+            self.console.print(line, markup=False, highlight=False)  # A story let go (MF11.S12).
         self.player_choices()
         if sim.state.oaths and text:
             self.console.print(sheet(self.state, self.world))

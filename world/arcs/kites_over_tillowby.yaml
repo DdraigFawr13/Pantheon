@@ -235,14 +235,14 @@ endings:  # First whether Tillowby stands, then whether Nora knows, then what th
     guests: live
     effects: {flags: {story.tillowby_ended_road_told: true}}
     shown: "Tillowby itself is gone, and its people have come sixty-one years late into today with what they could carry. Nora Marchbank has found her little sister, who is seventy."
-    place: {id: tillowby, text: "The steps are gone. A row of tents stands at the edge of the hollow with a kite over each. Nora Marchbank is nineteen, and her little sister has white hair."}
+    place: {id: tillowby, text: "The steps are gone. On Kite Day its people come back to the hollow, wherever they sleep now, and fly eleven kites. Nora Marchbank is nineteen, and her little sister has white hair."}
     pays: {xp: major, item: map_case}
   - id: road
     when: way.ko_dusk == "out"
     guests: live
     effects: {flags: {story.tillowby_ended_road: true}}
     shown: "Tillowby itself is gone, and its people have come sixty-one years late into today with what they could carry. Nora Marchbank asks everybody she meets about a girl of nine."
-    place: {id: tillowby, text: "The steps are gone. A row of tents stands at the edge of the hollow with a kite over each, and Nora Marchbank asks everybody who comes by about a girl of nine."}
+    place: {id: tillowby, text: "The steps are gone. On Kite Day its people come back to the hollow, wherever they sleep now, and fly eleven kites. Nora Marchbank asks everybody who comes by about a girl of nine."}
     pays: {xp: major}
   - id: evening
     when: way.ko_dusk == "rest"
@@ -250,7 +250,7 @@ endings:  # First whether Tillowby stands, then whether Nora knows, then what th
     but: {Dilly Marchbank: live}
     effects: {flags: {story.tillowby_ended_evening: true}}
     shown: "Tillowby went with the light, gently, all at once, as a day does. Dilly Marchbank was left, because she had grown out of that day long ago."
-    place: {id: tillowby, text: "There is grass in the hollow, and there are no steps. On windy days Dilly Marchbank flies a kite there, badly."}
+    place: {id: tillowby, text: "There is grass in the hollow, and there are no steps. On windy days there is one kite over it, and whoever flies it does it badly."}
     pays: {xp: major}
   - id: last_kites
     when: way.ko_dusk == "go" and way.ko_granny == "stop"
@@ -263,15 +263,15 @@ endings:  # First whether Tillowby stands, then whether Nora knows, then what th
     when: way.ko_dusk == "go"
     guests: lost
     effects: {flags: {story.tillowby_ended_kites: true}}
-    shown: "You left Tillowby to its afternoon. On fine evenings there are kites over the hills, each time a few less, and one evening there will be none."
-    place: {id: tillowby, text: "On fine evenings there are kites over the hollow, each time a few less. Nobody finds the steps any more."}
+    shown: "You left Tillowby to its afternoon. On fine evenings there are kites over the hills, fewer each time, and one evening there will be none."
+    place: {id: tillowby, text: "On fine evenings there are kites over the hollow, fewer each time. Nobody finds the steps any more."}
     pays: {xp: minor}
   - id: dark
     guests: lost
     but: {Dilly Marchbank: live}
     effects: {flags: {story.tillowby_ended_dark: true}}
-    shown: "Tillowby went with the last light, and this time nobody could turn it back. Only the old woman from the bench was left. There are no more kites over the hills."
-    place: {id: tillowby, text: "The hollow is empty, and so is the sky over it. Some evenings an old woman stands at its edge and looks up."}
+    shown: "Tillowby went with the last light, and it did not come back. Only the old woman from the bench was left. There are no more kites over the hills."
+    place: {id: tillowby, text: "The hollow is empty, and so is the sky over it. Some evenings somebody stands at its edge and looks up."}
     pays: {xp: minor}
 left:
   guests: lost

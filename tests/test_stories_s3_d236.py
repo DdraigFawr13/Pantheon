@@ -287,6 +287,7 @@ def test_d236_the_end_card() -> None:
     sim = tell(end(running(ending_with(item=PLAIN_ITEM))))
     card = story_cards.end_card(sim.state, sim.rules.data, sim.events)
     assert card == {
+        "label": "Story over",
         "name": FERRY.name,
         "after": ["one"],
         "shown": "The test ferry is gone.",

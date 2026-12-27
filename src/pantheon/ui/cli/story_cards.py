@@ -52,22 +52,35 @@ def end_card(
     state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]
 ) -> dict[str, Any] | None:
     """The card below a story's last scene: what the player did, what came of it, what it paid and what
-    changed. None when these events hold no ending that paid."""
+    changed. A story let go has a short one (MF11.S12). None when these events hold neither."""
     paid = next((p for t, p in events if t == "story_paid"), None)
     if paid is None:
-        return None
+        return _let_go(state, data, events)
     arc, ending = data.arc_of(paid["story"]), stories.ending_of(data, paid["story"], paid["ending"])
     if arc is None or ending is None:
         return None
-    after = {b.id: {w.id: w.after for w in b.ways} for b in arc.beats}
-    did = [after[beat][way] for beat, way in state.beat_ways.items() if way in after.get(beat, {})]
-    place = data.regions.place_of(ending.place.id)
-    changed = place.name if place is not None else ending.place.id
     return {
+        "label": "Story over",
         "name": arc.name,
-        "after": did,
+        "after": stories.done_lines(state, arc),
         "shown": ending.shown,
-        "facts": [["You get", _pay(paid, data)], [changed, ending.place.text]],
+        "facts": [["You get", _pay(paid, data)], [stories.place_name(data, ending), ending.place.text]],
+    }
+
+
+def _let_go(
+    state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]
+) -> dict[str, Any] | None:
+    gone = next((p for t, p in events if t == "story_ended" and p["left"]), None)
+    arc = data.arc_of(gone["story"]) if gone is not None else None
+    if arc is None:
+        return None
+    return {
+        "label": "Story let go",
+        "name": arc.name,
+        "after": stories.done_lines(state, arc),
+        "shown": "You let it go. It goes on without you, and it will not ask for you again.",
+        "facts": [["You keep", "all that you earned on the way"]],
     }
 
 
@@ -87,4 +100,4 @@ def end_lines(state: GameState, data: GameData, events: list[tuple[str, dict[str
     if card is None:
         return []
     facts = [f"{name}: {text}" for name, text in card["facts"]]
-    return [f"Story over: {card['name']}", *(f"- {did}" for did in card["after"]), card["shown"], *facts]
+    return [f"{card['label']}: {card['name']}", *(f"- {did}" for did in card["after"]), card["shown"], *facts]

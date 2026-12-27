@@ -102,13 +102,13 @@ beats:
     ways:
       - id: together
         text: "deal with the beasts together with Merrin"
-        after: "You and the one who uses your name went up the hill together, and the beasts are gone."
+        after: "You and the one who uses your name went up the hill together, and the hill is safe."
         effects:
           flags: {story.other_you_together: true}
           standing: {kaul: "+notable"}
       - id: instead
         text: "deal with the beasts themselves, and keep Merrin out of it"
-        after: You went up the hill so that the other one didn't have to, and the beasts are gone.
+        after: You went up the hill so that the other one didn't have to, and it is safe.
         effects:
           flags: {story.other_you_instead: true}
           standing: {kaul: "+slight"}
@@ -154,36 +154,36 @@ endings:
     when: way.oy_hill == "alone"
     effects: {flags: {story.other_you_ended_grave: true}}
     shown: "The one who used your name led the beasts over the edge of the quarry, bells ringing all the way, and went over with them. Wrenfold held the burial under your name."
-    place: {id: wrenfold, text: "There is a grave in Wrenfold with your name on the stone and fresh flowers on it. Nobody there is unkind to you, and nobody asks you to stay."}
+    place: {id: wrenfold, text: "There is a grave in Wrenfold with your name over it and fresh flowers on it. Nobody there is unkind to you, and nobody asks you to stay."}
     pays: {xp: minor}
   - id: neighbour
     when: way.oy_name == "own_name"
     effects: {flags: {story.other_you_ended_neighbour: true}}
-    shown: "The hill above Wrenfold is safe again. Merrin Sedge told Wrenfold the whole of it, and Wrenfold said that it had known for two months and that supper was getting cold."
-    place: {id: wrenfold, text: "Merrin Sedge herds sheep with Lennart Coy above Wrenfold and writes twice a year to two families in Hale. The bells hang in the alehouse, tied so that they can't ring."}
+    shown: "The hill above Wrenfold is safe again, and Merrin Sedge lives there under that name."
+    place: {id: wrenfold, text: "Merrin Sedge is at home in Wrenfold, and writes twice a year to two families in Hale. When you come by, somebody always asks whether you can mend a roof too."}
     pays: {xp: major, item: fine_padded_jerkin}
   - id: two_of_you
     when: way.oy_name == "share"
     effects: {flags: {story.other_you_ended_two: true}}
     shown: "The hill above Wrenfold is safe again. There are two people with your name now, and one of them mends roofs."
-    place: {id: wrenfold, text: "Somebody in Wrenfold answers to your name, mends roofs and never takes money for it. When you come by, people call you the other one."}
+    place: {id: wrenfold, text: "Somebody in Wrenfold answers to your name and mends roofs. When you come by, people call you the other one."}
     pays: {xp: major, item: fine_silver_ring}
   - id: name_back
     when: way.oy_name == "take"
     effects: {flags: {story.other_you_ended_name_back: true}}
     shown: "The hill above Wrenfold is safe again, and your name is yours alone. The other one is gone."
-    place: {id: wrenfold, text: "The roofs in Wrenfold leak again. People there are polite to you, and look past you down the road as if somebody else might be coming."}
+    place: {id: wrenfold, text: "People in Wrenfold miss their neighbour. They are polite to you, and look past you down the road as if somebody else might be coming."}
     pays: {xp: major}
   - id: slipped_away
     when: beat.oy_name
     effects: {flags: {story.other_you_ended_slipped_away: true}}
-    shown: "The hill above Wrenfold is safe again. The one who used your name left in the night without a goodbye, and never heard what you had decided."
-    place: {id: wrenfold, text: "Wrenfold keeps a room ready over the alehouse for somebody who left without a goodbye. People there ask you whether you have heard anything."}
+    shown: "The hill above Wrenfold is safe again. The one who used your name left in the night without a goodbye, before anything was settled."
+    place: {id: wrenfold, text: "Wrenfold keeps a bed ready for somebody who left without a goodbye. People there ask you whether you have heard anything."}
     pays: {xp: minor}
   - id: beasts
     effects: {flags: {story.other_you_ended_beasts: true}}
-    shown: "The beasts still have the hill above Wrenfold. The village has sold most of its sheep, and somebody there still answers to your name and still says that it will all come right."
-    place: {id: wrenfold, text: "Wrenfold keeps its last sheep indoors and its doors shut after dark. The well with your name on it still gives good water."}
+    shown: "The beasts still have the hill above Wrenfold. The village has sold most of its sheep."
+    place: {id: wrenfold, text: "Wrenfold keeps its last sheep indoors and its doors shut after dark. The well that was dug in your name still gives good water."}
     pays: {xp: minor}
 left:
   effects:

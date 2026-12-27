@@ -111,12 +111,11 @@ def _here(state: GameState) -> list[str]:
 
 def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
     """`offer_story`: put the card to the player, for the near story or, with `leave`, the running one or one
-    that is between two meetings."""
+    that is between two meetings. A player who is done with a story is heard at any time: while the card can't
+    open yet, their word is kept, and `settle` opens it (MF11.S12)."""
     state = sim.state
-    if state.fight is not None or state.downed:
-        raise Rejected("not in a fight or while the character is Downed")
-    if state.story_offer is not None or _other_offer(state):
-        raise Rejected("another offer waits for the player's answer first")
+    if not leave:
+        _may_ask(state)
     may = [state.story, state.story_apart] if leave else [state.story_near]
     known = [held.id for held in may if held is not None]
     if story not in known:
@@ -127,9 +126,29 @@ def offer(sim: Simulation, story: str, leave: bool = False) -> dict[str, Any]:
     running = state.story is not None and state.story.id == story
     if leave and running and _is_over(sim):
         raise Rejected(f"{story} has no open step, so it ends with this turn anyway")
+    if leave and state.story_offer is not None and state.story_offer.id == story:
+        raise Rejected("its card is open already and waits for the player's answer")
+    if leave and state.story_quit == story:
+        raise Rejected("the game has heard it already, and asks the player as soon as it can")
     sim.count_call("offer_story", 1)
+    if leave and _must_wait(state):
+        sim.emit("story_quit", {"story": story, "fight": state.fight is not None, "turn": sim.turn})
+        return {"story": story, "note": "Heard. The game asks the player as soon as it can; go on as it is."}
     sim.emit("story_offered", {"story": story, "leave": leave, "turn": sim.turn})
     return {"story": story, "note": "The game asks the player; never answer for them."}
+
+
+def _may_ask(state: GameState) -> None:
+    if state.fight is not None or state.downed:
+        raise Rejected("not in a fight or while the character is Downed")
+    if state.story_offer is not None or _other_offer(state):
+        raise Rejected("another offer waits for the player's answer first")
+
+
+def _must_wait(state: GameState) -> bool:
+    """Whether the card that lets a story go can't open now."""
+    busy = state.fight is not None or state.downed or state.in_trial
+    return busy or state.story_offer is not None or _other_offer(state)
 
 
 def _is_over(sim: Simulation) -> bool:
@@ -291,6 +310,7 @@ def settle(sim: Simulation, story: bool = True) -> None:
             sim.emit("story_parted", {"story": running.id, "name": running.name, **ahead})
         else:
             _close(sim, running, view)
+    _ask_heard(sim)
     _meanwhile(sim)
     _come_back(sim)
     _look_near(sim, view)
@@ -545,6 +565,16 @@ def _may_come(past: StoryPast | None, turn: int, again: int) -> bool:
     return past is None or (past.result == "refused" and turn - past.turn >= again)
 
 
+def _ask_heard(sim: Simulation) -> None:
+    """The player said they were done with a story when the game could not ask: now it can (MF11.S12). A story
+    that has ended since took the word with it."""
+    story = sim.state.story_quit
+    if story is None or sim.state.story_run(story) is None or sim.rules.data.arc_of(story) is None:
+        return
+    if not _must_wait(sim.state):
+        sim.emit("story_offered", {"story": story, "leave": True, "turn": sim.turn})
+
+
 def _ask_quiet(sim: Simulation) -> None:
     """A running story that did not move for a long while asks whether the player still wants it."""
     state, rules = sim.state, sim.rules.data.stories
@@ -584,7 +614,8 @@ def _apart_lines(state: GameState, data: GameData) -> list[str]:
     if state.story is not None or state.story_near is not None or state.story_closing is not None:
         people = f" Its people: {', '.join(p.name for p in arc.people)}." if arc.people else ""
         missing = [t for t in arc.truths if t.id not in run.truths]
-        return [f"Beside it, {rest}{people}", *_truth_lines(missing, run.truths)]
+        heard = [f"  {_quit_line(state, arc)}"] if state.story_quit == arc.id else []
+        return [f"Beside it, {rest}{people}", *_truth_lines(missing, run.truths), *heard]
     closed = [b for b in arc.beats if b.id in state.beats]
     so_far = "; ".join(f"{b.id} {_how(state, b)}" for b in closed)
     return [
@@ -593,9 +624,21 @@ def _apart_lines(state: GameState, data: GameData) -> list[str]:
         *story_foes.lines(state, data, arc),
         *([f"  So far: {so_far}."] if so_far else []),
         *_truth_lines(arc.truths, run.truths),
-        f"  If the player says they are done with the whole story, call offer_story with story {arc.id} and "
-        "leave true.",
+        f"  {_quit_line(state, arc)}",
     ]
+
+
+def _quit_line(state: GameState, arc: Arc) -> str:
+    """What to do when the player is done with the story, or that the game has heard it (MF11.S12)."""
+    if state.story_quit == arc.id:
+        return (
+            f"The player has said that they are done with {arc.name}. The game has heard it and asks them as "
+            "soon as it can, so don't call offer_story for it again, and open nothing new in it until then."
+        )
+    return (
+        "If the player says they are done with the whole story, in a fight too, call offer_story with story "
+        f"{arc.id} and leave true."
+    )
 
 
 def _own_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
@@ -666,14 +709,15 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
     lines += _truth_lines(arc.truths, state.story.truths)
     lines += _coming_lines(coming)
     if not found:
-        note = "  No step is open right now, and the story is not over: let the player do as they like in it."
-        return [*lines, note]
+        note = (
+            "  No step is open right now, and the story is not over: let the player do as they like in it. "
+        )
+        return [*lines, note + _quit_line(state, arc)]
     lines.append(
         "  Open steps, most urgent first. Offer them, never force one. Close one with record_beat when the "
         "player has chosen, not when the scene leans that way: one a turn, with the way they took when it "
-        "lists ways, or failed when it went wrong for good. If the player says they are done with the whole "
-        f"story, call offer_story with story {arc.id} and leave true. Once the last step closes, the scene "
-        "after it tells how the story ends."
+        f"lists ways, or failed when it went wrong for good. {_quit_line(state, arc)} Once the last step "
+        "closes, the scene after it tells how the story ends."
     )
     under_way = bool(state.story.truths) or in_its_place(state, data, arc)
     for _, beat in found:
@@ -738,7 +782,8 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
         if arc is None or turn is None:
             continue
         if past.result == "left" and past.turn == turn:
-            lines.append(f"The player let {arc.name} go. It goes on without them; don't bring it up again.")
+            gone = f"The player let {arc.name} go. It goes on without them; don't bring it up again."
+            lines.append(gone + _card(state, arc))
     told = _to_tell(state)
     ending = ending_of(data, told, state.stories[told].ending) if told is not None else None
     if told is None or ending is None:
@@ -761,12 +806,36 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
         *lines,
         f"{arc.name} is over ({ending.id}), and this scene tells its end: {ending.shown}{waits} Take up the "
         "player's move, then show how it came to this; if that takes some days, let them pass. Nobody has "
-        f"told the player yet.{given} Name no XP, and open nothing new in that story: the game's own card "
-        "stands below this scene.",
+        f"told the player yet.{given} Name no XP, and open nothing new in that story."
+        f"{_card(state, arc, ending.shown, f'{place_name(data, ending)}: {ending.place.text}')}",
         *story_loop.end_lines(state),
         *sheet_lines(state, arc),
         *story_foes.lines(state, data, arc),
     ]
+
+
+def done_lines(state: GameState, arc: Arc) -> list[str]:
+    """What the player did in it, step by step, as the card at its end says it."""
+    after = {b.id: {w.id: w.after for w in b.ways} for b in arc.beats}
+    return [after[beat][way] for beat, way in state.beat_ways.items() if way in after.get(beat, {})]
+
+
+def place_name(data: GameData, ending: StoryEnding) -> str:
+    place = data.regions.place_of(ending.place.id)
+    return place.name if place is not None else ending.place.id
+
+
+def _card(state: GameState, arc: Arc, *said: str) -> str:
+    """The card's own lines, for the scene above it: the player reads both, one after the other (MF11.S12)."""
+    rows = [*done_lines(state, arc), *said]
+    if not rows:
+        return " The game's own card stands below this scene."
+    return (
+        " The game's own card stands below this scene, and the player reads it next. It says: "
+        f"{' / '.join(rows)} Let nothing in the scene speak against a line of it. What it says of a place "
+        "may come true days later, so don't force it into the scene, and don't repeat the card. A "
+        "roll that fails here costs something on the way; the end stays."
+    )
 
 
 def _things(state: GameState, data: GameData, ending: StoryEnding) -> str:
