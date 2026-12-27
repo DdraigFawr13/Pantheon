@@ -432,7 +432,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S6a the level moment, a mock-up (**approved 2026-12-27**, D-256 "S6a", https://claude.ai/artifact/3qTRD9kDSF6LbNC8CahQPi); S6b its build, with better gear due at Levels 2, 5 and 8 (**built 2026-12-27**, D-256 "S6b as built").
 - S7a skills that grow with use, a design with its own round (**approved 2026-12-27**, D-258, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights (**built 2026-12-27**, D-258 "S7b as built"); S7c the ways for both and outside (**built 2026-12-27**, D-258 "S7c as built"); S7d the design of one way for each affinity that only its skills can take (the owner's addition; **approved 2026-12-27**, `docs/specs/affinity-growth.md`, round `audit-veto-affinity-growth-1`); S7e its build (**built 2026-12-27**, D-258 "S7e as built"). **Waits on:** S7b on S1, not beside S3b; S7c on S7b; S7d on nothing; S7e on S7c and S7d.
 - S8a Ledger tasks, a mock-up (**approved 2026-12-27**, https://claude.ai/artifact/R6jmn9yw6j4LsujyoBzLj2, D-256 "S8a"); S8b its build. **Built 2026-12-27** (D-256 "S8b as built").
-- S9 a fresh blind player to Level 6, and the report. **Played 2026-12-27**, to Level 7 (D-256 "S9 as played", `docs/playtests/2026-12-27-blind-growth.md`). Its fixes wait on round `review-playtest-growth-1`, the milestone on `milestone-close-mf18-1`.
+- S9 a fresh blind player to Level 6, and the report. **Played 2026-12-27**, to Level 7 (D-256 "S9 as played", `docs/playtests/2026-12-27-blind-growth.md`). Its fixes are MF20. **MF18 is closed** (2026-12-27, D-256 "MF18 closed").
 - S10a show what you're good at, not the odds: a mock-up and a design (**approved 2026-12-27**, D-259, `docs/specs/modifiers.md`, round `questions-modifier-1`); S10b its build (**built 2026-12-27**, D-259 "S10b as built"); S10c the same on every card and item (**built 2026-12-27**, D-259 "S10c as built"). **Waits on:** S10b on S3c, S8b and MF11.S5b; S10c on S10b. MV.S5c goes before S10b unless that has started. S9 plays after S10b.
 - S11a one unique Talent at the start and feats from levels, a design (**approved 2026-12-27**, D-261, `docs/specs/unique-talents.md`, round `questions-unique-talents-1`); S11b feats, their new rhythm and S3c's 18 as feats (**built 2026-12-27**, D-261 "S11b as built"); S11c the parts for the other 19 affinities, with a list to veto from (**approved 2026-12-27**, `docs/specs/unique-talent-parts.md`, round `audit-veto-unique-talents-1`); S11d the Talent in the engine, dealt to nobody yet (**built 2026-12-27**, D-261 "S11d as built"); S11e Fated, characters in play, and switched on (**built 2026-12-27**, D-261 "S11e as built"). **Waits on:** nothing; stronger words for the five parts that are never dealt would be a later round. S3c merges with S11b, and S3d follows it.
 
@@ -450,6 +450,25 @@ Approved 2026-12-27 (D-265, round `review-chatgpt-features-1`).
 - **Once the owner has played further, and asked again before each:** word of you gets around, pin a goal, your companion brings up what happened, places by region, orders for crafters, trouble that moves on without you, a rift floor remembers you, townspeople with goals of their own, ranks inside a faction, running a business, a world that carries on for generations.
 
 **Acceptance:** S2 and S3 show only what happened in this game, change no roll or reward, and old saves load.
+
+## MF20: Fixes from the growth playtest
+
+Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/playtests/2026-12-27-blind-growth.md`). Each slice is a fresh session.
+
+- S1 fights can hurt again. **Measure first:** the portal, Fall Upward and foes that stand alone, over many seeds, with a unique Talent and feats held together, and what mana does. `scripts/balance_danger.py`, `scripts/skill_lab.py` and `docs/playtests/danger-2026-12-25.md` are the start. Then a failed roll of Open a Portal opens none, and lone foes get company where the numbers ask for it (`engine/turns_up.py`, `world/data/combat.yaml`). Written stories set their own foes (MF11.S13) and stay as they are.
+- S2 a finished job counts, and the job says what is left (`engine/jobs.py`, the narrator's job tool, the page's line). `world/jobs/` stays kept from the owner.
+- S3 the fight page: a line for the Talent that depends on this turn, and every bonus named in a roll's line.
+- S4 choices wait until the danger is over; an Epic turned down does not come back the next turn (`engine/rare_finds.py`).
+- S5 skill cards say which stat they roll; the small word faults; a card for a new affinity.
+- S6 the Ledger points once at gear, a part or a charm that can help, and somebody in town mentions the teachers.
+- S7 after those: the last hour told goes to the narrator, some foes are simply cruel, a warning before a night without rest. One narrator eval run.
+- S8 after those: one of three feats fits an affinity.
+
+**Waits on:** S1 and S2 on nothing. S3 on MF19.S2b (both change the Table page and fight events). S4, S5 and S6 one after another after S3, as all four change the page. S7 on S6, S8 on S4.
+
+**Side by side:** S1 with S2; either with MF19.S2b, if that build stays out of fight rules. Each raises the rules version, so they merge one after another. The blind playtest of the villain and the rift may add findings on fights: S1 reads its report if it is in before S1 merges.
+
+**Acceptance:** S1 shows the same fights before and after: they cost HP at Levels 4 to 7, no kit passes the 85 % line (D-251), and the kits' 75 % floor against one strong foe holds. S2 to S6 each show the playtest's own case mended. Old saves load.
 
 ## Next playtests
 
