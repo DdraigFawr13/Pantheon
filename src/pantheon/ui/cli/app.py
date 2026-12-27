@@ -337,8 +337,8 @@ FATES = (
     (
         "fated",
         "Fated",
-        "A better start for this new character: two strong affinities, and up to two weaker ones. At least "
-        "one of the Talents you can pick is Rare. Nothing after the start gets easier.",
+        "A better start for this new character: two strong affinities, and up to two weaker ones. One "
+        "time in 4, a Legendary Talent is among the three on offer. Nothing after the start gets easier.",
     ),
 )
 _FATED_STRONG = "Two strong affinities wake, each at 25 to 30."
