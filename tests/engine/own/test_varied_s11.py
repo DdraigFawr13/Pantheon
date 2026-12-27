@@ -212,10 +212,11 @@ def test_eng01_the_fence_stops_the_attacks_paid_for(force: Any) -> None:
     shows(sim, "strike", "heavy", "guard")
     options = rules.RULES["cordon"].orders(sim.state, row(sim, "cordon"))
     assert "fence f1 f2" in options and not any("f3" in o for o in options)
+    sim.state.mana_spent = 0
     held = sim.state.mana
     force(FAILURE)
     done = play(sim, choice="fence f1 f2")
-    assert held - sim.state.mana in (23, 20) and came(done) == 0  # Some mana may come back each turn.
+    assert held - sim.state.mana == 46 and came(done) == 0
     shows(well(sim), "strike", "heavy", "guard")
     assert came(play(sim, choice="fence f2")) > 0
     sim.state.mana_spent = sim.state.max_mana - 4

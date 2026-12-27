@@ -397,7 +397,7 @@ def _by_turns() -> Policy:
             for s in sorted(WIDE[kind], key=lambda s: of[s] in had)
         ]
         did[now] = of[str(found[0]["skill"])]
-        return found
+        return [*found, {"move": "attack", "stat": stat, "target": fight.standing[0].id}]  # Out of mana.
 
     return moves
 
@@ -447,7 +447,7 @@ def _paying_off(sim: Simulation, stat: str, mode: str) -> list[Move]:
                 found.append(blow | {"skill": big, "talent": True})
     usable = [n for n in of if not waits.get(of[n][1]) or (spark and at == n)]
     order = dict.fromkeys((*usable, *of))
-    return [*found, *(blow | {"skill": of[n][0]} for n in order)]
+    return [*found, *(blow | {"skill": of[n][0]} for n in order), blow]  # A plain one when no mana is left.
 
 
 def _knowing(sim: Simulation, usual: list[Move]) -> list[Move]:

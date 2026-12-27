@@ -14,7 +14,7 @@ from tests.engine.test_story_tools import DATA
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 NOW, BEFORE = (2026, 12, 171), (2026, 12, 164)
-SPELL = "open_a_portal"  # 5 mana.
+SPELL = "open_a_portal"  # 10 mana.
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def test_an_old_save_gets_todays_edge_and_fixed_terms_are_left_out(play: Any) ->
 
 
 def test_a_named_spell_is_charged_once_and_refused_when_too_dear(play: Any) -> None:
-    paid = {"skill": SPELL, "pool": "mana", "cost": 5, "cooldown": 0}
+    paid = {"skill": SPELL, "pool": "mana", "cost": 10, "cooldown": 0}
     events = [check(1, skill=SPELL), (2, "skill_spent", paid), check(2, skill=SPELL), check(3)]
     whole = somebody().max_mana
 
@@ -61,11 +61,11 @@ def test_a_named_spell_is_charged_once_and_refused_when_too_dear(play: Any) -> N
         bar = play.mana_of(DATA, events, unrolled, charge, somebody(**more))
         return bar.casts, bar.lowest_at[1], bar.short
 
-    assert left("no", {}) == (0, whole - 5, [])
-    assert left("named", {}) == (1, whole - 10, [])
-    assert left("named", {3: [SPELL]}) == (2, whole - 15, [])
-    assert left("every", {}) == (2, whole - 15, [])
-    assert left("named", {3: [SPELL]}, mana_spent=whole - 11) == (1, 1, [3])
+    assert left("no", {}) == (0, whole - 10, [])
+    assert left("named", {}) == (1, whole - 20, [])
+    assert left("named", {3: [SPELL]}) == (2, whole - 30, [])
+    assert left("every", {}) == (2, whole - 30, [])
+    assert left("named", {3: [SPELL]}, mana_spent=whole - 21) == (1, 1, [3])
 
 
 def test_mana_comes_back_to_a_bar_the_save_had_full(play: Any) -> None:

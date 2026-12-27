@@ -52,6 +52,7 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    prices,
     quick,
     rare,
     rare_field,
@@ -825,6 +826,7 @@ class Session:
             or missed_skill_offers(state, data)
             or path_missed(state, data)
             or changes.due(state, data)
+            or prices.due(state)
         ):  # A Talent offer, the one swap (S2, D-079), or a missed skill or path pick (D-080 (13), D-101).
             sim = self.command_sim()
             talents.ensure_talent_offer(sim)

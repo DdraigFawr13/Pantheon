@@ -76,7 +76,7 @@ def test_each_joins_a_pair_that_had_none() -> None:
     pairs = [frozenset(s.affinities) for s in own_paths.joined_skills(DATA)]
     assert len(pairs) == len(set(pairs)) and all(len(p) == 2 for p in pairs)
     for s in SKILLS.values():
-        assert (s.rarity, s.cost, s.cooldown, s.leans) == ("uncommon", 8, 3, None)
+        assert (s.rarity, s.cost, s.cooldown, s.leans) == ("uncommon", 16, 3, None)
 
 
 @pytest.mark.parametrize("skill", SKILLS)
@@ -361,7 +361,7 @@ def test_a_statue_answers() -> None:
     sim = awake("wake_the_stone")
     args = {"skill": "wake_the_stone", "purpose": "use", "stat": "resolve", "challenge_tier": 1}
     assert "who passed here" in said(do(sim, "cast", **args, target="who passed here"))
-    assert sim.state.mana_spent == 8
+    assert sim.state.mana_spent == 16
 
 
 # Tornado ----------------------------------------------------------------------------------------------------

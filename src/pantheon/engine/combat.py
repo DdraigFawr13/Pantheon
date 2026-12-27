@@ -30,6 +30,7 @@ from pantheon.engine import (
     own,
     own_paths,
     own_talents,
+    prices,
     rare,
     rare_field,
     rare_foes,
@@ -411,10 +412,13 @@ def _regen(spent: int, maximum: int, percent: int) -> int:
     return min(spent, math.ceil(maximum * percent / 100))
 
 
-def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False, pool_regen: int = 0) -> dict[str, int]:
+def _oath_regen(
+    sim: Simulation, dropped: int = 0, fled: bool = False, regen: dict[str, int] | None = None
+) -> dict[str, int]:
     """An Oath's `regen` and `harvest` gifts at the exchange's end, above 0 HP, capped at what was spent
     (D-059). Harvest counts each foe the player's attack brought to 0 hits this exchange; none on a flight.
-    `pool_regen` is the exchange's own pool regen percent, paid first, so the two never pass the maximum."""
+    `regen` is what the exchange itself gives back of each pool, in percent, paid first, so the two never
+    pass the maximum."""
     state, data = sim.state, sim.rules.data
     if state.hp <= 0:
         return {}
@@ -428,15 +432,15 @@ def _oath_regen(sim: Simulation, dropped: int = 0, fled: bool = False, pool_rege
         if restores and not state.exhausted:
             pools = harvest * dropped
 
-    def pool(spent: int, maximum: int) -> int:
-        return (
-            _regen(max(spent, 0) - _regen(max(spent, 0), maximum, pool_regen), maximum, pools) if pools else 0
-        )
+    def pool(name: str, spent: int, maximum: int) -> int:
+        spent = max(spent, 0)
+        first = _regen(spent, maximum, (regen or {}).get(name, 0))
+        return _regen(spent - first, maximum, pools) if pools else 0
 
     gained = {
         "hp": _regen(state.mendable, state.max_hp, percent) if percent else 0,
-        "mana": pool(state.mana_spent, state.max_mana),
-        "stamina": pool(state.stamina_spent, state.max_stamina),
+        "mana": pool("mana", state.mana_spent, state.max_mana),
+        "stamina": pool("stamina", state.stamina_spent, state.max_stamina),
     }
     return gained if any(gained.values()) else {}
 
@@ -500,7 +504,6 @@ def _end_exchange(
     back while the character is `settling` one (D-189). `act`: what the move was, and `opened`: where its
     events begin, for the affinities' own paths (MP3)."""
     state = sim.state
-    table = sim.rules.data.combat
     assert state.fight is not None
     begun = len(sim.events)
     legend_rolls.felt(sim, hitters, hurt)
@@ -549,7 +552,7 @@ def _end_exchange(
     result = ended or (None if state.fight.standing else settle.won_as(state.fight))
     used: list[str] = []
     intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
-    regen = 0 if state.exhausted else table.pool_regen_percent  # Backlash's `exhausted` (magic S4).
+    regen = {pool: prices.back_percent(state, sim.rules.data, pool) for pool in ("mana", "stamina")}  # D-256.
     oath_regen = _oath_regen(sim, dropped, ended == "fled", regen)
     gifts = gifts_of(state, sim.rules.data) if oath_regen or struck else []
     named = [g.name for _, g in gifts if g.kind == "regen"]
@@ -559,8 +562,8 @@ def _end_exchange(
     sim.emit(
         "exchange_ended",
         {
-            "mana_regen": _regen(state.mana_spent, state.max_mana, regen),
-            "stamina_regen": _regen(state.stamina_spent, state.max_stamina, regen),
+            "mana_regen": _regen(state.mana_spent, state.max_mana, regen["mana"]),
+            "stamina_regen": _regen(state.stamina_spent, state.max_stamina, regen["stamina"]),
             "intents": intents,
             "momentum": momentum,
             "attacked": attacked,

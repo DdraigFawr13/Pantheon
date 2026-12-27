@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from itertools import takewhile
 
-from pantheon.engine import foe_hp, settle
+from pantheon.engine import foe_hp, prices, settle
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import guarding
 from pantheon.engine.own.adapted_s7 import HEAVY, Lasting
@@ -566,7 +566,9 @@ class Arrowrain(Mine):
 
     def price(self, state: GameState, data: GameData, row: OwnThing, skill: Skill, cost: int) -> int:
         return (
-            min(cost, row.params["again"]) if self.is_mine(skill, row) and self._again(state, row) else cost
+            min(cost, prices.now(state, row.params["again"]))
+            if self.is_mine(skill, row) and self._again(state, row)
+            else cost
         )
 
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
@@ -586,7 +588,7 @@ class Arrowrain(Mine):
         return f"You keep shooting: attacks on you do {row.params['more']} % more damage this turn."
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
-        cost = row.params["again"]
+        cost = prices.now(state, row.params["again"])
         return [f"{row.name}: it costs {cost} stamina this turn"] if self._again(state, row) else []
 
 

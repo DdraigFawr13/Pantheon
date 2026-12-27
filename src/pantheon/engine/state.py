@@ -767,6 +767,7 @@ class Fight(BaseModel):
     exchange: int = 1
     ambush: bool = False  # The character struck first, unseen (Opening, D-045).
     opened: bool = False  # The first attack has been made.
+    paid: dict[str, int] = Field(default_factory=dict)  # Taken from each pool in this exchange (D-256).
     momentum: int = 0
     cursed: str | None = None  # The foe a Malediction marks.
     form: bool = False  # Beast Form is on.
@@ -1328,6 +1329,7 @@ class GameState(BaseModel):
     changes_known: list[str] = Field(default_factory=list)  # Changed skills told of, or learned so (MF7).
     meals: int = 0  # Foes eaten since the last full rest, for Beast's second path (MP3.S6).
     strains: dict[str, int] = Field(default_factory=dict)  # Backlash strain per stat, until a full rest (S4).
+    old_prices: bool = False  # Begun before every price doubled, and not told of it yet (`engine/prices.py`).
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
     skill_clean_uses: dict[str, int] = Field(default_factory=dict)  # Skill id to its own clean uses (S5).
@@ -1619,6 +1621,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fated = payload.get("fated", False)
             state.one_start = payload.get("one_start", False)
             state.quick = payload.get("quick", False)
+            state.old_prices = "prices" not in payload
         case "settings_set":  # Any key may be missing (ENG-14). A `voice` in an older save does nothing.
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
@@ -1870,6 +1873,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.insight[payload["skill"]] = payload["level"]
         case "skill_invented":
             made = Skill(**payload["skill"])
+            if "prices" not in payload:  # Made before every price doubled (D-256).
+                made = made.model_copy(update={"cost": made.cost * 2})
             state.invented[made.id] = made
             state.invented_turns[made.id] = payload["turn"]
         case "discovery_offered":
@@ -2114,6 +2119,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 paid = _in_fight(state, payload)
                 paid.free_used += 1
                 paid.free_exchange = state.fight.exchange
+            _paid(state, payload["pool"], payload["cost"])
             if payload["pool"] == "mana":
                 state.mana_spent += payload["cost"]
             elif payload["pool"] == "stamina":
@@ -2129,11 +2135,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             elif payload.get("purpose") in LASTING_PURPOSES:  # A failed cast is its use too.
                 state.lasting_used.append(payload["skill"])
         case "skill_refunded":  # A `refund` Talent gives a failed skill's cost back (D-197).
+            _paid(state, payload["pool"], -payload["amount"])
             if payload["pool"] == "mana":
                 state.mana_spent -= payload["amount"]
             else:
                 state.stamina_spent -= payload["amount"]
         case "pool_paid":  # A rule of the character's own took it (MF16).
+            _paid(state, payload["pool"], payload["amount"])
             if payload["pool"] == "mana":
                 state.mana_spent += payload["amount"]
             else:
@@ -2286,6 +2294,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.cooldowns = {k: v - 1 for k, v in state.cooldowns.items() if v > 1}
             if state.fight is not None:
                 state.fight.exchange += 1
+                state.fight.paid = {}
                 state.fight.lost_last, state.fight.lost_now = state.fight.lost_now, 0
                 state.fight.momentum = payload.get("momentum", state.fight.momentum)
                 marked = payload.get("talents", {})  # What the Talents keep in a fight, by id (D-156).
@@ -2715,6 +2724,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _ally_part(state.fight.ally, payload)
         case "ally_trait":
             assert state.fight is not None and state.fight.ally is not None
+            _paid(state, "mana", payload.get("mana", 0))
             _ally_trait(state, state.fight.ally, payload)
         case "beast_prone":
             assert state.fight is not None and state.fight.ally is not None
@@ -2862,6 +2872,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 used[payload["skill"]] = used.get(payload["skill"], 0) + 1
         case "skill_changed":
             state.changes_known.append(payload.get("known", payload["skill"]))
+        case "prices_changed":
+            state.old_prices = False
         case "skill_noted":
             kept = state.skill_notes.get(payload["skill"], {}) | payload["set"]
             state.skill_notes[payload["skill"]] = {k: v for k, v in kept.items() if v is not None}
@@ -2963,6 +2975,12 @@ def _ally_part(ally: Ally, p: dict[str, Any]) -> None:
             ally.sharpen_left = p["exchanges"]
         case "again":
             ally.again += 1
+
+
+def _paid(state: GameState, pool: str | None, amount: int) -> None:
+    """What this exchange has taken from a pool so far: a pool that paid gets nothing back at its end."""
+    if state.fight is not None and pool and amount:
+        state.fight.paid[pool] = state.fight.paid.get(pool, 0) + amount
 
 
 def _ally_trait(state: GameState, ally: Ally, p: dict[str, Any]) -> None:

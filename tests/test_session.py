@@ -1759,7 +1759,7 @@ def test_mas4_known_weaves_in_screen_and_one_tap(tmp_path: Path, capsys: Any) ->
     capsys.readouterr()
     code = main([*base, "tool", "fight_move", json.dumps(move)])
     said = capsys.readouterr().out
-    assert code == 0 and "Douse + Undertow: 8 mana" in said and "backlash: unlikely" in said, said
+    assert code == 0 and "Douse + Undertow: 15 mana" in said and "backlash: unlikely" in said, said
     assert main([*base, "screen", str(out)]) == 0
     assert "Douse + Undertow" in json.loads(out.read_text(encoding="utf-8"))["preview"]["text"]
     assert main([*base, "go"]) == 0
@@ -1779,7 +1779,7 @@ def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -
     assert main([*base, "screen", str(out)]) == 0
     (row,) = json.loads(out.read_text(encoding="utf-8"))["known_weaves"]
     assert (
-        row["n"] == 1 and row["label"] == "Douse + Undertow" and row["price"] == "8 mana · backlash unlikely"
+        row["n"] == 1 and row["label"] == "Douse + Undertow" and row["price"] == "15 mana · backlash unlikely"
     )
     assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
     capsys.readouterr()

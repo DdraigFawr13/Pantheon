@@ -5137,7 +5137,7 @@ def resolve_offer(sim: Simulation, choice: str) -> dict[str, Any]:
 
 
 _STAMINA_FORMS = ("strike", "guard", "move")
-_INVENT_COST = {"common": 5, "uncommon": 8}
+_INVENT_COST = {"common": 10, "uncommon": 16}
 
 
 _is_signature = affinity.signature  # `_invent_skill` has an `affinity` of its own.
@@ -5199,7 +5199,7 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
         blurb=args.blurb.strip(),
         effects=tuple(ids),
     )
-    sim.emit("skill_invented", {"skill": skill.model_dump(mode="json"), "turn": sim.turn})
+    sim.emit("skill_invented", {"skill": skill.model_dump(mode="json"), "turn": sim.turn, "prices": 2})
     sim.emit("discovery_offered", {"skill": skill.id, "invented": True})
     return {"skill": skill.id, "name": name, "rarity": rarity, "offered": True}
 

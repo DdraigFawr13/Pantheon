@@ -220,7 +220,7 @@ def marked(*foes: dict[str, Any]) -> Simulation:
 
 
 def test_d216_set_them_off_is_a_play_for_a_mix() -> None:
-    assert (SET.affinities, SET.mix, SET.rarity, SET.cost, SET.cooldown) == ((), 2, "uncommon", 8, 4)
+    assert (SET.affinities, SET.mix, SET.rarity, SET.cost, SET.cooldown) == ((), 2, "uncommon", 16, 4)
     assert SET.affinity_only and not own_paths.no_hit(DATA, SET) and own_paths.needs_another(DATA, SET)
 
 

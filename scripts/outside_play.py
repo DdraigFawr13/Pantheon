@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pantheon.engine import prices
 from pantheon.engine.checks import Outcome, outcome_for, outside_edge, shown_chance, stat_edge
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.tools import skill_data
@@ -32,7 +33,7 @@ from pantheon.world.schemas import GameData
 
 HIGH_STATS_COUNT = (2026, 12, 166)  # The rules version that brought D-239.
 OWN_TERMS = ("trial_", "job_progressed", "vow_", "grudge_")  # Events of a check that takes no plan.
-USUAL_COST = 5  # What most Common spells cost, for the player who casts at every roll.
+USUAL_COST = 10  # What most Common spells cost, for the player who casts at every roll.
 CLEAN = (Outcome.SUCCESS, Outcome.TRIUMPH)
 Bonus = Callable[[int], int]
 Event = tuple[int, str, dict[str, Any]]  # Its turn, type and payload.
@@ -171,7 +172,8 @@ def mana_of(
             bar.short.append(turn)
         if kind == "fight_started":
             bar.into_fights.append(state.mana / state.max_mana)
-        more = _regen_missed(state, data, kind, p)  # The save's bar was full, or nearly, and this one is not.
+        # The save's bar was full, or nearly, and this one is not.
+        more = _regen_missed(state, data, kind, p)
         before = state.mana_spent
         apply_event(state, kind, p)
         state.mana_spent = max(0, state.mana_spent - more)
@@ -187,7 +189,7 @@ def _regen_missed(state: GameState, data: GameData, kind: str, p: dict[str, Any]
     """What an exchange's end or a short rest gives beyond what the save wrote down, which stopped at a full
     bar."""
     if kind == "exchange_ended":
-        percent, got = (0 if state.exhausted else data.combat.pool_regen_percent), p["mana_regen"]
+        percent, got = prices.back_percent(state, data, "mana"), p["mana_regen"]
     elif kind == "short_rested":
         percent, got = data.rewards.short_rest.mana_percent, p["mana"]
     else:

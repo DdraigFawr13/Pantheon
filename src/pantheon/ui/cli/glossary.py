@@ -121,7 +121,8 @@ def _pool(name: str, spells: str) -> Says:
         back = math.ceil(most * data.combat.pool_regen_percent / 100)
         return [
             f"What you spend to use {spells}. You can have {most} at most.",
-            f"You get about {back} back each turn in a fight, and all of it with a [[full_rest|full rest]].",
+            f"In a fight you get about {back} back in a turn in which you spend no {name}, "
+            "and none in a turn in which you do. A [[full_rest|full rest]] gives all of it back.",
         ]
 
     return says

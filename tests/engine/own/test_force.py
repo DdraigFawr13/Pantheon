@@ -259,8 +259,8 @@ def test_crushing_grip_holds_twice_for_mana_and_lets_go(force: Any) -> None:
     force(MISS)
     for _ in range(2):
         done = move(armed(sim), move="attack", target="f1", choice="hold_on")
-        assert damage(done["events"]) == 0 and of(done["events"], "pool_paid")[0]["amount"] == 6
-        assert "[bold]Crushing Grip:[/bold] -6 mana" in ledger_lines(done["events"], DATA)
+        assert damage(done["events"]) == 0 and of(done["events"], "pool_paid")[0]["amount"] == 12
+        assert "[bold]Crushing Grip:[/bold] -12 mana" in ledger_lines(done["events"], DATA)
     assert "nothing to choose" in no(sim, "fight_move", move="guard", stat="vigor", choice="hold_on")
 
 
@@ -276,7 +276,7 @@ def test_crushing_grip_crushes_or_ends(force: Any) -> None:
     use(sim, "crushing_grip", "attack")
     sim.state.mana_spent = sim.state.max_mana - 5
     said = no(sim, "fight_move", move="guard", stat="vigor", choice="hold_on")
-    assert said == "hold_on costs 6 mana, and too little is left for it"
+    assert said == "hold_on costs 12 mana, and too little is left for it"
 
 
 @pytest.mark.parametrize("intent,hits", [("strike", 1), ("guard", 2)])
