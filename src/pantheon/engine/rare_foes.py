@@ -228,7 +228,7 @@ def end(sim: Simulation, act: str, hitters: Sequence[Foe]) -> tuple[int, int]:
         _run_down(sim, _LAW, "The law is lifted")
     if fight.own.get(_DANCING):
         _run_down(sim, _DANCING, "The dance is over")
-    for foe in [f for f in fight.standing if f.walled]:
+    for foe in [f for f in fight.standing if f.own.get(WALLED)]:
         left = foe.own[WALLED] - 1
         back = "is within reach again" if no_wall(fight, foe) else ""
         gone = f"{foe.name} {back}" if back else f"The wall falls: {foe.name} is here"
@@ -372,7 +372,7 @@ def foe_note(state: GameState, foe: Foe) -> str:
     fight = state.fight
     if foe.walled:
         where = "cut off from you" if fight is not None and no_wall(fight, foe) else "behind the wall"
-        return f"{where}: {_turns(foe.own[WALLED])}"
+        return f"{where}: {_turns(foe.wall_left)}"
     if fight is not None and foe is _borrowed(fight):
         return "you are in its body"
     return ""
@@ -416,7 +416,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
         )
     for foe in [f for f in fight.standing if f.walled]:
         where = "cut off from the character" if no_wall(fight, foe) else "behind a wall"
-        found.append(f"{foe.name} is {where} for {_turns(foe.own[WALLED])}.")
+        found.append(f"{foe.name} is {where} for {_turns(foe.wall_left)}.")
     return found
 
 

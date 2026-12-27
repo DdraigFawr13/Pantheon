@@ -55,6 +55,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - On the progress page, every track heading starts with its milestone number and every row with its slice number (`MF16`, `MF16.S7b`), whatever the higher level is called (M, MF, MP, MA, MV or a later one). Take the numbers from `docs/roadmap.md`; work that has none says "no number" (owner, 2026-12-26).
 - The project instructions pasted on claude.ai live in `docs/CLAUDE-PROJECT.md` (D-104 in the master); edit there first, then paste again.
 - Every way a turn hands control back to the player (done, preview, pick, refusal, dropped turn) changes the screen's `version`, or the page stays locked on "Sent"; test each (LESSONS ui ×2).
+- Before adding a function or a `const` to the Table page's script, grep its name: a second one stops the whole page, or quietly replaces the first (LESSONS ui ×2; `tests/test_unique_page_d261.py` looks for them).
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
 - A test that needs just any skill of some kind takes one that `docs/specs/varied-skills/` says stays as it is, never one due a new rule (LESSONS tests ×2).
 - A test that compares fights, or holds one to a line, first measures the gap over many seeds and plays enough of them to show it (LESSONS spec ×2).

@@ -269,7 +269,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "titles", "evolutions", "foes", "rifts", "crafts", "petitions", "rival", "martial_affinities", "affinity_kits",
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
-    "stories", "fight_tricks", "talent_growth", "ledger_tasks",
+    "stories", "fight_tricks", "talent_growth", "ledger_tasks", "unique_talents",
 )
 
 
@@ -634,6 +634,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         + _talent_problems(data, affinities, classes)
         + _growth_problems(data, affinities)
         + _talent_growth_problems(data, affinities)
+        + _unique_talent_problems(data, affinities)
         + _task_problems(data)
         + _rare_problems(data, affinities)
         + _discovery_problems(data, affinities)
@@ -1015,6 +1016,25 @@ def _task_problems(data: GameData) -> list[str]:
                 problems.append(f"{where}: {exc}")
                 continue
             problems += [f"{where}: {p} is no field of an event" for p in sorted(paths) if not p.startswith("event.")]
+    return problems
+
+
+def _unique_talent_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """Every affinity brings its parts, no id is said twice, and every pair that is named is a pair."""
+    table = data.unique_talents
+    if table is None:
+        return []
+    problems = [f"unique talents: no parts for {a}" for a in sorted(affinities - set(table.affinities))]
+    rows = list(table.affinities.values())
+    for what, ids in (
+        ("moment", [p.id for r in rows for p in r.moments]),
+        ("change", [p.id for r in rows for p in r.changes]),
+    ):
+        problems += [f"unique talents: {what} {i} is there twice" for i in {*ids} if ids.count(i) > 1]
+    for pair in (*table.taken, *table.once, *table.never):
+        moment, _, change = pair.partition(" ")
+        if moment not in table.moments or change not in table.changes:
+            problems.append(f"unique talents: {pair} is no moment and change")
     return problems
 
 
