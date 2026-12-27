@@ -6,9 +6,9 @@ effects:
   - {id: own_mf7_pendulum, affinity: force, name: Pendulum, kind: own, params: {does: rule, costs: 8, most: 3, one_foe: 1, says: "it comes back at you every 2 turns: a block sends it at a foe for 1 hit, then 2, then {most}; without one it costs you {costs} % of your health and stops"}, grows: {}}
   - {id: own_mf7_bursting_double, affinity: illusion, name: Bursting Double, kind: own, params: {does: rule, hits: 1, says: "for as long as a double stands, each foe that attacks one loses {hits}; if none stands, 1 is made"}, grows: {}}
   - {id: own_mf7_throw_what_stands, affinity: conjuring, name: Throw What Stands, kind: own, params: {does: rule, hits: 1, sword: 2, down: 2, held: 2, one_foe: 1, says: "throw one of your standing things: {hits} more; a sword {sword} more and no block helps; a shield knocks down for {down} turns; a net holds for {held}; if it hits, the thing is gone"}, grows: {}}
-  - {id: own_mf7_teach_a_spell, affinity: summoning, name: Teach a Spell, kind: own, params: {does: rule, hits: 1, mana: 3, says: "your creature casts the last Common attack spell you used with each of its attacks: {hits} more and what the spell leaves on a foe, for {mana} mana each time"}, grows: {}}
+  - {id: own_mf7_teach_a_spell, affinity: summoning, name: Teach a Spell, kind: own, params: {does: rule, hits: 1, mana: 6, says: "your creature casts the last Common attack spell you used with each of its attacks: {hits} more and what the spell leaves on a foe, for {mana} mana each time"}, grows: {}}
   - {id: own_mf7_buried_spell, affinity: sand, name: Buried Spell, kind: own, params: {does: rule, hits: 1, cut: 25, says: "bury a Common attack spell for its own cost: from next turn, the first foe about to attack you loses {hits}, gets what the spell leaves on a foe, and its attack does {cut} % less"}, grows: {}}
-  - {id: own_mf7_brew_poison, affinity: poison, name: Brew Poison, kind: own, params: {does: rule, mana: 6, says: "a foe gets 1 dose for {mana} more mana, or 2 for 12, with no hit"}, grows: {}}
+  - {id: own_mf7_brew_poison, affinity: poison, name: Brew Poison, kind: own, params: {does: rule, mana: 12, says: "a foe gets 1 dose for {mana} more mana, or 2 for 24, with no hit"}, grows: {}}
   - {id: own_mf7_imaginary_poison, affinity: illusion, name: Imaginary Poison, kind: own, params: {does: rule, doses: 4, exchanges: 3, one_foe: 1, says: "for {exchanges} turns, this one too, the foe believes in {doses} more doses; if they would be enough, it faints and is out of the fight, alive"}, grows: {}}
   - {id: own_mf7_poisoned_long_ago, affinity: time, name: Poisoned Long Ago, kind: own, params: {does: rule, most: 5, one_foe: 1, says: "1 dose for each turn the fight has lasted, {most} at most, once for each foe"}, grows: {}}
   - {id: own_mf7_hourglass, affinity: time, name: Hourglass, kind: own, params: {does: rule, most: 3, less: 25, hits: 1, says: "attacks on you do {less} % less for up to {most} turns; turn it over with any move, and for as many turns as it ran your attacks do {hits} more"}, grows: {}}
@@ -17,39 +17,39 @@ effects:
   - {id: own_mf7_take_its_turn, affinity: time, name: Take Its Turn, kind: own, params: {does: rule, exchanges: 3, one_foe: 1, says: "hit or miss, you make another move; your creature stands still for {exchanges} turns, this one too"}, grows: {}}
 
 skills:
-  - {id: pendulum, name: Pendulum, affinity: force, joins: time, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_pendulum],
+  - {id: pendulum, name: Pendulum, affinity: force, joins: time, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_pendulum],
      fx: "1 hit, and a heavy weight of force starts to swing. It comes back at you 2 turns later, and every 2 turns after that. If you block on that turn, you send it back: a foe loses 1 hit, the next time 2, then 3, and then it stops. If you don't block, it costs you 8% of your health and stops",
      can: "Swings something heavy to and fro, harder each time: against a gate, a wall, a stuck wheel."}
-  - {id: bursting_double, name: Bursting Double, affinity: illusion, joins: force, leans: doubles, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_bursting_double],
+  - {id: bursting_double, name: Bursting Double, affinity: illusion, joins: force, leans: doubles, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_bursting_double],
      fx: "Block, and fill your doubles with force. If you have none, one appears. As long as they stand, each foe that attacks a double bursts it and loses 1 hit",
      can: "Leaves a picture of you that bursts when someone grabs it: in a chair, at a window, on a bridge."}
-  - {id: throw_what_stands, name: Throw What Stands, affinity: conjuring, joins: force, leans: things_that_stand, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_throw_what_stands],
+  - {id: throw_what_stands, name: Throw What Stands, affinity: conjuring, joins: force, leans: things_that_stand, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_throw_what_stands],
      fx: "2 hits with one of your standing things, and you choose which. A sword does 3 hits instead, and a block doesn't help the foe. A shield knocks the foe down: its attacks do half damage this turn and next. A net holds it: it can't attack this turn or next. If you hit, the thing is gone",
      can: "Throws something you made much harder than an arm could: a ladder up to a roof, a rope across a gap."}
-  - {id: teach_a_spell, name: Teach a Spell, affinity: summoning, joins: arcane, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_teach_a_spell],
-     fx: "Block, and your creature learns the last Common attack spell you used in this fight, of any affinity. Each time the creature attacks, it casts that spell too: 1 more hit, and whatever the spell leaves on a foe. Each cast costs you 3 mana",
+  - {id: teach_a_spell, name: Teach a Spell, affinity: summoning, joins: arcane, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_teach_a_spell],
+     fx: "Block, and your creature learns the last Common attack spell you used in this fight, of any affinity. Each time the creature attacks, it casts that spell too: 1 more hit, and whatever the spell leaves on a foe. Each cast costs you 6 mana",
      can: "Lets a creature you called cast one simple spell for you, in a place where you can't be."}
-  - {id: buried_spell, name: Buried Spell, affinity: sand, joins: arcane, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_buried_spell],
+  - {id: buried_spell, name: Buried Spell, affinity: sand, joins: arcane, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_buried_spell],
      fx: "Block, and bury one of your Common attack spells in the sand. You pay for it now. From next turn, the first foe to attack you steps on it: it loses 1 hit, gets whatever the spell leaves on a foe, and its attack does a quarter less damage. On that turn the spell counts as cast. You can have one buried at a time",
      can: "Buries a spell where someone will step, and it waits until dawn: a doorway, a path, your camp."}
-  - {id: brew_poison, name: Brew Poison, affinity: poison, joins: arcane, leans: dose, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_brew_poison],
-     fx: "Block, and turn mana into poison inside a foe. Choose 6 or 12 more mana: the foe gets 1 dose for 6, or 2 for 12. You don't have to hit it",
+  - {id: brew_poison, name: Brew Poison, affinity: poison, joins: arcane, leans: dose, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_brew_poison],
+     fx: "Block, and turn mana into poison inside a foe. Choose 12 or 24 more mana: the foe gets 1 dose for 12, or 2 for 24. You don't have to hit it",
      can: "Turns mana into plain poison with no herbs and no fire, enough to coat a blade or clear a cellar of rats."}
-  - {id: imaginary_poison, name: Imaginary Poison, affinity: illusion, joins: poison, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_imaginary_poison],
+  - {id: imaginary_poison, name: Imaginary Poison, affinity: illusion, joins: poison, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_imaginary_poison],
      fx: "1 hit, and the foe believes there are 4 more doses in it than there are. For this turn and the next 2, they count like real ones. If they are enough, the foe faints and is out of the fight, alive. Otherwise it stops believing in them",
      can: "Makes someone sure they have been poisoned, for a few minutes: enough to make them drop a cup and run."}
-  - {id: poisoned_long_ago, name: Poisoned Long Ago, affinity: time, joins: poison, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_poisoned_long_ago],
+  - {id: poisoned_long_ago, name: Poisoned Long Ago, affinity: time, joins: poison, leans: dose, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_poisoned_long_ago],
      fx: "1 hit, and it turns out that you poisoned this foe when the fight began. The hit leaves 1 dose for each turn the fight has lasted, up to 5. This works once on each foe. After that it leaves 1 dose, as other hits do",
      can: "Finds that a cup, a blade or a meal you touched earlier today was poisoned all along."}
-  - {id: hourglass, name: Hourglass, affinity: time, joins: sand, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_hourglass],
+  - {id: hourglass, name: Hourglass, affinity: time, joins: sand, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_hourglass],
      fx: "Block, and an hourglass stands beside you. While its sand runs, up to 3 turns, attacks on you do a quarter less damage. On any later turn you can turn it over, with any move: for as many turns as it has run, this one included, each attack of yours that hits does 1 more hit",
      can: "Slows what happens around one spot for a few breaths, then gives the time back at double speed."}
-  - {id: sand_copy, name: Sand Copy, affinity: conjuring, joins: sand, leans: things_that_stand, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_sand_copy],
+  - {id: sand_copy, name: Sand Copy, affinity: conjuring, joins: sand, leans: things_that_stand, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_sand_copy],
      fx: "Block, and make a copy of one of your standing things out of sand. It doesn't count as one of your three. It does its work once and falls apart: a sword attacks at the end of next turn, a shield or a net waits for its moment as the real one does",
      can: "Copies a thing you can see in sand, good for one use: a key, a step, a seal, a hammer."}
-  - {id: arm_your_creature, name: Arm Your Creature, affinity: summoning, joins: conjuring, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_arm_your_creature],
+  - {id: arm_your_creature, name: Arm Your Creature, affinity: summoning, joins: conjuring, leans: your_creature, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_arm_your_creature],
      fx: "Block, and make something for your creature. A sword: its next attack does 2 more hits. A shield: it can protect you 1 more time. A net: the next foe it protects you from can't attack on the turn after",
      can: "Gives a creature you called the right tool for its hands, claws or tail: a lamp, a hook, a saddle."}
-  - {id: take_its_turn, name: Take Its Turn, affinity: time, joins: summoning, leans: your_creature, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_mf7_take_its_turn],
+  - {id: take_its_turn, name: Take Its Turn, affinity: time, joins: summoning, leans: your_creature, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_take_its_turn],
      fx: "1 hit. Hit or miss, you make another move this turn. Your creature pays for it: it stands still in time for 3 turns, this one included, and neither attacks nor protects you. You owe nothing",
      can: "Takes a few breaths from a creature you called and gives them to you, to do two things at once."}

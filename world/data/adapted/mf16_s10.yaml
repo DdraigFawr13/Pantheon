@@ -12,7 +12,7 @@ effects:
   - {id: own_mf7_brace, affinity: martial, name: Brace, kind: own, params: {does: rule, hits: 1, exchanges: 1, says: "each heavy attack you block fully costs that foe 1 hit, and it is on the ground next turn"}, grows: {}}
   - {id: own_mf7_take_cover, affinity: martial, name: "Take Cover", kind: own, params: {does: rule, says: "next turn, no attack reaches you if you use an item or a healing skill, look a foe over or talk"}, grows: {}}
   - {id: own_mf7_turn_the_blade, affinity: martial, name: "Turn the Blade", kind: own, params: {does: rule, says: "if you block fully, the foe you chose can only block next turn"}, grows: {}}
-  - {id: own_mf7_x_spellblade_spell_parry, affinity: martial, name: "Spell Parry", kind: own, params: {does: rule, mana: 4, most: 8, says: "each attack you block fully from a foe with an affinity gives you 4 mana back, 8 at most"}, grows: {}}
+  - {id: own_mf7_x_spellblade_spell_parry, affinity: martial, name: "Spell Parry", kind: own, params: {does: rule, mana: 8, most: 16, says: "each attack you block fully from a foe with an affinity gives you 8 mana back, 16 at most"}, grows: {}}
   # Moves
   - {id: own_mf7_light_foot, affinity: martial, name: "Light Foot", kind: own, params: {does: rule, quick: 1, miss_one_in: 2, exchanges: 1, says: "the foe you choose chases you: its attack misses 1 time in 2, and on changed ground it then falls; you still make a move this turn"}, grows: {}}
   - {id: own_mf7_disengage, affinity: martial, name: Disengage, kind: own, params: {does: rule, run: 0, says: "if you fail to get away, no attack does damage to you this turn"}, grows: {}}
@@ -37,7 +37,7 @@ changes:
   - {id: brace, to: {cooldown: 4, effects: [own_mf7_brace], fx: "Block. Each foe whose heavy attack you block fully loses 1 hit and is on the ground next turn"}}
   - {id: take_cover, to: {cooldown: 3, effects: [own_mf7_take_cover], fx: "Block, and you are behind something solid. Next turn, if you use an item or a healing skill, look a foe over or talk, you stay behind it: no attack does damage to you that turn. Any other move brings you out"}}
   - {id: turn_the_blade, to: {cooldown: 3, effects: [own_mf7_turn_the_blade], fx: "Block, and choose a foe. If it attacks you and you block fully, it is off balance: next turn it can only block. As after any block, a heavy attack follows"}}
-  - {id: x_spellblade_spell_parry, to: {effects: [own_mf7_x_spellblade_spell_parry], fx: "Block. Each attack you block fully from a foe with an affinity gives you 4 mana back, 8 at most"}}
+  - {id: x_spellblade_spell_parry, to: {effects: [own_mf7_x_spellblade_spell_parry], fx: "Block. Each attack you block fully from a foe with an affinity gives you 8 mana back, 16 at most"}}
   # Moves
   - {id: light_foot, to: {cooldown: 3, effects: [own_mf7_light_foot], fx: "Choose a foe and make it chase you. Its attack this turn misses 1 time in 2. If it misses and the ground is icy, wet, dark, overgrown or broken, the foe is on the ground next turn. You still make a move this turn"}}
   - {id: disengage, to: {effects: [own_mf7_disengage], fx: "Run away, with no bonus to the roll. If it fails, no attack does damage to you this turn"}}

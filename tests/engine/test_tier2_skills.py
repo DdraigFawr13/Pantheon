@@ -15,7 +15,7 @@ BATCH_2 = ("warden", "reaver", "wayfinder", "cantor", "arcanist")
 BATCH_3 = ("spellblade", "wildblood", "seer", "inquisitor", "fistsworn")
 BATCH_4 = ("oathknight", "marshal", "riftwalker", "gravewalker", "greenwarden")
 BATCH_5 = ("wildkin", "skinchanger", "hearthwright", "runesmith", "gearwright")
-COST = {"uncommon": 8, "rare": 12}
+COST = {"uncommon": 16, "rare": 24}
 
 
 def _tier_2(class_id: str) -> list:  # type: ignore[type-arg]

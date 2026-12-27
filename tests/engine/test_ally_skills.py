@@ -246,13 +246,13 @@ def test_sworn_edge_heals_by_touch() -> None:
     assert "has every hit" in refused(sim, "fight_move", **move)
     ally(sim).hits_left = 2
     sim.state.mana_spent = sim.state.max_mana - 4
-    assert "costs 5 mana" in refused(sim, "fight_move", **move)
+    assert "costs 10 mana" in refused(sim, "fight_move", **move)
     sim.state.skills["x_votary_blessing"] = 1  # The move's own mana counts first.
     sim.state.mana_spent = sim.state.max_mana - row("x_votary_blessing").cost - 4
-    assert "costs 5 mana" in refused(sim, "fight_move", **move, skill="x_votary_blessing")
+    assert "costs 10 mana" in refused(sim, "fight_move", **move, skill="x_votary_blessing")
     sim.state.mana_spent = 0
     ally_parts.use_trait(sim)
-    assert (ally(sim).hits_left, sim.state.mana_spent) == (3, 5)
+    assert (ally(sim).hits_left, sim.state.mana_spent) == (3, 10)
     assert "once an exchange" in refused(sim, "fight_move", **move)
     cast(sim, "x_votary_purify")
     ally_parts.check_trait(sim, on=True)  # The next exchange it works again.

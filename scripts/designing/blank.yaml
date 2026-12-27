@@ -33,7 +33,7 @@ meet: "What both paths do together."
 meet_take: "Why."
 fight: []     # {name, rarity, form, pool: stamina, wait, limit: once a fight, text, clever, exact: for the build}
 outside: []   # The same, two with `get: free` and two with `get: cheap`.
-joined: []    # {with: stone, name, form, text, clever}; uncommon, cost 8 and wait 3 unless it says otherwise.
+joined: []    # {with: stone, name, form, text, clever}; uncommon, cost 16 and wait 3 unless it says otherwise.
 epic: {name: Epic Skill, limit: once a day, text: "...", clever: "..."}
 mixes: {}     # A name with each of the 19 affinities: {flame: Glassblower}
 # tests: {how: "What was run.", rows: [[Wins against, One foe, Three weak foes, One strong foe], [First Path, 100%, 98%, 93%]], so: "What it means."}

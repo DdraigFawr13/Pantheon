@@ -213,6 +213,8 @@ def test_mf_s6_solo_fight_unchanged() -> None:
     recorded = json.loads((FIXTURES / "solo_fight.json").read_text(encoding="utf-8"))
     played = json.loads(json.dumps(solo_fight().events))
     for kind, p in played:
+        if kind == "character_created":
+            assert p.pop("prices") == 2  # Marks the new prices since (D-256).
         for foe in p["foes"] if kind == "fight_started" else ():
             assert (foe.pop("hit_hp"), foe.pop("max_hp")) == (35, foe["hp"])
             foe["hits_left"] = foe.pop("hp") / 35

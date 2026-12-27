@@ -75,6 +75,7 @@ def test_water_and_spirit_kits_hold(kits: Any, affinity: str, size: int) -> None
 # hold at seeds 1 to 20. Wind's is from MF16.S6b: Shove leaves a foe down as long as Herder, Common's Slam to
 # the Ground does, so that kit no longer beats today. Life's is from MF16.S8b, for its changed Hearthward.
 # Iron's is from MF16.S7b: Magnet Pull puts no foe on the ground any more, so its kit beats today in nothing.
+# Death's is from MF18.S1: with dearer skills Reaper, Common beats today at 200 seeds but not at 20.
 PUSHED = {
     "shadow": "Terror, Common",
     "wind": "Arrow-turner, Common",
@@ -85,7 +86,7 @@ PUSHED = {
     "beast": "Many-shapes",
     "light": "Judge, Common",
     "life": "Field Healer",
-    "death": "Reaper, Common",
+    "death": "Witherer, Common",
     "flame": "Smelter, Common",
     "mind": "Illusionist, Common",
     "song": "Lullabist, Common",

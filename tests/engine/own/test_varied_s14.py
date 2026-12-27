@@ -328,7 +328,7 @@ def test_eng01_another_strike_is_free_the_turn_after_a_pommel_blow(force: Any) -
     force(HIT)
     full = price(sim, "hew")
     play(armed(sim), "t2_sellsword_pommel_blow")
-    assert (price(sim, "hew"), full) == (0, 8)
+    assert (price(sim, "hew"), full) == (0, 16)
     assert price(sim, "t2_sellsword_pommel_blow") > 0 and price(sim, "tailwind") > 0
     spent = sim.state.stamina_spent
     play(armed(sim), "hew")
@@ -431,16 +431,16 @@ def test_eng01_a_rain_of_arrows_hits_every_foe_that_is_not_blocking(force: Any) 
 def test_eng01_a_rain_kept_up_is_cheaper_and_more_dangerous(force: Any) -> None:
     sim = facing("t2_wayfinder_arrowrain", foes=THREE, hits=30)
     force(FAILURE)  # A miss is a turn of shooting too.
-    assert price(sim, "t2_wayfinder_arrowrain") == 12
+    assert price(sim, "t2_wayfinder_arrowrain") == 24
     first = came(play(armed(sim), "t2_wayfinder_arrowrain"))
-    assert price(sim, "t2_wayfinder_arrowrain") == 6
+    assert price(sim, "t2_wayfinder_arrowrain") == 12
     shown = card(armed(sim), move="attack", skill="t2_wayfinder_arrowrain", target="f1")
     assert "You keep shooting" in shown
     sim.state.wounds = 0
     assert came(play(armed(sim), "t2_wayfinder_arrowrain")) > first
     sim.state.wounds = 0
     play(armed(sim), how="guard")
-    assert price(sim, "t2_wayfinder_arrowrain") == 12
+    assert price(sim, "t2_wayfinder_arrowrain") == 24
 
 
 def test_eng01_what_a_foe_does_not_need_of_a_hollow_strike_goes_on(force: Any) -> None:
@@ -574,7 +574,7 @@ def test_eng01_a_horse_stance_lives_off_the_attacks_on_it(
 ) -> None:
     sim = facing("t2_fistsworn_rooted_stance", foes=foes, hits=30)
     force(HIT)
-    sim.state.stamina_spent = sim.state.max_stamina - 10
+    sim.state.stamina_spent = sim.state.max_stamina - 20
     back = -(-sim.state.max_stamina // 10)
     done = play(armed(sim), "t2_fistsworn_rooted_stance", "guard")
     gave = [e["stamina"] for t, e in done["events"] if t == "pools_restored"]

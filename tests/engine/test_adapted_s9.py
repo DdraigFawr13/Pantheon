@@ -87,7 +87,7 @@ def mine() -> Any:
 def test_the_slice_adds_twelve_rares_for_eight_old_ones() -> None:
     assert {s["id"] for s in mine().skills} == set(s9.RULES) and len(s9.RULES) == 12
     assert {s["rarity"] for s in mine().skills} == {"rare"} and not mine().changes
-    assert {s["cost"] for s in mine().skills} == {12}
+    assert {s["cost"] for s in mine().skills} == {24}
     news = {s.new for s in mine().swaps}
     beside = {"its_worst_fear", "call_them_back", "call_an_ancestor", "send_it_home"}
     assert len(mine().swaps) == len(news) == 8 and set(s9.RULES) - news == beside
