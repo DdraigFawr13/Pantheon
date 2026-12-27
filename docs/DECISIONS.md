@@ -2583,3 +2583,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** the 11 saves on the `saves` branch load unchanged, and the new wording checks refuse nothing in their 49 turns.
 - **Turned down or later:** E1's fact list, receipts and any schema change, A2, E5 and U4.
 - **Why:** each was reproduced on `main` before it was fixed.
+
+## D-264 The strange rift (MF11.S9)
+
+- **Status:** Proposed (waits for the owner, round `spec-approval-rift-1`). D-263 is the villain's (MF11.S8).
+- **Decision:** a written story that plays inside a rift which has one rule of its own and is about the people in it. The rules and the story are kept from the owner: `docs/research/spoilers/2026-12-27-rift-rules.md` and `-rift-story.md`. No chat, form, commit, PR title or other doc says what the rule is until the owner has played it, or asks.
+- **Asked of the owner:** whether to know the rule first; how bittersweet it may be; help when stuck; whether it may run out of time.
+- **Amends once approved,** for a story's own rift only: D-116 (only a floor's kinds of foe fight in a rift) and D-189 (the last floor's foe can't be talked down).
+- **Assumed:** asked for from Level 6 in the Ford Reaches' two towns; about two sittings; it can be finished without a fight; a companion may come; its fight is as hard as the owner chooses for the villain; it doesn't count as a closed rift; built in two slices, never beside MF11.S8b.
+- **Measured:** in six of eight testers' saves the first free turn in one of the two towns at Level 6 came at turn 32 to 75; the other two ended before it. What today's engine allows in such a rift was tried in a throwaway game.
+- **Why:** the owner picked it on 2026-12-25 (D-234). Today's rift and story rules can't tell it.

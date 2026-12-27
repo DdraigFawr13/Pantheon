@@ -201,7 +201,7 @@ None of the owner's four games on the `saves` branch holds a step yet; all are o
 | Evening (S6) | several steps open at once, `happens` for what the evening brings | **built:** `since.<step>` in place of the planned `story.turns`, and R12 waits for a step that only waits for turns |
 | Short stories (S7) | one to three steps, `length`, smaller pay | nothing planned |
 | Villain (S8) | endings, `holds`, conditions on level and place | `woven: true`: between its meetings other stories may run, and R12 waits |
-| Strange rift (S9) | sheet, truths that stay when a pass starts over | its own count of passes |
+| Strange rift (S9) | sheet, truths, a choice of endings | designed, and kept from the owner (D-264) |
 | Heist (S10) | ways that need truths | what MF2.S5 and S6 build |
 | Own past (later) | the start condition | paths for origin, debt and flaw |
 
