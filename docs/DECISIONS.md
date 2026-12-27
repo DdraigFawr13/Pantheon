@@ -2489,3 +2489,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** (1) Every choice that rolls shows the stat and the character's own modifier, with its parts as numbers, and no chance. (2) How hard a thing is, the player reads in the scene. (3) The sum is d20 + modifier against a number needed, which is today's d100 rule in steps of 5. (4) Each Tier of the character adds 4 to the modifier, and each Tier of the thing 4 to what is needed. (5) After the roll, the die, the total and what was needed show. (6) The game no longer stops the player because the odds are bad, but when something grave, a price, a weak side or an unshown difficulty calls for it.
 - **Amends, once S10b is built:** D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 (6) and D-254 (a trick's fit); the spec says what each becomes.
 - **Why:** the owner: "it helps me read the scene and think before acting on just the highest number".
+
+## D-260 Scenes, talks and fights told like a dungeon master (MV.S5)
+
+- **Status:** Accepted (2026-12-27; round `questions-dungeon-master-1`).
+- **What the owner asked for:** "The fights still feel a bit like they are lacking descriptiveness and like scene building and world building I guess", and better dialogue, as a dungeon master and games of this kind do it.
+- **Decision:** as in `docs/specs/dungeon-master.md`: the narrator is given each rift floor's and foe's own description, which it never got; a fight turn shows the foe, the blow, the place and the people beside the character; people in a talk want something and the scene waits for the player's answer; a scene shows why a risky choice is easy or hard. The voice of D-235 stays.
+- **The owner's picks:** fights are told longer when they start, turn or end, and shorter in between; a talk is longer when it matters (a big ask, a secret, a first meeting), shorter for small talk; when somebody asks the character something, the choices are mostly things to say. All nine defaults stand, among them the longer length for the first scene in a new place.
+- **Why:** `docs/research/2026-12-27-dungeon-master.md`.

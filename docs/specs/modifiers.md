@@ -72,7 +72,7 @@ Reason 3 is a hint in itself: a card with a usual modifier and nothing at stake 
 
 ## How the scene says it is hard
 
-- MV.S5a owns the prose rule (`docs/specs/dungeon-master.md`, item 6, in its own PR). S10b needs the rule and carries it into `narrator.md` itself if MV.S5c has not: before the choices, the scene shows one plain, physical reason for each approach being easy or hard, as something the character sees. Never a grade, a number or a comparison.
+- MV.S5a owns the prose rule (`docs/specs/dungeon-master.md`, item 6) and MV.S5c builds it, before S10b if it can. S10b needs the rule and carries it into `narrator.md` itself if MV.S5c has not: before the choices, the scene shows one plain, physical reason for each approach being easy or hard, as something the character sees. Never a grade, a number or a comparison.
 - **New field `sign`** on the check in `suggest_actions` and on `request_check`: that reason, copied word for word from the scene. For a typed idea the narrator writes it fresh, and the card shows it.
 - The engine looks for `sign` in the scene, as tricks do for `seen` (D-254). If it is missing, the scene still goes out and the turn's log says so; no turn is refused for it, since a refusal costs the player a wait.
 - `sign` may not hold a number, a difficulty word or an odds word.
@@ -86,7 +86,7 @@ The highest number is still often the best choice. In 264 old scenes that offere
 ## Slices
 
 - **S10b, the rule, the page and the narrator:** the sum, every place above but the cards, the `sign` field, the stop rule. Files: `engine/checks.py`, `preview.py`, `offers.py`, `tools.py`, `state.py`, `legend_rolls.py`, `trials.py`, `trial_fight.py`, `version.py`; `narrator/notices.py`, `loop.py`, `assemble.py`; `ui/cli/session.py`, `app.py`, `phone.py`, `fight_cards.py`, `tier_cards.py`, `foe_lines.py`, `glossary.py`, `sheet_cards.py`; `ui/novel.py`, `chronicle.py`; `engine/fight_tricks.py`; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `world/power_tiers.md` (Checks). Moves RULES_VERSION.
-  - **Runs into:** MF18.S3c (`tools.py`, `preview.py`), MF18.S8b (`session.py`, the Table page), MF11.S5b (`tools.py`, `preview.py`, the page, the play skill) and MV.S5c (`narrator.md`, the play skill). MF18.S7c and MF11.S5a changed the same files and are merged. So it starts after S3c, S8b and MF11.S5b, and MV.S5c waits for it.
+  - **Runs into:** MF18.S3c (`tools.py`, `preview.py`), MF18.S8b (`session.py`, the Table page), MF11.S5b (`tools.py`, `preview.py`, the page, the play skill) and MV.S5c (`narrator.md`, the play skill). MF18.S7c and MF11.S5a changed the same files and are merged. So it starts after S3c, S8b and MF11.S5b, and never beside MV.S5c, which goes first unless S10b has already started (agreed 2026-12-27).
 - **S10c, the cards:** "+2" for "10 more chances in 100", in code and data; the 15 items whose bonus is not a whole step (7, 12, 14, 16) move to the nearest one. **Waits on:** S10b.
 
 **Acceptance for S10b:**
