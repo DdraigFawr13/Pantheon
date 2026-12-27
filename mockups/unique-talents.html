@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unique Talents: try the idea</title>
+<meta name="claude:search" content="A phone page to try an idea for a text role-playing game: Talents built from a character's own magic. Pick one of five characters or up to three kinds of magic, deal three Talents, and deal again. Also shows how often feats would come with levels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{--bg:#e8e4ec;--page:#f8f6fa;--ink:#211b27;--muted:#5f5568;--line:#d6cfdc;--brass:#7d5010;--on:#fff;--display:"Alegreya SC","Palatino Linotype",Georgia,serif;--prose:"Spectral",Georgia,serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16111a;--page:#211a26;--ink:#efe6dc;--muted:#b5a8ba;--line:#3b2f42;--brass:#e3b562;--on:#16111a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16111a;--page:#211a26;--ink:#efe6dc;--muted:#b5a8ba;--line:#3b2f42;--brass:#e3b562;--on:#16111a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--prose);overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:18px 16px 48px;display:grid;gap:16px}
+h1{font:700 2.1rem/1.05 var(--display);margin:0}h2{font:700 1.35rem/1.15 var(--display);margin:14px 0 0}h3{font:700 1.3rem/1.1 var(--display);margin:0;color:var(--brass)}
+p{margin:0}.muted{color:var(--muted);font-size:.95rem}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 1rem/1.2 var(--prose);min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--page);color:var(--ink);cursor:pointer;text-align:left}
+button small{display:block;font-weight:400;color:var(--muted);font-size:.875rem}
+button[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+#deal{background:var(--brass);color:var(--on);border-color:var(--brass);text-align:center}
+#cards{display:grid;gap:12px}
+article{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
+article .from{color:var(--muted);font-size:.95rem}
+article .gift{border-top:1px solid var(--line);padding-top:8px}
+details{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:4px 16px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details ul{margin:0 0 12px;padding-left:1.2em}details li{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}td b{color:var(--brass)}
+</style></head><body><main>
+<h1>One Talent, only yours</h1>
+<p>You get your Talent once, at the start. The game builds it from your own affinities: one gives the moment, another gives what happens, and you get a small gift for outside fights. No two characters ever have the same one.</p>
+<div class="row" id="games" role="group" aria-label="Characters"></div>
+<div class="row" id="mix" role="group" aria-label="Your own mix, up to three"></div>
+<p class="muted" id="who" aria-live="polite"></p>
+<div id="cards"></div>
+<button id="deal">Deal three others</button>
+<p class="muted" id="count"></p>
+<h2>Feats come with levels, less often</h2>
+<table><tr><th>Level</th><th>Now</th><th>New</th></tr>
+<tr><td>3</td><td>New Talent</td><td><b>New feat</b></td></tr><tr><td>4</td><td>One grows</td><td></td></tr><tr><td>6</td><td>New Talent</td><td><b>A feat grows</b></td></tr><tr><td>7</td><td>One grows</td><td></td></tr><tr><td>9</td><td>New Talent</td><td><b>New feat</b></td></tr></table>
+<p>Three times by Level 9, not five. The ordinary Talents already in the game become the feats, with their rules unchanged. Your stats, your free point and better gear come as they do now.</p>
+<h2>Characters you have now</h2>
+<p>Nothing you hold goes away. Pay the Toll and Lucky Pockets become feats of the Ddraig who is at Level 4 with Growth and Life. You then pick one of three new Talents made for that mix.</p>
+<details><summary>Spoilers: every moment, change and gift written so far</summary><div id="all"></div></details>
+<details id="check-record"><summary>Check record</summary><ul>
+<li>A sample of a rule, not a finished list: 8 of 27 affinities are written, only so far as the five characters need.</li>
+<li>Characters, affinities, Levels and Talents held: read from the saves on 2026-12-27.</li>
+<li>Strength: 13 of these pairs played in simulated fights. The numbers are in the project's playtest report.</li>
+<li>Not checked: how they feel in play. That needs you.</li></ul></details>
+</main><script>{
+const A={
+growth:{n:"Growth",w:[["Patient","you end a turn without using a skill",1],["Practised","you use a skill for the second time in a fight",0]],
+ c:[["Seed","you plant a copy of the last skill you used. Two turns later it goes off by itself, and it costs nothing."],["Roots","roots hold a foe you choose. It can't attack, block or run next turn. An elite still attacks, for half damage.",1]],
+ g:["touch something made of wood, and it grows into the shape you need, such as a step, a handle or a peg","ask a plant who came past it last"]},
+life:{n:"Life",w:[["Kind","you heal yourself or somebody else",1],["Merciful","a foe gives up or runs away",0]],
+ c:[["Return","all the HP you lose next turn comes back one turn later, if you are still standing."],["Thorns","your next healing also hurts a foe you choose, for the same amount."]],
+ g:["put a hand on somebody and know what ails them, in body or heart","wake a sleeping animal or person, and they are glad to see you"]},
+storm:{n:"Storm",w:[["Coiled","you attack right after a turn in which you blocked",1],["Sudden","your attack succeeds on the first turn of a fight",0]],
+ c:[["Step","you get a second move next turn.",1],["Spark","your next attack also hits every other foe, for half damage."]],
+ g:["call one clap of thunder out of a clear sky, anywhere you can see","know who in the room is most afraid"]},
+tide:{n:"Water",w:[["Untouched","a foe attacks you and you lose no HP",1],["Empty","your mana falls below a quarter for the first time in a fight",0]],
+ c:[["Current","you may move every mark on you, or on one foe, to a foe you choose."],["Reflection","your next skill counts as any affinity you name, and leaves that affinity's mark."]],
+ g:["look into a cup of water and see the place it was drawn from","slip through a gap as narrow as your hand"]},
+frost:{n:"Frost",w:[["Still","you block two turns in a row",1],["Layered","you put a second mark on the same foe",0]],
+ c:[["Echo","you may freeze the moment. Every foe does next turn exactly what it did this turn."],["Keepsake","the last skill you used is kept on ice. You may use it once more in this fight, with no price and no wait.",1]],
+ g:["stop one small thing where it is, such as a falling cup, until you let it go","keep the last words said in a room, and hear them again when you like"]},
+shadow:{n:"Shadow",w:[["Sly","you attack a foe that isn't attacking anybody that turn",1],["Lying","one of your tricks works on a foe",0]],
+ c:[["Shadow","the foes lose sight of you. None of them attacks you next turn. A foe on its own still does, for half damage."],["Mask","a foe you choose takes another foe for you, and its next attack hits that one. If it is alone, that attack does half damage."]],
+ g:["leave your shadow standing where you were. From behind, people take it for you","listen through any shadow you can see, for one minute"]},
+death:{n:"Death",w:[["Grave","a foe falls",0],["Last","you fall below half HP for the first time in a fight",0]],
+ c:[["Shade","a shade stands in front of you and takes the next attack meant for you."],["Bargain","next turn you may pay for a skill with HP instead of mana. A foe you hit with it loses that much more."]],
+ g:["ask something dead one question that it can answer with yes or no","touch a thing and know if somebody died holding it"]},
+iron:{n:"Iron",w:[["Unbroken","you block a heavy attack",0],["Plain","you hit with a plain attack",1]],
+ c:[["Edge","the damage your next block stops is added to your next attack, up to twice its usual damage."],["Shield","your next block can't fail."]],
+ g:["hold a lock or a blade and learn whose hand was on it last","bend cold metal like wax, for as long as you hold your breath"]}};
+const G=[
+{t:"Ddraig, Level 4",m:["growth","life"],now:"Now: Pay the Toll and Lucky Pockets.",s:[["life",0,"growth",0,"growth",0,"Heal early in the fight, and the second healing comes just when the big attack does."],["growth",0,"life",1,"life",0,"Stand still for a turn, then heal your companion and break the leader with it."],["life",1,"growth",1,"growth",1,"Talk the weakest one into giving up, and roots hold their leader while you decide."]]},
+{t:"Ddraig, first game",m:["storm","tide"],now:"Now: Thunderhead Tide.",s:[["storm",0,"tide",0,"tide",0,"Take the poison off yourself and put it on whoever gave it to you."],["tide",1,"storm",0,"storm",0,"Spend your mana fast, on purpose. The last of it buys you a second move."],["tide",0,"storm",1,"storm",1,"Let the big one swing at your shield, then answer the whole group."]]},
+{t:"Ddraig, new game",m:["tide","life"],now:"Now: Know the Outcome.",s:[["tide",0,"life",0,"life",0,"Block well once, then attack without fear: what they do to you comes back."],["life",0,"tide",1,"tide",1,"Heal, then hit the foe with whatever it is weak to, even if you never learned it."],["life",1,"tide",0,"tide",0,"Let one run, and the marks it carried stay here for its friends."]]},
+{t:"Sarina, Storm and Frost",m:["storm","frost"],now:"Now: Thief of Weather.",s:[["storm",1,"frost",0,"frost",1,"Hit first. Whoever raised a shield stands there with a raised shield again."],["frost",1,"storm",0,"storm",1,"Two marks on one foe, and you move twice while the others still wait."],["storm",0,"frost",1,"frost",0,"Block, attack, and your best spell is ready again for nothing."]]},
+{t:"Sarina, four affinities",m:["growth","shadow","death","iron"],now:"No Talent chosen yet.",s:[["iron",0,"growth",0,"shadow",0,"Block the heavy attack, and your block comes again two turns later, when the next one does."],["death",0,"shadow",0,"growth",0,"Bring down the weakest first. The rest lose you, and you walk out or walk behind them."],["shadow",0,"iron",0,"death",0,"Attack the one that is guarding, then let the others sharpen your blade for you."]]}];
+const $=i=>document.getElementById(i),K=Object.keys(A);let game=0,mix=[],seen=0;
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;"),up=s=>s[0].toUpperCase()+s.slice(1);
+const card=([a,i,b,j,c,k,use])=>{const w=A[a].w[i],x=A[b].c[j],lim=x[2]&&w[2];
+ return `<article><h3>${w[0]} ${x[0]}</h3><p class="from">Moment from ${A[a].n}, change from ${A[b].n}, gift from ${A[c].n}</p><p>${lim?"Once a fight, when":"When"} ${esc(w[1])}, ${esc(x[1])}</p>${use?`<p><i>${esc(use)}</i></p>`:""}<p class="gift">Outside fights, once a day: ${esc(A[c].g[k])}.</p></article>`};
+const show=l=>$("cards").innerHTML=l.map(card).join("");
+const now=()=>game===null?mix:G[game].m;
+const buttons=()=>{$("games").innerHTML=G.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===game}">${g.t}<small>${g.m.map(x=>A[x].n).join(", ")}</small></button>`).join("");
+ $("mix").innerHTML=K.map(k=>`<button data-m="${k}" aria-pressed="${game===null&&mix.includes(k)}">${A[k].n}</button>`).join("");
+ $("who").textContent=game===null?`Your own mix: ${mix.map(x=>A[x].n).join(", ")}. The other 19 affinities are not written yet.`:G[game].now+" Or tap up to three affinities for a mix of your own."};
+const pick=l=>l[Math.floor(Math.random()*l.length)];
+const deal=()=>{const m=now(),out=[],used=new Set();let n=0;while(out.length<3&&n++<400){const a=pick(m),b=m.length>1?pick(m.filter(x=>x!==a)):a,rest=m.filter(x=>x!==a&&x!==b),c=pick(rest.length?rest:[a,b]);
+ const t=[a,pick([0,1]),b,pick([0,1]),c,pick([0,1])],p=t[0]+t[1],q=t[2]+t[3]+"c";if(n<300&&(used.has(p)||used.has(q)))continue;if(out.some(o=>o.join()===t.join()))continue;used.add(p);used.add(q);out.push(t)}show(out)};
+const total=()=>{const m=now(),n=m.length;let t=0;for(const a of m)for(const b of m)if(n===1||a!==b)t+=4*2*(n===1?1:n===2?2:n-2);$("count").textContent=`${t} different Talents can come from this mix. The game never gives one that a character of yours has had.`};
+const all=()=>{buttons();total()};
+$("games").onclick=e=>{const b=e.target.closest("button");if(!b)return;game=+b.dataset.g;mix=[];all();show(G[game].s)};
+$("mix").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.m;if(game!==null){game=null;mix=[]}mix=mix.includes(k)?mix.filter(x=>x!==k):[...mix,k].slice(-3);if(!mix.length)mix=[k];all();deal()};
+$("deal").onclick=()=>{deal();$("cards").scrollIntoView({block:"nearest"})};
+$("all").innerHTML=K.map(k=>`<p><b>${A[k].n}</b></p><ul>${A[k].w.map(w=>`<li>Moment, ${w[0]}: when ${esc(w[1])}.</li>`).join("")}${A[k].c.map(c=>`<li>Change, ${c[0]}: ${esc(c[1])}</li>`).join("")}${A[k].g.map(g=>`<li>Gift: ${esc(g)}.</li>`).join("")}</ul>`).join("");
+all();show(G[0].s);
+}</script></body></html>
