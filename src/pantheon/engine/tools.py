@@ -141,6 +141,7 @@ from pantheon.engine.oaths import (
     raise_clash,
     raise_level,
 )
+from pantheon.engine.own import ways
 from pantheon.engine.own.parts import Path
 from pantheon.engine.progression import (
     gain_xp,
@@ -1744,7 +1745,7 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             if rare_field.still(state):
                 return _never_rolls(Outcome.TRIUMPH, args, "nobody moves to stop you")
         if move.trick is not None:  # What makes a skill's own move sure is no part of it (D-254).
-            extra, at = fight_tricks.extra(move.trick, data), args_target(data, move)
+            extra, at = fight_tricks.extra(move.trick, data, state), args_target(data, move)
             return _rolled_terms(state, data, args, move.move, at, extra=extra, in_fight=True)
         if by := own.sure(state, data, move.move, move.skill, move.target):  # MF7.
             return _never_rolls(SURE.get(move.move, Outcome.SUCCESS), args, f"{by} always works")
@@ -3377,6 +3378,8 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
         raise Rejected("the Downed cannot be saved this way; aid them or let the exchanges run")
     if args.got_away and rare_foes.holds(sim.state):
         raise Rejected("One Law forbids running, so no foe can break off while it holds")
+    if args.got_away and (held := ways.no_running(sim.state, sim.rules.data)) is not None:
+        raise Rejected(held)
     pay_kills(sim)
     jobs.fallen(sim)
     bestiary.learn_fallen(sim)
@@ -3574,7 +3577,7 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
         ally_parts.use_trait(sim, args.ally_trait)
     backlash = _spend_skill(sim, args, price) if args.skill is not None else None
     fight_tricks.use_up(sim, trick)
-    extra = fight_tricks.extra(trick, data)
+    extra = fight_tricks.extra(trick, data, state)
     checked = roll_check(sim, request, args.move, target, extra=extra, in_fight=True)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
@@ -4653,6 +4656,11 @@ def _use_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, str
 def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
     """A skill whose own rule works with no roll, outside a fight or on top of a move (MF7): pay, then the
     rule does it."""
+    fruit = ways.fruit(sim.state, sim.rules.data, args.skill.lower())
+    if fruit is not None and args.target.strip().lower().removeprefix("a ").removeprefix("the ") == "fruit":
+        if sim.state.fight is not None:
+            raise Rejected("in a fight, eating the fruit goes with a move: fight_move's grown.says")
+        return {"summary": fruit[0].eat(sim, fruit[1])}  # Bear Fruit (MF18.S7e).
     skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
     _pay_outside(sim, skill, args, pool, cost, USE)
     limits.use(sim, skill, None)

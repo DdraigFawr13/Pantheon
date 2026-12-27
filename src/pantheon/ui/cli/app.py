@@ -1297,10 +1297,24 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Skills grow:[/bold] {escape(p['text'])}")
             case "growth_offered" if p.get("trade"):
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade Stronger for another way")
+            case "growth_offered" if p.get("ask") == skill_growth.FORGET:
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])} knows too many kinds. Choose one to forget"
+                )
+            case "growth_offered" if p.get("ask"):
+                lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} can be rewritten. Choose how")
+            case "way_answered" if data is not None and p.get("rewritten"):
+                way = p["rewritten"]
+                grower = next((s for s in data.skills if s.id == p["skill"]), None)
+                lines.append(
+                    f"[bold]Growth:[/bold] {skill(p['skill'])}, until your next full rest: "
+                    f"{skill_growth.way_name(data, way)}. {skill_growth.way_text(data, way, grower)}"
+                )
             case "growth_offered":
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} is ready to grow. Choose how")
             case "growth_chosen" if data is not None:
-                way = p["way"] + (f":{p['affinity']}" if p.get("affinity") else "")
+                more = p.get("affinity") or p.get("tied")
+                way = p["way"] + (f":{more}" if more else "")
                 grower = next((s for s in data.skills if s.id == p["skill"]), None)
                 lines.append(
                     f"[bold]Growth:[/bold] {skill(p['skill'])}: {skill_growth.way_name(data, way)}. "
