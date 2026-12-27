@@ -153,6 +153,8 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 
 **What S2 left ready** (as its thread reported it; D-256 "S2 as built"): `talents.offer_talents(sim, adds=True)` offers one more Talent, `talents.grow(sim, id, way)` records a way but gives it no effect, rules ask `engine/talents_held.py`, and `fight_move` takes `which_talent`.
 
+**S3c is built** (2026-12-27, D-257 "S3c as built"): the 18 new Talents for fights and those that build on another, with all 36 of their ways. Nothing had to be turned down.
+
 A Level 4 or 7 choice shows only ways that are built, and can wait. S5 and S6b of MF18 wait for S3b only.
 
 ## Tried and dropped
