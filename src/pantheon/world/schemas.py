@@ -190,8 +190,10 @@ class Way(_Strict):
     text: str  # On the card: `{percent}`, `{more}` and `{affinity}` are filled in.
     fits: tuple[str, ...]  # Any one of `skill_growth.FITS`.
     did: str = ""  # What the player did with the skill that offers it first; none: it is only ever drawn.
+    by_form: dict[str, str] = Field(default_factory=dict)  # The text for a skill of that form, if it differs.
     percent: int = Field(default=100, ge=1)
     affinity: str | None = None  # Only for skills of this affinity.
+    told: bool = False  # It works by itself outside fights too, so the narrator reads its text.
     again: bool = False  # It may be taken more than once, and fills a place when too few others fit.
 
 
@@ -2288,6 +2290,7 @@ class AllySkill(_Strict):
 class AllySkills(_Strict):
     skills: dict[str, AllySkill] = Field(default_factory=dict)
     beasts: tuple[str, ...] = ()  # Skills that name "your beast" and keep their effects.
+    two: dict[str, AllySkill] = Field(default_factory=dict)  # By form: a skill that has grown For Two.
 
 
 VowKind = Literal["foes", "rift", "jobs", "rule", "rolls"]

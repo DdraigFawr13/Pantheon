@@ -345,6 +345,7 @@ class Ally(BaseModel):
     sharpen_left: int = 0  # Exchanges their hits still take 1 more.
     again: int = 0  # Times they act once more this exchange.
     guarded: bool = False  # Bulwark, the trait, is on.
+    carried: bool = False  # Down, and taken out of the fight by a skill that has grown For Two (D-258).
     touched: bool = False  # Sworn Edge was used this exchange.
     rallied: bool = False  # Rally was used this fight.
 
@@ -809,6 +810,21 @@ class Spared(BaseModel):
     day: int
 
 
+class AllDay(BaseModel):
+    """The skill that was made to last until the next full rest (Last All Day, D-258)."""
+
+    skill: str
+    target: str
+    purpose: str
+
+
+class UsedOutside(BaseModel):
+    """Where and on which day a skill was last used outside a fight (D-258)."""
+
+    day: int
+    place: str | None = None
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
@@ -882,6 +898,7 @@ class Fight(BaseModel):
     talked: bool = False  # The character has tried to talk to a foe in it.
     clean_skills: dict[str, list[str]] = Field(default_factory=dict)  # Used with success: their affinities.
     small_block: dict[str, int] = Field(default_factory=dict)  # Foe to the percent a small block takes off.
+    quick_tricks: list[str] = Field(default_factory=list)  # Skills whose Quick Trick is used up.
     # What the player said about how a grown Talent works this turn, by its id (`engine/talent_ways.py`).
     says: dict[str, list[str]] = Field(default_factory=dict)
 
@@ -937,7 +954,7 @@ _PASSED = {
     *("held_last", "harm", "harm_by", "lost_now", "lost_last", "ambush", "back"),  # The turns before.
     *("shell", "tie", "body", "friend", "friend_blows", "ally"),  # What was around them.
     *("way_use", "blocked", "rested", "small_block", "says"),  # How a grown skill was used, the turn before.
-    *("clean_skills", "talked"),  # Counted as they left (`_fight_deeds`).
+    *("clean_skills", "talked", "quick_tricks"),  # Counted as they left (`_fight_deeds`).
 }
 _PLACED = {
     FAR,
@@ -1408,6 +1425,8 @@ class GameState(BaseModel):
     counted_day: int = 0  # The day of `counted_today`: a skill's uses outside fights that counted.
     counted_today: dict[str, int] = Field(default_factory=dict)
     spared: list[Spared] = Field(default_factory=list)  # Who still owes an answer (Stop Short).
+    all_day: AllDay | None = None  # The one skill made to last until a full rest (Last All Day).
+    used_outside: dict[str, UsedOutside] = Field(default_factory=dict)  # Skill to its last use there.
     specialities: dict[str, int] = Field(
         default_factory=dict
     )  # Everyday speciality id to its rank (S6, D-105).
@@ -2020,6 +2039,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             done = state.skill_deeds.setdefault(payload["skill"], {})
             for way, times in payload["did"].items():
                 done[way] = done.get(way, 0) + times
+            if payload.get("outside"):
+                state.used_outside[payload["skill"]] = UsedOutside(day=state.day, place=state.place)
             if state.fight is not None and "of" in payload:
                 state.fight.clean_skills[payload["skill"]] = list(payload["of"])
         case "way_used":
@@ -2423,6 +2444,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             state.fight.extra_move = True
             state.fight.first_act = payload.get("act", "")
+            if payload.get("quick"):  # Quick Trick (D-258).
+                state.fight.quick_tricks.append(payload["quick"])
             if payload.get("talent"):  # Second Wind: this move may be the fight's first attack (D-197).
                 state.fight.free_move = False
                 state.fight.held_block = payload.get("block", state.fight.held_block)
@@ -2944,10 +2967,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "beast_called":
             assert state.beast is not None
             state.companion = Companion(beast=True, style=state.beast.way, since_day=payload["day"])
-        case "companion_hurt" if payload.get("beast"):
+        case "companion_carried":
+            assert state.fight is not None and state.fight.ally is not None
+            state.fight.ally.carried = True
+        case "companion_hurt" | "companion_tended" if payload.get("beast"):
             assert state.beast is not None
             state.beast.hurt_until = payload["until"]
-        case "companion_hurt":
+        case "companion_hurt" | "companion_tended":
             next(n for n in state.npcs if n.id == payload["npc"]).hurt_until = payload["until"]
         case "companion_warned":
             assert state.companion is not None
@@ -3004,15 +3030,22 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 )
         case "lasting_set":
             state.lasting.pop(payload["purpose"], None)
+            _all_day_over(state, payload["purpose"])
             state.lasting[payload["purpose"]] = Lasting(
                 skill=payload["skill"], target=payload["target"], day=payload["day"]
             )
         case "lasting_spent":
             del state.lasting[payload["purpose"]]
+            _all_day_over(state, payload["purpose"])
             _drop_uses(state)
         case "lasting_cleared":
-            state.lasting, state.lasting_used = {}, []
+            kept = payload.get("kept", [])
+            state.lasting, state.lasting_used = {k: v for k, v in state.lasting.items() if k in kept}, []
             _drop_uses(state)
+        case "all_day_set":
+            state.all_day = AllDay(**{k: payload[k] for k in ("skill", "target", "purpose")})
+        case "all_day_ended":
+            state.all_day = None
         case "start_trimmed":  # Made before D-214, and not begun: it starts by the new rule.
             state.one_start = True
             for held in payload["skills"]:
@@ -3151,6 +3184,12 @@ def _drop_uses(state: GameState) -> None:
     for action in state.suggested:
         if action.check and action.check.get("uses") and action.check["uses"] not in state.lasting:
             action.check["uses"] = None
+
+
+def _all_day_over(state: GameState, purpose: str) -> None:
+    """The lasting spell of this purpose is gone: if it was the one made to last, that is over."""
+    if state.all_day is not None and state.all_day.purpose == purpose:
+        state.all_day = None
 
 
 def _ally_part(ally: Ally, p: dict[str, Any]) -> None:

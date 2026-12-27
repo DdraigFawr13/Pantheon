@@ -803,6 +803,10 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
             return [f"{name} takes {p['hits']} hit{'s' if p['hits'] > 1 else ''} from {p['by']}{down}"]
         case "companion_hurt":
             return [f"{name} is hurt, and fights again on {day_and_month(p['until'])}"]
+        case "companion_carried":
+            return [f"{name}, who is down, gets out of the fight with you"]
+        case "companion_tended":
+            return [f"{name} is better, and fights again on {day_and_month(p['until'])}"]
         case "companion_step_closed" if p["kept"]:
             if p["step"] < 3 or (p.get("written") and p.get("ending") != "stays"):
                 return [f"[bold]You stood by {name}[/bold] in a trouble of their own"]
@@ -1152,6 +1156,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"{skill(p['skill'])} is spent on this {p['on']}")
             case "lasting_cleared" if p["skills"]:
                 lines.append(f"No longer with you: {', '.join(skill(s) for s in p['skills'])}")
+            case "all_day_set":
+                lines.append(f"{skill(p['skill'])} on {escape(p['target'])} lasts until your next full rest")
+                if "ends" in p:
+                    lines.append(f"{skill(p['ends'])} no longer lasts that long")
+            case "all_day_ended":
+                lines.append(f"{skill(p['skill'])} on {escape(p['target'])} is over, after your full rest")
             case "oath_sworn" if "affinity" in p:  # An old save's Dual Offer.
                 opened = _element(data, p["affinity"])
                 lines.append(f"[bold]Oath sworn:[/bold] {p['oath']}. {opened} rank {p['affinity_rank']}.")
@@ -1249,14 +1259,13 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "growth_offered" if p.get("trade"):
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade Stronger for another way")
             case "growth_offered":
-                lines.append(
-                    f"[bold]Growth:[/bold] {skill(p['skill'])} is ready to grow. Choose one of three"
-                )
+                lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} is ready to grow. Choose how")
             case "growth_chosen" if data is not None:
                 way = p["way"] + (f":{p['affinity']}" if p.get("affinity") else "")
+                grower = next((s for s in data.skills if s.id == p["skill"]), None)
                 lines.append(
                     f"[bold]Growth:[/bold] {skill(p['skill'])}: {skill_growth.way_name(data, way)}. "
-                    f"{skill_growth.way_text(data, way)}"
+                    f"{skill_growth.way_text(data, way, grower)}"
                 )
             case "skill_named":
                 lines.append(f"[bold]Skill named:[/bold] {skill(p['skill'])} is now {escape(p['name'])}")
