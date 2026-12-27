@@ -1,0 +1,280 @@
+# The strange rift (MF11.S9c, D-234, D-264). Kept from the owner like sealed canon (AGENTS.md, D-135), and so is the
+# rule it plays by: tell the owner only its shape, mood and length. The rules: docs/research/spoilers/2026-12-27-rift-rules.md.
+# Three truths, none behind a roll. It can be finished without a fight, and every way of playing it reaches an ending.
+id: kites_over_tillowby
+name: Kites over Tillowby
+region: ford_reaches
+length: about two sittings
+offer: >-
+  On fine evenings there are kites in the sky over Tillowby, up in the hills, where nobody has lived for sixty years. An
+  old peat-cutter wants somebody to go and look.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 6
+  asks: >-
+    Eben Arkle, a peat-cutter of seventy, has come down to town to find somebody with good knees. Tillowby was gone one
+    morning sixty-one years ago, ground and all. Now there are kites over the hollow again, and stone steps that go down
+    into daylight. He was nine then. That last afternoon Dilly Marchbank, nine too, borrowed a ball of twine from his
+    mother and ran back home with it. He has always wondered what became of her. He can't manage steps, so he will wait
+    at the top. He says what he saw and doesn't guess.
+sheet: >-
+  Sixty-one years ago, on the evening of Kite Day, something came up through the floor of the old sheepfold, and by night
+  Tillowby was gone. Dilly, nine, sent out for twine, came home as the light went, wished it were afternoon again, and it
+  was. She has turned it back at every dusk since, before anybody is lost for good. She herself has aged:
+  she is seventy, and each household takes her for another's grandmother. Nobody knows why it listens to her; never guess.
+
+  When she warned them, they ran, each to their own house, and died of it. When she doesn't, Nora sings. So she stopped
+  trying. Each time the stranger comes in costs her more: hands, then voice, then eyes show it.
+
+  The thing is long, pale and quiet; say no more of its body. It feels about like a hand in a dark cupboard, takes only
+  whoever is alone, and passes by whoever holds on to another. Blocked, it comes up beside the sheepfold. Once it has
+  found nobody alone in all Tillowby, it goes for good.
+
+  Eleven households fly eleven kites, each the best. The Great Kite, made together, has never left the ground: it takes
+  everybody on one line, and nobody agrees who stands in front.
+
+  A very good holiday, funny, warm, a little too bright. Nobody is a ghost, and nobody is seen dying: people are
+  there, and then aren't. Others are a face and a kite, no name; bring in two a turn at most.
+loop:
+  rift: {name: Tillowby, text: "Steps go down into daylight and wind.", tier: 1}
+  place: tillowby
+  turns: 6
+  passes: 4
+  hours: [two in the afternoon, three o'clock, four o'clock, five o'clock, dusk, the last light]
+  again: The kites go up over Tillowby again, and it is two in the afternoon.
+  done_when: beat.ko_dusk == "done"
+  last_when: way.ko_granny == "stop"
+  nudges:
+    - {when: not truth.turns, text: "The old woman catches a kite string just before it snaps, and looks whether the character saw."}
+    - {when: not truth.alone, text: "Enoch, frightened, takes the character's sleeve, and the sheepfold's cold breath stops."}
+    - {when: not truth.dilly, text: "Nora saves a small kite for Dilly; the old woman knows its name."}
+    - {text: "The old woman asks what they would do with one more afternoon."}
+people:
+  - {name: Dilly Marchbank, as: Granny, until: dilly, remembers: true, role: the old woman on the bench, knows: all but why, wants: Nora singing, voice: "dry, finishes people's sentences"}
+  - {name: Nora Marchbank, role: "her sister, nineteen, runs Kite Day", knows: that Dilly is late, wants: Dilly home before dark, voice: "bossy, sings under her breath"}
+  - {name: Ambrose Tuckwell, role: gives the speech, knows: kites, wants: to be heard out, voice: "grand, loses his place"}
+  - {name: Enoch Rudd, role: shepherd, knows: "the sheepfold floor breathes cold today; told nobody", wants: not to spoil the day, voice: "mumbles, looks at his boots"}
+  - {name: Philippa Crouch, role: judge of the kites, knows: who cheated, wants: to give no prize, voice: "severe, always eating"}
+  - {name: Eben Arkle, role: waits outside, knows: the twine had a red thread, wants: to know, voice: "slow, exact"}
+foes:  # How strong it is for the character's level: measured, D-264 "S9c measured".
+  - key: long_thing
+    at: evening
+    called: [long thing, pale length]
+    who: "the long thing; whatever comes with it is a pale length of it"
+    creature: long thing
+    fights: whoever strikes it
+    strength:
+      1: {elite: 1, standard: 1, minion: 1}
+      6: {standard_up: 1, standard: 1}
+      7: {standard_up: 1, standard: 1, minion: 1}
+      8: {standard_up: 1, elite: 1, minion: 1}
+      9: {standard_up: 2}
+      11: {elite: 1, standard: 1, minion: 1}
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: turns
+    shown: The old woman on the bench turns the afternoon back at every dusk, before anybody in Tillowby is lost for good.
+    clues:
+      - "she says so to anybody who shows that they remember the last time too"
+      - "at dusk, when the first of them have been taken, the character hears her say \"Every evening the same\", sees her close her hands, and everything runs backwards into the afternoon, with all of them there again"
+      - "asked how she knows what people are about to say, she says that she has wound this day back every evening, in time to save them all"
+  - id: dilly
+    shown: The old woman on the bench is Dilly Marchbank, the little girl everybody is looking for.
+    clues:
+      - "she has the ball of twine with the Arkles' red thread in it, and says that she is the girl who was sent for it, this afternoon, sixty-one years ago"
+      - "asked her name kindly, by somebody who has sat with her, she says it, and that she is the one Nora keeps asking after"
+      - "when somebody calls \"Dilly\" within her hearing, she says \"Coming!\" before she can stop herself, and then that she is sixty-one years late, and that Nora mustn't know"
+  - id: alone
+    shown: What comes at dusk can take only somebody who is on their own. Whoever holds on to another, it passes by.
+    clues:
+      - "the character sees it feel its way past all who have hold of each other, and take only those who stand alone"
+      - "it has hold of the character, and lets go the moment somebody takes their hand; the old woman says that it is always so"
+      - "the old woman says that it leaves whoever holds on to another, every time, and that it is the running to their own houses that ends them"
+beats:
+  - id: ko_day
+    when: pass >= 1
+    proof: happens
+    brief: >-
+      The first afternoon of Kite Day, and a very good one. Let the character be a guest: a kite of their own to fly, a
+      cheat to catch, the speech, forty pages on kites, which nobody ever lets Ambrose finish, the blanket Nora brings
+      to the old woman on the bench, and Nora asking everybody whether they have seen Dilly. Dilly was the only child in
+      Tillowby, so put no other children in the crowd. Give no hint of the evening before the first dusk, but answer honestly if the player looks for one. The step closes by itself when the day has
+      gone by: record nothing for it.
+  - id: ko_dusk
+    when: pass >= 1
+    proof: choice
+    brief: >-
+      How Tillowby meets its evening, in any way the player finds. When the light goes, the thing comes up through the
+      sheepfold and feels its way from one to the next. If nothing is done, they run to eleven houses; it passes by
+      two who hold hands, and somebody who stood alone isn't there any more. Then the old woman says "Every evening
+      the same", closes her hands, and it all runs backwards into the afternoon. What lies ready is the Great Kite,
+      with everybody on one line: nobody has to believe a word, they only have to want it to fly. It is the holding on
+      that saves them, and the thing has gone before the kite is up. Getting people to do something may take a roll; a
+      roll that fails only makes this evening harder or lost, and she turns it back. Struck, it fights; driven off, it
+      comes again the same night, she turns the day back all the same, and nothing is settled. If this is the last
+      time, she can't turn it back any more: show it coming again after the last light. Telling somebody a plan
+      settles nothing. When the character sees it pass by those who hold on, record the truth alone. Record together,
+      in the same turn if need be, only when it has gone and nobody was taken.
+    ways:
+      - id: together
+        at: evening
+        needs: [alone]
+        text: "nobody is alone when it comes: all of them, the old woman too, hold on to each other, on the line of the Great Kite or in any other way, until it has gone"
+        after: "When it came, nobody in Tillowby was alone."
+        effects:
+          flags: {story.tillowby_together: true}
+          standing: {drovash: "+notable"}
+      - id: fight
+        at: evening
+        fell: long_thing
+        text: "the long thing dies in a fight, and those it took are there again; the game records this by itself"
+        after: The long thing from the sheepfold was killed.
+        effects:
+          flags: {story.tillowby_felled: true}
+          standing: {kaul: "+notable"}
+      - id: out
+        at: inside
+        text: "all of Tillowby goes up the steps before it comes; record it while the last of them is on the steps and before the character leaves"
+        after: The people of Tillowby went up the steps with you.
+        effects:
+          flags: {story.tillowby_led_out: true}
+          standing: {drovash: "+notable"}
+      - id: rest
+        at: evening
+        needs: [turns, dilly]
+        text: "Dilly lets the day end. She sits with Nora, and nothing comes up that evening, even if she had given up the turning; give no reason. When the last light goes Tillowby goes with it, gently, all at once, as a day does; only she is left. The player asks this of her, or agrees to it"
+        after: "Dilly Marchbank let the day end, with your help."
+        effects:
+          flags: {story.tillowby_rest: true}
+          standing: {maru_ghen: "+notable"}
+      - id: go
+        needs: [turns]
+        text: "leave Tillowby as it is, for good; only when the player says that they won't come back"
+        after: You left Tillowby as it was.
+        effects:
+          flags: {story.tillowby_left_be: true}
+  - id: ko_granny
+    when: pass >= 2
+    proof: choice
+    brief: >-
+      The old woman on the bench has noticed that the character remembers. She wants to hear everything about
+      sixty-one years outside, and asks after the character's own debt, flaw or old trouble: they will be the only one
+      who remembers telling her. Asked, she says honestly what happens every evening and what trying did to Nora, but
+      she doesn't say who she is of her own accord: a kind question, the twine or her name called out brings it. She
+      asks one thing: don't frighten Nora. She won't try again unless she is won over. Talking to her takes no roll;
+      winning her over may, and if it fails she stays kind and can be asked again. Record it when the player has
+      settled what they want of her, not at the first greeting.
+    ways:
+      - id: try
+        text: "win her over for one more attempt: from then on she tells what each of them will and won't do, and at dusk she calls to them by name"
+        after: You won the old woman on the bench over for one more attempt.
+        effects:
+          flags: {story.tillowby_try: true}
+          standing: {ysmere: "+slight"}
+      - id: please
+        text: "give her a good afternoon and ask nothing of her, whatever they do about the dusk"
+        after: You gave the old woman on the bench a good afternoon.
+        effects:
+          flags: {story.tillowby_please: true}
+          standing: {hurrow: "+slight"}
+      - id: stop
+        text: "make her give up the turning, by a hard word or by holding her hands: she says plainly that this evening is then the last"
+        after: You made the old woman on the bench give up turning the day back.
+        effects:
+          flags: {story.tillowby_stop: true}
+          standing: {maru_ghen: "+slight"}
+  - id: ko_dilly
+    when: way.ko_dusk == "together" or way.ko_dusk == "fight" or way.ko_dusk == "out"
+    proof: choice
+    brief: >-
+      The first day in sixty-one years that goes on; if it isn't evening yet, move on to it. Nora, with Dilly's supper
+      in her hands, still asks who has seen her. The old woman stands near by. If Nora was told earlier this same day
+      and believed it, she doesn't ask, and that is tell. If the character knows who she is, she asks them with a look
+      to say nothing: Nora should remember a girl. If they don't, she only looks away, and one more clue may show.
+      Told, Nora is cross about the twine before she cries. No roll here, and never say which is right. Record keep
+      when the character goes, or chooses to let Nora go on asking. Looking into who the old woman is settles nothing
+      yet.
+    ways:
+      - id: tell
+        needs: [dilly]
+        text: "Nora learns who has been sitting on the bench, from the character or because they bring the old woman to say it"
+        after: Nora Marchbank learned who had been sitting on the bench.
+        effects:
+          flags: {story.tillowby_told: true}
+          standing: {veshra: "+slight"}
+      - id: keep
+        text: "say nothing to Nora, knowing or not"
+        after: Nora Marchbank went on asking after her sister.
+        effects:
+          flags: {story.tillowby_kept: true}
+          standing: {drovash: "+slight"}
+    on_failed:
+      flags: {story.tillowby_kept: true}
+endings:  # First whether Tillowby stands, then whether Nora knows, then what the turnings took.
+  - id: sisters
+    when: (way.ko_dusk == "together" or way.ko_dusk == "fight") and way.ko_dilly == "tell" and pass <= 3
+    guests: live
+    effects: {flags: {story.tillowby_ended_sisters: true}}
+    shown: "Tillowby stands in its hollow again, sixty-one years late, with everybody in it. Nora Marchbank has found her little sister, who is seventy. Nobody can give the two of them the years between."
+    place: {id: tillowby, text: "Tillowby stands in its hollow again, eleven roofs and a great many kites. Nora Marchbank is nineteen, and her little sister has white hair."}
+    pays: {xp: milestone, title: tillowbys_own}
+  - id: summer
+    when: (way.ko_dusk == "together" or way.ko_dusk == "fight") and way.ko_dilly == "tell"
+    guests: live
+    effects: {flags: {story.tillowby_ended_summer: true}}
+    shown: "Tillowby stands in its hollow again, sixty-one years late, with everybody in it. Nora Marchbank has found her little sister, who is seventy. The last turning took too much out of Dilly: they have a few months together, and both of them know it."
+    place: {id: tillowby, text: "Tillowby stands in its hollow again, eleven roofs and a great many kites. Nora Marchbank's little sister has white hair, and people are gentle with the two of them."}
+    pays: {xp: milestone, item: fine_glass_lens}
+  - id: supper
+    when: way.ko_dusk == "together" or way.ko_dusk == "fight"
+    guests: live
+    effects: {flags: {story.tillowby_ended_supper: true}}
+    shown: "Tillowby stands in its hollow again, sixty-one years late, with everybody in it. Nora Marchbank lays a place for Dilly at supper every night, and the old woman from the bench helps her lay it."
+    place: {id: tillowby, text: "Tillowby stands in its hollow again, eleven roofs and a great many kites. At one table a place is always laid for somebody who is late."}
+    pays: {xp: major, item: rune_lore}
+  - id: road_told
+    when: way.ko_dusk == "out" and way.ko_dilly == "tell"
+    guests: live
+    effects: {flags: {story.tillowby_ended_road_told: true}}
+    shown: "Tillowby itself is gone, and its people have come sixty-one years late into today with what they could carry. Nora Marchbank has found her little sister, who is seventy."
+    place: {id: tillowby, text: "The steps are gone. A row of tents stands at the edge of the hollow with a kite over each. Nora Marchbank is nineteen, and her little sister has white hair."}
+    pays: {xp: major, item: map_case}
+  - id: road
+    when: way.ko_dusk == "out"
+    guests: live
+    effects: {flags: {story.tillowby_ended_road: true}}
+    shown: "Tillowby itself is gone, and its people have come sixty-one years late into today with what they could carry. Nora Marchbank asks everybody she meets about a girl of nine."
+    place: {id: tillowby, text: "The steps are gone. A row of tents stands at the edge of the hollow with a kite over each, and Nora Marchbank asks everybody who comes by about a girl of nine."}
+    pays: {xp: major}
+  - id: evening
+    when: way.ko_dusk == "rest"
+    guests: lost
+    but: {Dilly Marchbank: live}
+    effects: {flags: {story.tillowby_ended_evening: true}}
+    shown: "Tillowby went with the light, gently, all at once, as a day does. Dilly Marchbank was left, because she had grown out of that day long ago."
+    place: {id: tillowby, text: "There is grass in the hollow, and there are no steps. On windy days Dilly Marchbank flies a kite there, badly."}
+    pays: {xp: major}
+  - id: last_kites
+    when: way.ko_dusk == "go" and way.ko_granny == "stop"
+    guests: lost
+    effects: {flags: {story.tillowby_ended_last_kites: true}}
+    shown: "You left Tillowby to its last evening. There are no more kites over the hills."
+    place: {id: tillowby, text: "The hollow is empty, and there are no steps in it. Now and then somebody finds a length of kite string in the thorn."}
+    pays: {xp: minor}
+  - id: kites
+    when: way.ko_dusk == "go"
+    guests: lost
+    effects: {flags: {story.tillowby_ended_kites: true}}
+    shown: "You left Tillowby to its afternoon. On fine evenings there are kites over the hills, each time a few less, and one evening there will be none."
+    place: {id: tillowby, text: "On fine evenings there are kites over the hollow, each time a few less. Nobody finds the steps any more."}
+    pays: {xp: minor}
+  - id: dark
+    guests: lost
+    but: {Dilly Marchbank: live}
+    effects: {flags: {story.tillowby_ended_dark: true}}
+    shown: "Tillowby went with the last light, and this time nobody could turn it back. Only the old woman from the bench was left. There are no more kites over the hills."
+    place: {id: tillowby, text: "The hollow is empty, and so is the sky over it. Some evenings an old woman stands at its edge and looks up."}
+    pays: {xp: minor}
+left:
+  guests: lost
+  effects:
+    flags: {story.tillowby_let_go: true}
+    rumour: "They say the kites over Tillowby are fewer every evening."
