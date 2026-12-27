@@ -58,4 +58,4 @@ The last group pays off over a day, not in one fight: after four fights without 
 
 It plays by a fixed policy, not like a person. Not simulated: Follow the Trick, Talk While You Fight, Quick Drink, Borrowed Talent, the Talents for outside fights, and every way to grow except a second use.
 
-**A slip it found:** a Summoning skill that rushes a foe stops with an error when Loose Magic has just beaten that foe (`engine/own/summoning.py`, `after_cast`). Seen in the bench with two Talents held; the line is the game's own, so S2 or S3b should repair it with a test.
+**A slip it found:** a Summoning skill that rushes a foe stops with an error when Loose Magic has just beaten that foe (`engine/own/summoning.py`, `after_cast`). Seen in the bench with two Talents held. **Repaired in MF18.S2** (PR 462).

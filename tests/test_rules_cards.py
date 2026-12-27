@@ -7,15 +7,16 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import magic, talents
+from pantheon.engine import magic
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.professions import finish_gather
-from pantheon.engine.state import STATS, GameState
+from pantheon.engine.state import STATS, GameState, HeldTalent
 from pantheon.engine.tools import apply_tool
 from pantheon.ui.cli import cards, glossary, sheet_cards, talent_cards
 from pantheon.world.schemas import Talent
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_magic import fight, force, move
 from tests.engine.test_rest_skills_regions import make
 from tests.engine.test_talent_kinds import BEAR
@@ -148,8 +149,10 @@ def test_d211_a_stat_card_adds_up_to_the_characters_own_pools() -> None:
 TALENTS = DATA.talents.talents if DATA.talents is not None else []
 
 
-def _at_tier(tier: int, **more: Any) -> GameState:
-    return somebody(level=tier * 10 - 9, talent_facets=list(range(2, tier + 1)), **more)
+def _at_tier(tier: int, *talents: str) -> GameState:
+    """Holding one Talent if one is named, with the facets of its Tier."""
+    held = [HeldTalent(id=t, facets=list(range(2, tier + 1))) for t in talents]
+    return somebody(level=tier * 10 - 9, talents=held)
 
 
 def test_d211_every_talent_has_a_card_in_plain_words_at_every_tier() -> None:
@@ -166,11 +169,13 @@ def test_d211_a_talents_card_uses_the_params_the_engine_plays_with() -> None:
     """The card works its numbers out for each Tier, so that it can say what comes; the engine adds facets."""
     for tier in range(1, 8):
         for talent in TALENTS:
-            state = _at_tier(tier, talent=talent.id)
+            state = _at_tier(tier, talent.id)
             mine = {
                 k: v for k, v in talent_cards.Held(state, DATA, talent).p.items() if v or k in talent.params
             }
-            assert mine == {k: v for k, v in talents.params(state, DATA).items() if v or k in talent.params}
+            assert mine == {
+                k: v for k, v in one_talent.params(state, DATA).items() if v or k in talent.params
+            }
 
 
 def _talent(talent_id: str) -> Talent:
@@ -202,7 +207,7 @@ def test_d211_growth_is_told_as_totals_with_what_it_applies_to() -> None:
 
 def test_d211_a_gifts_healing_is_what_the_engine_heals() -> None:
     sim = make()
-    sim.state.talent = "patient_hands"
+    one_talent.hold(sim.state, "patient_hands")
     sim.emit("effect_applied", {"kind": "damage", "amount": 20, "source": "test", "reason": "a test"})
     before = sim.state.hp
     args = {"skill": "gift", "purpose": "mend", "target": "self", "stat": "agility", "challenge_tier": 1}
@@ -225,7 +230,7 @@ def test_d211_what_a_talent_adds_to_a_skill_is_told_for_each_tier(
     for total, tier in told:
         sim = given(character("warden", skill), talent_id, "Mine")
         sim.state.level = int(tier) * 10 - 9
-        sim.state.talent_facets = list(range(2, int(tier) + 1))
+        one_talent.held(sim.state).facets = list(range(2, int(tier) + 1))
         fight(sim, "strike", foes=(BEAR,))
         events = move(sim, move="attack", target="f1", skill=skill)["events"]
         added = next(p for t, p in events if t == "form_applied" and p.get("rider"))

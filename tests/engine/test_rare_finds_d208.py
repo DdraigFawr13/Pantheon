@@ -14,6 +14,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.hunts import hunt_problems
 from pantheon.world.schemas import HuntStep, RareDeed, RareHunt
+from tests.engine import one_talent
 from tests.engine.test_magic import DATA, force
 from tests.engine.test_rare_d208 import able, refused
 
@@ -109,6 +110,7 @@ def test_d208_an_earned_one_waits_for_an_open_find_and_is_dropped_once_known(for
 
 def test_d208_a_deed_on_a_check_that_was_rerolled_does_not_count(force: Any) -> None:
     sim = ready(flame=30)
+    one_talent.hold(sim.state, "pay_the_toll")
     force(Outcome.SUCCESS)
     check(sim)
     assert sim.rare_claims

@@ -14,6 +14,7 @@ from pantheon.engine.tools import apply_tool, check_preview
 from pantheon.storage.db import Database
 from pantheon.ui.cli import cards, fight_cards, skill_cards, tier_cards
 from pantheon.ui.cli.app import ledger_lines, pick_place
+from tests.engine import one_talent
 from tests.engine.test_jobs import JOBS, Play, _play, give, job_check
 from tests.engine.test_magic import force
 from tests.engine.test_promises import again, runed
@@ -34,7 +35,8 @@ WARD = next(s.id for s in DATA.skills if s.affinity == "frost" and s.form in ("w
 
 def stored(skill: str, *foes: Any, **more: Any) -> Simulation:
     sim = facing(skill, *foes, **more)
-    sim.state.talent, sim.state.held_spell = "spell_in_hand", skill
+    one_talent.hold(sim.state, "spell_in_hand")
+    sim.state.held_spell = skill
     return sim
 
 

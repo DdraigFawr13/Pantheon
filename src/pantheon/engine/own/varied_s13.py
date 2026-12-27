@@ -703,7 +703,9 @@ class GhostForm(Joined):
         from pantheon.engine import combat  # It draws the foes' moves, and is built on this package.
 
         mark(sim, self.THROUGH)
-        foe = next(f for f in fight_of(sim.state).standing if f.id == target)
+        foe = next((f for f in fight_of(sim.state).standing if f.id == target), None)
+        if foe is None:  # Loose Magic has just beaten it.
+            return []
         if sim.choice == self.PLAN:
             note(sim, row.id, 1, foe)
             return combat.show_moves(sim, foe, row.params["moves"], row.name)

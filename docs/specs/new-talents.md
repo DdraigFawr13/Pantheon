@@ -149,6 +149,8 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 | S3c | The 18 new Talents for fights and those that build on another, with their ways |
 | S3d | The 6 for outside fights, and the ways of the older kinds used there |
 
+**What S2 left ready** (as its thread reported it; D-256 "S2 as built"): `talents.offer_talents(sim, adds=True)` offers one more Talent, `talents.grow(sim, id, way)` records a way but gives it no effect, rules ask `engine/talents_held.py`, and `fight_move` takes `which_talent`. The play skill and `prompts/narrator.md` still speak of one Talent, so S3b changes them.
+
 A Level 4 or 7 choice shows only ways that are built, and can wait. S5 and S6b of MF18 wait for S3b only.
 
 ## Tried and dropped

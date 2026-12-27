@@ -17,6 +17,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.ui.cli.words import move_rule, skill_words
 from pantheon.world.loader import _effect_problems
+from tests.engine import one_talent
 from tests.engine.test_answers_and_ties import foes, left, lines, ward_as_shown
 from tests.engine.test_companion import WOLF, battle, rig
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
@@ -139,7 +140,7 @@ def test_a_guard_whose_body_took_the_blow_did_not_stop_it(force: Any) -> None:
         force(outcome)
         assert damage(move(sim, move="guard", skill="stone_golem")["events"]) == 0
         assert sim.state.fight is not None
-        ready.append(sim.state.fight.riposte)
+        ready.append(one_talent.mark(sim.state).riposte)
     assert ready == [True, False]
 
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Literal, cast
 
-from pantheon.engine import mixes, own_paths, talent_limits
+from pantheon.engine import mixes, own_paths, talents_held
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 from pantheon.world.lookup import row_of
@@ -162,8 +162,7 @@ def strongest(state: GameState) -> list[str]:
 
 def _equal(state: GameState, data: GameData) -> bool:
     """Equal Strength (D-207), read below `talents`, which imports this module."""
-    held = talent_limits.acting(state, data)
-    return held is not None and held.kind == "equal_strength"
+    return bool(state.talents) and talents_held.one(state, data, "equal_strength") is not None
 
 
 def learning_value(state: GameState, data: GameData, name: str) -> int:

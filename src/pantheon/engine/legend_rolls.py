@@ -14,6 +14,7 @@ from pantheon.engine import affinity, improve, talent_limits, talents
 from pantheon.engine.checks import ODDS_BANDS, CheckResult, Outcome
 from pantheon.engine.magic import CLEAN, DECLINE
 from pantheon.engine.state import Foe, GameState
+from pantheon.engine.talents_held import Held, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill
 
@@ -21,10 +22,6 @@ LESSONS = 3  # How many skills a lesson offers.
 LESSON_TITLE = "What hurt you can teach you: one skill, yours for good"
 WAY = "way"  # A `cast` with this skill is Always Another Way.
 _WAYS = ("open", "cross")  # The purposes a shut way can have.
-
-
-def _is(state: GameState, data: GameData, kind: str) -> bool:
-    return talents.kind(state, data) == kind
 
 
 # Saved Luck -------------------------------------------------------------------------------------------------
@@ -38,7 +35,7 @@ def keepable(sim: Simulation) -> str | None:
     """The roll that could be put away now, or None: the last call rolled it, the dice alone made it good, and
     none is kept already. A roll that came from the kept one does not go back."""
     state, check_id = sim.state, sim.last_roll
-    if check_id is None or not _is(state, sim.rules.data, "saved_luck") or state.kept_roll:
+    if check_id is None or one(state, sim.rules.data, "saved_luck") is None or state.kept_roll:
         return None
     rolled = _rolled(sim, check_id)
     dice = rolled["roll"] is not None and not rolled["complication"] and not rolled.get("kept_used")
@@ -48,7 +45,7 @@ def keepable(sim: Simulation) -> str | None:
 def check_keep(sim: Simulation) -> str:
     if (check_id := keepable(sim)) is not None:
         return check_id
-    if not _is(sim.state, sim.rules.data, "saved_luck"):
+    if one(sim.state, sim.rules.data, "saved_luck") is None:
         raise Rejected("no Talent of the character's puts a roll away")
     if sim.state.kept_roll:
         raise Rejected("a roll is put away already")
@@ -65,7 +62,7 @@ def settle_roll(
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The result as it stands, and what `check_resolved` says of the kept roll. The player's choice to put a
     roll away comes before anything follows from it: the turn runs again with `sim.put_away` naming it."""
-    name = talents.label(sim.state, sim.rules.data)
+    name = talents.name_of(sim.state, sim.rules.data, "saved_luck")
     if kept is not None and not result.automatic:
         return result, {"kept_used": name}
     if check_id in sim.put_away and result.roll is not None and result.outcome in CLEAN:
@@ -76,11 +73,12 @@ def settle_roll(
 def call_luck(sim: Simulation) -> None:
     """Use the kept roll on the next check, called before the dice fall; called again, it is taken back."""
     state = sim.state
-    if not _is(state, sim.rules.data, "saved_luck"):
+    held = one(state, sim.rules.data, "saved_luck")
+    if held is None:
         raise Rejected("no Talent of the character's keeps a roll")
     if not state.kept_roll:
         raise Rejected("no roll is put away")
-    sim.emit("luck_called", {"on": not state.kept_called, "name": talents.label(state, sim.rules.data)})
+    sim.emit("luck_called", {"on": not state.kept_called, "name": held.label})
 
 
 def worth(roll: int) -> str:
@@ -125,39 +123,40 @@ def _comes_out(sim: Simulation) -> str:
     return table.ways[sim.rng.roll("world", len(table.ways)) - 1]
 
 
-def _no_way(state: GameState, data: GameData) -> None:
-    if why := talents.refusal(state, data, "another_way"):
-        raise Rejected(why)
+def _no_way(state: GameState, data: GameData) -> Held:
+    held = talents.ready(state, data, "another_way")
     if state.fight is not None:
         raise Rejected("another way in is found outside a fight")
+    return held
 
 
 def take_way(sim: Simulation, check_id: str) -> dict[str, Any]:
     """The failed check is a success after all, by another way. It rides `check_rerolled`, as a toll does."""
     state, data = sim.state, sim.rules.data
+    held = _no_way(state, data)
     if passable(sim) != check_id:
-        _no_way(state, data)
         raise Rejected("it needs a check to get past something that has just failed")
-    out, name = _comes_out(sim), talents.label(state, data)
+    out, name = _comes_out(sim), held.label
     sim.checks[check_id] = Outcome.SUCCESS
     terms = {"check_id": check_id, "outcome": Outcome.SUCCESS.value, "complication": False}
     sim.emit("check_rerolled", {**terms, "roll": None, "chance": None, "way": name, "comes_out": out})
-    talent_limits.spend(sim)
+    talent_limits.spend(sim, held)
     return {**terms, "way": _way_words(name, out)}
 
 
-def way_terms(state: GameState, data: GameData, purpose: str) -> None:
-    _no_way(state, data)
+def way_terms(state: GameState, data: GameData, purpose: str) -> Held:
+    held = _no_way(state, data)
     if purpose.lower() not in _WAYS:
         raise Rejected(f"another way is for a way that is shut: {' or '.join(_WAYS)}")
+    return held
 
 
 def open_way(sim: Simulation, purpose: str, target: str) -> dict[str, Any]:
     """A way is shut and nothing was rolled: there is another way in."""
-    way_terms(sim.state, sim.rules.data, purpose)
-    out, name = _comes_out(sim), talents.label(sim.state, sim.rules.data)
+    held = way_terms(sim.state, sim.rules.data, purpose)
+    out, name = _comes_out(sim), held.label
     sim.emit("way_found", {"target": target, "comes_out": out, "name": name})
-    talent_limits.spend(sim)
+    talent_limits.spend(sim, held)
     return {"outcome": Outcome.SUCCESS.value, "summary": _way_words(name, out)}
 
 
@@ -171,8 +170,7 @@ def _way_words(name: str, out: str) -> str:
 def master_level(state: GameState, data: GameData, recipe_id: str | None = None) -> int:
     """The level the character works at for one job: the recipe's, or for a gathering its highest find's.
     Refused when it would change nothing, so the week's use is not wasted."""
-    if why := talents.refusal(state, data, "master_day"):
-        raise Rejected(why)
+    talents.ready(state, data, "master_day")
     if recipe_id is not None and recipe_id.strip().lower() in improve.KINDS:
         level, gains = 0, False  # No profession level is needed, and no finer version made (D-238).
     elif recipe_id is not None:
@@ -187,8 +185,9 @@ def master_level(state: GameState, data: GameData, recipe_id: str | None = None)
 
 
 def begin_mastery(sim: Simulation) -> None:
-    sim.emit("mastery_called", {"name": talents.label(sim.state, sim.rules.data)})
-    talent_limits.spend(sim)
+    held = talents.ready(sim.state, sim.rules.data, "master_day")
+    sim.emit("mastery_called", {"name": held.label})
+    talent_limits.spend(sim, held)
 
 
 # Learn What Hurts You ---------------------------------------------------------------------------------------
@@ -197,7 +196,7 @@ def begin_mastery(sim: Simulation) -> None:
 def felt(sim: Simulation, hitters: Sequence[Foe], hurt: int) -> None:
     """Remember the affinities of the foes whose blows just cost HP, until the fight ends."""
     fight = sim.state.fight
-    if not hurt or fight is None or not _is(sim.state, sim.rules.data, "hurt_lesson"):
+    if not hurt or fight is None or one(sim.state, sim.rules.data, "hurt_lesson") is None:
         return
     new = sorted({f.affinity for f in hitters if f.affinity} - set(fight.hurt_by))
     if new:
@@ -233,7 +232,7 @@ def teach(sim: Simulation) -> None:
         return
     name, ids = known[sim.rng.roll("world", len(known)) - 1]
     picks = sim.rng.choose_distinct("world", tuple(ids), min(LESSONS, len(ids)))
-    label = talents.label(state, data)
+    label = talents.ready(state, data, "hurt_lesson").label
     sim.emit("lesson_offered", {"affinity": name, "options": sorted(picks), "name": label})
 
 
@@ -251,15 +250,16 @@ def choose_lesson(sim: Simulation, choice: str) -> None:
     if choice in sim.state.skills:
         raise Rejected(f"{skill.name} is on the sheet already")
     sim.emit("skill_gained", {"skill": choice, "rank": 1, "rarity": skill.rarity, "lesson": True})
-    talent_limits.spend(sim)
+    if (held := one(sim.state, sim.rules.data, "hurt_lesson")) is not None:
+        talent_limits.spend(sim, held)
 
 
 # On the sheet -----------------------------------------------------------------------------------------------
 
 
-def now(state: GameState, data: GameData) -> str:
+def now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent holds at this moment, after its rule on the sheet."""
-    if not _is(state, data, "saved_luck") or not state.kept_roll:
+    if held.kind != "saved_luck" or not state.kept_roll:
         return ""
     called = " It decides your next check." if state.kept_called else ""
     return f" Put away now: {worth(state.kept_roll)}.{called}"

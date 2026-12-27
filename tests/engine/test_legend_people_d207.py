@@ -14,6 +14,7 @@ from pantheon.narrator.assemble import due_material
 from pantheon.narrator.loop import turn_tools
 from pantheon.ui.cli.app import ledger_lines
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_grudges import wait, warned
 from tests.engine.test_legendary_d207 import LEGENDS
 from tests.engine.test_magic import force, move, of
@@ -94,7 +95,7 @@ def test_d207_a_deal_kept_is_a_help_and_leaves_the_talent_alone() -> None:
     before = who(sim).trust
     call(sim, "resolve_hook", hook_id=sides(sim)[1].id, reason="the books are back", kept=True)
     assert who(sim).trust > before
-    assert talents.kind(sim.state, DATA) == "deal" and not sides(sim)[0].resolved
+    assert one_talent.kind(sim.state, DATA) == "deal" and not sides(sim)[0].resolved
     assert_replays(sim)
 
 
@@ -105,7 +106,7 @@ def test_d207_a_deal_broken_is_a_betrayal_and_silences_the_talent_for_30_days() 
     assert who(sim).trust < before
     assert of(sim.events, "deed_remembered")[-1]["kind"] == "betrayal"
     assert sides(sim)[0].resolved  # They are free of it too.
-    assert talents.kind(sim.state, DATA) is None
+    assert one_talent.kind(sim.state, DATA) is None
     sim = next_day(sim, 29)
     assert "make_deal" not in told(sim) and refused(sim, "make_deal", **DEAL)
     sim = next_day(sim, 1)
@@ -119,7 +120,7 @@ def test_d207_a_deal_with_a_day_named_breaks_when_the_day_is_missed() -> None:
     for _ in range(5):
         sim = next_day(sim)
         mark_due(sim)
-    assert sides(sim)[1].resolved and talents.kind(sim.state, DATA) is None
+    assert sides(sim)[1].resolved and one_talent.kind(sim.state, DATA) is None
     assert_replays(sim)
 
 
@@ -147,7 +148,7 @@ def test_d207_nobody_gone_for_good_still_owes_a_deal() -> None:
     sim = turn(dealt())
     who(sim).gone = "dead"
     legend_people.settle(sim)
-    assert sides(sim)[0].resolved and talents.kind(sim.state, DATA) == "deal"
+    assert sides(sim)[0].resolved and one_talent.kind(sim.state, DATA) == "deal"
 
 
 # A Truth for a Truth ----------------------------------------------------------------------------------------
@@ -206,7 +207,7 @@ def struck(sim: Simulation, foe: dict[str, Any] = MARA) -> list[dict[str, Any]]:
 def test_d207_a_foe_that_gave_in_halves_the_next_fights_first_two_blows(force: Any) -> None:
     sim = spared(force)
     assert sim.state.friend == "Split-Ear" and "will stand with them in their next fight" in told(sim)
-    assert "In your next fight: Split-Ear." in talents.summary(sim.state, DATA)["rule"]  # type: ignore[index]
+    assert "In your next fight: Split-Ear." in one_talent.summary(sim.state, DATA)["rule"]  # type: ignore[index]
     force(Outcome.FAILURE)
     first, second, third = (d["amount"] for d in struck(sim))
     assert first == second and abs(first * 2 - third) <= 1

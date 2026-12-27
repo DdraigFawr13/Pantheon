@@ -21,6 +21,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.words import sheet_words, skill_words
 from pantheon.world.loader import _discovery_problems, _effect_problems, _magic_problems
 from pantheon.world.schemas import Effect, GameData, OwnThing, Skill
+from tests.engine import one_talent
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, fight, force, move, of
 from tests.engine.test_own import CLASSES, NAMES, attack, awake, rested, saved, struck
@@ -226,11 +227,11 @@ def test_a_talent_for_either_affinity_serves_it() -> None:
     sim = awake("t_gust", data=data)
     assert data.talents is not None
     back = next(t for t in data.talents.talents if t.kind == "refund")
-    sim.state.talent = back.id
+    one_talent.hold(sim.state, back.id)
     for target, serves in (("shadow", True), ("wind", True), ("tide", False)):
         mine = back.model_copy(update={"params": {**back.params, "target": target}})
         talents = data.talents.model_copy(update={"talents": (mine,)})
-        assert refund(sim.state, data.model_copy(update={"talents": talents}), GUST) == serves
+        assert (refund(sim.state, data.model_copy(update={"talents": talents}), GUST) is not None) == serves
 
 
 def test_what_the_player_reads() -> None:

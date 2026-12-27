@@ -12,6 +12,7 @@ from typing import Any
 
 from pantheon.engine import talents
 from pantheon.engine.state import GameState
+from pantheon.engine.talents_held import every, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
 
@@ -41,7 +42,7 @@ _SINCE = frozenset(
 
 def begin(sim: Simulation) -> None:
     """Mark where a turn begins, so that it can be taken back. Only with the Talent."""
-    if talents.kind(sim.state, sim.rules.data) == KIND:
+    if one(sim.state, sim.rules.data, KIND) is not None:
         sim.emit(BEGAN, {"turn": sim.turn})
 
 
@@ -78,8 +79,8 @@ def find(state: GameState, data: GameData, events: Sequence[dict[str, Any]], tur
 def take_back(sim: Simulation, turn: int, began: int, day: int) -> None:
     """`sim` holds the state from before the turn; `day` is the day it was taken back on, which may be later:
     a use counts on the day the player spent it, so a night can't be slept over and over."""
-    name = talents.label(sim.state, sim.rules.data)
-    sim.emit(BACK, {"turn": turn, "from": began, "day": day, "name": name})
+    held = next(t for t in every(sim.state, sim.rules.data) if t.kind == KIND)
+    sim.emit(BACK, {"turn": turn, "from": began, "day": day, "name": held.label, "talent": held.id})
 
 
 def lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
@@ -87,8 +88,8 @@ def lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
     if state.taken_back is None or turn is None or state.taken_back != turn - 1:
         return []
     return [
-        f"{talents.label(state, data)}: the player has just taken back turn {state.taken_back}. It never "
-        "happened. Go on from the end of the turn before it: what the sheet says is true, and nobody but the "
-        "character remembers what was said, done, given or learned in it. Show in a line that the character "
-        "remembers, then tell what they do now; it may go another way this time."
+        f"{talents.name_of(state, data, KIND)}: the player has just taken back turn {state.taken_back}. "
+        "It never happened. Go on from the end of the turn before it: what the sheet says is true, and "
+        "nobody but the character remembers what was said, done, given or learned in it. Show in a line "
+        "that the character remembers, then tell what they do now; it may go another way this time."
     ]

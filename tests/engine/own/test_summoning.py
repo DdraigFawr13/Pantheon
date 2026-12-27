@@ -9,9 +9,11 @@ import pytest
 from pantheon.engine import effects, own
 from pantheon.engine.checks import Outcome
 from pantheon.engine.own import summoning
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Body
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.fight_cards import fight_card
+from tests.engine import one_talent
 from tests.engine.own.test_flame import THREE, lost
 from tests.engine.own.test_force import on, shown, shows, use, wait
 from tests.engine.own.test_shadow import TWO, percent, the
@@ -131,6 +133,20 @@ def test_eng01_send_it_forward_hits_and_keeps_every_attack_off(force: Any) -> No
     done = use(sim, "send_it_forward", "flee", target="f1", intent="heavy")
     assert struck(done) == 1 and damage(done["events"]) == 0 and uses(sim) == 2
     assert [struck(wait(sim)) for _ in range(5)] == [0, 0, 0, 0, 1]  # Counted anew.
+
+
+def test_eng01_a_rush_at_a_foe_that_loose_magic_has_just_beaten_hits_nobody(
+    force: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Talent goes first, and its stray spark may be all that the last foe had left (D-256)."""
+    force(HIT)
+    sim = giant(facing(*YOURS, hits=30))
+    one_talent.hold(sim.state, "loose_magic")
+    assert DATA.talents is not None and DATA.talents.wild[0].does == "hit"
+    monkeypatch.setattr(RngStreams, "roll", lambda *_: 1)
+    the(sim).foes[0].hits_left = 1
+    use(sim, "send_it_forward", "flee", target="f1")
+    assert sim.state.fight is None
 
 
 def test_eng01_fight_as_one_hits_harder_beside_a_creature_that_attacks(force: Any) -> None:

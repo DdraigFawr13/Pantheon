@@ -16,6 +16,7 @@ from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, Fight, Foe, GameState
+from pantheon.engine.talents_held import Held, one, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
 from pantheon.world.schemas import Condition, GameData, Skill
@@ -126,7 +127,7 @@ def _ground_bonuses(
     if row is None or move == "trick":  # What the ground suits is the skill's own use (D-254).
         return []
     held = state.skill_notes.get("useful_curse", {}).get("curse") == "limp"  # The ground never holds them.
-    limps = held and talents.kind(state, data) == "useful_curse"
+    limps = held and one(state, data, "useful_curse") is not None
     found = [(row.name, row.flee)] if row.flee and move == "flee" and not (limps and row.flee < 0) else []
     if row.skills is None or used is None or used.id not in state.usable_skills:
         return found
@@ -174,35 +175,43 @@ def _talent_bonuses(
     purpose outside fights (the cast passes its purpose as `move`); a facet's `check_bonus` on the kind's own
     checks: its forms (`extra_target`), Bind (`lingering`) or a free skill use (`first_cast_free`). In a
     fight, `momentum`'s streak on every check and `riposte` after a full stop (D-156)."""
-    kind = talents.kind(state, data)
-    fight = state.fight
-    if fight is not None and kind == "momentum" and fight.streak:  # Every check while it lasts (D-156).
-        return [(talents.label(state, data), fight.streak)]
-    if fight is not None and kind == "riposte" and fight.riposte and move == "attack":
-        return [(talents.label(state, data), int(talents.params(state, data)["bonus"]))]
-    if kind == "last_stand" and state.fight is not None and move in ("guard", "flee"):
-        bonus = int(talents.params(state, data).get("check_bonus", 0))  # Unfallen: guard and flee (D-084).
-        return [(talents.label(state, data), bonus)] if bonus else []
+    return [
+        (held.label, n)
+        for held in working(state, data)
+        if (n := _talent_bonus(state, data, held, used, move)) is not None
+    ]
+
+
+def _talent_bonus(
+    state: GameState, data: GameData, held: Held, used: Skill | None, move: str | None
+) -> int | None:
+    """What one Talent adds, or None."""
+    kind, p, fight, mark = held.kind, held.params, state.fight, held.in_fight(state)
+    if fight is not None and kind == "momentum" and mark.streak:  # Every check while it lasts (D-156).
+        return mark.streak
+    if fight is not None and kind == "riposte" and mark.riposte and move == "attack":
+        return int(p["bonus"])
+    if kind == "last_stand" and fight is not None and move in ("guard", "flee"):
+        return int(p["check_bonus"]) or None  # Unfallen: guard and flee (D-084).
     from pantheon.engine import talent_moves  # It imports this module.
 
-    if grown := talent_moves.bonus(state, data, move, used if move != "trick" else None):
-        return [(talents.label(state, data), grown)]
-    if kind is None or used is None or used.id not in state.usable_skills:
-        return []
-    p, label = talents.params(state, data), talents.label(state, data)
+    if grown := talent_moves.bonus(state, held, move, used if move != "trick" else None):
+        return grown
+    if used is None or used.id not in state.usable_skills:
+        return None
     if kind == "wounded_power":
-        return [(label, int(p["bonus"]))] if state.hp * 2 < state.max_hp else []
+        return int(p["bonus"]) if state.hp * 2 < state.max_hp else None
     if move == "trick":  # The rest is for a skill's own form or its own use (D-254).
-        return []
+        return None
     if kind == "purpose_bonus":
-        return [(label, int(p["bonus"]))] if state.fight is None and move == p["purpose"] else []
-    if not p.get("check_bonus"):
-        return []
+        return int(p["bonus"]) if fight is None and move == p["purpose"] else None
+    if not p["check_bonus"]:
+        return None
+    free = fight is not None and kind == "first_cast_free"
     mine = {
         "extra_target": used.form in p.get("forms", []),
         "lingering": used.form == "bind",
-        "first_cast_free": fight is not None
-        and (fight.free_exchange == fight.exchange or talents.free_cast(state, data, used)),
+        "first_cast_free": free and _is_free(state, data, held, used),
         "join_free": used.joins is not None,
         "join_again": used.joins is not None,
         "second_element": any(a in (p.get("from"), p.get("also")) for a in used.affinities),
@@ -215,17 +224,23 @@ def _talent_bonuses(
         "guest": used.id in state.guest_skills and used.id not in state.skills,
         "price_swap": used.pool == "mana",
         "pool_swap": used.pool == "mana",  # Iron Breath: every mana skill it could pay for (D-084).
-        "echo": fight is not None and fight.echo_form == used.form and used.pool is not None,
+        "echo": fight is not None and mark.echo_form == used.form and used.pool is not None,
     }.get(kind, False)
-    return [(label, int(p["check_bonus"]))] if mine else []
+    return int(p["check_bonus"]) if mine else None
+
+
+def _is_free(state: GameState, data: GameData, held: Held, used: Skill) -> bool:
+    """Whether this Talent has just paid for the skill's use, or would now."""
+    assert state.fight is not None
+    payer = talents.free_by(state, data, used)
+    just = held.in_fight(state).free_exchange == state.fight.exchange
+    return just or (payer is not None and payer.id == held.id)
 
 
 def extra_count(state: GameState, data: GameData, skill: Skill) -> int:
-    """More foes a clean use of this form reaches: an `extra_target` Talent's count for its forms."""
-    if talents.kind(state, data) != "extra_target":
-        return 0
-    p = talents.params(state, data)
-    return int(p["count"]) if skill.form in p["forms"] else 0
+    """More foes a clean use of this form reaches: each `extra_target` Talent's count for its forms."""
+    reach = working(state, data, "extra_target")
+    return sum(int(t.params["count"]) for t in reach if skill.form in t.params["forms"])
 
 
 def is_held(foe: Foe) -> bool:
@@ -390,8 +405,9 @@ def apply_condition(
     if ground is not None and ground.bars == condition:  # Nothing burns on wet ground (MP2.S12).
         sim.emit("condition_resisted", {**where, "ground": ground.name})
         return f"{ground.name} keeps {foe.name} from {condition}."
-    if talents.kind(sim.state, sim.rules.data) == "lingering" and not (tied or exact):
-        exchanges += int(talents.params(sim.state, sim.rules.data)["exchanges"])
+    if not (tied or exact):
+        longer = working(sim.state, sim.rules.data, "lingering")
+        exchanges += sum(int(t.params["exchanges"]) for t in longer)
     more = {**({"tag": tag} if tag else {}), **({"second_mark": True} if second else {})}
     more |= {**({"tied": True} if tied else {}), **({"back": True} if back else {})}
     sim.emit("condition_applied", {**where, "exchanges": exchanges, **more})
@@ -431,22 +447,28 @@ def _own_affinities(state: GameState, data: GameData, skill: Skill) -> list[str]
     if fight is not None and fight.stolen_element and fight.stolen_left and skill.pool is not None:
         return [fight.stolen_element]
     own = list(skill.affinities)  # Both, for a joined skill (MP3, D-199).
-    if talents.kind(state, data) == "two_rivers":  # The two strongest count as each other (D-197).
-        pair = affinity.strongest(state)
-        return own + [a for a in pair if a not in own] if set(own) & set(pair) else own
-    if talents.kind(state, data) != "second_element":
-        return own
-    p = talents.params(state, data)
-    pairs = [(p["from"], p["also"])] + ([(p["also"], p["from"])] if p.get("both_ways") else [])
-    return own + [str(also) for first, also in pairs if first in own and also not in own]
+    found = list(own)
+    for held in working(state, data, "two_rivers", "second_element"):
+        if held.kind == "two_rivers":  # The two strongest count as each other (D-197).
+            pair = affinity.strongest(state)
+            found += [a for a in pair if a not in found] if set(own) & set(pair) else []
+            continue
+        first, also = str(held.params["from"]), str(held.params["also"])
+        pairs = [(first, also)] + ([(also, first)] if held.params.get("both_ways") else [])
+        found += [new for has, new in pairs if has in own and new not in found]
+    return found
 
 
 def second_marks(state: GameState, data: GameData, skill: Skill) -> list[str]:
     """Two Rivers (D-197): the marks a hit leaves only because the other strong affinity counts too."""
-    if talents.kind(state, data) != "two_rivers":
+    if one(state, data, "two_rivers") is None:
         return []
     own = [c.id for c in data.conditions if any(a in c.applied_by for a in skill.affinities)]
-    return [c for c in hit_conditions(state, data, skill) if c not in own]
+    lent = {str(t.params[k]) for t in working(state, data, "second_element") for k in ("from", "also")}
+    given = {*skill_affinities(state, data, skill)} - {*skill.affinities}
+    given -= lent - {*affinity.strongest(state)}  # What a second element adds is a mark of its own (D-256).
+    theirs = [c.id for c in data.conditions if any(a in c.applied_by for a in given)]
+    return [c for c in hit_conditions(state, data, skill) if c not in own and c in theirs]
 
 
 def hit_conditions(state: GameState, data: GameData, skill: Skill) -> list[str]:
@@ -466,12 +488,17 @@ def spend_lent(sim: Simulation, skill: Skill | None) -> None:
 
 
 def rider_effect(sim: Simulation, skill: Skill, target: str | None, block: int) -> int:
-    """A `rider` Talent's added form after a clean use of one of its forms, in a fight (D-079): a Ward lifts
-    this exchange's block, a Sense marks the target. Returns the block."""
+    """Each `rider` Talent's added form after a clean use of one of its forms, in a fight (D-079): a Ward
+    lifts this exchange's block, a Sense marks the target. Returns the block."""
+    for held in working(sim.state, sim.rules.data, "rider"):
+        block = _ride(sim, held.params, skill, target, block)
+    return block
+
+
+def _ride(sim: Simulation, p: dict[str, Any], skill: Skill, target: str | None, block: int) -> int:
     state, data = sim.state, sim.rules.data
-    if talents.kind(state, data) != "rider" or state.fight is None:
+    if state.fight is None:
         return block
-    p = talents.params(state, data)
     forms = list(p["forms"])
     if skill.form not in forms and not ("spell" in forms and skill.affinity is not None):
         return block
@@ -672,7 +699,7 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
     """
     if skill is None or skill.pool is None or skill.form is None:
         return
-    if skill.id in (*sim.state.guest_skills, sim.state.wish) and skill.id not in sim.state.skills:
+    if skill.id in (*sim.state.lent_skills, sim.state.wish) and skill.id not in sim.state.skills:
         return  # A guest's spell, or a wished one (D-208), teaches nothing: it does not stay (D-197).
     sim.emit(
         "skill_resolved",

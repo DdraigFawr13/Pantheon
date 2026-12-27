@@ -168,9 +168,10 @@ def _says(data: GameData, skill: Skill | None, param: str) -> bool:
 def ruled(state: GameState, data: GameData) -> list[Skill]:
     """The skills with a rule of their own that the character can use now, in the order of the data."""
     rows = _ruled_among(data.skills_on(True), data.effects, data.own_things)
-    if rows.keys().isdisjoint(state.skills) and rows.keys().isdisjoint(state.guest_skills):
+    lent = state.lent_skills
+    if rows.keys().isdisjoint(state.skills) and rows.keys().isdisjoint(lent):
         return []  # Nearly everyone, and a fight asks many times a turn.
-    return [s for i, s in rows.items() if i in state.skills or i in state.guest_skills]
+    return [s for i, s in rows.items() if i in state.skills or i in lent]
 
 
 @once
