@@ -108,6 +108,7 @@ from pantheon.engine.state import (
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
     equip_item,
+    own_stat,
     resolve_offer,
     unequip_item,
     use_item,
@@ -1090,6 +1091,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 gains = ", ".join(f"{s} +{g}" for s, g in p["gains"].items())
                 lines.append(f"[bold]Level {p['level']}![/bold] {gains}".rstrip())
                 lines += _tougher(p)
+            case "effect_applied" if p.get("source") == "rest" and not p["amount"]:
+                lines.append("You rested. You had no HP to get back.")
             case "effect_applied":
                 sign = "-" if p["kind"] == "damage" else "+"
                 for_skill = p.get("source") in ("blood_price", "surge", "overdrive")  # The reason is its id.
@@ -2162,9 +2165,9 @@ def inspect_option(state: GameState, world: World, rest: str) -> str:
     if action.check is None:
         lines.append("No roll.")
     else:
-        check = action.check
-        stat = str(check["stat"])
         assert world.data is not None
+        check = own_stat(state, world.data, action.check)
+        stat = str(check["stat"])
         names = skill_names(state, world.data)
         skill = f" + {names.get(check['skill'], check['skill'])}" if check.get("skill") else ""
         odds = odds_text(state, world, action).strip()

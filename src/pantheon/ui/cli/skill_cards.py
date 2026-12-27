@@ -21,7 +21,7 @@ from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of, strike_plus
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
-from pantheon.engine.traits import can_do, skill_cost, skill_data
+from pantheon.engine.traits import can_do, rolled_stat, skill_cost, skill_data
 from pantheon.ui.cli import growth_cards, new_cards, own_lines
 from pantheon.ui.cli.cards import (
     ATTACKER,
@@ -940,6 +940,8 @@ RUSH = "The next attack of one foe becomes a [[heavy|heavy attack]]."
 
 def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Use:
     acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
+    if stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
+        stat = rolled_stat(state, data, skill.id, "")
     return Use(state, data, skill, acts, stat)
 
 
@@ -1179,6 +1181,8 @@ _OUTSIDE = {  # What a use outside a fight is for (`purposes.yaml`).
     "cross": "to get past a gap or another thing in your way",
     "persuade": "to make a person like you better, once for each person",
 }
+_FOOLS = {"illusion", "mind"}  # Affinities that only work on who sees or thinks it: they force no door.
+_FOOLED = "to trick someone into letting you through a door that is shut"
 _LASTING = {  # The same for a spell that stays until it is used or you rest (`engine/lasting.py`).
     "speak": "ask a question with it. One later roll that uses the answer gets {bonus}",
     "scout": "look ahead with it. One later roll there gets {bonus}, or the next fight shows what the foes "
@@ -1191,7 +1195,9 @@ _LASTING = {  # The same for a spell that stays until it is used or you rest (`e
 
 def _outside(use: Use) -> list[str]:
     """What the skill does outside a fight by rule."""
-    found = [_OUTSIDE[p.id] for p in use.data.purposes if p.id in _OUTSIDE and p.serves(use.skill)]
+    fools = bool(use.skill.affinities) and _FOOLS.issuperset(use.skill.affinities)
+    said = _OUTSIDE | ({"open": _FOOLED} if fools else {})
+    found = [said[p.id] for p in use.data.purposes if p.id in said and p.serves(use.skill)]
     if use.skill.form == "mend":
         times = max(1, strongest(use.state, use.data, "mend_boost", "multiplier"))
         heals = use.hp(size_of(use.state, use.data, use.skill.id)["mend_percent"]) * times

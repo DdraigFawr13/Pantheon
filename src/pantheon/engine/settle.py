@@ -97,7 +97,7 @@ def settle(sim: Simulation, foe: Foe, outcome: Outcome) -> str:
         return f"{foe.name} will not hear it."
     lost = _take(sim, foe, passes, passes * foe_hp.talk(sim.state, sim.rules.data, foe, sim.rolled))
     if foe.hp:
-        return f"{foe.name} wavers and loses {lost} HP: {foe.hp} more, and it gives in."
+        return f"{foe.name} wavers, unhurt: {lost} closer to giving in, {foe.hp} to go."
     return f"{foe.name} gives in and is out of the fight, alive."
 
 

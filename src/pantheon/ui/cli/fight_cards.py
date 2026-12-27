@@ -39,7 +39,7 @@ from pantheon.engine.preview import chance
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Action, Foe, GameState
 from pantheon.engine.timeline import Rejected, Rules, Simulation
-from pantheon.engine.tools import FightMove, check_terms
+from pantheon.engine.tools import FightMove, check_terms, own_stat
 from pantheon.engine.traits import known_skills, skill_data
 from pantheon.ui.cli import (
     growth_cards,
@@ -218,6 +218,7 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
     """What a suggested fight move does now, or None when its old line must stand."""
     if state.fight is None or not check or "move" not in check:
         return None
+    check = own_stat(state, rules.data, check)
     if check.get("talent") and _on_top(state, rules.data, check):
         return _let_go(state, rules, check)
     if any(check.get(c) for c in CALLS):
@@ -963,7 +964,7 @@ def _settle(
     for o, passes in settle.PASSES.items():
         n, good = min(passes * size, foe.hp), o in (Outcome.TRIUMPH, Outcome.SUCCESS)
         out = n >= foe.hp
-        does = [f"loses {_hp(n)}" + (f" ({foe.hp - n} left)" if n and not out else "")]
+        does = [f"calms by {n}" + (f" ({foe.hp - n} to go)" if n and not out else "")]
         does += ["gives up"] if out else []
         does += ["can't attack you this turn"] if good and not out and foe in attackers else []
         rolls[o.value] = f"{foe.name} {listed(does)}. {_still(others if good or out else attackers, state)}"
@@ -975,8 +976,8 @@ def _settle(
         else "You get as much experience as for beating it, but there is no body to search."
     )
     why = (
-        f"You don't fight {foe.name}. You talk to it, calm it, trick it or scare it. With 0 [[hits|HP]] left "
-        f"it gives up. {pays}"
+        f"You don't fight {foe.name}. You talk to it, calm it, trick it or scare it. That doesn't hurt it, "
+        f"but it counts against its {foe.hp} [[hits|HP]] as damage does. With 0 left it gives up. {pays}"
     )
     wanted = []
     if offer:

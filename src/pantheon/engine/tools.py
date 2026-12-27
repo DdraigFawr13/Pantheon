@@ -164,7 +164,7 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.talents_held import Held, working
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
-from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
+from pantheon.engine.traits import bonuses, defence_stat, rolled_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
@@ -305,10 +305,13 @@ _CHALLENGE = (  # An anchor of its own: narrators gave a town's ordinary gate Ti
 )
 
 
+_STAT = "With a skill of an affinity the engine rolls that affinity's own stat, whatever stands here."
+
+
 class RequestCheck(_Warned, _Paid):
     """Roll a check when an action has an uncertain outcome and real stakes, before narrating the result."""
 
-    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
+    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"] = Field(description=_STAT)
     difficulty: Difficulty
     challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
     approach: Approach = Field(default=Approach.OTHER, description="force for direct force, else other.")
@@ -386,6 +389,12 @@ class RequestCheck(_Warned, _Paid):
         description="A known person's name, when the character asks them for something with this check: "
         "a favour, a secret, a better deal, to come along. How they see the character changes the odds, so "
         "a suggested action says it too.",
+    )
+    turned_on: bool = Field(
+        default=False,
+        description="With asks: true when the character has openly turned on them, now or earlier, and has "
+        "not made it good: accused, threatened, robbed, tricked by a spell or shut in. They then don't help "
+        "as a friend would, whatever their word in the list. Record what was done with remember_deed too.",
     )
     vow: int | None = Field(
         default=None,
@@ -503,8 +512,9 @@ class RememberDeed(_Args):
     npc: str = Field(description="The person's name, as in the known people.")
     kind: Literal["kindness", "help", "amends", "slight", "harm", "betrayal"] = Field(
         description="kindness: a small good turn. help: real help at a cost or risk. slight: rude "
-        "or careless. harm: a real loss or lie. betrayal: breaking real trust, rare. amends: a deed that "
-        "answers an open betrayal itself, such as returning what was taken."
+        "or careless. harm: a real loss or lie, or turning on them openly. betrayal: breaking "
+        "real trust, rare. amends: a deed that answers an open betrayal itself, such as returning what "
+        "was taken."
     )
     deed: str = Field(
         description='What the character did, told to the player in one short sentence that starts with "You".'
@@ -1163,7 +1173,7 @@ class FightMove(_Args):
     what trick names, on the target, and no HP. The engine sizes every effect."""
 
     move: Literal["attack", "guard", "flee", "item", "cast", "study", "settle", "rare", "talent", "trick"]
-    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
+    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"] = Field(description=_STAT)
     target: str | None = Field(
         default=None,
         description="For attack, study, settle, Sense and Bind: the foe's id, such as f1. Mend takes none. A "
@@ -1388,8 +1398,14 @@ class Cast(_Warned, _Paid):
         "about what for speak (the river about the ferry), the place for scout (the mill), the one harm for "
         "endure (cold), who or what to get past for pass (the gate guards), else the thing."
     )
-    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"]
+    stat: Literal["vigor", "agility", "intellect", "resolve", "presence"] = Field(description=_STAT)
     challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
+    plan: Said = Field(
+        default="",
+        description="When something the player planned, prepared or brought helps the spell: that thing, in "
+        "a few plain words. It adds a little to the odds, and the player reads it beside them. Only what "
+        "they really set up, brought or thought of, never a plain try worded well.",
+    )
     weave: list[str] = Field(
         default_factory=list,
         description="Affinity rules only: change ids from the sheet's `weaves` for the skill's affinity, "
@@ -1519,6 +1535,19 @@ class SetTrial(_Args):
     )
 
 
+def _on_own_stat[A: (FightMove, Cast, RequestCheck)](state: GameState, data: GameData, args: A) -> A:
+    """The call on the stat it rolls (`traits.rolled_stat`)."""
+    stat = rolled_stat(state, data, args.skill, args.stat)
+    return args if stat == args.stat else args.model_copy(update={"stat": stat})
+
+
+def own_stat(state: GameState, data: GameData, check: dict[str, Any]) -> dict[str, Any]:
+    """The same for a check as a dict, such as one an older save holds."""
+    if "stat" not in check:
+        return check
+    return {**check, "stat": rolled_stat(state, data, check.get("skill"), check["stat"])}
+
+
 def _named_bonuses(
     state: GameState,
     data: GameData,
@@ -1539,7 +1568,7 @@ def _named_bonuses(
         *own_talents.check_bonus(state, data, move),
         *legend_fights.check_bonus(state, data, move, args.skill),
         *_speciality_bonus(state, data, args, category),
-        *trust.ask_bonus(state, args.asks),
+        *trust.ask_bonus(state, args.asks, args.turned_on),
         *_lead_bonus(state, data, args),
         *beasts.check_bonus(state, data, category),
         *lasting.check_bonus(state, data, args.uses, args.trial_hook is not None),
@@ -1563,7 +1592,9 @@ def _check_request(
     """`in_fight` is for a fight move alone: a cast hands its purpose on as `move`, and a plain approach can
     be shown while a fight is on. `rolls`: how well it goes decides what it gives, so it always rolls."""
     trials.check_step(state, data, args)
-    offers.check_plan(args)
+    cast = move is not None and not in_fight  # Its purpose sets how hard it is, so a plan only adds.
+    if not cast:
+        offers.check_plan(args)
     legend_fights.check_off(state, data, None, skill_data(state, data, args.skill))
     adapted_talents.check_sneak(state, data, _category(data, args))
     overcome = None
@@ -1604,7 +1635,12 @@ def _check_request(
         outside=outside,
         sure=sure,
         no_failure=no_failure,
-        planned=outside and offers.adds(args.model_dump(include={"plan", "without_plan", "difficulty"})),
+        planned=outside
+        and (
+            bool(args.plan)
+            if cast
+            else offers.adds(args.model_dump(include={"plan", "without_plan", "difficulty"}))
+        ),
     )
 
 
@@ -1746,7 +1782,7 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         args = _cast_terms(state, data, cast)[0]
         person = cast.target if cast.purpose.lower() == "persuade" else None
         return _rolled_terms(state, data, args, cast.purpose.lower(), extra=_woven(data, cast), person=person)
-    plain = RequestCheck.model_validate(check)
+    plain = _on_own_stat(state, data, RequestCheck.model_validate(check))
     _named_price(state, data, plain)  # Refused here when it can't be paid.
     rested = _rested(state, data, plain)
     terms = _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
@@ -1927,6 +1963,7 @@ def outside_price(state: GameState, data: GameData, check: dict[str, Any]) -> st
 def _request_check(sim: Simulation, args: RequestCheck) -> dict[str, Any]:
     if sim.state.fight is not None:
         raise Rejected("in a fight, the player's action is a fight_move")
+    args = _on_own_stat(sim.state, sim.rules.data, args)
     if (named := _named_price(sim.state, sim.rules.data, args)) is None:
         return _plain_check(sim, args)
     skill, pool, cost = named
@@ -3373,6 +3410,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if args.move in _NO_ROLL_MOVES:
         raise Rejected("an item, a rarer ability or a Talent that is the whole move does not roll")
     state = talent_ways.using(state, data, args)
+    args = _on_own_stat(state, data, args)
     if args.trick is not None or args.move == fight_tricks.MOVE:
         return _trick_terms(state, data, args)
     if args.weave:
@@ -3928,7 +3966,11 @@ def woven_cost(state: GameState, data: GameData, check: dict[str, Any]) -> str:
 
 def trick_price(state: GameState, data: GameData, check: dict[str, Any]) -> str:
     """What a stored trick's skill costs now, in words; empty when it is free or there is none (D-254)."""
-    args = FightMove.model_validate(check)
+    return skill_price(state, data, FightMove.model_validate(check))
+
+
+def skill_price(state: GameState, data: GameData, args: FightMove) -> str:
+    """The same for the skill of any move."""
     skill = skill_data(state, data, args.skill)
     if skill is None:
         return ""
@@ -4163,6 +4205,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     """One move. How a grown skill is used stands on the fight before anything is priced or rolled (D-258)."""
     if answers.asked(sim.state) is not None:
         return answers.answer(sim, args)
+    args = _on_own_stat(sim.state, sim.rules.data, args)
     says = args.grown is not None or args.talent_says
     if not says or sim.state.fight is None or asks_price(sim.state, args):
         return _made_move(sim, args)
@@ -4404,6 +4447,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     """Validate a cast outside a fight and work out its check, from state alone (GAME-02; magic S5, A7)."""
     if state.fight is not None:
         raise Rejected("in a fight, a skill rides fight_move")
+    args = _on_own_stat(state, data, args)
     purpose = data.purpose_of(args.purpose.lower())
     if purpose is None:
         raise Rejected(f"purpose must be one of: {', '.join(p.id for p in data.purposes)}")
@@ -4452,6 +4496,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         challenge_tier=tier,
         skill=name,
         stakes=args.stakes or f"{purpose.id}: {args.target}",
+        plan=args.plan,
+        without_plan=Difficulty(purpose.difficulty) if args.plan else None,
         grave=args.grave,
     )
     return request, skill, purpose
@@ -4678,6 +4724,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     if args.purpose.lower() == offers.OTHER:
         return _other(sim, args)
     state, data = sim.state, sim.rules.data
+    args = _on_own_stat(state, data, args)
     if asks_price(state, args):
         return {"preview": weave_preview(state, data, args)}  # Nothing rolls or is spent (MA.S4).
     offers.refuse_roll(state, sim.said)
@@ -5052,7 +5099,7 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
         if data.purpose_of((action.purpose or "").lower()) is not None:
             raise Rejected("purpose goes with a check that names the skill, so leave it out here")
         return None
-    stored = {**check.model_dump(mode="json"), "idea": None}
+    stored = own_stat(state, data, {**check.model_dump(mode="json"), "idea": None})
     if state.fight is not None:  # No spell is cast for a purpose there: it rides a fight move.
         return stored
     skill = skill_data(state, data, check.skill)
@@ -5071,6 +5118,7 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
         request, _, purpose = _cast_terms(state, data, args)
         return {
             **args.model_dump(mode="json"),
+            "stat": request.stat,
             "difficulty": purpose.difficulty,
             "challenge_tier": request.challenge_tier,
         }
@@ -5089,7 +5137,7 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
     _check_own_roll(state, data, stored)
     if check.asks is None and check.stat == "presence" and not action.asks_nobody and not check.trial:
         known = [n for n in first_names.spoken_of(state, action.label) if not n.gone]
-        if counted := [n.name for n in known if trust.ASK_BONUS[n.disposition]]:
+        if counted := [n.name for n in known if trust.ask_bonus(state, n.name)]:
             raise Rejected(
                 f"how {counted[0]} sees the character changes these odds: set asks to them in the check, or "
                 "asks_nobody if nothing is asked of them"
@@ -5149,6 +5197,13 @@ def _check_casting(sim: Simulation, actions: list[Action]) -> None:
         raise Rejected(f"a spell is being cast, so one action must be {lacks}")
 
 
+def _on_own_step(state: GameState, data: GameData, action: SuggestedAction) -> SuggestedAction:
+    """An approach in a Trial on the stat its step rolls."""
+    if action.check is None:
+        return action
+    return action.model_copy(update={"check": _on_own_stat(state, data, action.check)})
+
+
 def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     actions = args.actions
     if _DIGIT.search(args.now + "".join(args.here)):
@@ -5163,7 +5218,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         answers.check_offers(sim.state, sim.rules.data, [a.fight for a in actions], waits)
         minimum = len(actions)
     if in_trial := sim.state.in_trial and not sim.state.in_trial_fight:
-        trials.check_offers(sim.state, actions)
+        state, data = sim.state, sim.rules.data
+        trials.check_offers(state, [_on_own_step(state, data, a) for a in actions])
         minimum = len(actions)
     if not minimum <= len(actions) <= 4:
         raise Rejected("offer 3 to 4 actions")

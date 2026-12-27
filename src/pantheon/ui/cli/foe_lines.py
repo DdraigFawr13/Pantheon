@@ -14,7 +14,7 @@ from pantheon.engine.own.adapted_s8 import snowing
 from pantheon.engine.own_paths import no_hit
 from pantheon.engine.state import EventRecord, Fight, Foe, GameState, own_copy
 from pantheon.engine.timeline import Rejected, Rules
-from pantheon.engine.tools import FightMove
+from pantheon.engine.tools import FightMove, own_stat
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import blow_hp
 from pantheon.world.schemas import GameData
@@ -45,7 +45,7 @@ def settle_line(p: dict[str, Any]) -> str:
     """The Ledger line of a `foe_settled` that did not finish it."""
     if "damage" not in p:
         return f"{p['name']} wavers ({p['left']} to go)"
-    return f"{p['name']} wavers: loses {p['damage']} HP, and gives up after {p['left']} more"
+    return f"{p['name']} wavers: {p['damage']} of the {p['damage'] + p['left']} it takes to calm it"
 
 
 # Its row on the page ----------------------------------------------------------------------------------------
@@ -122,6 +122,7 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
     and for an attack whose foe or whose blow is not known yet."""
     if not check or "stat" not in check or check.get("rare") or check.get("long"):
         return Promise()
+    check = own_stat(state, rules.data, check)
     state, data, stat = foe_hp.current(state, rules.data), rules.data, str(check["stat"])
     if check.get("grown"):  # A small version, or one aimed at two foes (D-258).
         try:
@@ -137,8 +138,8 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
         whole = state.stats.get(stat, 0) + foe_hp.for_level(state, data)
         parts = f"{_parts(state, data, stat, False)} = {n}" if whole == n else f"{n}, the least it can take"
         top = n * settle.PASSES[Outcome.TRIUMPH]
-        short = "gives up" if n >= foe.hp else f"loses {n} of the {foe.hp} HP it has left before it gives up"
-        return Promise(f"{foe.name} {short}", f"HP it loses: {parts}. A Triumph takes {top}.")
+        short = " gives up" if n >= foe.hp else f": {n} of the {foe.hp} it takes to calm it"
+        return Promise(f"{foe.name}{short}", f"How much it calms: {parts}. A Triumph does {top}.")
     skill = skill_data(state, data, check.get("skill"))
     if check.get("move") != "attack" or no_hit(data, skill) or any(check.get(c) for c in ASKS):
         return Promise()

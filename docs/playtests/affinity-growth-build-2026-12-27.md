@@ -1,6 +1,6 @@
 # Each affinity's own way to grow, in the game's own engine (MF18.S7e)
 
-2026-12-27, for D-258, rules 2026.12.213. The design's fights (`affinity-growth-2026-12-27.md`) used a bench on older code; these play the built rules. No gear, rank 1 skills. Points of wins added, on the same seeds with and without the way. Fights as in `skill-growth-build-2026-12-27.md`. A simple fixed policy plays each way, so a player who thinks may do better. The scripts are in the project's files, not in the repo.
+2026-12-27, for D-258, rules 2026.12.214. The design's fights (`affinity-growth-2026-12-27.md`) used a bench on older code; these play the built rules. No gear, rank 1 skills. Points of wins added, on the same seeds with and without the way. Fights as in `skill-growth-build-2026-12-27.md`. A simple fixed policy plays each way, so a player who thinks may do better. The scripts are in the project's files, not in the repo.
 
 ## One way alone
 

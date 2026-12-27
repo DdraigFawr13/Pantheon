@@ -177,6 +177,7 @@ from pantheon.engine.tools import (
     weave_move,
 )
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
+from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
 from pantheon.narrator import foe_moves
@@ -1246,6 +1247,12 @@ class Session:
         if name == "fight_move" and isinstance(args, dict) and args.get("move") == fight_tricks.MOVE:
             self.trick_tool(pending, run, name, args)
             return
+        first = not (run.outcomes or run.moves or pending.chosen_check is not None)
+        if name == "fight_move" and isinstance(args, dict) and (held := waits(run.sim, args, first=first)):
+            pending.preview = held  # A spell that a blocking foe would waste (MF11.S5b).
+            self.save_pending(pending)
+            self.next_step(pending, run)
+            return
         assert self.world.data is not None
         if (
             name in ("request_check", "cast")
@@ -1809,7 +1816,8 @@ class Session:
         text = self.preview_text(state, pending.preview)
         why = reasons(state, self.world.data, pending.preview)
         card = woven_card(state, self.world.data, pending.preview)
-        card = fight_card(state, self.rules, pending.preview) if is_trick(pending.preview) else card
+        if is_trick(pending.preview) or WARNS in pending.preview:
+            card = fight_card(state, self.rules, pending.preview)
         return {
             "text": f"{price}. {text}" if price else text,
             "stakes": offers.stakes(pending.preview),

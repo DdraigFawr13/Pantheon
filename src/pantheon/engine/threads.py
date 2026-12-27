@@ -7,6 +7,7 @@ a hook that lives a scene or two pays nothing and the narrator has no size to be
 
 from __future__ import annotations
 
+import re
 from textwrap import shorten
 
 from pantheon.engine import big_deeds, legend_people
@@ -15,7 +16,9 @@ from pantheon.engine.progression import gain_xp, offer_deed_skill
 from pantheon.engine.state import Hook
 from pantheon.engine.timeline import Simulation
 
-_NAME_LENGTH = 70  # What the Ledger line shows of the thread's own words.
+_NAME_LENGTH = 70  # What the Ledger line shows of the thread's own words, as whole sentences.
+_FIRST_LENGTH = 200  # The most of its first sentence, however long that is.
+_SENTENCE_END = re.compile(r"(?<=[.!?]) ")
 
 
 def note(sim: Simulation, hook: Hook, kept: bool | None, faded: bool) -> None:
@@ -54,4 +57,14 @@ def _name(hook: Hook) -> str:
         return "a trail followed"
     if hook.companion_step:
         return f"{hook.who}'s own trouble"
-    return shorten(hook.shown, _NAME_LENGTH, placeholder="…") or "something settled"
+    return _whole(" ".join(hook.shown.split())) or "something settled"
+
+
+def _whole(said: str) -> str:
+    """As many whole sentences as fit a line, and the first in any case; a very long one is cut (D-236)."""
+    kept, *rest = _SENTENCE_END.split(said)
+    for sentence in rest:
+        if len(f"{kept} {sentence}") > _NAME_LENGTH:
+            break
+        kept = f"{kept} {sentence}"
+    return shorten(kept, _FIRST_LENGTH, placeholder="…").removesuffix(".")

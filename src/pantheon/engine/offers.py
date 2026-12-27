@@ -17,6 +17,8 @@ _FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # Th
 SEEN = "seen"  # On a check that waits because its odds are worse: the chance the scene showed (D-240).
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
 _AS_SHOWN = "as_shown"  # On one that kept the difficulty the last scene showed for it (D-242).
+_LATE_PLAN = "late_plan"  # On a cast whose plan came after its odds were shown (MF11.S5b).
+_CREDIT = ("plan", "without_plan")
 OTHER = "other"  # The `purpose` of an offered skill that does nothing `cast` takes it for (D-242).
 
 
@@ -134,8 +136,10 @@ def check_plan(args: Any) -> None:
 
 
 def adds(check: dict[str, Any]) -> bool:
-    """Whether the check's plan helps with something that was Routine without it: then it adds to the chance
-    and moves no difficulty (D-242)."""
+    """Whether the check's plan adds to the chance and moves no difficulty: one for something that was Routine
+    without it (D-242), and any for a cast, whose purpose sets how hard it is (MF11.S5b)."""
+    if "purpose" in check:
+        return bool(check.get("plan"))
     return bool(check.get("plan")) and check.get("difficulty") == check.get("without_plan") == "routine"
 
 
@@ -144,10 +148,17 @@ def as_added(check: dict[str, Any]) -> dict[str, Any]:
     return {**check, "without_plan": Difficulty.ROUTINE.value}
 
 
+def credit(check: dict[str, Any]) -> dict[str, Any]:
+    """The plan a check names, and how hard it was without it."""
+    return {k: check[k] for k in _CREDIT if k in check}
+
+
 def too_late(check: dict[str, Any], *, shown: bool) -> dict[str, Any]:
     """The check without a plan first named after its terms were fixed, which the card says. `shown`: the
-    scene fixed them, not the turn's first try."""
-    return {**without_credit(check), (_AS_SHOWN if shown else _SAME_TRY): True}
+    scene fixed them, not the turn's first try. A cast's difficulty is fixed anyway, so its card says that the
+    plan adds nothing."""
+    said = _LATE_PLAN if "purpose" in check else _AS_SHOWN if shown else _SAME_TRY
+    return {**without_credit(check), said: True}
 
 
 def keep_terms(check: dict[str, Any], terms: dict[str, Any]) -> dict[str, Any]:
@@ -173,7 +184,7 @@ def as_shown(check: dict[str, Any], idea: Idea, terms: tuple[str, ...]) -> dict[
 
 def without_credit(check: dict[str, Any]) -> dict[str, Any]:
     """The check with no plan named: one that helped with nothing gets no credit."""
-    return {k: v for k, v in check.items() if k not in ("plan", "without_plan")}
+    return {k: v for k, v in check.items() if k not in _CREDIT}
 
 
 def by_purpose(check: dict[str, Any], difficulty: str) -> dict[str, Any]:
@@ -209,7 +220,9 @@ def card_words(check: dict[str, Any]) -> str:
 
 def same_try(check: dict[str, Any]) -> str:
     """Why a new plan did not change the difficulty: the turn's first preview fixed it (D-050), or the scene
-    had shown this approach's own (D-242)."""
+    had shown this approach's own (D-242). Or why a cast's new plan adds nothing."""
+    if check.get(_LATE_PLAN):
+        return "You have seen these odds, so a new plan adds nothing this turn."
     if check.get(_AS_SHOWN):
         return "Same difficulty as the scene showed."
     return "Same difficulty as your first try this turn." if check.get(_SAME_TRY) else ""

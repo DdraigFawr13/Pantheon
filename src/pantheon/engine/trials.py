@@ -391,7 +391,9 @@ def check_step(state: GameState, data: GameData, args: Any) -> None:
     if args.difficulty is not Difficulty.ROUTINE or args.challenge_tier != state.tier + 1:
         raise Rejected(f"a step of a Trial is routine at challenge_tier {state.tier + 1}")
     if args.stat == state.trial.last_stat:
-        raise Rejected(f"the last step was on {args.stat}, so this one needs another stat")
+        raise Rejected(
+            f"the last step was on {args.stat}, so this one needs another stat, and a skill with it"
+        )
 
 
 def settle(sim: Simulation, args: Any, checked: dict[str, Any]) -> dict[str, Any]:
@@ -582,7 +584,7 @@ def check_offers(state: GameState, actions: list[Any]) -> None:
     if any(a.check.helped_by is not None and a.check.helped_by.kind == "plan" for a in actions):
         raise Rejected("a plan is the player's own to type; no approach you offer has one")
     if len({a.check.stat for a in actions}) < len(actions):
-        raise Rejected("give each approach a stat of its own")
+        raise Rejected("give each approach a stat of its own; a spell always rolls its affinity's")
 
 
 def ensure(sim: Simulation) -> bool:
