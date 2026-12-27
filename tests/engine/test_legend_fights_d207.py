@@ -9,7 +9,7 @@ import pytest
 
 from pantheon.engine import affinity, foe_hp, legend_fights, progression, talent_days
 from pantheon.engine.checks import Outcome
-from pantheon.engine.state import GameState, replay
+from pantheon.engine.state import GameState, GrowthOffer, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import Train, apply_tool, check_preview, training_terms
 from pantheon.ui.cli.app import ledger_lines
@@ -161,7 +161,9 @@ def test_d207_a_skill_for_a_life_gives_one_up_and_stays_up(force: Any) -> None:
         return "ember_mantle"
 
     sim = _falling(answer, force)
+    sim.state.growth_offer = GrowthOffer(skill="ember_mantle", growth=1, options=["half"], did={})
     done = move(sim, move="guard")
+    assert sim.state.growth_offer is None  # What it could grow into goes with it (D-258).
     assert not sim.state.downed and sim.state.hp == math.ceil(sim.state.max_hp * 10 / 100)
     assert set(KIT) <= set(asked[0]) and "streetwise" not in asked[0]  # Fight skills only.
     assert "ember_mantle" not in sim.state.skills and sim.state.forgotten == ["ember_mantle"]

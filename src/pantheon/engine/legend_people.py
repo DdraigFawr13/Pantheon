@@ -11,7 +11,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import calendar, talent_limits, talents, trust
+from pantheon.engine import calendar, skill_growth, talent_limits, talents, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.state import Foe, GameState, Hook, Npc
 from pantheon.engine.talents_held import every, one
@@ -29,7 +29,8 @@ def shut_tools(state: GameState) -> frozenset[str]:
     from pantheon.engine import adapted_talents  # Here: it reads rules that import us.
 
     owned = TOOLS | adapted_talents.TOOLS
-    return frozenset(tool for tool, talent in owned.items() if talent not in state.talent_ids)
+    shut = {tool for tool, talent in owned.items() if talent not in state.talent_ids}
+    return frozenset(shut - ({"ask_truth"} if skill_growth.owing(state) else set()))
 
 
 def beast_fits(state: GameState, data: GameData) -> bool:
@@ -153,6 +154,8 @@ def ask_truth(
 ) -> dict[str, Any]:
     """Someone answered the character's question truly, or said they will not, and may ask one back."""
     state, data = sim.state, sim.rules.data
+    if (spared := skill_growth.owes_answer(state, npc)) is not None:
+        return _spared_answers(sim, spared, question, answered, answer)
     held = talents.ready(state, data, "truth")
     _quiet(state)
     person = trust.known(state, npc)
@@ -178,8 +181,28 @@ def ask_truth(
     return {"npc": person.name, "answered": answered, **({"note": note} if note else {})}
 
 
+def _spared_answers(sim: Simulation, name: str, question: str, answered: bool, answer: str) -> dict[str, Any]:
+    """A foe left alive by a skill that stops short (D-258) answers one question. It asks nothing back."""
+    _quiet(sim.state)
+    if not answered:
+        raise Rejected(
+            f"{name} owes a true answer; if it can't speak or know this, let the player ask another"
+        )
+    told: dict[str, Any] = {"npc": "", "name": name, "question": _plain(question, "what the character asked")}
+    told |= {"answer": _plain(answer, "the true answer"), "asks": "", "turn": sim.turn, "spared": True}
+    sim.emit("truth_told", told)
+    return {"npc": name, "answered": True}
+
+
 def _truth_lines(state: GameState, data: GameData) -> list[str]:
     lines = []
+    if state.fight is None and (owing := skill_growth.owing(state)):
+        lines.append(
+            f"Beaten, alive and at the character's mercy today: {', '.join(owing)}. Each that can speak "
+            "answers one question of the player's with the truth. Record the answer with ask_truth. It never "
+            "tells a secret, or anything about the gods, the Ledger or how the world was made that you were "
+            "not told here: then it says that it does not know, and the player may ask something else."
+        )
     if state.truths:
         lines.append("Truths told to the character. They hold: never contradict one.")
         lines += [f"- {t.name}, asked {t.question}: {t.answer}." for t in state.truths[-_TRUTHS_SHOWN:]]

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from itertools import combinations, pairwise
 from pathlib import Path
+from string import Formatter
 from typing import Literal, get_args
 
 import yaml
@@ -253,7 +254,7 @@ _TABLES = (
     "forms",
     "purposes",
     "sizes",
-    "insight",
+    "skill_growth",
     "conditions",
     "effects",
     "elements",
@@ -631,6 +632,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
     return (
         problems
         + _talent_problems(data, affinities, classes)
+        + _growth_problems(data, affinities)
         + _rare_problems(data, affinities)
         + _discovery_problems(data, affinities)
         + _branch_problems(data, affinities)
@@ -965,6 +967,22 @@ def _rare_problems(data: GameData, affinities: set[str]) -> list[str]:
     problems += [
         f"rare skill {s.id}: unknown affinity {a}" for s in rows for a in s.affinities if a not in affinities
     ]
+    return problems
+
+
+def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
+    """The ways a skill can grow: ids once each, known affinities, and texts whose gaps can be filled (D-258)."""
+    if data.skill_growth is None:
+        return []
+    rows = data.skill_growth.rows
+    problems = ["skill growth: way ids must be unique"] if len({w.id for w in rows}) != len(rows) else []
+    for way in rows:
+        if way.affinity is not None and way.affinity not in affinities:
+            problems.append(f"skill growth {way.id}: unknown affinity {way.affinity}")
+        gaps = {name for _, name, _, _ in Formatter().parse(way.text) if name is not None}
+        problems += [
+            f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - {"percent", "more", "affinity"})
+        ]
     return problems
 
 

@@ -1,5 +1,7 @@
 # Skills rework: the workshop list, element effects, paths, insight, everyday skills, invented skills
 
+> Insight (S5) was replaced on 2026-12-27 by skills that grow the way they are used: `docs/specs/skill-growth.md`, D-258.
+
 - **Status:** Approved 2026-12-02 (form `skillspecok`, https://claude.ai/artifact/4yGiUsU5GaTZsXEuMwKyPw: "Approved, start building"; the owner agreed with all three calls: insight may pass rarity numbers under the engine's safety caps, a path survives evolution, up to 30 fight skills may stay story-only)
 - **Planned in:** the skills workshop (https://claude.ai/artifact/NLfTThXo6mH5kQncMaPzK3, collection `skillws1`, three rounds, approved 2026-12-02 15:46Z) and the build form `skillspec1` (https://claude.ai/artifact/XcUdsheGnCEQUziV4yNkXu, answered 2026-12-02 15:58Z: every recommendation taken, paths tried first). **Decisions:** D-098; D-099.
 
