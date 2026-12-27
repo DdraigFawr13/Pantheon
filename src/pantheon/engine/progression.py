@@ -191,6 +191,7 @@ def offer_missed_picks(sim: Simulation) -> None:
     prices.tell(sim)
     level_pace.tell(sim)
     big_deeds.tell(sim)
+    talent_growth.tell(sim)
     offer_deed_skill(sim)
     skill_growth.offer(sim)
     talent_growth.offer(sim)

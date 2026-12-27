@@ -15,7 +15,7 @@ from pantheon.engine.state import STATS, GameState, tier_at
 from pantheon.engine.talents_held import every
 from pantheon.ui.cli import tier_cards
 from pantheon.ui.cli.cards import listed
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, TalentLevels
 
 type Event = dict[str, Any]
 
@@ -86,18 +86,23 @@ def _open(state: GameState, groups: Sequence[dict[str, Any]]) -> list[str]:
     return [k for k in KINDS if k in waiting]
 
 
+def _when(state: GameState, data: GameData) -> TalentLevels | None:
+    table = data.talent_growth
+    return talent_growth.levels_of(state, table) if table is not None else None
+
+
 def _head(kind: str, state: GameState, data: GameData, levels: Sequence[int]) -> list[str]:
     """A choice's heading and the line under it. When several levels came at once it names its own."""
-    table = data.talent_growth
+    when = _when(state, data)
     held = [t.label for t in every(state, data)]
     match kind:
         case "talent":
-            title, own = "Choose a Talent", table.offers if table else ()
+            title, own = "Choose a feat", when.offers if when else ()
             say = f"It stays with you, beside {listed(held)}." if held else "It stays with you."
             more = talent_growth.talents_owed(state, data)
         case "talent_growth":
-            title, own = "One Talent grows", table.grows if table else ()
-            say = "Tap one way, for one of your Talents."
+            title, own = "One feat grows", when.grows if when else ()
+            say = "Tap one way, for a feat or for your Talent."
             more = talent_growth.growths_owed(state, data)
         case "skill":
             title, own = "Choose a skill", tuple(class_skill_levels(state, 1, state.level))
@@ -113,12 +118,11 @@ def _head(kind: str, state: GameState, data: GameData, levels: Sequence[int]) ->
 
 
 def _cannot_grow(state: GameState, data: GameData, kinds: Sequence[str]) -> str:
-    """Why a level that lets a Talent grow shows no way to."""
+    """Why a level that lets a feat grow shows no way to."""
     if "talent_growth" in kinds or state.fight is not None or not talent_growth.growths_owed(state, data):
         return ""
-    whose = "None of your Talents" if len(state.talents) > 1 else "Your Talent"
-    can = "can grow yet" if len(state.talents) > 1 else "can't grow yet"
-    return f"A Talent may grow, but {whose[0].lower()}{whose[1:]} {can}. The choice waits until one can."
+    whose = "nothing you have can grow yet" if len(state.talents) > 1 else "your Talent can't grow yet"
+    return f"A feat may grow, but {whose}. The choice waits until one can."
 
 
 # What went up -----------------------------------------------------------------------------------------------
@@ -199,15 +203,15 @@ def road(state: GameState, data: GameData) -> list[list[Any]]:
     HP and a free point, so one with nothing else says so."""
     last = state.tier * tier_cards.LEVELS_A_TIER
     first = max(2, last - tier_cards.LEVELS_A_TIER + 1)
-    table, geared = data.talent_growth, gear.levels(state, data, last)
+    when, geared = _when(state, data), gear.levels(state, data, last)
     skills = class_skill_levels(state, first, last)
     better = "a rare part for your trade" if gear.by_part(state, data) else "better gear"
     rows: list[list[Any]] = []
     for n in range(first, last + 1):
         gives = [
             *([f"Tier {state.tier}"] if n > 2 and n % tier_cards.LEVELS_A_TIER == 1 else []),
-            *(["a new Talent"] if table and n in table.offers else []),
-            *(["a Talent grows"] if table and n in table.grows else []),
+            *(["a new feat"] if when and n in when.offers else []),
+            *(["a feat grows"] if when and n in when.grows else []),
             *(["your path"] if n == PATH_LEVEL and class_paths(data, state.class_id) else []),
             *(["a new skill"] if n in skills else []),
             *([better] if n in geared else []),

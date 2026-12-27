@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import affinity, limits, own_paths, talents
+from pantheon.engine import affinity, limits, new_talents, own_paths, talents, talents_on_talents
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
@@ -27,6 +27,9 @@ def after_rest(sim: Simulation) -> None:
     """A full rest is over: another guest comes, and a spell can be held again."""
     state, data = sim.state, sim.rules.data
     limits.after_rest(sim)
+    talents_on_talents.after_rest(sim)
+    if sim.state.skill_notes.get("magic_weapon", {}).get("chosen"):
+        sim.emit("skill_noted", {"skill": "magic_weapon", "set": {"chosen": None}})
     if sim.state.skill_notes.get("two_rivers", {}).get("chosen"):  # The pair may be chosen again (D-257).
         sim.emit("skill_noted", {"skill": "two_rivers", "set": {"chosen": None}})
     if state.spells_held and one(state, data, "held_spell") is not None:
@@ -123,7 +126,9 @@ def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
         raise Rejected("it needs a check that just failed by the dice, out of a fight")
     outcome = Outcome.SUCCESS
     sim.checks[check_id] = outcome
+    begun = len(sim.events)
     sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
+    new_talents.paid_hp(sim, begun)
     sim.emit(
         "check_rerolled",
         {

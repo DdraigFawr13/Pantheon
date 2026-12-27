@@ -81,7 +81,7 @@ def test_d256_an_offer_that_adds_leaves_the_others_held() -> None:
     assert sim.state.talent_ids == ["stubborn_heart", pick] and not sim.state.talent_offers
     assert sim.state.talents[0].name == "Mine" and sim.state.talents[1].name is None
     lines = ledger_lines(sim.events[start:], DATA)
-    assert any("one more Talent" in line for line in lines)
+    assert any("offers a feat" in line for line in lines)
     assert replay(sim.events) == sim.state
 
 

@@ -1,5 +1,5 @@
-"""More Talents at Levels 3, 6 and 9, and the choice of how one grows at Levels 4 and 7 (MF18.S3b, D-257;
-docs/specs/new-talents.md). What each way does in a fight is in test_talent_ways_d257.py."""
+"""A feat at Levels 3 and 9, and the choice of how one grows at Level 6 (MF18.S3b, D-257; the levels as in
+MF18.S11b, D-261). What each way does in a fight is in test_talent_ways_d257.py."""
 
 import pytest
 
@@ -30,8 +30,8 @@ def row(talent: str) -> Talent:
     return found
 
 
-@pytest.mark.parametrize(("level", "owed"), [(1, 0), (2, 0), (3, 1), (5, 1), (6, 2), (8, 2), (9, 3), (10, 3)])
-def test_d257_levels_3_6_and_9_bring_a_talent_each_one_offer_at_a_time(level: int, owed: int) -> None:
+@pytest.mark.parametrize(("level", "owed"), [(1, 0), (2, 0), (3, 1), (6, 1), (8, 1), (9, 2), (10, 2)])
+def test_d261_levels_3_and_9_bring_a_feat_each_one_offer_at_a_time(level: int, owed: int) -> None:
     sim = at_level(level)
     for left in range(owed, 0, -1):
         assert talent_growth.talents_owed(sim.state, DATA) == left
@@ -66,12 +66,12 @@ def test_d257_no_offer_comes_in_a_fight_or_before_the_first_talent() -> None:
     assert not talent_growth.talents_owed(sim.state, DATA)
 
 
-def test_d257_a_talent_grows_at_levels_4_and_7_both_ways_shown_and_the_same_one_may_grow_twice() -> None:
+def test_d257_a_growth_shows_both_ways_and_the_same_one_may_grow_twice() -> None:
     sim = at_level(3)
     assert not talent_growth.growths(sim.state, DATA)
-    with pytest.raises(Rejected, match="no Talent is waiting"):
+    with pytest.raises(Rejected, match="no feat is waiting"):
         talent_growth.choose(sim, f"{KEEPER}:1")
-    sim.state.level = 7
+    sim.state.level = sim.state.feats_from = 7  # A game from the older levels: growth at 4 and at 7.
     assert [g.id for g in talent_growth.growths(sim.state, DATA)] == [f"{KEEPER}:1", f"{KEEPER}:2"]
     talent_growth.choose(sim, f"{KEEPER}:2")
     assert [g.id for g in talent_growth.growths(sim.state, DATA)] == [f"{KEEPER}:1"]
@@ -81,8 +81,8 @@ def test_d257_a_talent_grows_at_levels_4_and_7_both_ways_shown_and_the_same_one_
     assert talent_growth.taken(sim.state, DATA, KEEPER) == [ways[1].text, ways[0].text]
 
 
-def test_d257_levels_3_and_4_at_once_take_both_picks_the_talent_first() -> None:
-    sim = at_level(4)
+def test_d257_a_feat_and_a_growth_at_once_take_both_picks_the_feat_first() -> None:
+    sim = at_level(6)
     talent_growth.offer(sim)
     chosen = next(
         g.talent.id for g in talent_growth.growths(sim.state, DATA) if not g.held
@@ -97,7 +97,7 @@ def test_d257_levels_3_and_4_at_once_take_both_picks_the_talent_first() -> None:
 
 
 def test_d257_a_growth_waits_through_a_fight_and_a_legendary_never_grows() -> None:
-    sim = fight(at_level(4), "strike", "strike")
+    sim = fight(at_level(6), "strike", "strike")
     assert talent_growth.growths_owed(sim.state, DATA) == 1 and not talent_growth.growths(sim.state, DATA)
     with pytest.raises(Rejected, match="between fights"):
         talent_growth.choose(sim, f"{KEEPER}:1")
@@ -108,7 +108,7 @@ def test_d257_a_growth_waits_through_a_fight_and_a_legendary_never_grows() -> No
 def test_d257_a_way_that_is_not_built_is_never_offered() -> None:
     for kind, ways in TABLE.ways.items():
         for talent in (t for t in DATA.talents.talents if t.rule_key == kind and t.rarity != "legendary"):
-            sim = at_level(4)
+            sim = at_level(6)
             sim.state.talents[0].id = talent.id
             offered = {g.number for g in talent_growth.growths(sim.state, DATA) if g.held}
             assert offered <= {n for n, w in enumerate(ways, 1) if w.built}, talent.id

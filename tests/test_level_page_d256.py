@@ -69,16 +69,16 @@ def test_d256_a_level_sends_its_page_with_every_number_from_what_to_what(game: G
     assert page["gear"][0] == "Better gear is on its way"
 
 
-def test_d256_two_levels_in_one_turn_share_one_page(game: Game) -> None:
+def test_d256_several_levels_in_one_turn_share_one_page(game: Game) -> None:
     game.aftermath()
     before = game.state()[0]
-    happens(game, beats(3))
+    happens(game, beats(5))
     page = screen(game)["level_page"]
-    assert page["levels"] == [2, 3, 4] and page["line"].endswith("That is three levels at once.")
+    assert page["levels"] == [2, 3, 4, 5, 6] and page["line"].endswith("That is five levels at once.")
     assert page["ups"][0][1:3] == [before.max_hp, game.state()[0].max_hp]
     assert page["kinds"][:2] == ["talent", "talent_growth"]
-    assert page["heads"]["talent"][0] == "Level 3: choose a Talent"
-    assert page["heads"]["talent_growth"][0] == "Level 4: one Talent grows"
+    assert page["heads"]["talent"][0] == "Level 3: choose a feat"
+    assert page["heads"]["talent_growth"][0] == "Level 6: one feat grows"
 
 
 def test_d256_the_page_stays_while_a_choice_waits_and_goes_with_the_last(game: Game) -> None:
@@ -144,13 +144,13 @@ def road(level: int, *items: str, step: int | None = None) -> dict[int, str]:
 def test_d256_the_road_of_the_first_ten_levels() -> None:
     assert road(3, "dagger", step=2) == {
         2: "Better gear",
-        3: "A new Talent",
-        4: "A Talent grows",
+        3: "A new feat",
+        4: "A free point",
         5: "Better gear",
-        6: "A new Talent",
-        7: "A Talent grows",
+        6: "A feat grows",
+        7: "A free point",
         8: "Better gear",
-        9: "A new Talent",
+        9: "A new feat",
         10: "Your Ascension Trial",
     }
 

@@ -861,6 +861,7 @@ class Session:
             or prices.due(state)
             or level_pace.due(state)
             or big_deeds.told_due(state)
+            or talent_growth.told_due(state)
             or big_deeds.offer_due(state, data)
             or skill_growth.due(state, data)
             or talent_growth.offer_due(state, data)
@@ -2289,7 +2290,7 @@ class Session:
         if state.talent_offers:
             swap = talents.swap_open(state)
             held = every(state, data)
-            more = "One more Talent: one of three, yours for good"
+            more = "A new feat: one of three, yours for good"
             group(
                 "talent",
                 "Swap your Talent for one of three, once, or keep it"

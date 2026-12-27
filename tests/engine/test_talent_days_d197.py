@@ -250,7 +250,7 @@ def test_d197_a_held_guard_stops_the_blows_of_the_move_after_it(force: Any) -> N
     move(sim, move="guard", skill=WARD, talent=True)
     force(Outcome.FAILURE)
     struck = move(sim, move="attack", target="f1")
-    assert struck["result"]["damage"] == 0 and "let go first" in struck["result"]["summary"]
+    assert struck["result"]["damage"] == 0 and "done first" in struck["result"]["summary"]
     assert sim.state.fight is not None and sim.state.fight.held_block == 0
 
 

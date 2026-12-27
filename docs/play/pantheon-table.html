@@ -950,7 +950,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
     b.addEventListener("click", () => { if (open) { pointOpen = null; delete picks[g.kind]; render(); } else openPoint(g.kind); });
-    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? "One more Talent to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
+    box.append(el("span", null, going.length ? `With your next move: ${going.join(", ")}.` : held.length ? `Picked but not ${skill ? "confirmed" : "placed"} yet: ${held.join(", ")}.` : grows ? `${g.title}. It can wait.` : g.kind === "talent" ? "A new feat to choose. It can wait." : skill ? "A new skill to choose. It can wait." : many ? `${g.count} free points can wait.` : "A free point can wait."), b);
     return box;
   }
   // A Trial's end stands below its scene, and the free point it gave below that, so the player reads the scene
@@ -1019,7 +1019,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (Object.keys(along).length) all[screenPath] = along; else delete all[screenPath];
     try { localStorage.setItem(ALONG_KEY, JSON.stringify(all)); } catch {}
   }
-  // One way to grow a Talent that is still on offer (`needs`) is open once that Talent goes along (D-257).
+  // One way to grow a feat that is still on offer (`needs`) is open once that feat goes along (D-257).
   const canGrow = (o, from = along) => !o.needs || (from.talent || []).includes(o.needs);
   function alongItems(s, from = along) { // Each as the page says it and as `session tap` reads it.
     if (!s || !s.created || s.dead || s.retired) return [];
@@ -1029,8 +1029,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (point && (from.point || []).length <= point.count) (from.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
     (from.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
     (from.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
-    // D-257: a Talent and how it grows may go in one move, the Talent first.
-    (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `Talent: ${named(talent, id).name}`, item: `talent ${id}` }));
+    // D-261: a new feat (kind `talent`) and how it grows may go in one move, the feat first.
+    (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `Feat: ${named(talent, id).name}`, item: `talent ${id}` }));
     (from.talent_growth || []).filter((id) => named(grown, id) && canGrow(named(grown, id), from)).forEach((id) => found.push({ kind: "talent_growth", id, text: `${named(grown, id).name} grows: ${named(grown, id).about.lead}`, item: `talent_growth ${id}` }));
     if (from.paths && p && p.open && !s.fight) {
       const two = from.paths.map((id) => p.list.find((x) => x.id === id)).filter(Boolean);
@@ -1183,7 +1183,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (many && picks[slotOf(g)].length > g.count) picks[slotOf(g)] = [];
       const chosen = many ? picks[slotOf(g)] : null;
       due.append(el("h2", null, g.title));
-      if (g.later) due.append(el("div", "rsub", "The Talent you choose now can grow too: choose it first."));
+      if (g.later) due.append(el("div", "rsub", "The feat you choose now can grow too: choose it first."));
       if (g.more) due.append(handRow(g));
       const box = el("div", "picks" + (g.options.some((o) => o.blurb || o.about) ? " wide" : ""));
       // D-211: in a long list only the option picked shows its card, and the others a name and a lead.
@@ -1845,10 +1845,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (box.dataset.for === t.id && !box.hidden) return true; // Keep what the player is typing.
     box.replaceChildren(); box.hidden = false; box.dataset.for = t.id;
     const sub = t.beast ? `It goes by “${t.kind}” until you name it; play on meanwhile.` : t.optional ? `${t.name} · ${t.rarity}. It keeps this name unless you rename it; play on meanwhile.` : `${t.name} · ${t.rarity}. It is yours alone; call it what you like.`;
-    box.append(el("h2", null, t.beast ? "Name your beast" : t.skill ? "Name your skill, if you like" : t.optional ? "Rename your Talent, if you like" : "Name your Talent"), el("div", "sub", sub));
+    box.append(el("h2", null, t.beast ? "Name your beast" : t.skill ? "Name your skill, if you like" : t.optional ? `Rename your ${t.feat ? "feat" : "Talent"}, if you like` : "Name your Talent"), el("div", "sub", sub));
     if (t.rule && !t.about) box.append(el("div", "talentrule", t.rule)); // Its card is right above.
     const row = el("form", "namerow"); row.autocomplete = "off";
-    const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : t.skill ? "Your skill's name" : "Your Talent's name");
+    const input = el("input"); input.value = t.name || ""; input.maxLength = 40; input.setAttribute("aria-label", t.beast ? "Your beast's name" : t.skill ? "Your skill's name" : t.feat ? "Your feat's name" : "Your Talent's name");
     const go = el("button", "primary", t.optional ? "Rename" : "Name it"); go.type = "submit"; go.classList.add("go");
     const err = el("div", "err");
     row.addEventListener("submit", (ev) => {
@@ -2044,7 +2044,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const pageKinds = () => (tkView ? [...tkKinds(screen), "swap"] : lpKinds(screen));
   const lpItems = (from, kinds = lpKinds(screen)) => alongItems(screen, from).filter((x) => kinds.includes(x.kind));
   const lpQueued = () => lpItems(along, pageKinds()).length > 0;
-  // A way to grow that belongs to a Talent on offer goes when that Talent does.
+  // A way to grow that belongs to a feat on offer goes when that feat does.
   function growsWith(items) {
     const g = lpGroup("talent_growth"), named = (id) => g && g.options.find((o) => o.id === id);
     return { ...items, talent_growth: (items.talent_growth || []).filter((id) => !named(id) || canGrow(named(id), items)) };
@@ -2056,8 +2056,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
   function lpLeft(s) { // What the page still asks for, in words; what goes with the next move is settled.
     const going = lpItems(along), has = (kind) => going.some((x) => x.kind === kind), kinds = lpKinds(s), out = [];
-    if (kinds.includes("talent") && !has("talent")) out.push("a Talent to choose");
-    if (kinds.includes("talent_growth") && !has("talent_growth")) out.push("a Talent that can grow");
+    if (kinds.includes("talent") && !has("talent")) out.push("a feat to choose");
+    if (kinds.includes("talent_growth") && !has("talent_growth")) out.push("a feat that can grow");
     if (kinds.includes("skill") && !has("skill")) out.push("a skill to choose");
     const point = kinds.includes("point") && lpGroup("point"), n = point ? point.count - going.filter((x) => x.kind === "point").length : 0;
     if (n > 0) out.push(n > 1 ? `${n} free points to place` : "a free point to place");
@@ -2110,7 +2110,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     line.append(el("span", null, held.length ? `Picked but not sent yet: ${held.map((x) => x.text).join(", ")}.` : `From ${lpTitle(s.level_page)}: ${lpNames(left)}. It can wait.`), b);
     return line;
   }
-  function lpFold(g, o, took) { // A Talent or a skill: a name and a line, and its card on a tap.
+  function lpFold(g, o, took) { // A feat or a skill: a name and a line, and its card on a tap.
     const key = `${g.kind}:${o.id}`, open = lpOpen === key, box = el("div", "fold" + (open ? " open" : "") + (took ? " took" : ""));
     const head = el("button", "head"); head.type = "button"; head.setAttribute("aria-expanded", String(open)); head.dataset.key = key;
     head.append(el("span", "label", o.name), el("span", "fodds", o.about ? `${o.detail ? `${o.detail}. ` : ""}${o.about.lead}` : o.detail || o.blurb || ""), el("span", "turn", open ? "▴" : "▾"));
@@ -2123,7 +2123,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     body.append(pick); box.append(body);
     return box;
   }
-  function lpGrowth(sec, g, at) { // Each Talent with its ways: a sentence with nothing more to open, so one tap picks it.
+  function lpGrowth(sec, g, at) { // Each feat with its ways: a sentence with nothing more to open, so one tap picks it.
     const by = new Map(), id = (o) => o.id.split(":")[0];
     g.options.filter((o) => canGrow(o, at)).forEach((o) => by.set(id(o), [...(by.get(id(o)) || []), o]));
     by.forEach((ways) => {
@@ -2134,7 +2134,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       });
       sec.append(name, f);
     });
-    if (g.options.some((o) => o.needs) && !(at.talent || []).length) sec.append(el("div", "later", "Your new Talent can be the one that grows. Choose it above to see its ways here."));
+    if (g.options.some((o) => o.needs) && !(at.talent || []).length) sec.append(el("div", "later", "Your new feat can be the one that grows. Choose it above to see its ways here."));
   }
   function lpPoints(sec, g, at) {
     const grid = el("div", "lppoint"), placed = (at.point || []).slice(0, g.count), s = screen; sec.append(el("h3", null, g.count > 1 ? `Place your ${g.count} free points` : "Place your free point"), grid);
@@ -2172,7 +2172,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (kind === "talent_growth") { lpGrowth(box, g, at); return; }
       const f = el("div", "folds"); g.options.forEach((o) => f.append(lpFold(g, o, (at[kind] || []).includes(o.id)))); box.append(f);
     });
-    if (p.cannot_grow) part("One Talent grows").append(el("div", "later", p.cannot_grow));
+    if (p.cannot_grow) part("One feat grows").append(el("div", "later", p.cannot_grow));
     part(p.road.title).append(...lpRoad(p.road.rows, s, p.ups.length ? p.levels : [s.level]));
     const says = [], tally = {}; items.forEach((x) => { if (x.kind === "point") tally[x.id] = (tally[x.id] || 0) + 1; else says.push(x.kind === "talent_growth" ? `${lpGroup("talent_growth").options.find((o) => o.id === x.id).name} grows` : x.text); });
     Object.entries(tally).forEach(([id, n]) => says.push(`${id[0].toUpperCase()}${id.slice(1)} +${n}`));
@@ -2692,7 +2692,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // `talents` comes only with several (D-256); `talent` is then the first of them.
     const talent = new DocumentFragment();
     for (const t of (s.talents || [s.talent]).filter(Boolean)) {
-      const c = card(t.name, `Talent · ${t.rarity}`);
+      const c = card(t.name, `${t.feat ? "Feat" : "Talent"} · ${t.rarity}`);
       c.classList.add("talent"); c.dataset.id = t.id;
       if (t.about) c.append(about(t.about)); else c.append(el("div", "talentrule", t.rule));
       if (t.now) c.append(el("div", "sub", t.now));

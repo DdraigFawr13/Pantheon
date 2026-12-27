@@ -1,9 +1,14 @@
-"""More Talents as a character levels, and how a held one grows (MF18.S3b, D-257, docs/specs/new-talents.md).
+"""Feats, which levels bring, and how one grows (MF18.S11b, D-261, docs/specs/unique-talents.md).
 
-Levels 3, 6 and 9 bring one more Talent to pick, Levels 4 and 7 one way for a held Talent to grow
-(`world/data/talent_growth.yaml`). What is owed is counted from the level and from what has been taken, so a
-game that is past those levels gets each choice in turn. Either choice waits as long as the player likes. When
-both are open the new Talent comes first, so that it can be the one that grows.
+A feat is a Talent row that a level brought: every one held but the first, which is the character's Talent.
+Levels 3 and 9 bring one more to pick, and at Level 6 one that is held grows in one of its two ways; until
+MF18.S11e gives everyone a Talent of their own, the first one can grow too, since it becomes a feat then. The
+levels are in `world/data/talent_growth.yaml`. What is owed is counted from the level and from what has been
+taken. Either choice waits as long as the player likes. When both are open the new feat comes first, so that
+it can be the one that grows.
+
+A game begun under the older levels (D-257: one more at 3, 6 and 9, growth at 4 and 7) is told, once. What the
+levels up to then brought is still owed, and the levels after it follow the new table.
 
 What a way does stands where its kind's own rule is: `Held.way`, and `talent_ways` for what the player says.
 """
@@ -13,14 +18,27 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from pantheon.engine import talent_draw, talents
+from pantheon.engine import talent_draw, talents, talents_on_talents
 from pantheon.engine.state import GameState
 from pantheon.engine.talents_held import every, of_id
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.lookup import once
-from pantheon.world.schemas import OUTSIDE_KINDS, GameData, Talent, TalentPair, TalentWay
+from pantheon.world.schemas import (
+    OUTSIDE_KINDS,
+    GameData,
+    Talent,
+    TalentGrowth,
+    TalentLevels,
+    TalentPair,
+    TalentWay,
+)
 
 WAYS = (1, 2)
+TEXT = (
+    "Levels bring feats now, and less often: a new one at {name} 3 and 9, and one of them grows at {name} 6. "
+    "You keep all you have, and all you still have to choose. What your levels brought before is called a "
+    "feat now."
+)
 
 
 class Growth(NamedTuple):
@@ -44,20 +62,46 @@ def _passed(state: GameState, levels: Sequence[int]) -> int:
     return sum(state.steps >= level for level in levels)
 
 
+def told_due(state: GameState) -> bool:
+    return state.old_feats
+
+
+def tell(sim: Simulation) -> None:
+    """The news, once. A level this fight still brings comes after it, by the new table."""
+    state = sim.state
+    if told_due(state):
+        text = TEXT.format(name="Renown" if state.unwritten else "Level")
+        if held := every(state, sim.rules.data):
+            text += f" {held[0].label} is still your Talent."
+        sim.emit("feats_told", {"text": text, "steps": state.steps})
+
+
+def levels_of(state: GameState, table: TalentGrowth) -> TalentLevels:
+    """The levels that bring this character a feat, and those at which one grows."""
+    told = state.steps if state.old_feats else state.feats_from
+
+    def both(old: Sequence[int], new: Sequence[int]) -> tuple[int, ...]:
+        return (*(n for n in old if n <= told), *(n for n in new if n > told))
+
+    return TalentLevels(
+        offers=both(table.before.offers, table.offers), grows=both(table.before.grows, table.grows)
+    )
+
+
 def talents_owed(state: GameState, data: GameData) -> int:
-    """The Talents the levels have brought, less those taken beside the first one. Nobody without a first
+    """The feats the levels have brought, less those taken. Nobody without a first
     Talent, or with a swap still open, is owed another."""
     table = data.talent_growth
     if table is None or not state.talents:
         return 0
-    return max(0, _passed(state, table.offers) - (len(state.talents) - 1))
+    return max(0, _passed(state, levels_of(state, table).offers) - (len(state.talents) - 1))
 
 
 def growths_owed(state: GameState, data: GameData) -> int:
     table = data.talent_growth
     if table is None:
         return 0
-    return max(0, _passed(state, table.grows) - sum(len(t.ways) for t in state.talents))
+    return max(0, _passed(state, levels_of(state, table).grows) - sum(len(t.ways) for t in state.talents))
 
 
 def offer_due(state: GameState, data: GameData) -> bool:
@@ -90,7 +134,11 @@ def partner(state: GameState, data: GameData, chosen: Talent) -> tuple[str, str]
     if data.talent_growth is None:
         return None
     known = _by_kind(data.talent_growth.pairs).get(chosen.rule_key, {})
-    return next(((t.label, known[k]) for t in every(state, data) if (k := t.row.rule_key) in known), None)
+    found = next(((t.label, known[k]) for t in every(state, data) if (k := t.row.rule_key) in known), None)
+    if found is None and chosen.kind in talents_on_talents.KINDS:
+        goes = talents_on_talents.goes_with(state, data, chosen)
+        return (goes.label, talents_on_talents.WHY[chosen.kind]) if goes is not None else None
+    return found
 
 
 def draw(sim: Simulation) -> list[str]:
@@ -144,7 +192,8 @@ def growths(state: GameState, data: GameData) -> list[Growth]:
     held, then of those on the open offer for one more. Nothing is open in a fight."""
     if state.fight is not None or not growths_owed(state, data):
         return []
-    found = [g for t in every(state, data) for g in _open(data, t.row, t.own.ways, True)]
+    mine = {t.id for t in state.talents}  # Never one that is only borrowed.
+    found = [g for t in every(state, data) if t.id in mine for g in _open(data, t.row, t.own.ways, True)]
     if state.talent_adds:
         offered = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
         found += [g for t in offered for g in _open(data, t, (), False)]
@@ -155,13 +204,13 @@ def choose(sim: Simulation, choice: str) -> None:
     """A player command: `<talent id>:<1 or 2>`, for good."""
     state, data = sim.state, sim.rules.data
     if state.fight is not None:
-        raise Rejected("a Talent grows between fights")
+        raise Rejected("a feat grows between fights")
     if not growths_owed(state, data):
-        raise Rejected("no Talent is waiting to grow")
+        raise Rejected("no feat is waiting to grow")
     found = {g.id: g for g in growths(state, data)}
     wanted = found.get(choice.strip().lower())
     if wanted is None:
-        raise Rejected(f"choose one of {', '.join(found) or 'none: no Talent held can grow yet'}")
+        raise Rejected(f"choose one of {', '.join(found) or 'none: nothing held can grow yet'}")
     if not wanted.held:
         raise Rejected(f"pick {wanted.talent.name} first, and then it can grow")
     talents.grow(sim, wanted.talent.id, wanted.number)
