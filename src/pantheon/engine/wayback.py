@@ -11,7 +11,8 @@ those menus are not the player's open road.
 A thread the player leaves alone on `MAX_PASSED` menus in a row rests (MF8.S5, D-225): the next most urgent
 one is asked for, or none. It wakes when the character comes back to its region, a clock when it moves, and
 either when the player picks it after all. A written story also wakes when a truth is found or a step closes,
-and never rests while the character is in its place (MF11.S5a). While it rests it stays due, and stays in the
+and never rests while the character is in its place (MF11.S5a). Until the character first reaches it, the road
+there may take `MAX_ON_THE_ROAD` menus (MF11.S5d). While it rests it stays due, and stays in the
 narrator's lists and the Journal.
 """
 
@@ -28,6 +29,8 @@ from pantheon.world.schemas import GameData
 
 MAX_LABEL_WORDS = 12  # The same cap as a suggested action's label (`tools.MAX_ACTION_WORDS`).
 MAX_PASSED = 3  # Menus in a row that lead to a thread nobody takes, before it rests.
+# The same for the story under way until the character first gets there: a journey's typed turns take no menu.
+MAX_ON_THE_ROAD = 8
 _DIGITS = re.compile(r"\d")
 
 
@@ -119,13 +122,15 @@ def begin(sim: Simulation) -> None:
 
 
 def settle(sim: Simulation) -> None:
-    """Before a commit: count the new menu's way back, and let the thread rest once it was offered on
-    `MAX_PASSED` menus in a row. A menu that leads nowhere, such as a fight's, neither counts nor breaks the
-    row, and neither does the running story's while the character is where it plays: whatever they type there,
-    they are playing it (MF11.S5a)."""
+    """Before a commit: count the new menu's way back, and let the thread rest once it was offered on enough
+    menus in a row (`_patience`). A menu that leads nowhere, such as a fight's, neither counts nor breaks
+    the row, and neither does the running story's while the character is where it plays: whatever they type
+    there, they are playing it (MF11.S5a)."""
     played = _played(sim.state, sim.rules.data)
     if played and played in {*sim.state.way_shown, *sim.state.way_rests}:
         sim.emit("way_woken", {"thread": played})
+    if played and sim.state.story is not None and not sim.state.story.reached:
+        sim.emit("story_reached", {"story": sim.state.story.id})
     led = _led_to(sim.state)
     if (
         led is None
@@ -134,8 +139,18 @@ def settle(sim: Simulation) -> None:
     ):
         return
     menus = sim.state.way_shown.get(led.leads_to, 0) + 1
-    rests = {"rests": _home(sim.state, sim.rules.data, led.leads_to)} if menus >= MAX_PASSED else {}
+    rests = (
+        {"rests": _home(sim.state, sim.rules.data, led.leads_to)}
+        if menus >= _patience(sim.state, led.leads_to)
+        else {}
+    )
     sim.emit("way_shown", {"thread": led.leads_to, "menus": menus, **rests})
+
+
+def _patience(state: GameState, thread: str) -> int:
+    """How many menus in a row a thread may be passed over on before it rests."""
+    ahead = state.story is not None and thread == f"story:{state.story.id}" and not state.story.reached
+    return MAX_ON_THE_ROAD if ahead else MAX_PASSED
 
 
 def _played(state: GameState, data: GameData) -> str:

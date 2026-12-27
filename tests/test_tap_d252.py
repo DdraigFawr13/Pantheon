@@ -88,6 +88,11 @@ FORMS: dict[str, list[list[str]]] = {
     "choose: clash ilyr": [["choose", "--", "clash", "ilyr"]],
     "choose: vow swear": [["choose", "--", "vow", "swear"]],
     "choose: offer story:yes": [["choose", "--", "offer", "story:yes"]],
+    "choose: offer story:yes; with: talent wide_awake, point vigor": [
+        ["choose", "--", "talent", "wide_awake"],
+        ["choose", "--", "point", "vigor"],
+        ["choose", "--", "offer", "story:yes"],
+    ],
     "remake: 7 of abcd1234": [["remake", "7", "abcd1234"]],
     "remake: 7 of abcd1234; talents 2": [["remake", "7", "abcd1234", "--talents", "2"]],
     "remake: 7 of abcd1234; talents 2; choose talent salt_luck; skill s_1": [

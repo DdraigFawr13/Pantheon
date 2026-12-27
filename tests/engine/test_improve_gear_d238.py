@@ -458,6 +458,7 @@ def test_salvage_comes_to_crafters_from_foes_brought_down_only(force: Any, monke
     assert after("smith", {**RAT, "tier": 2}) == 2 and after("smith", {**RAT, "tier": 0}) == 1
     assert after("hunter", RAT) == 0 and after("merchant", RAT) == 0
     assert after("smith", RAT, settled=True) == 0
+    assert after("smith", {"name": "Hob", "tier": 1, "threat": "minion", "person": True}) == 0  # MF11.S5d.
 
 
 def test_nobody_elses_loot_moves(force: Any) -> None:

@@ -1108,6 +1108,17 @@ class FindTruth(_Args):
     clue: int = Field(ge=0, le=3, description="Which of its clues showed it, 1 to 3, or 0 for another way.")
 
 
+class HoldEnd(_Args):
+    """The scene that tells how a story ended stops short, at a moment the player gave their word to be at or
+    to act in, so that they play it themselves. The next scene tells the end. Once a story."""
+
+    moment: str = Field(
+        min_length=1,
+        max_length=200,
+        description="Where the scene stopped and what the character promised to do there, as they know it.",
+    )
+
+
 class FoeArg(_Args):
     name: str
     tier: int = Field(ge=0, le=8)
@@ -2736,6 +2747,10 @@ def _offer_story(sim: Simulation, args: OfferStory) -> dict[str, Any]:
     return stories.offer(sim, args.story, args.leave)
 
 
+def _hold_end(sim: Simulation, args: HoldEnd) -> dict[str, Any]:
+    return stories.hold_end(sim, args.moment)
+
+
 def _find_truth(sim: Simulation, args: FindTruth) -> dict[str, Any]:
     return stories.find_truth(sim, args.truth, args.clue)
 
@@ -3388,6 +3403,15 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if not named and not foe.person:
             raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
         creatures.append(named or None)
+    stories.check_foes(
+        sim.state,
+        data,
+        [  # A kind of the game's own has a strength of its own.
+            (f.name, c or "", f.tier, f.was or f.threat)
+            for f, c in zip(args.foes, creatures, strict=True)
+            if not f.kind
+        ],
+    )
     rival.protect(sim.state, data, [f.name for f in args.foes])
     grudges.protect(sim.state, [f.name for f in args.foes if f.person])
     rare_story.check_fight(sim, [f.name for f in args.foes])
@@ -5592,6 +5616,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "offer_housemate": (OfferHousemate, _offer_housemate),
     "offer_story": (OfferStory, _offer_story),
     "find_truth": (FindTruth, _find_truth),
+    "hold_end": (HoldEnd, _hold_end),
     "come_to_light": (ComeToLight, lambda sim, a: rare_story.come_to_light(sim, a.what, a.npc)),
     "make_deal": (MakeDeal, lambda sim, a: legend_people.make_deal(sim, a.npc, a.theirs, a.yours, a.days)),
     "ask_truth": (

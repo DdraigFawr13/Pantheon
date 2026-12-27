@@ -1,6 +1,6 @@
 # Written stories: how one starts, holds its place and ends (MF11.S1)
 
-- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now.
+- **Status:** Approved in what D-234 settles (owner, 2026-12-25, round `review-adventures-1`). What this file adds is marked **(assumed)** and follows from it. Built: S2, S3 and the first story on them, S4 (D-236 "S2 as built", "S3 as built", "S4 as built"). S5a changed R2, R3, R6, R12, R14 and R16 after a playtest (D-236 "S5a as built"); the lines here say how it is now. S5d changed R6 and R12 and added `foes` after the second playtest (D-236 "S5d as built").
 - **Decision:** D-236. **Why these rules:** D-234 and `docs/research/2026-12-25-adventure-ideas.md`. **Extends:** `docs/specs/branching.md`. **Amends:** D-135 (2) and (4), D-144 (2) and (4), D-145 (1), D-148 and D-225 (1), as D-236 lists.
 - Safe for the owner to read: no story is told here. Numbers are first guesses, kept in data.
 
@@ -49,7 +49,7 @@ There is one written story, and no tester could finish it.
 
 ### Holding its place
 - **R5** One story runs at a time.
-- **R6** While it runs and does not rest, these wait: word of a written person or a past character, a rival scene, the next step of a companion's story, the next step of a hunt. The story rests as a whole, not step by step, and a step that closes or a truth that is found wakes it. It never rests while the character is in its place: one that its endings change, or a place inside it, but not the town where it is asked for (S5a). Threads that are already open stay as they are, and a rival scene already being played can still be recorded. Turn counts go on, so what waited comes soon after.
+- **R6** While it runs and does not rest, these wait: word of a written person or a past character, a rival scene, the next step of a companion's story, the next step of a hunt. The story rests as a whole, not step by step, and a step that closes or a truth that is found wakes it. It never rests while the character is in its place: one that its endings change, or a place inside it, but not the town where it is asked for (S5a). Until the character has reached its place once, or found or settled anything in it, it takes eight menus, not three, before it rests: they are on the road to it (S5d). Threads that are already open stay as they are, and a rival scene already being played can still be recorded. Turn counts go on, so what waited comes soon after.
 - **R7** An open step leads the way back, as a due beat does today.
 
 ### Closing a step
@@ -63,7 +63,7 @@ There is one written story, and no tester could finish it.
 - **R11** A step pays no XP by itself, with a roll or without: its rolls and fights already pay. The ending does pay, and a story can reach it on choices alone; that is the point (a clever or peaceful way counts). What bounds it: the player's own words, one step a turn, a story once in a run, 15 turns between two **(accepted; J13 measures it)**.
 
 ### Ending
-- **R12** After each close the engine opens every step whose condition now holds. If then none is open, the story ends, with the first ending in the file whose condition holds. The last ending has no condition. So a story cannot get stuck, whatever failed. The next scene tells the end: it is not told in a fight, a Trial, while Downed, or by a scene the engine wrote, and until then the story still stands in the Journal and R6 still holds (S5a). An ending reads a clock itself, never the flag a full clock sets, because that flag comes later in the same turn.
+- **R12** After each close the engine opens every step whose condition now holds. If then none is open, the story ends, with the first ending in the file whose condition holds. The last ending has no condition. So a story cannot get stuck, whatever failed. The next scene tells the end: it is not told in a fight, a Trial, while Downed, or by a scene the engine wrote, and until then the story still stands in the Journal and R6 still holds (S5a). When the scene that tells the end comes to a moment the player gave their word to be at, it may stop there once (`hold_end`): the player plays that moment, and the next scene tells the end and pays (S5d). An ending reads a clock itself, never the flag a full clock sets, because that flag comes later in the same turn.
 - An open step expires only if it says so. Otherwise a running story waits for the player, where D-135 (4) let every ignored step happen without them **(assumed)**.
 - **R13** "Let it go" ends it with its `left` effects. They change the world; they pay nothing.
 - **R14** An ending pays once, with the scene that tells it, on top of what a roll paid; neither that turn nor the one in which the story ended pays thread XP (D-226, S5a). Each ending names its own pay in data; the engine knows no good or bad. The guide for the writer: a good ending pays a milestone and a thing or a title, a bad one a major alone; in a one-sitting story a major with the thing, and a minor **(assumed; sized again after MF9.S5)**. Today a minor is 69 XP, a major 161 and a milestone 403 at Tier 1. A title already held is left out.
@@ -93,6 +93,14 @@ start:
 sheet: The miller stops the wheel himself, so that his brother can cross the race unseen.
 people:                        # Seven at most, no two names alike. A name from regions.yaml means that person.
   - {name: Test Miller, role: miller, knows: all of it, wants: to keep his brother free, voice: short and gruff}
+foes:                          # Those the story itself brings to a fight (S5d). They count towards the sheet's words.
+  - called: [brakeman, mill hand]   # A foe whose name or creature holds one of these is one of them.
+    who: the miller's two mill hands
+    fights: whoever stops the wheel
+    # creature: hound          # What it is; left out for people.
+    strength:                  # From this level on: all that come together, the strongest first.
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}   # `_up` is one Tier above the character.
 truths:
   - id: who
     shown: The miller stops the wheel himself.                # The Journal's line.
@@ -123,9 +131,9 @@ left:
 
 `on_done`, `on_failed`, `on_missed`, `expires` and a way's `effects` stay as they are. S2's loader reads and checks every key above, so a file is written once; the engine starts to act on `truths`, `needs`, `place` and `pays` in S3.
 
-**What the loader refuses:** `day` in a start or a step; a `when` in a step or an ending that reads anything but these: this story's own beats, ways and truths, a flag that this file itself sets, a clock, a Standing; no `start`, `sheet`, `left` or bare last ending; a bare ending that is not last; an unknown truth, item, title or place; a truth without three clues; a way without `after`; a way with `needs` on a step where every way has one; `proof: happens` with ways; a sheet with its people over 450 words; more than seven people, or a new one with a name the game already uses. Errors name ids, never text.
+**What the loader refuses:** `day` in a start or a step; a `when` in a step or an ending that reads anything but these: this story's own beats, ways and truths, a flag that this file itself sets, a clock, a Standing; no `start`, `sheet`, `left` or bare last ending; a bare ending that is not last; an unknown truth, item, title or place; a truth without three clues; a way without `after`; a way with `needs` on a step where every way has one; `proof: happens` with ways; a sheet with its people and foes over 450 words; foes called like others in the story, with no strength for level 1, or more than a fight holds; more than seven people, or a new one with a name the game already uses. Errors name ids, never text.
 
-**What the writer promises, and the reviewer agent checks** (the rest of the eleven rules in the research note): every step has a way without a fight, and a fight for who wants one; no truth is behind a roll; failure goes somewhere; the endings differ by what the player did; each names a place that changed; a slot for the character's own debt, flaw or origin; no lost parent, clerk with a ledger or forged letter; warm and funny, with real losses. `expires` is only for a day that somebody in the story tells the character.
+**What the writer promises, and the reviewer agent checks** (the rest of the eleven rules in the research note): every step has a way without a fight, and a fight for who wants one; no truth is behind a roll; whoever the story would have fight stands under `foes`, strong enough to be a danger (measured, D-236 "S5d measured"); failure goes somewhere; the endings differ by what the player did; each names a place that changed; a slot for the character's own debt, flaw or origin; no lost parent, clerk with a ledger or forged letter; warm and funny, with real losses. `expires` is only for a day that somebody in the story tells the character.
 
 **What the engine does with it:** decides when it may start, asks, opens and closes steps, keeps the truths, picks the ending, pays. **What the narrator does:** plays the people, says when a truth was shown or a choice was made, and nothing about pay.
 

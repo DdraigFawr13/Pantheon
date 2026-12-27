@@ -13,6 +13,7 @@ from functools import cache, partial
 from pathlib import Path
 from typing import Any, Literal, cast
 
+from pydantic import ValidationError
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.markup import escape
@@ -115,9 +116,11 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
+    FightMove,
     equip_item,
     own_stat,
     resolve_offer,
+    skill_price,
     unequip_item,
     use_item,
 )
@@ -1519,7 +1522,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "loot_granted":
                 found = _found_on(p["source"])
                 found = f"the {found[4:]}" if found.startswith("The ") else found
-                lines.append(f"[bold]Loot[/bold] from {found}:")
+                where = "on or near" if p.get("near") else "from"
+                lines.append(f"[bold]Loot[/bold] {where} {found}:")
             case "currency_changed":
                 sign = "+" if p["delta_cp"] > 0 else "-"
                 lines.append(f"{sign}{coins(abs(p['delta_cp']))} ({_found_on(p['reason'])})")
@@ -2080,6 +2084,22 @@ def promised(state: GameState, world: World, action: Action) -> str:
     return f" · {short}" if short else ""
 
 
+def move_price(state: GameState, world: World, action: Action) -> str:
+    """What the skill of a fight move takes, to go after its modifier: " · 12 mana" (MF11.S5d). Empty for a
+    move with no price; a weave says its own (`woven_choice`), and so does the card of a rarer ability."""
+    check = action.check
+    if state.fight is None or not check or not check.get("skill") or check.get("weave"):
+        return ""
+    if "move" not in check:
+        return ""
+    assert world.data is not None
+    try:
+        price = skill_price(state, world.data, FightMove.model_validate(check))
+    except (Rejected, ValidationError):  # An old suggestion that no longer fits says no price.
+        return ""
+    return f" · {price}" if price else ""
+
+
 def odds_text(state: GameState, world: World, action: Action) -> str:
     """The character's modifier on a suggested action, from the same sum as the roll (D-036, D-259)."""
     assert world.data is not None
@@ -2088,7 +2108,8 @@ def odds_text(state: GameState, world: World, action: Action) -> str:
 
 def menu_tag(state: GameState, world: World, action: Action) -> str:
     """The brackets before a fight choice in a terminal: "[FLAME BOLT · Intellect +6 · 106 damage]"."""
-    odds = (odds_text(state, world, action) + promised(state, world, action)).strip()
+    odds = odds_text(state, world, action) + promised(state, world, action) + move_price(state, world, action)
+    odds = odds.strip(" ·")
     if not action.tag:
         return f"[bold]\\[{odds}][/bold] " if odds else ""
     named = "" if odds.lower().startswith(f"{action.tag.lower()} ") else action.tag.upper()

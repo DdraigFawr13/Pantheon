@@ -149,7 +149,8 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
     state = sworn().state
     names = {"introduce_npc", "introduce_location"}
     assert names <= set(SCRIBE_TOOLS) and names <= {d["name"] for d in tool_definitions()}
-    referee = ("request_check", "cast", "craft", "gather")  # Before the prose: the referee's (D-121 work).
+    # Before the prose: the referee's (D-121 work), and a fight that the player begins (D-236 S5d).
+    referee = ("request_check", "cast", "craft", "gather", "start_fight")
     assert turn_tools(state, "I look around") == referee
     assert turn_tools(state, "I look around", checked=True) == referee
     after = turn_tools(state, "I look around", narrated=True, checked=True)
@@ -161,6 +162,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
         "offer_vow_end",
         "offer_story",  # Only while a written story may start or is under way (D-236).
         "find_truth",  # Only while one is under way (D-236).
+        "hold_end",  # Only while a scene tells a story's end (D-236).
         "make_deal",
         "ask_truth",
         "use_rare_skill",
@@ -360,6 +362,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "offer_vow_end",  # Offered only while a vow is open (MF2.S3; tests/engine/test_vow_early.py).
         "offer_story",  # Only while a story is near or under way (D-236; tests/test_stories_d236.py).
         "find_truth",  # Only while one is under way (D-236; tests/test_stories_s3_d236.py).
+        "hold_end",  # Only while a scene tells a story's end (D-236; tests/test_story_promises_d236.py).
         "make_deal",  # Each offered only to who holds its Talent (D-207; test_legend_people_d207.py).
         "ask_truth",
         "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).

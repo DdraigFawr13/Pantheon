@@ -96,13 +96,16 @@ REFEREE_PROMPT = (
     "scout, endure or pass (go by unseen or as someone else), call cast instead; its purpose sets the "
     "difficulty. If the action acts on a Lasting line in the Due list, call request_check with uses. "
     "If the player studies a creature (reading up, asking a hunter, following tracks), call request_check "
-    "with study naming it. If the action does the next step of a held job (the Due list says which "
-    "check it needs), call request_check with job set to its id. If "
-    "the player asks a known person for something they could refuse (a favour, a secret, a better deal) and "
-    "it matters, call request_check with asks naming them. If the action names a stat in brackets, use that "
-    "stat. How hard a thing is, and its Tier, do not depend on the character's level or stats: the same door "
-    "is as hard at Level 9 as at Level 2. The game counts the stat. An ordinary lock, gate "
-    "or climb is Tier 1 anywhere; Tier 0 is only what hardly holds, such as a loose latch or a rotten fence. "
+    "with study naming it. If the player strikes, shoots or casts at somebody who can fight back, or dares, "
+    "shoves or challenges a foe who would answer it with a fight, call start_fight now with the foes who are "
+    "there; that is never a Presence check, and the blow itself is asked for next. If the action does "
+    "the next step of a held job (the Due list says which check it needs), call request_check with job set "
+    "to its id. If the player asks a known person for something they could refuse (a favour, a secret, a "
+    "better deal) and it matters, call request_check with asks naming them. If the action names a "
+    "stat in brackets, use that stat. How hard a thing is, and its Tier, do not depend on the character's "
+    "level or stats: the same door is as hard at Level 9 as at Level 2. The game counts the stat. "
+    "An ordinary lock, gate or climb is Tier 1 anywhere; Tier 0 is only what hardly holds, "
+    "such as a loose latch or a rotten fence. "
     "People and creatures have their own Tier. A basic task never rolls, for anyone: "
     "what most grown people manage with a little care is simply done, so reply NONE for it. "
     "Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
@@ -135,6 +138,17 @@ SECOND_MOVE_PROMPT = (
     "never choose for them: tell the move, stop before any foe strikes, and leave the next move to the "
     "player.]"
 )
+FIRST_BLOW_PROMPT = (
+    "[The fight is on: {foes}. The player's own words began it. If they also say what the character does to "
+    "a foe (a blow, a shot, a spell), call fight_move for exactly that now, with target the foe they mean "
+    "and skill only when the words name one. If they only dared, shoved or threatened, reply with the single "
+    "word NONE and never choose for them: tell how it comes to a fight, up to the foes' first move, with "
+    "nobody struck yet.]"
+)
+NOBODY_STRUCK = (
+    "[The game has started the fight: {foes}. Tell how it comes to that, up to the foes' first move. Nobody "
+    "has been struck yet, so write no {marker}.]"
+)
 OPEN_CHECK_PROMPT = (
     "[That took no roll, so this turn's check is still open. If the player's own words also try something "
     "whose result is not certain, call request_check or cast for it now, by the same rules as before. If "
@@ -146,7 +160,8 @@ MOVES_NOTE = (  # Each dice line goes where its own move is told (D-237 S4).
 )
 FREE_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move with no roll, so nothing rolls: it "
-    "happens as offered, and people still answer as they would. Only if the move uses a skill of the "
+    "happens as offered, and people still answer as they would. If the move strikes or challenges a foe who "
+    "would fight, call start_fight. Otherwise, only if the move uses a skill of the "
     "character's, call cast for it now, with purpose use when its own text works with no roll, or else with "
     "purpose other, so that it is paid for; otherwise reply with the single word NONE.]"
 )
@@ -341,7 +356,7 @@ STEP_ROOM = max(
 )
 OPENING_TRIES = 2  # For set_trial; then the engine says who judges.
 TRIAL_TOOLS = ("register_hook", "introduce_npc", "introduce_location", "advance_time", "suggest_actions")
-REFEREE_TOOLS = ("request_check", "cast", "craft", "gather", "use_rare_skill")
+REFEREE_TOOLS = ("request_check", "cast", "craft", "gather", "use_rare_skill", "start_fight")
 SCRIBE_TOOLS = (
     "grant_xp",
     "apply_effect",
@@ -357,6 +372,7 @@ SCRIBE_TOOLS = (
     "offer_housemate",
     "offer_story",
     "find_truth",
+    "hold_end",
     "meet_past_character",
     "introduce_location",
     "set_flag",
@@ -734,6 +750,9 @@ class _Turn:
             if step is None:
                 return  # A Hard check waits for the player before anything rolls (NAR-08).
             reply, results = step
+            if began(self.sim):
+                self.first_blow(messages, reply, results)
+                return
             trial += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
             if self.outcomes or self.details:
                 self.tell(messages, reply, results)
@@ -741,6 +760,30 @@ class _Turn:
         if self.on_top:  # Used, and no move followed it (D-228).
             told = NARRATE_DONE.format(outcomes=" ".join(self.on_top))
             messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{told}"}
+
+    def first_blow(
+        self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]
+    ) -> None:
+        """The player's words began a fight: a blow in the same words is made now, not a turn later."""
+        messages += [
+            {"role": "assistant", "content": reply.blocks()},
+            {"role": "user", "content": results},
+        ]
+        asked = messages[:]
+        self.add_note(asked, referee_prompt(self.sim.state, self.sim.said, opened=True))
+        for _ in range(self.max_retries + 1):
+            reply = self.call(asked, self.tools, fast=True)
+            if not reply.tool_calls:
+                break
+            step = self.run_step(reply)
+            if step is None:
+                return  # A trick, or a spell the foe would waste, waits for the player's go.
+            if self.moves:
+                self.tell(messages, *step)
+                return
+            ran, results = step
+            asked += [{"role": "assistant", "content": ran.blocks()}, {"role": "user", "content": results}]
+        self.add_note(messages, NOBODY_STRUCK.format(foes=_foes(self.sim.state), marker=CHECK_MARKER))
 
     def run_step(self, reply: LLMReply) -> tuple[LLMReply, list[dict[str, Any]]] | None:
         """Run a referee reply, and return it as it ran with its results. Outside a fight, what never rolls
@@ -755,8 +798,13 @@ class _Turn:
         for call in free:
             had = len(self.details)
             results += self.run_tools(replace(reply, tool_calls=(call,)), offered)
-            if len(self.details) > had:
+            if len(self.details) > had or (call.name == "start_fight" and began(self.sim)):
                 self.first.append((call.name, call.args))
+        if began(self.sim):  # A check beside it is refused: in a fight, a move is a fight_move.
+            rest = replace(reply, tool_calls=tuple(c for c in reply.tool_calls if c not in free))
+            return replace(reply, tool_calls=(*free, *rest.tool_calls)), results + self.run_tools(
+                rest, offered
+            )
         gated = self.gate(replace(reply, tool_calls=tuple(c for c in reply.tool_calls if c not in free)))
         if gated is None:
             return None
@@ -787,7 +835,7 @@ class _Turn:
 
     def no_roll(self, call: ToolCall) -> bool:
         cast = call.name == "cast" and never_rolls(self.sim.rules.data, call.args)
-        return cast or call.name == "use_rare_skill"
+        return cast or call.name in ("use_rare_skill", "start_fight")
 
     def open_check(self, messages: list[dict[str, Any]]) -> None:
         """A skill held or used with no roll leaves the turn's check open: ask whether the player's words name
@@ -807,6 +855,9 @@ class _Turn:
             step = self.run_step(reply)
             if step is None:
                 return
+            if began(self.sim):
+                self.first_blow(messages, *step)
+                return
             if self.outcomes or len(self.details) > had:
                 self.tell(messages, *step)
                 return
@@ -822,7 +873,8 @@ class _Turn:
                 continue
             self.allowed |= numbers_in(result.data)
             self.log.append(f"ok {name}")
-            self.add_note(messages, DONE_FIRST.format(summary=result.data["summary"]))
+            began_so = f"the fight is on: {_foes(self.sim.state)}."
+            self.add_note(messages, DONE_FIRST.format(summary=result.data.get("summary", began_so)))
 
     def tell(self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]) -> None:
         """Keep the call that settled something, and what the engine decided so far, for the prose."""
@@ -972,11 +1024,23 @@ def second_move_left(state: GameState) -> bool:
     return rare_field.move_left(state) and not state.downed and answers.asked(state) is None
 
 
-def referee_prompt(state: GameState, player_input: str, *, moved: bool = False) -> str:
+def _foes(state: GameState) -> str:
+    return ", ".join(f"{f.id} {f.name}" for f in state.fight.standing) if state.fight is not None else ""
+
+
+def began(sim: Simulation) -> bool:
+    """Whether the player's own words started the fight that is on, this turn and before the prose."""
+    return sim.state.fight is not None and any(t == "fight_started" for t, _ in sim.events)
+
+
+def referee_prompt(state: GameState, player_input: str, *, moved: bool = False, opened: bool = False) -> str:
     """The referee step's words for this move: a fight's, one offered with no roll (MF8.S4), or any other.
-    `moved`: the turn's first move is made and leaves a second."""
+    `moved`: the turn's first move is made and leaves a second. `opened`: the fight began with this move, so
+    a blow in the player's words lands in the same turn (MF11.S5d)."""
     if moved:
         return SECOND_MOVE_PROMPT
+    if opened:
+        return FIRST_BLOW_PROMPT.format(foes=_foes(state))
     if state.fight is not None:
         extra = own.on_top(state)
         return " ".join(
@@ -998,9 +1062,10 @@ def turn_tools(
 ) -> tuple[str, ...]:
     """The tools a turn may use now: the one rule behind the API loop and `pantheon session` (D-031).
 
-    Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, or `fight_move` in a
-    fight (D-039), with `cast` beside it for a skill used on top of the move (D-228), and `fight_move` again
-    after a move that leaves a second one (D-237 S4);
+    Before the prose, only the referee's `request_check`, `cast`, `craft` or `gather`, `start_fight` when the
+    player's move is what begins one (MF11.S5d), or `fight_move` in a fight (D-039), with
+    `cast` beside it for a skill used on top of the move (D-228), and `fight_move` again after a move that
+    leaves a second one (D-237 S4);
     nothing while Downed in a fight, since the foes' exchange runs by itself. Until the player answers an old
     save's Dual Offer the scene is only talk, so there is nothing to roll; bracketed text is the game
     speaking. After the prose, the scribe's tools. XP rewards a tested deed, so a turn with no check cannot
@@ -1018,7 +1083,7 @@ def turn_tools(
             return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
         tools: tuple[str, ...] = REFEREE_TOOLS
         if offers.picked(state, player_input):  # Offered with no roll, so only what never rolls (MF8.S4).
-            tools = ("cast", "use_rare_skill")
+            tools = ("cast", "use_rare_skill", "start_fight")
         return tuple(n for n in tools if n != "use_rare_skill" or state.rare_known)
     if state.in_trial:
         return (*TRIAL_TOOLS, owed.tool) if owed is not None else TRIAL_TOOLS
@@ -1040,6 +1105,8 @@ def turn_tools(
         names = tuple(n for n in names if n != "offer_story")
     if state.story is None:
         names = tuple(n for n in names if n != "find_truth")
+    if not stories.may_hold(state):  # Only while the scene tells how a story ended (MF11.S5d).
+        names = tuple(n for n in names if n != "hold_end")
     names = tuple(
         n
         for n in names
