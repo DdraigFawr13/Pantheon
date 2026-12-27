@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.228"  # D-236 MF11.S12: the end card agrees, and quitting counts
+RULES_VERSION = "2026.12.229"  # D-236 MF11.S12: the end card agrees, and quitting counts
 SCHEMA_VERSION = 4

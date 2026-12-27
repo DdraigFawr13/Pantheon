@@ -665,6 +665,12 @@ def leave(sim: Simulation, reason: str) -> None:
 def settle(sim: Simulation, story: bool = True) -> None:
     """Before a commit: an old offer lapses, a search is counted, and the companion acts on what they think.
     `story` is False for a player command, which is no turn."""
+    _settle(sim, story)
+    if not sim.state.dead:
+        trust.close_visits_of_the_gone(sim)
+
+
+def _settle(sim: Simulation, story: bool) -> None:
     state = sim.state
     if state.dead:
         return

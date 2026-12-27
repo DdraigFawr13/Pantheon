@@ -127,7 +127,7 @@ def test_j1_a_week_prices_the_first_try_and_buys_for_both(force: Any) -> None:
     sim = ready(profession="smith", purse=BED + 200)
     assert "iron_ore" not in sim.state.inventory
     row = next(t for t in pick(sim, "trade")["targets"] if t["id"] == "dagger")
-    assert row["name"] == "Dagger (1 sp for materials)"
+    assert row["name"] == "Dagger (1 sp, up to 2 sp in all)"
     assert "You buy the common materials you lack." in pick(sim, "trade")["gives"]
     train = pick(sim, "train")["targets"][0]["id"]
     weeks.spend(sim, f"trade dagger; train {train}")

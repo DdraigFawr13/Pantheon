@@ -483,7 +483,7 @@ def test_a_week_can_improve_a_piece_and_prices_it(force: Any) -> None:
     assert not any("mprove" in t["name"] for t in pick(sim, "trade")["targets"])
     sim.emit("item_changed", {"item": PART, "quantity": 1, "reason": "x"})
     row = next(t for t in pick(sim, "trade")["targets"] if t["id"] == "improve_weapon")
-    assert row["name"] == "Improve your Dagger (3 sp for materials)"
+    assert row["name"] == "Improve your Dagger (3 sp, up to 4 sp in all)"
     train = pick(sim, "train")["targets"][0]["id"]
     weeks.spend(sim, f"trade improve_weapon; train {train}")
     assert sim.state.own_names == {W1: "Dagger"} and sim.state.purse_cp == 0

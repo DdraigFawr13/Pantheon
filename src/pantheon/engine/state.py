@@ -1496,6 +1496,7 @@ class GameState(BaseModel):
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
+    gear_came: dict[int, str] = Field(default_factory=dict)  # Level to `find` or `part`, as it came (D-265).
     wounds: int = 0
     downed: bool = False
     opening_gods: list[str] = Field(default_factory=list)
@@ -2617,6 +2618,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
             state.gear_step = payload.get("step", state.gear_step)
+            if "improves" in payload or "gives" in payload:  # A step that was found, not bought or made.
+                state.gear_came[payload["step"]] = "part" if "improves" in payload else "find"
         case "gear_improved" if payload["to"] is not None:  # The named copy becomes the step's item (D-238).
             old, new = payload["from"], payload["to"]
             if old is not None:

@@ -135,27 +135,47 @@ def coming(state: GameState, data: GameData) -> str:
     return "find" if due(state, data) and next_step(state, data) is not None else ""
 
 
-def levels(state: GameState, data: GameData, last: int) -> list[int]:
-    """The levels up to `last` that bring a step, for the road the player reads: those behind them, and as
-    many ahead as their tier still has steps for. Who improves gear gets a part two levels after the last one,
-    so theirs count on from it."""
-    terms, parts = data.rewards.gear, by_part(state, data)
+def levels(state: GameState, data: GameData, last: int) -> dict[int, str]:
+    """The levels up to `last` that bring a step, each `find` or `part`, for the road the player reads: those
+    behind them, and as many ahead as their tier still has steps for."""
+    terms = data.rewards.gear
     if terms is None:
-        return []
-    every, start = terms.every_levels, terms.first_level
-    if parts:
-        every = terms.part_every_levels
-        at = state.steps if part_due(state, data) else state.gear_step or terms.first_level
-        start = next(n for n in range(at, 0, -every) if n - every < terms.first_level)
-    all_ = list(range(start, last + 1, every))
-    left, now = _left(state, data, parts or ("weapon", "armour")), state.steps
+        return {}
+    if by_part(state, data):
+        return _crafter_levels(state, data, last)
+    all_ = list(range(terms.first_level, last + 1, terms.every_levels))
+    left, now = _left(state, data, ("weapon", "armour")), state.steps
     if coming(state, data):
         if now in all_:
             now -= 1  # This level's own step is still to come.
         else:
             left -= 1  # One from a level behind them comes first.
     ahead = [n for n in all_ if n > now][: max(0, left)]
-    return [n for n in all_ if n <= now] + ahead
+    return dict.fromkeys([n for n in all_ if n <= now] + ahead, "find")
+
+
+def _crafter_levels(state: GameState, data: GameData, last: int) -> dict[int, str]:
+    """For who improves gear: what came, at the level it came, then what comes if each step is found at once
+    and each part used. A part comes two levels after the last step, and once no part is left to use, a find
+    of the other kind three levels after it (D-265)."""
+    terms, improve, parts = data.rewards.gear, data.crafts.improve, by_part(state, data)
+    assert terms is not None and improve is not None  # `by_part` names no kind without them.
+    others = tuple(k for k in ("weapon", "armour") if k not in parts)
+    held = state.inventory.get(improve.part, 0)
+    left = {"part": _left(state, data, parts) - held, "find": _left(state, data, others)}
+    every = {"part": terms.part_every_levels, "find": terms.every_levels}
+    came = {n: kind for n, kind in state.gear_came.items() if n <= last}
+    at = state.gear_step
+    if kind := coming(state, data):  # Due now, so this level brings it.
+        came[state.steps], at = kind, state.steps
+        left[kind] -= 1
+    for n in range(state.steps + 1, last + 1):
+        for kind in ("part", "find"):
+            if left[kind] > 0 and (n >= terms.first_level if at is None else n - at >= every[kind]):
+                came[n], at = kind, n
+                left[kind] -= 1
+                break
+    return came
 
 
 def find(sim: Simulation, source: str) -> dict[str, Any]:
