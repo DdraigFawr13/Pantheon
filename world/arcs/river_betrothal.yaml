@@ -1,0 +1,295 @@
+# The grand evening (MF11.S6, D-234 "one grand evening", D-236). Kept from the owner like sealed canon (AGENTS.md,
+# D-135): tell the owner only its shape, mood and length. The rules it follows: docs/specs/written-stories.md.
+# One evening that goes on by itself: `since.<step>` opens its next event some turns after the last one closed.
+# Three truths, none behind a roll. Every step can be closed without a fight; a failed one still leads to an ending.
+id: river_betrothal
+name: The Betrothal at the Two Mills
+region: ford_reaches
+length: one sitting or two
+offer: >-
+  Cecily Overbury is to be betrothed at the Two Mills, and she does not want to be. She will pay somebody to spoil the
+  feast so badly that nobody ever speaks of a wedding again.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 5
+  asks: >-
+    Cecily Overbury, a miller's daughter with flour on her good coat, has come to town to buy ribbon and hire a stranger.
+    Her family betroths her to Ned Wilderspin at a feast this evening. She likes Ned, who seems so happy about it,
+    and will not shame him by saying no
+    in front of everybody, so she wants the feast ruined and nobody hurt. She pays half now, and has room on her
+    cart.
+sheet: >-
+  The Overburys and the Wilderspins have a mill each and share one weir. By their old bond, if one house breaks with the
+  other the weir goes to a keeper, who takes a tenth of every sack. The keeper named in it is Humphrey Overbury.
+  If both houses call something off together, nothing is broken.
+
+  Ned does not want to marry either, and asks the character for the same thing. Each believes the other is happy, and
+  it was Humphrey who told each of them, kindly, to hire a stranger. They have been best friends since they were five.
+  Cecily has bought a share in a barge; Ned wants to stay and mill. Neither mill can pay for its new wheel alone, and
+  a wedding joins the purses.
+
+  Humphrey doesn't trust a quarrel to last, but deaths would. The Wilderspins built a dancing floor over the
+  millrace for tonight, and he had Grice pull nine of its twelve pegs. He cries easily, means every tear, will miss
+  whoever drowns, and wants the tenth. Give him no excuse. He keeps only Posy off the floor.
+
+  Posy found the pegs on the river steps, drew faces on them and calls them her family. She gives the first nine
+  guests one each to look after.
+
+  The feast begins when the character comes; if they come late, it is late too, and the cook is furious. Sixty guests. The
+  long table, with a tower of eel pies and strings of lanterns; the kitchen, with hot fat and flour; the musicians'
+  stair; the river steps, with live eels in a barrel; the sluice wheel. Bring in two people a turn at most. By custom
+  every guest tells the pair one thing they learned too late, the character too. Let it be very funny until somebody
+  sees what the pegs are.
+people:
+  - {name: Cecily Overbury, role: the bride, knows: her own half, wants: her barge and no shame for Ned, voice: "brisk, plans aloud"}
+  - {name: Ned Wilderspin, role: the groom, knows: his own half, wants: his mill and no shame for Cecily, voice: "mild, apologises first"}
+  - {name: Humphrey Overbury, role: her great-uncle, knows: all of it, wants: the weir, voice: "tender, tearful, exact about flour"}
+  - {name: Sibyl Wilderspin, role: Ned's grandmother, knows: the bond by heart, wants: peace while she lives, voice: "deaf when it suits her"}
+  - {name: Rufus Overbury, role: Cecily's father, knows: nothing, wants: a new wheel, voice: "loud, proud of the pies"}
+  - {name: Posy Wilderspin, role: "Ned's sister, six", knows: where the pegs lay, wants: to lead the last dance, voice: "solemn, asks why"}
+foes:  # How strong they are for the character's level (D-236 S5d, measured).
+  - called: [Grice, waiter]
+    who: "Grice, a waiter too big for his apron, hired by Humphrey"
+    fights: whoever looks under the floor or lays a hand on Humphrey
+    strength:
+      1: {elite: 1}
+      6: {standard_up: 1}
+      10: {elite_up: 1}
+      11: {elite: 1}
+  - called: [cousin, miller]
+    who: cousins of one house or the other
+    fights: whoever insults their pies or takes the other side
+    strength:
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      10: {standard_up: 2}
+      11: {elite: 1, minion: 1}
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: both_unwilling
+    shown: Cecily and Ned both want out of the betrothal, and neither knows that the other does.
+    clues:
+      - "Ned asks the character for the same thing Cecily did, and begs them not to tell her, because she is so happy; and Cecily has said the same of him"
+      - "Posy says that Cecily and Ned have each told her they don't want to marry, and each made her promise not to tell the other"
+      - "Sibyl says that neither of the two wants it, that each is too kind to say so to the other, and that nobody asks an old woman"
+  - id: the_floor
+    shown: Most of the pegs are gone from under the dancing floor, and it will fall into the millrace when people dance on it.
+    clues:
+      - "Posy shows where she found her peg family: on the river steps under the dancing floor, below nine empty holes that they fit, with only three pegs left, and the boards above sag when two people cross them"
+      - "from the river steps anybody who looks up sees nine empty holes and three pegs, and hears the boards crack under one man with a tray"
+      - "Grice, drunk, frightened or beaten, says he pulled nine of the twelve pegs, and that he would not dance on it for any money"
+  - id: the_uncle
+    shown: Humphrey Overbury had the pegs pulled, because a death tonight would part the two houses and give him the weir.
+    clues:
+      - "Grice says that Humphrey paid him to pull the pegs, and that once somebody drowns and the houses break, Humphrey is keeper of the weir"
+      - "Humphrey begs Posy, and nobody else, to stay off the floor, because he had the pegs taken out; under his coat he already wears the badge of the weir's keeper, which he only is once a death parts the two houses"
+      - "Humphrey says so himself, in tears, to somebody who puts a peg in his hand or asks him for a share"
+beats:
+  - id: rb_welcome
+    when: ""
+    proof: happens
+    brief: >-
+      The character comes to the feast at the Two Mills and is made welcome. Posy puts an oak peg with a face drawn on
+      it in their hand and asks them to look after him; tell his name, and nothing odd about him yet. Show the
+      dancing floor, new and hung with lanterns, and that the whole feast looks forward to the last dance on it.
+  - id: rb_ned
+    when: since.rb_welcome >= 2
+    proof: choice
+    brief: >-
+      Ned finds the character alone, apologises, and offers to pay them to ruin his betrothal. He says Cecily must never
+      know, since she is so happy. They must answer him. If they have told him already, he offers nothing and asks
+      what to do now, and that is tell.
+    ways:
+      - id: both
+        text: "take his job too, or let him think so, and say nothing of Cecily's"
+        after: "You let Ned hire you as well, and did not tell him that Cecily had been first."
+        effects:
+          flags: {story.river_betrothal_hired_twice: true}
+          standing: {drovash: "+slight"}
+      - id: tell
+        text: "tell him, or both of them, that the other asked for the same"
+        after: You told Ned that Cecily had asked you for the very same thing.
+        effects:
+          flags: {story.river_betrothal_told: true}
+          standing: {veshra: "+slight"}
+      - id: decline
+        text: turn him down
+        after: You turned Ned's offer down.
+        effects:
+          flags: {story.river_betrothal_declined: true}
+    on_failed:
+      flags: {story.river_betrothal_overheard: true}
+  - id: rb_toast
+    when: since.rb_ned >= 2
+    proof: happens
+    brief: >-
+      Humphrey gives the toast. He weeps, and praises each house in words that are bound to enrage the other: whose flour,
+      whose pies, whose grandfather. Rufus gets up, Sibyl hears every word for once, and the first pie flies. It is the
+      funniest moment of the evening. The character may make it worse or better, and a cousin will gladly hit
+      them. If Humphrey is found out or gone, Rufus gives the toast, just as badly; if the feast is ruined
+      already, it is given in the wreckage.
+  - id: rb_pair
+    when: beat.rb_ned
+    proof: choice
+    brief: >-
+      What becomes of the betrothal, any time this evening. Cecily and Ned each still hope the character spoils it.
+      Brought together and told the truth, they laugh until they cry, and then have to think: married on terms of their
+      own, they get two new wheels, and Cecily is away on her barge half the year; calling it off together, they stay
+      friends, and one mill will stop. Never say which is right. A ruined feast frees both, but breaks the houses
+      apart. If the evening ends with nothing done about it, record it failed.
+    ways:
+      - id: wed
+        text: help the two marry on terms of their own
+        needs: [both_unwilling]
+        after: "You brought Cecily and Ned together, and they chose to marry on terms of their own."
+        effects:
+          flags: {story.river_betrothal_wed: true}
+          standing: {veshra: "+notable"}
+      - id: part
+        text: help the two call it off together, in front of both houses
+        needs: [both_unwilling]
+        after: "You brought Cecily and Ned together, and they called the betrothal off side by side."
+        effects:
+          flags: {story.river_betrothal_parted: true}
+          standing: {ysmere: "+notable"}
+      - id: ruin
+        text: "ruin the feast as they were hired to, so that nobody speaks of a wedding again"
+        after: "You ruined the feast, exactly as you were hired to."
+        effects:
+          flags: {story.river_betrothal_ruined: true}
+          standing: {drovash: "+notable", veshra: "-slight"}
+      - id: stand
+        text: let the betrothal go ahead as the two houses want it
+        after: You let the betrothal go ahead as the two houses wanted it.
+        effects:
+          flags: {story.river_betrothal_stands: true}
+    on_failed:
+      flags: {story.river_betrothal_stands: true}
+  - id: rb_dance
+    when: since.rb_toast >= 3
+    proof: choice
+    brief: >-
+      The fiddles call the last dance, and both houses go out on the floor over the millrace, whatever else went wrong, to
+      stamp their feet as custom asks. Even after a ruined feast they dance, at each other. Whoever does not know about
+      the pegs gets one plain warning first: the boards crack, the lanterns on the river side dip, and Posy wants her
+      peg back because the others are lonely. The floor never falls before the player has had a move after that. A
+      character who is leaving gets the warning on the way out; if they go all the same, it falls without them. If
+      everybody knows about it already, ask only what is done with it. Record it failed only when it fell and somebody
+      drowned.
+    ways:
+      - id: clear
+        text: "keep people off the floor or get them off it, with the truth, a trick or more ruin"
+        after: You kept the dancers off the floor over the millrace.
+        effects:
+          flags: {story.river_betrothal_floor_cleared: true}
+          standing: {maru_ghen: "+slight"}
+      - id: mend
+        text: "make the floor hold, with the pegs, a skill or strong backs"
+        needs: [the_floor]
+        after: "You made the dancing floor hold, and they danced on it."
+        effects:
+          flags: {story.river_betrothal_floor_mended: true}
+          standing: {kaul: "+slight"}
+      - id: pull_out
+        text: get everybody out of the water after it falls
+        after: "The dancing floor fell, and you got everybody out of the millrace alive."
+        effects:
+          flags: {story.river_betrothal_all_saved: true}
+          standing: {ysmere: "+slight"}
+    on_failed:
+      flags: {story.river_betrothal_drowned: true}
+      rumour: "A dancing floor fell into the millrace at a betrothal upriver, and there are fresh graves at the Two Mills."
+  - id: rb_humphrey
+    when: beat.rb_dance or truth.the_uncle
+    proof: choice
+    brief: >-
+      What becomes of Humphrey. If nobody suspects him, he presses the character's hand, in real tears, and asks who
+      noticed anything; let one more clue show. Found out, he cries, admits it, offers a share of the tenth, and
+      whatever would settle an old debt or trouble of the character's. He is not sorry. He never fights: struck,
+      he weeps and gives in, but Grice stands by him while he is paid. Going home without a word about him is
+      let_be.
+    ways:
+      - id: show
+        text: show both houses what he did
+        needs: [the_uncle]
+        after: You showed both houses what Humphrey Overbury had done.
+        effects:
+          flags: {story.river_betrothal_shown: true}
+          standing: {veshra: "+notable"}
+      - id: send
+        text: "make him give up the weir and leave, by a bargain or by fear, and let nobody know why"
+        needs: [the_uncle]
+        after: You made Humphrey Overbury give up his claim to the weir and leave.
+        effects:
+          flags: {story.river_betrothal_sent: true}
+          standing: {drovash: "+slight"}
+      - id: let_be
+        text: "leave him where he is, knowing or not, for a share or for nothing"
+        after: You left Humphrey Overbury where he was.
+        effects:
+          flags: {story.river_betrothal_left_him: true}
+    on_failed:
+      flags: {story.river_betrothal_left_him: true}
+endings:  # First what the water took, then the pair, and in both whether Humphrey is gone.
+  - id: drowned
+    when: beat.rb_dance == "failed" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
+    effects: {flags: {story.river_betrothal_ended_drowned: true}}
+    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Humphrey Overbury is gone and has no claim to the weir. The two houses buried their dead together."
+    place: {id: two_mills, text: "The broken posts of the dancing floor still stand over the millrace, and nobody at the Two Mills will have them taken out. Nobody dances there."}
+    pays: {xp: minor}
+  - id: drowned_keeper
+    when: beat.rb_dance == "failed"
+    effects: {flags: {story.river_betrothal_ended_drowned_keeper: true}}
+    shown: "The dancing floor fell into the millrace, and not everybody came out of the water. Each house blames the other, and there will be no wedding. By their old bond a quarrel gives the weir to a keeper: Humphrey Overbury, who weeps whenever he speaks of that night."
+    place: {id: two_mills, text: "The two mills at the weir no longer greet each other. Humphrey Overbury takes a tenth of every sack and puts flowers on the graves."}
+    pays: {xp: minor}
+  - id: wedding
+    when: way.rb_pair == "wed" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
+    effects: {flags: {story.river_betrothal_ended_wedding: true}}
+    shown: "Cecily and Ned will marry on terms of their own: he keeps the mills, and she has her barge from spring to harvest. Humphrey Overbury is gone and has no claim to the weir."
+    place: {id: two_mills, text: "Both mills have new wheels. From spring to harvest Ned Wilderspin hangs a lantern over the weir every night, so that Cecily's barge can find it."}
+    pays: {xp: major, item: ward_charm}
+  - id: parted
+    when: way.rb_pair == "part" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
+    effects: {flags: {story.river_betrothal_ended_parted: true}}
+    shown: "Cecily and Ned called it off together, and are better friends for it. There was money for one new wheel and not for two. Humphrey Overbury is gone and has no claim to the weir."
+    place: {id: two_mills, text: "Only one of the two mills still turns, and both houses work in it. Cecily Overbury's barge ties up at the other one."}
+    pays: {xp: major, item: glass_lens}
+  - id: uproar
+    when: way.rb_pair == "ruin" and (way.rb_humphrey == "show" or way.rb_humphrey == "send")
+    effects: {flags: {story.river_betrothal_ended_uproar: true}}
+    shown: "Nobody will ever speak of that wedding again, and people will speak of that feast for years. The two houses are not on speaking terms, but Humphrey Overbury is gone and has no claim to the weir."
+    place: {id: two_mills, text: "The two mills at the weir send each other notes by way of Posy Wilderspin, who charges for it. There is still pie on the rafters."}
+    pays: {xp: major, item: rune_street}
+  - id: betrothed
+    when: way.rb_humphrey == "show" or way.rb_humphrey == "send"
+    effects: {flags: {story.river_betrothal_ended_betrothed: true}}
+    shown: "Humphrey Overbury is gone and has no claim to the weir. The betrothal stands as the two houses wanted it, and Cecily and Ned will marry at midsummer."
+    place: {id: two_mills, text: "Both mills have new wheels. Cecily has sold her share in the barge, and she and Ned are very polite to each other."}
+    pays: {xp: major}
+  - id: keeper
+    when: way.rb_pair == "ruin"
+    effects: {flags: {story.river_betrothal_ended_keeper: true}}
+    shown: "Nobody will ever speak of that wedding again. The two houses have broken with each other, and by their old bond that gives the weir to a keeper: Humphrey Overbury, who takes a tenth of every sack."
+    place: {id: two_mills, text: "Humphrey Overbury has a chair by the weir at the Two Mills and counts the sacks from both sides. He asks after everybody's children."}
+    pays: {xp: minor}
+  - id: wedding_watched
+    when: way.rb_pair == "wed"
+    effects: {flags: {story.river_betrothal_ended_wedding_watched: true}}
+    shown: "Cecily and Ned will marry on terms of their own: he keeps the mills, and she has her barge from spring to harvest. Humphrey Overbury will give the toast, and by the two houses' old bond the weir is his if they ever quarrel."
+    place: {id: two_mills, text: "Both mills have new wheels, and Cecily's barge comes home at harvest. Humphrey Overbury has a chair at both tables, and asks kindly whether anybody has quarrelled."}
+    pays: {xp: major}
+  - id: parted_watched
+    when: way.rb_pair == "part"
+    effects: {flags: {story.river_betrothal_ended_parted_watched: true}}
+    shown: "Cecily and Ned called it off together, and are better friends for it. The two houses still share the weir. Humphrey Overbury has a chair at both their tables, and by their old bond the weir is his if they ever quarrel."
+    place: {id: two_mills, text: "Only one of the two mills still turns, and both houses work in it. Humphrey Overbury counts the sacks for them, and asks kindly whether anybody has quarrelled."}
+    pays: {xp: major}
+  - id: at_peace
+    effects: {flags: {story.river_betrothal_ended_at_peace: true}}
+    shown: "Everybody came through the feast alive. The betrothal stands as the two houses wanted it, and they still share the weir. Humphrey Overbury has a chair at both their tables, and by their old bond the weir is his if they ever quarrel."
+    place: {id: two_mills, text: "The two houses at the weir eat together on feast days. Humphrey Overbury gives the toast and always cries."}
+    pays: {xp: major}
+left:
+  effects:
+    flags: {story.river_betrothal_let_go: true}
+    rumour: "They say there was a betrothal feast at the Two Mills, upriver, and that it did not end well."

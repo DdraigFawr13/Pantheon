@@ -18,7 +18,7 @@ import yaml
 from pydantic import ValidationError
 
 from pantheon.world.companions import place_of
-from pantheon.world.gates import GateError, parse
+from pantheon.world.gates import GateError, Node, parse
 from pantheon.world.names import name_words, same_name
 from pantheon.world.schemas import Arc, Beat, BeatEffects, GameData, StoryEnding
 from pantheon.world.yamlio import read_yaml
@@ -27,6 +27,7 @@ _START_PLAIN = ("tier", "town", "steps", "place", "region")
 _STORY_FLAG = re.compile(r"^story\.[a-z][a-z0-9_.]*$")
 MAX_SHEET_WORDS = 450  # With its people (R16).
 MAX_PEOPLE = 7
+MAX_WAIT = 10  # Turns a step may wait after another closed (`since.<step> >= N`, MF11.S6).
 
 
 class ArcError(ValueError):
@@ -140,7 +141,7 @@ def _truth_problems(arc: Arc) -> list[str]:
 
 
 def _beat_problems(arc: Arc, beat: Beat, data: GameData, registered_flags: set[str]) -> list[str]:
-    problems = _own_when_problems(arc, beat.when, data) if beat.when else []
+    problems = _own_when_problems(arc, beat.when, data, step=True) if beat.when else []
     ways = [w.id for w in beat.ways]
     problems += [f"way {i} used twice" for i in _twice(ways)]
     if len(ways) == 1:
@@ -193,11 +194,27 @@ def clock_problems(data: GameData, registered_flags: set[str]) -> list[str]:
     return problems
 
 
-def _own_when_problems(arc: Arc, text: str, data: GameData) -> list[str]:
-    """A step or an ending reads its own story, a clock or a Standing."""
+def _own_when_problems(arc: Arc, text: str, data: GameData, *, step: bool = False) -> list[str]:
+    """A step or an ending reads its own story, a clock or a Standing. Only a step may wait for turns."""
     beats, with_ways = {b.id for b in arc.beats}, {b.id for b in arc.beats if b.ways}
     truths = {t.id for t in arc.truths}
-    return _when_problems(text, data, beats, with_ways, truths=truths, flags=_flags_set(arc))
+    since = beats if step else None
+    return _when_problems(text, data, beats, with_ways, truths=truths, flags=_flags_set(arc), since=since)
+
+
+def _waits(node: Node) -> int:
+    """How many times a condition asks for turns in the one form that a wait always ends: `since.<step> >= N`,
+    never under a `not`."""
+    if node.kind == "cmp":
+        left, right = node.children
+        asks = left.kind == "path" and left.value.startswith("since.") and node.value == ">="
+        return int(asks and type(right.value) is int and right.kind == "lit" and 1 <= right.value <= MAX_WAIT)
+    return sum(_waits(child) for child in node.children) if node.kind in ("and", "or") else 0
+
+
+def _reads_since(node: Node) -> int:
+    here = node.kind == "path" and node.value.startswith("since.")
+    return int(here) + sum(_reads_since(child) for child in node.children)
 
 
 def _flags_set(arc: Arc) -> set[str]:
@@ -217,6 +234,7 @@ def _when_problems(
     plain: tuple[str, ...] = (),
     truths: set[str] | None = None,
     flags: set[str] | None = None,
+    since: set[str] | None = None,
 ) -> list[str]:
     """What a condition reads that it may not. With `flags` None, any flag may be read."""
     try:
@@ -224,6 +242,8 @@ def _when_problems(
     except GateError:  # Its message quotes the condition.
         return ["when does not parse"]
     problems = []
+    if _reads_since(node) != _waits(node):
+        problems.append(f"when waits for turns only as since.<step> >= 1 to {MAX_WAIT}, and not under a not")
     for path in sorted(node.paths()):
         head, _, rest = path.partition(".")
         known = {
@@ -233,6 +253,7 @@ def _when_problems(
             "beat": rest in beats,
             "way": rest in with_ways,
             "truth": rest in (truths or ()),
+            "since": rest in (since or ()),
         }
         if (path in plain) or known.get(head, False):
             continue
