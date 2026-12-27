@@ -17,6 +17,7 @@ from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import apply_tool
 from pantheon.world.schemas import OUTSIDE_KINDS, Talents
+from tests.engine import one_talent
 from tests.engine.test_magic import DATA, HOUND, fight, force, move, of
 from tests.engine.test_talents import T_RULES, character, given
 
@@ -87,9 +88,9 @@ def test_d079_second_element_works_both_ways_from_tier_four(force: Any) -> None:
     assert skill_affinities(sim.state, data, spark) == ["storm"]
     while sim.state.level < 31:
         level_up(sim)
-    assert talents.params(sim.state, data)["both_ways"] == 1
+    assert one_talent.params(sim.state, data)["both_ways"] == 1
     assert skill_affinities(sim.state, data, spark) == ["storm", "tide"]
-    assert talents.rule("second_element", talents.params(sim.state, data)).startswith("Your Water")
+    assert talents.rule("second_element", one_talent.params(sim.state, data)).startswith("Your Water")
 
 
 # Stolen Weave -----------------------------------------------------------------------------------------------
@@ -141,7 +142,7 @@ def test_d079_rider_sense_on_a_clean_strike_and_size_steps_at_tier_two(force: An
     sim.state.fight = None
     while sim.state.level < 11:
         level_up(sim)
-    assert talents.params(sim.state, sim.rules.data)["size_step"] == 1
+    assert one_talent.params(sim.state, sim.rules.data)["size_step"] == 1
     fight(sim, "strike", foes=(BEAR,))
     move(sim, move="attack", target="f1", skill="iron_strike")
     assert sim.state.fight is not None
@@ -230,7 +231,7 @@ def test_d079_an_old_talent_gets_one_swap_offer_and_swapping_asks_for_a_name() -
     pick = offered["options"][0]
     talents.choose_talent(sim, pick)
     assert of(sim.events, "talent_swapped") == [{"from": "far_eye", "to": pick}]
-    assert sim.state.talent == pick and talents.unnamed(sim.state)
+    assert sim.state.talent_ids == [pick] and talents.unnamed(sim.state)
     talents.name_talent(sim, "New Weave")
     assert not talents.swap_due(sim.state, sim.rules.data)
     talents.ensure_talent_offer(sim)
@@ -245,7 +246,7 @@ def test_d079_keep_declines_the_swap_for_good() -> None:
         talents.choose_talent(character("warden"), "keep")
     talents.choose_talent(sim, "keep")
     assert of(sim.events, "talent_swap_declined") == [{"talent": "far_eye"}]
-    assert sim.state.talent == "far_eye" and sim.state.talent_offers == []
+    assert sim.state.talent_ids == ["far_eye"] and sim.state.talent_offers == []
     assert not talents.swap_due(sim.state, sim.rules.data)
     assert replay(sim.events) == sim.state
 
@@ -254,7 +255,7 @@ def test_d079_a_talent_chosen_now_never_gets_a_swap_and_old_states_fold() -> Non
     sim = given(character("warden"), "far_eye", "Far Eye")
     assert not talents.swap_due(sim.state, sim.rules.data)
     old = GameState.model_validate({"name": "Wren"})
-    assert old.talent_swap_done is False and old.gift_day == 0 and old.gift_used == 0
+    assert old.talent_swap_done is False and old.talents == []
 
 
 def test_d079_no_featured_kinds_means_no_swap_and_a_plain_draw() -> None:

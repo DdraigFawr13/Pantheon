@@ -13,6 +13,7 @@ from pantheon.engine.own.parts import (
     Found,
     Later,
     Turn,
+    aimed,
     fight_of,
     heal,
     lose,
@@ -126,7 +127,8 @@ class CarryAVoice(Joined):
         return True
 
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
-        foe = next(f for f in fight_of(sim.state).reachable if f.id == target)
+        if (foe := aimed(sim.state, target)) is None:
+            return []
         turns = row.params["exchanges"]
         return [put(sim, foe, TURNED, turns, f"{row.name}: turned round ({turns})")]
 

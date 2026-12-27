@@ -567,11 +567,11 @@ def sheet(state: GameState, world: World) -> Panel:
     if trait is not None:
         attuned = f" ({state.attunement.capitalize()})" if state.attunement else ""
         lines.insert(2, f"Trait: {trait.name}{attuned}")
-    known = talents.summary(state, world.data)
-    if known is not None:
-        lines.insert(
-            3, f"Talent: {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
-        )
+    if world.data is not None:
+        lines[3:3] = [
+            f"Talent: {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
+            for known in talents.summaries(state, world.data)
+        ]
     if state.permadeath:
         lines.append("Death: final")
     if state.reckonings:
@@ -1544,6 +1544,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(
                     "[bold]The Ledger offers other Talents.[/bold] Swap yours for one, once, or keep it"
                 )
+            case "talent_offered" if p.get("adds"):
+                lines.append(
+                    "[bold]The Ledger offers one more Talent.[/bold] Pick one: it joins yours for good"
+                )
+            case "talent_grown":
+                lines.append(f"[bold]{escape(p['name'])} grows[/bold]")
             case "talent_offered":
                 lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")
             case "talent_chosen" if data is not None:

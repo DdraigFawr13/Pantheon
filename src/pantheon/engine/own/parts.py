@@ -586,6 +586,11 @@ def fight_of(state: GameState) -> Fight:
     return state.fight
 
 
+def aimed(state: GameState, target: str | None) -> Foe | None:
+    """The foe a skill is aimed at, or None if Loose Magic has just beaten it: the skill then has nobody."""
+    return next((f for f in fight_of(state).reachable if f.id == target), None)
+
+
 def doing(acts: list[Active], does: str) -> Active | None:
     """A skill's `own` effect that does this, if it has one."""
     return next((a for a in acts if a.kind == "own" and a.params["does"] == does), None)

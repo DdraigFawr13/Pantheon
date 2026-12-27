@@ -120,6 +120,8 @@ def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> No
             "Mind", "mind", found.SKILLS["Mind"], found._taking_back(found.policy_of(undo)), ""
         )
         sim = found.kits.build(rules, kit, seed)
+        sim.emit("talent_offered", {"options": [undo.talent]})
+        found.talents.choose_talent(sim, undo.talent)
         found.bench.fight_once(sim, found.FIGHTS[3], kit.stat, kit.policy)
         undone.append(sum(t == "turn_taken_back" for t, _ in sim.events))
     assert max(undone) == 1  # Once a fight at most.
@@ -141,7 +143,7 @@ def test_d207_a_legendary_plays_both_ways_against_the_same_way(found: Any) -> No
             sim.emit("talent_offered", {"options": ["morning_gift"]})
             found.talents.choose_talent(sim, "morning_gift")
             found._a_night(sim, "attack")
-            (lent,) = sim.state.guest_skills
+            (lent,) = sim.state.lent_skills
             found.bench.fight_once(sim, found.FIGHTS[1], kit.stat, kit.policy)
             assert lent in {p["skill"] for t, p in sim.events if t == "skill_spent"}
     assert guards[False] and not guards[True]

@@ -16,6 +16,7 @@ from pantheon.engine import affinity, foe_hp, talent_draw, talent_limits, talent
 from pantheon.engine.checks import Outcome
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.state import Fight, Foe, GameState
+from pantheon.engine.talents_held import Held, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import known_skills
 from pantheon.world.schemas import GameData, Skill
@@ -30,11 +31,9 @@ _SECOND, _FIRST, _STOPPED = "second", "first:", "stopped:"
 OFF_MOVES = {"guard": "guarding", "mend": "mending", "flee": "running away"}  # What Swear It Off may name.
 
 
-def _held(state: GameState, data: GameData, kind: str) -> dict[str, Any] | None:
-    """The Talent's params, if it is of this kind and a fight is on."""
-    if state.fight is None or talents.kind(state, data) != kind:
-        return None
-    return talents.params(state, data)
+def _held(state: GameState, data: GameData, kind: str) -> Held | None:
+    """The Talent of this kind, while a fight is on."""
+    return one(state, data, kind) if state.fight is not None else None
 
 
 def _mark(sim: Simulation, marks: dict[str, int], tag: str = "") -> None:
@@ -52,14 +51,15 @@ def check_bonus(
     for the second attack. Swear It Off: a bonus on every roll of a fight while something is given up."""
     if move is None:
         return []
-    if (p := _held(state, data, "never_twice")) is not None:
-        return [(talents.label(state, data), int(p["used" if is_used(state, move, skill) else "new"]))]
-    if (p := _held(state, data, "two_at_once")) is not None:
+    found = []
+    if (new := _held(state, data, "never_twice")) is not None:
+        found.append((new.label, int(new.params["used" if is_used(state, move, skill) else "new"])))
+    if (two := _held(state, data, "two_at_once")) is not None:
         assert state.fight is not None
-        return [(talents.label(state, data), int(p["second"]))] if _second_due(state.fight) else []
-    if state.sworn_off and (p := _held(state, data, "swear_off")) is not None:
-        return [(talents.label(state, data), int(p["bonus"]))]
-    return []
+        found += [(two.label, int(two.params["second"]))] if _second_due(state.fight) else []
+    if state.sworn_off and (off := _held(state, data, "swear_off")) is not None:
+        found.append((off.label, int(off.params["bonus"])))
+    return found
 
 
 def _way(move: str, skill: str | None) -> str:
@@ -94,10 +94,17 @@ def struck(state: GameState, data: GameData, outcome: Outcome, hits: int, act: s
     """An attack's hits on its target: All or Nothing doubles a clean one's and takes any other's; No Wasted
     Blow adds what missed attacks left to a clean one."""
     if act == ALL:
-        return hits * int(talents.params(state, data)["times"]) if outcome in CLEAN else 0
+        return hits * int(_all(state, data)["times"]) if outcome in CLEAN else 0
     if outcome in CLEAN and _held(state, data, "no_wasted_blow") is not None:
         return hits + kept(state, data)
     return hits
+
+
+def _all(state: GameState, data: GameData) -> dict[str, Any]:
+    """All or Nothing's params, once it is called on."""
+    held = one(state, data, "all_or_nothing")
+    assert held is not None
+    return held.params
 
 
 def kept(state: GameState, data: GameData) -> int:
@@ -111,16 +118,16 @@ def kept(state: GameState, data: GameData) -> int:
 def after_attack(sim: Simulation, outcome: Outcome) -> list[str]:
     """No Wasted Blow: a miss is kept, and a clean attack has used up what was."""
     state = sim.state
-    p = _held(state, sim.rules.data, "no_wasted_blow")
-    if p is None:
+    held = _held(state, sim.rules.data, "no_wasted_blow")
+    if held is None:
         return []
     assert state.fight is not None
-    stored, name = kept(state, sim.rules.data), talents.label(state, sim.rules.data)
+    stored, name = kept(state, sim.rules.data), held.label
     if outcome in CLEAN and stored:
         said = f"{name}: {_hits(stored)} from the blows that missed"
         _mark(sim, {_STORED: 0}, said)
         return [f"{said}."]
-    if outcome is Outcome.FAILURE and stored < int(p["most"]):
+    if outcome is Outcome.FAILURE and stored < int(held.params["most"]):
         said = f"{name}: the next clean attack takes {_hits(stored + 1)} more"
         _mark(sim, {_STORED: stored + 1}, said)
         return [f"{said}."]
@@ -134,12 +141,13 @@ def _hits(n: int) -> str:
 def holds_back(sim: Simulation, dropped: int) -> list[str]:
     """Who Is Next: an attack that felled a foe stops every blow of the turn. Empty when it does not."""
     state = sim.state
-    if not dropped or _held(state, sim.rules.data, "who_is_next") is None:
+    held = _held(state, sim.rules.data, "who_is_next")
+    if not dropped or held is None:
         return []
     assert state.fight is not None
     if not state.fight.standing:
         return []
-    said = f"{talents.label(state, sim.rules.data)}: the others hold back this turn"
+    said = f"{held.label}: the others hold back this turn"
     _mark(sim, {}, said)
     return [f"{said}."]
 
@@ -181,7 +189,7 @@ def worsened(state: GameState, data: GameData, act: str | None, outcome: Outcome
     """All or Nothing: called and not clean, so what lands this turn hurts more."""
     if act != ALL or outcome in CLEAN:
         return percent
-    return math.ceil(percent * (100 + int(talents.params(state, data)["worse"])) / 100)
+    return math.ceil(percent * (100 + int(_all(state, data)["worse"])) / 100)
 
 
 def delay(sim: Simulation, percent: int, blows: dict[str, int], over: bool) -> tuple[int, list[str]]:
@@ -190,9 +198,10 @@ def delay(sim: Simulation, percent: int, blows: dict[str, int], over: bool) -> t
     `over` that the character has got away, so nothing owed is ever paid. Returns (the points that
     land now, the words). Marks are in hundredths of a point."""
     state = sim.state
-    if _held(state, sim.rules.data, "late_wounds") is None:
+    held = _held(state, sim.rules.data, "late_wounds")
+    if held is None:
         return percent, []
-    fight, name = state.fight, talents.label(state, sim.rules.data)
+    fight, name = state.fight, held.label
     assert fight is not None
     marks, up = fight.talent_marks, {f.id for f in fight.standing}
     owed = {k.removeprefix(_OWED): n for k, n in marks.items() if k.startswith(_OWED)}
@@ -233,8 +242,8 @@ def owed_now(state: GameState, data: GameData) -> int:
 
 def can_forget(state: GameState, data: GameData) -> list[str]:
     """The fight skills the character could give up to stay standing now; none once it is used this fight."""
-    p = _held(state, data, "skill_for_life")
-    if p is None or state.fight is None or state.fight.talent_uses >= int(p["uses"]):
+    held = _held(state, data, "skill_for_life")
+    if held is None or not talents.fight_left(state, held):
         return []
     rows = known_skills(state, data)
     return [s for s in state.skills if s in rows and talent_draw.in_fights(data, rows[s])]
@@ -246,16 +255,18 @@ def stay_up(sim: Simulation, amount: int) -> int:
     state, data = sim.state, sim.rules.data
     options = can_forget(state, data)
     chosen = sim.forget(options) if options and sim.forget is not None else None
-    if chosen is None or chosen not in options:
+    held = _held(state, data, "skill_for_life")
+    if chosen is None or chosen not in options or held is None:
         return amount
-    keep = max(1, math.ceil(state.max_hp * int(talents.params(state, data)["hp_percent"]) / 100))
+    keep = max(1, math.ceil(state.max_hp * int(held.params["hp_percent"]) / 100))
     row = known_skills(state, data)[chosen]
     sim.emit(
         "skill_forgotten",
         {
             "skill": chosen,
             "skill_name": row.name,
-            "name": talents.label(state, data),
+            "talent": held.id,
+            "name": held.label,
             "heal": max(0, keep - state.hp),
             "hp": keep,
         },
@@ -329,16 +340,15 @@ def can_swear_off(state: GameState, data: GameData) -> list[str]:
 def swear_off(sim: Simulation, wanted: str) -> None:
     """A player command: give one thing up, or `break` it, which silences the Talent (D-207)."""
     state, data = sim.state, sim.rules.data
-    if refusal := talents.refusal(state, data, "swear_off"):
-        raise Rejected(refusal)
-    name, wanted = talents.label(state, data), wanted.strip().lower()
+    held = talents.ready(state, data, "swear_off")
+    name, wanted = held.label, wanted.strip().lower()
     if wanted == "break":
         if not state.sworn_off:
             raise Rejected("nothing has been sworn off")
         sim.emit(
             "sworn_off", {"to": "", "tag": f"{name}: {off_words(data, state.sworn_off)} is taken up again"}
         )
-        talent_limits.silence(sim, name, int(talents.params(state, data)[talent_limits.SILENT]))
+        talent_limits.silence(sim, held)
         return
     if state.sworn_off:
         raise Rejected(
@@ -353,9 +363,9 @@ def swear_off(sim: Simulation, wanted: str) -> None:
     sim.emit("sworn_off", {"to": wanted, "tag": f"{name}: no more {off_words(data, wanted)}"})
 
 
-def now(state: GameState, data: GameData) -> str:
+def now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent is doing at this moment, after its rule on the sheet, with a space in front."""
-    fight, kind = state.fight, talents.kind(state, data)
+    fight, kind = state.fight, held.kind
     if kind == "swear_off":
         if state.sworn_off:
             return f" Given up now: {off_words(data, state.sworn_off)}."
@@ -366,6 +376,6 @@ def now(state: GameState, data: GameData) -> str:
         return f" Due next: {owed} HP, less for each foe out of the fight by then."
     if kind == "no_wasted_blow" and (stored := kept(state, data)):
         return f" Kept now: {stored * foe_hp.hit(state, data)} more HP."
-    if kind == "skill_for_life" and fight.talent_uses:
+    if kind == "skill_for_life" and held.in_fight(state).uses:
         return " Used this fight."
     return ""

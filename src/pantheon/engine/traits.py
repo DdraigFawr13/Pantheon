@@ -69,7 +69,7 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     """
     if skill.pool is None:
         return skill.cost
-    if talents.free_cast(state, data, skill):
+    if talents.free_by(state, data, skill) is not None:
         return 0
     percent = talents.discount_percent(state, data, skill)
     trait = trait_of(state, data)

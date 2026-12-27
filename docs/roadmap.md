@@ -408,7 +408,7 @@ Approved 2026-12-26 (D-252, round `questions-faster-turns-1`; plan and measureme
 Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `docs/specs/levels-spells-talents.md`). S3a, S6a, S7a and S8a come back to the owner with a form or a mock-up before their builds.
 
 - S1 what a spell costs, and what comes back in a fight. **Built 2026-12-27** (D-256 "S1 as built").
-- S2 the engine holds several Talents. **Waits on:** nothing.
+- S2 the engine holds several Talents. **Built 2026-12-27** (D-256 "S2 as built", no change in play).
 - S3a the design of the growth choices and new Talents, with a content form; S3b its build. **Waits on:** S3b on S1, S2 and S3a's form.
 - S4 slower levels. **Waits on:** nothing.
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.

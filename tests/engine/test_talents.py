@@ -21,6 +21,7 @@ from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.world.schemas import Talent
 from pantheon.world.yamlio import read_yaml
+from tests.engine import one_talent
 from tests.engine.test_magic import CHOICES, DATA, FIXTURES, HOUND, RULES, WOLF, fight, force, move, of
 
 _ = force  # The fixture, re-exported for pytest.
@@ -93,15 +94,15 @@ def test_d056_talent_offer_pick_name_and_facet(force: Any) -> None:
         talents.choose_talent(sim, next(t.id for t in TALENTS.talents if t.id not in offered[0]["options"]))
     sim.state.talent_offers.append("bolt_thrift")  # J3's example Talent joins the offer.
     talents.choose_talent(sim, "bolt_thrift")
-    assert sim.state.talent == "bolt_thrift" and sim.state.talent_offers == []
+    assert sim.state.talent_ids == ["bolt_thrift"] and sim.state.talent_offers == []
     with pytest.raises(Rejected, match="already has a Talent"):
         talents.choose_talent(sim, "bolt_thrift")
     for bad in ("X", "Tally 2", "A" * 41, "--"):
         with pytest.raises(Rejected, match="2 to 40"):
             talents.name_talent(sim, bad)
     talents.name_talent(sim, "Tally of the Storm")
-    assert of(sim.events, "talent_named") == [{"name": "Tally of the Storm"}]
-    summary = talents.summary(sim.state, sim.rules.data)
+    assert of(sim.events, "talent_named") == [{"talent": "bolt_thrift", "name": "Tally of the Storm"}]
+    summary = one_talent.summary(sim.state, sim.rules.data)
     assert summary is not None
     assert (summary["name"], summary["rarity"]) == ("Tally of the Storm", "Uncommon")
     assert summary["rule"] == "Your Bolt skills cost 20 % less."
@@ -122,7 +123,7 @@ def test_d056_talent_offer_pick_name_and_facet(force: Any) -> None:
             "name": "Tally of the Storm",
         }
     ]
-    assert talents.params(sim.state, sim.rules.data)["percent"] == 25
+    assert one_talent.params(sim.state, sim.rules.data)["percent"] == 25
 
 
 def test_d056_old_save_gets_one_talent_offer() -> None:
@@ -130,7 +131,7 @@ def test_d056_old_save_gets_one_talent_offer() -> None:
     sim = character("warden")
     sim.emit("talent_offered", {"options": []})  # A save from before creation offered the Talent (D-080).
     old = sim.state.model_copy(deep=True)
-    assert old.talent is None and talents.due(old)
+    assert not old.talents and talents.due(old)
     start = len(sim.events)
     talents.ensure_talent_offer(sim)
     talents.ensure_talent_offer(sim)
@@ -144,7 +145,7 @@ def test_d056_a_talent_chosen_past_tier_one_gets_the_facets_already_reached() ->
         level_up(sim)
     given(sim, "spare_motion")
     assert [p["tier"] for p in of(sim.events, "talent_facet_gained")] == [2, 3]
-    assert talents.params(sim.state, sim.rules.data)["percent"] == 30
+    assert one_talent.params(sim.state, sim.rules.data)["percent"] == 30
 
 
 def test_d056_offers_leave_out_a_talent_its_class_trait_duplicates() -> None:
@@ -190,8 +191,8 @@ def test_d056_extra_target_talent_reaches_one_more_foe_and_holds_with_bind(force
     sim = character("warden", "binding_thread")
     sim.emit("talent_offered", {"options": ["forked_path"]})
     talents.choose_talent(sim, "forked_path")
-    sim.state.talent_facets.clear()
-    sim.state.talent = "forked_path"
+    one_talent.held(sim.state).facets.clear()
+    one_talent.hold(sim.state, "forked_path")
     extra = TALENTS.talents[3].model_copy(update={"params": {"forms": ["bind"], "count": 1}})
     sim.rules = replace(
         T_RULES,
@@ -236,6 +237,7 @@ def test_d056_first_cast_free_pays_the_fights_first_skill_and_cannot_overspend(f
         "cost": 0,
         "cooldown": 0,
         "free": True,
+        "talent": "opening_spark",
     }
     assert not of(first, "overspend_rolled")
     sim.state.mana_spent = sim.state.max_mana  # Whatever the free turn gave back.
@@ -278,6 +280,6 @@ def test_d056_purpose_bonus_adds_to_a_cast_of_its_purpose_outside_fights() -> No
     find = {**persuade, "purpose": "find", "target": "the hidden ledger"}
     with_talent = check_preview(sim.state, sim.rules.data, persuade).chance
     finding = check_preview(sim.state, sim.rules.data, find).chance
-    sim.state.talent = None
+    one_talent.hold(sim.state)
     assert with_talent == check_preview(sim.state, sim.rules.data, persuade).chance + 10
     assert finding == check_preview(sim.state, sim.rules.data, find).chance  # Another purpose gets nothing.

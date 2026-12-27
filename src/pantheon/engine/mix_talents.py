@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from pantheon.engine import affinity, talents
 from pantheon.engine.state import GameState
+from pantheon.engine.talents_held import Held, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill, Talent
 
@@ -47,7 +48,7 @@ def fits(state: GameState, data: GameData, chosen: Talent, skills: Sequence[Skil
 
 def sits(state: GameState, data: GameData) -> str | None:
     """The affinity the spark sits in: the strongest until it has moved."""
-    if talents.kind(state, data) != _SPARK or not affinity.on(state):
+    if not affinity.on(state) or one(state, data, _SPARK) is None:
         return None
     mine = affinity.awake(state)
     kept = state.skill_notes.get(_SPARK, {}).get("at")
@@ -66,9 +67,9 @@ def goes_to(state: GameState, data: GameData, args: FightMove) -> str:
     return found
 
 
-def check_spark(state: GameState, data: GameData, args: FightMove, skill: Skill | None) -> None:
+def check_spark(state: GameState, data: GameData, args: FightMove, name: str, skill: Skill | None) -> None:
     """Refuse a call on it that cannot be, from state alone (GAME-02)."""
-    name, at = talents.label(state, data), sits(state, data)
+    at = sits(state, data)
     if skill is None or not state.cooldowns.get(skill.id):
         raise Rejected(f"{name} is for a skill that is still waiting")
     if at not in skill.affinities:
@@ -90,16 +91,14 @@ def move_spark(sim: Simulation, args: FightMove, name: str) -> str:
 # Three in a Row ---------------------------------------------------------------------------------------------
 
 
-def third(state: GameState, data: GameData, skill: Skill | None) -> bool:
-    """Whether this skill, used now, is the third of three turns in a row that each had one of a different
-    affinity, with the Talent still unspent."""
-    fight = state.fight
-    if fight is None or skill is None or talents.kind(state, data) != _ROW:
-        return False
-    if fight.talent_uses >= int(talents.params(state, data)["uses"]):
-        return False
+def third(state: GameState, data: GameData, skill: Skill | None) -> Held | None:
+    """The Talent, still unspent, if this skill, used now, is the third of three turns in a row that each had
+    one of a different affinity."""
+    fight, held = state.fight, one(state, data, _ROW)
+    if fight is None or skill is None or held is None or not talents.fight_left(state, held):
+        return None
     turns = [fight.used_affinities.get(fight.exchange - n, []) for n in range(1, _TURNS)]
-    return any(len(set(one)) == _TURNS for one in product(skill.affinities, *turns))
+    return held if any(len(set(row)) == _TURNS for row in product(skill.affinities, *turns)) else None
 
 
 def noted(sim: Simulation, skill: Skill | None) -> None:
@@ -107,24 +106,23 @@ def noted(sim: Simulation, skill: Skill | None) -> None:
     state = sim.state
     if state.fight is None or skill is None or not skill.affinities:
         return
-    if talents.kind(state, sim.rules.data) == _ROW:
+    if one(state, sim.rules.data, _ROW) is not None:
         sim.emit("affinities_used", {"exchange": state.fight.exchange, "affinities": list(skill.affinities)})
 
 
-def lands(sim: Simulation) -> None:
+def lands(sim: Simulation, held: Held) -> None:
     """The third one gets the best result: the Talent's use is spent."""
-    name = talents.label(sim.state, sim.rules.data)
-    sim.emit("talent_used", {"talent": sim.state.talent, "name": name, "act": ROW})
+    sim.emit("talent_used", {"talent": held.id, "name": held.label, "act": ROW})
 
 
-def now(state: GameState, data: GameData) -> str:
+def now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent holds at this moment, after its rule on the sheet, with a space in front."""
-    if (at := sits(state, data)) is not None:
+    if held.kind == _SPARK and (at := sits(state, data)) is not None:
         return f" The spark is in {data.affinities.label(at)} now."
     fight = state.fight
-    if talents.kind(state, data) != _ROW or fight is None:
+    if held.kind != _ROW or fight is None:
         return ""
-    if fight.talent_uses >= int(talents.params(state, data)["uses"]):
+    if not talents.fight_left(state, held):
         return " Spent for this fight."
     last, before = (fight.used_affinities.get(fight.exchange - n, []) for n in (1, 2))
     if not last:

@@ -96,7 +96,7 @@ def test_d242_a_waiting_offer_holds_up_no_week() -> None:
 
 @pytest.mark.parametrize("stat", STATS)
 def test_d242_a_quick_start_rolls_a_whole_character_with_that_stat_highest(world: World, stat: str) -> None:
-    seen: dict[str, set[Any]] = {"people": set(), "origin": set(), "profession": set(), "talent": set()}
+    seen: dict[str, set[Any]] = {"people": set(), "origin": set(), "profession": set(), "talent_ids": set()}
     for seed in range(1, 26):
         sim = Simulation(GameState(), RngStreams.from_seed(seed), _rules(world), 0)
         create_character(sim, quick.roll(sim, "Wren", stat))
@@ -104,10 +104,10 @@ def test_d242_a_quick_start_rolls_a_whole_character_with_that_stat_highest(world
         state = sim.state
         assert all(state.stats[s] < state.stats[stat] for s in STATS if s != stat)
         assert state.quick and state.ruleset == "affinity" and not state.fated and 16 <= state.age <= 30
-        assert state.talent and state.profession and not state.skill_offers and not state.talent_offers
+        assert state.talents and state.profession and not state.skill_offers and not state.talent_offers
         assert not (state.discovery_offer or state.lesson_offer or state.rare_offer or state.free_points)
         for key, values in seen.items():
-            values.add(getattr(state, key))
+            values.add(str(getattr(state, key)))
     assert all(len(values) > 2 for values in seen.values())
 
 

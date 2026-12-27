@@ -7,13 +7,14 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import affinity, foe_hp, legend_fights, progression, talent_days, talents
+from pantheon.engine import affinity, foe_hp, legend_fights, progression, talent_days
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import Train, apply_tool, check_preview, training_terms
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.words import move_rule
+from tests.engine import one_talent
 from tests.engine.test_legendary_d207 import days
 from tests.engine.test_magic import HOUND, WOLF, force, move, of
 from tests.engine.test_talent_moves_d197 import DATA, fight, held, hurt, refused
@@ -38,7 +39,7 @@ def hits(done: dict[str, Any], foe: str = "f1") -> int:
 
 
 def rule(sim: Simulation) -> str:
-    found = talents.summary(sim.state, DATA)
+    found = one_talent.summary(sim.state, DATA)
     assert found is not None
     return str(found["rule"])
 
@@ -253,7 +254,7 @@ def test_d207_no_wasted_blow_keeps_two_misses_for_a_clean_hit(force: Any) -> Non
     force(SUCCESS)
     assert hits(move(sim, **attack)) == 3
     assert hits(move(sim, **attack)) == 1
-    assert replay(sim.events).talent == "no_wasted_blow"
+    assert replay(sim.events).talent_ids == ["no_wasted_blow"]
 
 
 def test_d207_no_wasted_blow_is_gone_with_the_fight(force: Any) -> None:
@@ -282,7 +283,7 @@ def test_d207_who_is_next_stops_the_rest_after_a_kill(force: Any, talent: str, l
     struck(sim, "strike", "strike")
     force(FAILURE)
     assert move(sim, move="guard")["result"]["damage"] > 0  # Only that turn.
-    assert replay(sim.events).talent == talent
+    assert replay(sim.events).talent_ids == [talent]
 
 
 # Two at Once ------------------------------------------------------------------------------------------------

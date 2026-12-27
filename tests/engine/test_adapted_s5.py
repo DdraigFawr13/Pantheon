@@ -22,6 +22,7 @@ from pantheon.ui.cli.app import ledger_lines
 from pantheon.world import adapted
 from pantheon.world.loader import load_data
 from tests.conftest import WORLD, WORLD_DIR
+from tests.engine import one_talent
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, WOLF, fight, force, move, of
 from tests.engine.test_rest_skills_regions import assert_replays, call, turn
@@ -83,9 +84,9 @@ def test_d216_who_holds_a_retired_talent_keeps_it(old: str) -> None:
     row = DATA.talent_of(old)
     assert row is not None
     sim.emit("talent_chosen", {"talent": old, "name": "Mine", "rarity": row.rarity, "settled": True})
-    assert talents.kind(sim.state, DATA) == row.kind
-    said = talent_cards.talent_view(sim.state, DATA)
-    assert said is not None and said["about"]["lead"]
+    assert one_talent.kind(sim.state, DATA) == row.kind
+    (said,) = talent_cards.talent_views(sim.state, DATA)
+    assert said["about"]["lead"]
 
 
 @pytest.mark.parametrize("old", sorted(OLD))
@@ -403,7 +404,7 @@ def same(sim: Simulation) -> bool:
 
 
 def told_sheet(sim: Simulation) -> str:
-    return str(talents.summary(sim.state, DATA))
+    return str(one_talent.summary(sim.state, DATA))
 
 
 def test_d216_looking_changes_no_later_roll() -> None:

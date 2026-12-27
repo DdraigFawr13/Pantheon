@@ -16,6 +16,7 @@ from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.engine.traits import skill_cost
+from tests.engine import one_talent
 from tests.engine.test_magic import CHOICES, FIXTURES, HOUND, WOLF, _skill, force, of
 from tests.engine.test_talents import T_RULES
 
@@ -150,22 +151,22 @@ def test_d156_momentum_builds_on_clean_hits_caps_and_a_miss_resets(force: Any) -
     force(Outcome.SUCCESS)
     first = _move(sim, move="attack", target="f1")
     assert _bonus(first["events"]) == [] and sim.state.fight is not None
-    assert sim.state.fight.streak == 5
+    assert one_talent.mark(sim.state).streak == 5
     _intent(sim, "strike")
     second = _move(sim, move="attack", target="f1")
     assert _bonus(second["events"]) == [["Mine", 5]]
-    assert sim.state.fight is not None and sim.state.fight.streak == 10
+    assert sim.state.fight is not None and one_talent.mark(sim.state).streak == 10
     _intent(sim, "strike")
     _move(sim, move="attack", target="f1")
-    assert sim.state.fight is not None and sim.state.fight.streak == 10  # The cap.
+    assert sim.state.fight is not None and one_talent.mark(sim.state).streak == 10  # The cap.
     _intent(sim, "strike")
     guard = _move(sim, move="guard")
     assert _bonus(guard["events"]) == [["Mine", 10]]  # Every check while it lasts.
     force(Outcome.SUCCESS_AT_COST)
     _intent(sim, "strike")
     _move(sim, move="attack", target="f1")
-    assert sim.state.fight is not None and sim.state.fight.streak == 0
-    marks = [p["talent"] for p in of(sim.events, "exchange_ended") if "talent" in p]
+    assert sim.state.fight is not None and one_talent.mark(sim.state).streak == 0
+    marks = [p["talents"]["follow_through"] for p in of(sim.events, "exchange_ended") if "talents" in p]
     assert marks == [{"streak": 5}, {"streak": 10}, {"streak": 10}, {"streak": 0}]
 
 
@@ -173,17 +174,17 @@ def test_d156_a_tied_momentum_builds_only_on_its_affinities_skills(force: Any) -
     sim = _fight(_character("rock_fist", "iron_strike", talent="rolling_stone"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="attack", target="f1", skill="iron_strike")
-    assert sim.state.fight is not None and sim.state.fight.streak == 0
+    assert sim.state.fight is not None and one_talent.mark(sim.state).streak == 0
     _intent(sim, "strike")
     _move(sim, move="attack", target="f1", skill="rock_fist")
-    assert sim.state.fight is not None and sim.state.fight.streak == 5
+    assert sim.state.fight is not None and one_talent.mark(sim.state).streak == 5
 
 
 def test_d156_momentum_grows_its_cap_each_tier() -> None:
     sim = _character(talent="follow_through")
     while sim.state.level < 11:
         level_up(sim)
-    assert talents.params(sim.state, RULES.data)["cap"] == 15
+    assert one_talent.params(sim.state, RULES.data)["cap"] == 15
 
 
 # Riposte ---------------------------------------------------------------------------------------------------
@@ -195,11 +196,11 @@ def test_d156_riposte_after_a_guard_that_stops_every_blow(force: Any) -> None:
     force(Outcome.SUCCESS)
     guard = _move(sim, move="guard")
     assert guard["result"]["damage"] == 0
-    assert sim.state.fight is not None and sim.state.fight.riposte
+    assert sim.state.fight is not None and one_talent.mark(sim.state).riposte
     _intent(sim, "strike")
     attack = _move(sim, move="attack", target="f1")
     assert _bonus(attack["events"]) == [["Mine", 10]]
-    assert sim.state.fight is not None and not sim.state.fight.riposte
+    assert sim.state.fight is not None and not one_talent.mark(sim.state).riposte
     _intent(sim, "strike")
     assert _bonus(_move(sim, move="attack", target="f1")["events"]) == []
 
@@ -209,21 +210,21 @@ def test_d156_riposte_waits_for_a_full_stop(force: Any) -> None:
     sim = _fight(_character(talent="turned_edge"), "strike")
     force(Outcome.FAILURE)
     assert _move(sim, move="guard")["result"]["damage"]
-    assert sim.state.fight is not None and not sim.state.fight.riposte
+    assert sim.state.fight is not None and not one_talent.mark(sim.state).riposte
     force(Outcome.SUCCESS)
     _intent(sim, "guard")
     _move(sim, move="guard")
-    assert sim.state.fight is not None and not sim.state.fight.riposte
+    assert sim.state.fight is not None and not one_talent.mark(sim.state).riposte
 
 
 def test_d156_a_tied_riposte_needs_its_affinities_guard(force: Any) -> None:
     sim = _fight(_character("iron_wall", talent="iron_answer"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="guard")
-    assert sim.state.fight is not None and not sim.state.fight.riposte
+    assert sim.state.fight is not None and not one_talent.mark(sim.state).riposte
     _intent(sim, "strike")
     _move(sim, move="guard", skill="iron_wall")
-    assert sim.state.fight is not None and sim.state.fight.riposte
+    assert sim.state.fight is not None and one_talent.mark(sim.state).riposte
 
 
 # Echo ------------------------------------------------------------------------------------------------------
@@ -236,16 +237,18 @@ def test_d156_echo_cuts_the_next_same_form_skill_rounded_down_never_below_one(fo
     spark = _skill_named("spark_bolt")
     force(Outcome.SUCCESS)
     _move(sim, move="attack", target="f1", skill="spark_bolt")  # Not a Song skill: nothing to echo.
-    assert sim.state.fight is not None and sim.state.fight.echo_form is None
+    assert sim.state.fight is not None and one_talent.mark(sim.state).echo_form is None
     _intent(sim, "strike")
     _move(sim, move="attack", target="f1", skill="song_bolt")
-    assert sim.state.fight is not None and sim.state.fight.echo_form == "bolt"
+    assert sim.state.fight is not None and one_talent.mark(sim.state).echo_form == "bolt"
     assert skill_cost(sim.state, data, spark) == 2
     assert skill_cost(sim.state, data, _skill_named("tideward")) == 5
     _intent(sim, "strike")
     spent = of(_move(sim, move="attack", target="f1", skill="spark_bolt")["events"], "skill_spent")
     assert spent[0]["cost"] == 2
-    assert sim.state.fight is not None and sim.state.fight.echo_form is None  # Spark is no Song skill.
+    assert (
+        sim.state.fight is not None and one_talent.mark(sim.state).echo_form is None
+    )  # Spark is no Song skill.
     assert talents.echo_cost(sim.state, data, spark, 1) == 1
 
 
@@ -253,12 +256,12 @@ def test_d156_echo_a_costly_skill_clears_it(force: Any) -> None:
     sim = _fight(_character("spark_bolt", talent="practised_form"), "strike")
     force(Outcome.SUCCESS)
     _move(sim, move="attack", target="f1", skill="spark_bolt")
-    assert sim.state.fight is not None and sim.state.fight.echo_form == "bolt"
+    assert sim.state.fight is not None and one_talent.mark(sim.state).echo_form == "bolt"
     assert skill_cost(sim.state, RULES.data, _skill_named("spark_bolt")) == 3  # 5 less a quarter, down.
     force(Outcome.FAILURE)
     _intent(sim, "strike")
     _move(sim, move="attack", target="f1", skill="spark_bolt")
-    assert sim.state.fight is not None and sim.state.fight.echo_form is None
+    assert sim.state.fight is not None and one_talent.mark(sim.state).echo_form is None
 
 
 # Windfall --------------------------------------------------------------------------------------------------
@@ -297,10 +300,10 @@ def test_d156_tradecraft_adds_to_its_works_only(force: Any) -> None:
     assert done.accepted, done.reason
     assert ["Mine", 10] in of(sure.events, "check_resolved")[-1]["bonuses"]
     green = _character(talent="green_thumb", profession="herbalist")
-    assert talents.work_bonus(green.state, RULES.data, "gather") == ("Mine", 15)
-    assert talents.work_bonus(green.state, RULES.data, "craft") is None
+    assert talents.work_bonuses(green.state, RULES.data, "gather") == [("Mine", 15)]
+    assert talents.work_bonuses(green.state, RULES.data, "craft") == []
     green.state.profession = None
-    assert talents.work_bonus(green.state, RULES.data, "gather") is None
+    assert talents.work_bonuses(green.state, RULES.data, "gather") == []
 
 
 def test_d156_old_exchange_events_replay_without_marks(force: Any) -> None:
@@ -308,7 +311,7 @@ def test_d156_old_exchange_events_replay_without_marks(force: Any) -> None:
     sim = _fight(_character(), "strike", foes=(WOLF,), tough=False)
     force(Outcome.SUCCESS)
     _move(sim, move="guard")
-    assert all("talent" not in p for p in of(sim.events, "exchange_ended"))
+    assert all("talent" not in p and "talents" not in p for p in of(sim.events, "exchange_ended"))
     state = replay(sim.events)
     assert state.fight is not None
-    assert (state.fight.streak, state.fight.riposte, state.fight.echo_form) == (0, False, None)
+    assert state.fight.talents == {}

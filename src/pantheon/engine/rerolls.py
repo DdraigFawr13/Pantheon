@@ -18,7 +18,7 @@ from pantheon.world.schemas import GameData
 def talent_hands(sheet: GameState, data: GameData, seed: int, count: int) -> list[list[str]]:
     """The offers "Reroll Talents" goes through after the character's own. `sheet` is the character as
     creation left it, so a pick made since then changes none of them."""
-    if data.talents is None or sheet.talent is not None or not sheet.talent_offers or stale(sheet):
+    if data.talents is None or sheet.talents or not sheet.talent_offers or stale(sheet):
         return []
     seeds = reroll_seeds(seed, count, "talents")
     return [talent_draw.draw(sheet, data, RngStreams.from_seed(s), False) for s in seeds]

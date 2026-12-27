@@ -2362,12 +2362,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }), "None yet. In a fight, type how a spell should change, such as \"make the fire spread\"."));
     const titles = (s.titles || []).length ? card("Titles") : null;
     if (titles) titles.append(list(s.titles.map((t) => { const li = el("li"); li.append(el("strong", null, t.name)); if (t.about) li.append(about(t.about)); return li; }), ""));
-    const talent = s.talent ? card(s.talent.name, `Talent · ${s.talent.rarity}`) : null;
-    if (talent) talent.classList.add("talent");
-    if (talent) {
-      if (s.talent.about) talent.append(about(s.talent.about)); else talent.append(el("div", "talentrule", s.talent.rule));
-      if (s.talent.now) talent.append(el("div", "sub", s.talent.now));
-      if (s.talent.next && !s.talent.about) talent.append(el("div", "sub", s.talent.next));
+    // `talents` comes only with several (D-256); `talent` is then the first of them.
+    const talent = new DocumentFragment();
+    for (const t of (s.talents || [s.talent]).filter(Boolean)) {
+      const c = card(t.name, `Talent · ${t.rarity}`);
+      c.classList.add("talent");
+      if (t.about) c.append(about(t.about)); else c.append(el("div", "talentrule", t.rule));
+      if (t.now) c.append(el("div", "sub", t.now));
+      if (t.next && !t.about) c.append(el("div", "sub", t.next));
+      talent.append(c);
     }
     // Spells cast outside a fight that still wait or still hold (MP.S3).
     const lasting = (s.lasting || []).length ? card("Spells still with you", "", "These spells still work. They stop when you take a full rest or a new day starts.") : null;
