@@ -11,10 +11,12 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Any
 
+from pantheon.engine import legend_back
+from pantheon.engine.state import GameState, replay
 from pantheon.evals.calibration import Judge
 from pantheon.evals.scenario import Answer, Scenario, usable
 from pantheon.memory.scenes import hidden_lines
-from pantheon.narrator.assemble import SCENE_LENGTH, SCENE_MAX_WORDS, SCENE_MIN_WORDS
+from pantheon.narrator import lengths
 from pantheon.narrator.notices import scene_words
 from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.world.loader import World
@@ -171,17 +173,35 @@ def _refused(done: list[Played]) -> Row:
     return _verdict("E2", [at for at, n in tries if n] if over else [], detail)
 
 
+def _asked(play: Played) -> dict[int, lengths.Length]:
+    """The length each turn was asked for, from the save's own events (D-260)."""
+    asked, state = {}, GameState()
+    live = list(legend_back.live(play.events))
+    for turn in sorted({int(e["turn"]) for e in play.events}):
+        mine = [(e["type"], e["payload"]) for e in live if e["turn"] == turn]
+        after = replay(mine, state)
+        asked[turn] = lengths.of_turn(state, after, [type_ for type_, _ in mine])
+        state = after
+    return asked
+
+
 def _length(done: list[Played]) -> Row:
-    counts = [(p.at(t.turn), scene_words(t.narration)) for p in done for t in p.turns if not t.is_fallback]
-    if not counts:  # A fallback's text is the engine's; E4 names it.
+    """Most turns stand inside the length they were asked for; the odd one may miss it."""
+    counts, wrong = [], []
+    for play in done:
+        asked = _asked(play)
+        for turn in play.turns:
+            if turn.is_fallback:  # Its text is the engine's; E4 names it.
+                continue
+            words = scene_words(turn.narration)
+            counts.append(words)
+            wanted = asked.get(turn.turn, lengths.EITHER)
+            if not wanted.low <= words <= wanted.high:
+                wrong.append(play.at(turn.turn))
+    if not counts:
         return Row("E6", NOT_PLAYED, "no turn written by the narrator")
-    middle = median(n for _, n in counts)
-    detail = f"median {middle:g} words a turn; the rule is {SCENE_LENGTH}"
-    if middle > SCENE_MAX_WORDS:
-        return _verdict("E6", [at for at, n in counts if n > SCENE_MAX_WORDS], detail)
-    if middle < SCENE_MIN_WORDS:
-        return _verdict("E6", [at for at, n in counts if n < SCENE_MIN_WORDS], detail)
-    return Row("E6", PASS, detail)
+    detail = f"median {median(counts):g} words a turn; {len(wrong)} of {len(counts)} outside their length"
+    return _verdict("E6", wrong if 2 * len(wrong) > len(counts) else [], detail)
 
 
 def _expected(rule: str, done: list[Played]) -> Row:

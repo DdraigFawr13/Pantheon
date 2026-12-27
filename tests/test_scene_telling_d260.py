@@ -1,0 +1,181 @@
+"""MV.S5c (D-260): a scene that reaches a floor or a foe is told by a narrator who has read what it is like,
+and each scene is asked for the length its moment is worth."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pantheon.engine.state import GameState
+from pantheon.narrator import arrivals, lengths
+from pantheon.narrator.assemble import _PROMPT, reminder
+from pantheon.storage.db import Database
+from tests.engine.test_rest_skills_regions import call, turn
+from tests.narrator.test_places_and_monsters_d260 import BELOW, PACK, STAIR, TOP, codex, fighting, inside
+from tests.test_finish_d160 import SUGGESTED, finish, turn_file
+from tests.test_session import Game
+
+PROSE = "The steps went down into the dark, and the water ran beside them."
+GO_IN = {"name": "enter_rift", "args": {"rift": STAIR.id, "reason": "down the steps"}}
+RATS = {
+    "name": "start_fight",
+    "args": {
+        "foes": [
+            {"name": f"Rat {n}", "tier": 1, "threat": "minion", "kind": k} for n, k in enumerate(PACK, 1)
+        ],
+        "reason": "they come",
+    },
+}
+
+
+@pytest.fixture
+def game(tmp_path: Path, capsys: Any) -> Game:
+    """A game at the mill, one step above the Sunken Stair, with a turn begun."""
+    game = Game(tmp_path, capsys)
+    game.started()
+    code, out = game("begin", "I walk to the mill")
+    assert code == 0, out
+    there = {"name": "travel_to", "args": {"place": STAIR.place, "reason": "the mill"}}
+    if game.state()[0].place != STAIR.place:
+        code, out = finish(
+            game, "She came to the mill and stopped at the top of the steps.", [there, SUGGESTED]
+        )
+        assert code == 0, out
+        assert game("begin", "I go down the steps")[0] == 0
+    return game
+
+
+def look(game: Game, *calls: dict[str, Any]) -> tuple[int, str]:
+    path = game.db.with_name("calls.json")
+    path.write_text(json.dumps(calls), encoding="utf-8")
+    code, out = game("look", str(path))
+    return code, " ".join(out.split())
+
+
+def test_d260_look_describes_the_floor_the_calls_reach_and_records_nothing(game: Game) -> None:
+    before = game.state()
+    code, out = look(game, GO_IN)
+    assert code == 0 and TOP.text in out and BELOW.text not in out
+    assert game.state() == before and turn_file(game)["calls"] == [] and not turn_file(game)["rejections"]
+    code, out = finish(game, PROSE, [GO_IN, SUGGESTED])
+    assert code == 0, out  # Seen first, so nothing stops it.
+    assert "(400 to 550 words asked)" in out
+
+
+def test_d260_look_describes_the_foes_of_the_fight_the_calls_start(game: Game) -> None:
+    code, out = look(game, GO_IN, RATS)
+    assert code == 0 and out.count(codex("mill_rats")) == 1 and TOP.text in out
+
+
+def test_d260_look_tells_nothing_of_a_floor_that_cannot_be_reached_now(game: Game) -> None:
+    down = {"name": "descend", "args": {"reason": "further"}}
+    for calls in ((down,), (GO_IN, down)):  # Not inside; then not clear.
+        code, out = look(game, *calls)
+        assert code == 1 and "would be refused" in out
+        assert not [f.n for f in STAIR.floors if f.text in out]
+    assert not turn_file(game)["rejections"]
+
+
+def test_d260_finish_stops_once_when_the_scene_was_written_unseen(game: Game) -> None:
+    code, out = finish(game, PROSE, [GO_IN, SUGGESTED])
+    assert code == 1 and TOP.text in " ".join(out.split()) and "no try was used" in out
+    held = turn_file(game)
+    assert held["calls"] == [] and held["narration"] is None and not held["rejections"]
+    code, out = finish(game, PROSE + " They were slick.", [GO_IN, SUGGESTED])
+    assert code == 0, out
+
+
+def test_d260_what_look_described_is_where_the_scene_goes(game: Game) -> None:
+    assert look(game, GO_IN)[0] == 0
+    code, out = finish(game, PROSE, [SUGGESTED])
+    assert code == 1 and "no longer lead there" in out
+    assert game("abandon")[0] == 0  # The player can still turn back.
+
+
+def test_d260_the_brief_points_at_look_only_near_a_rift(tmp_path: Path, capsys: Any, game: Game) -> None:
+    game("abandon")
+    assert "session look" in game("begin", "I go down the steps")[1]
+    far = Game(tmp_path / "far", capsys)
+    far.db.parent.mkdir()
+    far.started()
+    if far.state()[0].place != STAIR.place and far.state()[0].rift is None:
+        assert "session look" not in far("begin", "I wait")[1]
+
+
+def test_d260_a_fight_is_long_when_it_starts_turns_or_ends_and_short_between() -> None:
+    quiet, fight = inside().state, fighting(*PACK).state
+    asked = lengths.of_turn
+    assert asked(quiet, quiet, []) is lengths.EITHER
+    assert asked(quiet, fight, ["fight_started"]) is lengths.LONG
+    assert asked(fight, fight, ["check_resolved"]) is lengths.SHORT
+    assert asked(fight, quiet, ["fight_ended"]) is lengths.LONG
+    fell = fight.model_copy(update={"downed": True})
+    assert asked(fight, fell, []) is lengths.LONG and "turns the fight" in lengths.outcome_note(
+        fight, fell, []
+    )
+    assert "ends the fight" in lengths.outcome_note(fight, quiet, ["fight_ended"])
+    assert (
+        lengths.outcome_note(fight, fight, []) == "" == lengths.outcome_note(quiet, fight, ["fight_started"])
+    )
+
+
+def test_d260_a_fight_turns_when_its_strongest_foe_falls_and_weaker_ones_stay() -> None:
+    def left(before: GameState, down: int) -> GameState:
+        after = before.model_copy(deep=True)
+        assert after.fight is not None
+        after.fight.foes[down].hp = 0
+        return after
+
+    pack = fighting(*PACK).state
+    assert not lengths.turned(pack, left(pack, 0))  # One rat of a pack is no turn.
+    mixed = pack.model_copy(deep=True)
+    assert mixed.fight is not None
+    mixed.fight.foes[0].max_hp *= 3
+    assert lengths.turned(mixed, left(mixed, 0)) and not lengths.turned(mixed, left(mixed, 1))
+    weakened = pack.model_copy(deep=True)  # The eel left stranded by a plan is still the bigger foe.
+    assert weakened.fight is not None
+    foe = weakened.fight.foes[0]
+    foe.was = "standard" if foe.threat == "minion" else "elite"
+    assert lengths.turned(weakened, left(weakened, 0)) and not lengths.turned(weakened, left(weakened, 1))
+
+
+def test_d260_the_brief_asks_for_the_short_length_in_a_fight_and_both_outside() -> None:
+    assert lengths.LONG.words not in reminder(fighting(*PACK).state, [])
+    outside = reminder(inside().state, [])
+    assert lengths.SHORT.words in outside and lengths.LONG.words in outside and "talk that matters" in outside
+
+
+def test_d260_a_floor_reached_through_the_engine_is_found_from_its_events() -> None:
+    sim = inside()
+    assert arrivals.reached(sim) == {}  # That was a turn ago.
+    call(sim, "leave_rift", reason="up")
+    sim = turn(sim)
+    call(sim, "enter_rift", rift=STAIR.id, reason="down")
+    assert list(arrivals.reached(sim)) == [f"floor:{STAIR.id}:{TOP.n}"]
+
+
+def test_d260_the_prompt_holds_the_design() -> None:
+    text = _PROMPT.read_text(encoding="utf-8")
+    for words in (
+        "## How a scene is told",
+        "This is no list to work through",
+        "never by a clumsy character",
+        "They never hurt or hinder a foe",
+        "wants something from it",
+        "mostly things to say to that person",
+        "never as a grade, a number, a comparison or advice",
+        "once for the foe and not once for each move",
+        "Never a lecture",
+    ):
+        assert words in text
+
+
+def test_d260_a_saved_turn_is_graded_by_its_own_length(game: Game) -> None:
+    from pantheon.evals.grade import _asked, read
+
+    look(game, GO_IN)
+    assert finish(game, PROSE, [GO_IN, SUGGESTED])[0] == 0
+    with Database.open(game.db) as db:
+        asked = _asked(read(db, db.latest_timeline() or ""))
+    assert asked[max(asked)] is lengths.LONG
