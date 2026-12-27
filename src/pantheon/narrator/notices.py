@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import ODDS_BANDS, odds_words, reason_words, shown_chance
-from pantheon.engine.offers import plan_words
+from pantheon.engine.checks import FAR_BEYOND, MINUS, NO_ROLL, ODDS_BANDS, signed, sum_words
+from pantheon.engine.offers import plan_part
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
 
@@ -15,31 +15,31 @@ _LEFTOVER = re.compile(r"[ \t]*" + re.escape(CHECK_MARKER) + r"[ \t]*\n*")
 _STAT = "(?:" + "|".join(stat.capitalize() for stat in STATS) + ")"
 _WORD = "(?:" + "|".join(word for _, word in ODDS_BANDS) + ")"
 _BAND = rf"(?:{_WORD}(?: \d+%)?|no chance|\d+%)"
-# What the engine prints into the prose, in today's wording ("fair 59%"), the word alone (before D-237) and
-# the number alone (before D-080): a dice line, and an approach's odds. The novel cuts both (MEM-05).
+# What the engine prints into the prose: a dice line, and the modifier on an approach ("Vigor +3").
+# Scenes saved before D-259 hold odds there: "fair 59%", the word alone (before D-237) or the number alone
+# (before D-080). The novel cuts them all (MEM-05).
 NOTICE = re.compile(rf"\*\*\*(?:{_STAT} check\b|Rerolled:)[^*\n]*\*\*\*")
-ODDS_MARK = re.compile(rf"\((?:no roll|{_STAT} {_BAND})\)")
+ODDS_MARK = re.compile(rf"\((?:{NO_ROLL}|{_STAT} (?:[+{MINUS}]\d+|{FAR_BEYOND}|{_BAND}))\)")
 
 
 def scene_words(narration: str) -> int:
-    """A turn's words without the engine's dice notices and odds marks."""
+    """A turn's words without the engine's dice notices and marks."""
     return len(ODDS_MARK.sub(" ", NOTICE.sub(" ", narration)).split())
 
 
 def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = "") -> str:
-    """The dice line. That of a Trial of one roll says how it ended: there a success at a cost failed it.
-    That of a step says, after the roll, what it did (`step`)."""
+    """The dice line: "Vigor check: 14 + 3 = 17, needed 13: success" (D-259). That of a
+    Trial of one roll says how it ended: there a success at a cost failed it. That of a step says, after the
+    roll, what it did (`step`)."""
     outcome = trial or str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
     outcome += step
     stat = str(payload["stat"]).capitalize()
     if payload.get("automatic"):
-        lost = payload["outcome"] == "failure"  # In words a player knows, never "the tier gap" (D-242).
-        band, gap = ("no chance", "this is far above you") if lost else ("certain", "you are far above this")
-        return f"***{stat} check: {band}, {outcome}, {gap}***"
-    # The odds as they stood before it, and the outcome; never the roll (D-080, D-237).
-    band = odds_words(shown_chance(int(payload["chance"]), int(payload.get("second_adds", 0))))
+        if payload["outcome"] == "failure":  # In words a player knows, never "the tier gap" (D-242).
+            return f"***{stat} check: {FAR_BEYOND}, {outcome}***"
+        return f"***{stat} check: {NO_ROLL}, {outcome}, you are far above this***"
     if payload.get("put_away") or payload.get("kept_used"):  # Saved Luck (D-207).
         kept = "the roll put away" if payload.get("put_away") else "the roll you kept"
         outcome += f", {kept} with {payload.get('put_away') or payload['kept_used']}"
@@ -48,14 +48,16 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
         outcome += f", {how} with {second['name']}"
     if payload.get("saved_by"):  # A failure by little (MF16).
         outcome += f", a failure that {payload['saved_by']} saved"
-    named = [(name, amount) for name, amount in payload.get("bonuses", [])]
-    helps = reason_words(named, helps=True)
-    if payload.get("plan"):  # What the player's plan did, first (MF8.S4).
-        credit = plan_words(payload["plan"], str(payload["difficulty"]), payload["without_plan"])
-        helps = f"{credit}, {helps}" if helps else credit
-    sides = (("for you", helps), ("against you", reason_words(named, helps=False)))
-    why = "; ".join(f"{side}: {words}" for side, words in sides if words)  # In words, as on the card (D-188).
-    return f"***{stat} check: {band}, {outcome}{f' ({why})' if why else ''}***"
+    if payload.get("plan") and payload.get("plan_steps"):  # What the player's plan did (MF8.S4).
+        outcome += f" ({plan_part(payload['plan'])} {signed(int(payload['plan_steps']))})"
+    return f"***{stat} check: {roll_sum(payload)}{outcome}***"
+
+
+def roll_sum(payload: dict[str, Any]) -> str:
+    """The roll as the player reads it, with a colon behind it; empty for one made before D-259."""
+    if payload.get("modifier") is None or payload.get("roll") is None:
+        return ""
+    return sum_words(int(payload["roll"]), int(payload["modifier"]), int(payload["needed"])) + ": "
 
 
 def trial_result(events: list[EventRecord]) -> str | None:
@@ -76,13 +78,14 @@ def step_result(events: list[EventRecord], check_id: str) -> str:
 
 
 def reroll_notice(payload: dict[str, Any]) -> str:
-    """A Fair Wager reroll (D-059): the second roll's outcome, which binds; the roll is not shown (D-080).
+    """A Fair Wager reroll (D-059): the second roll and its outcome, which binds.
     A `toll` Talent's bought success says the Talent's name instead (D-197), as does another way's (D-207)."""
     outcome = str(payload["outcome"]).replace("_", " ") + (
         " + complication" if payload.get("complication") else ""
     )
     out = f"; it comes out {payload['comes_out']}" if payload.get("comes_out") else ""
-    return f"***{payload.get('toll') or payload.get('way') or 'Rerolled'}: {outcome}{out}***"
+    rolled = "" if payload.get("toll") else roll_sum(payload)
+    return f"***{payload.get('toll') or payload.get('way') or 'Rerolled'}: {rolled}{outcome}{out}***"
 
 
 def place_notices(text: str, events: list[EventRecord]) -> str:

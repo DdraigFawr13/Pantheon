@@ -399,7 +399,7 @@ def _look(sim: Simulation, held: Held) -> None:
     ally = fight.ally
     if held.way(2) and ally is not None and ally.hits_left:  # D-257.
         roll = sim.rng.roll("companion", 100)
-        tag = f"{name}: with {ally.name}'s next roll, {worth(roll)}"
+        tag = f"{name}: {ally.name}'s next roll is {worth(roll)}"
         sim.emit("talent_marked", {"set": {ALLY_NEXT: roll}, "tag": tag})
 
 
@@ -409,21 +409,21 @@ def _swap_rolls(sim: Simulation, held: Held) -> None:
     mine, theirs = next_roll(sim.state), fight.talent_marks.get(ALLY_NEXT) if fight is not None else None
     if not mine or not theirs:
         raise Rejected("both rolls must have been seen, and neither used yet")
-    tag = f"{held.label}: the rolls change places. With yours, {worth(theirs)}"
+    tag = f"{held.label}: the rolls change places. Yours is now {worth(theirs)}"
     sim.emit("talent_marked", {"set": {_NEXT: theirs, ALLY_NEXT: mine}, "tag": tag})
 
 
 def see_roll(sim: Simulation, name: str) -> None:
     """The next roll of the fight is made now, and the player is told what it is good for."""
     roll = sim.rng.roll("checks", 100)
-    sim.emit("talent_marked", {"set": {_NEXT: roll}, "tag": f"{name}: with your next roll, {worth(roll)}"})
+    sim.emit("talent_marked", {"set": {_NEXT: roll}, "tag": f"{name}: your next roll is {worth(roll)}"})
 
 
 def worth(roll: int) -> str:
-    """What a roll is good for, in the words of the odds and never the number (D-080 (18))."""
+    """The roll as the die the player reads (D-259)."""
     from pantheon.engine import legend_rolls  # It imports the skills' rules.
 
-    return "almost everything fails" if roll > 95 else legend_rolls.worth(roll)
+    return legend_rolls.worth(roll)
 
 
 def next_roll(state: GameState) -> int | None:

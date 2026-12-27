@@ -54,14 +54,15 @@ def test_d036_the_odds_shown_are_the_odds_rolled(
 
 
 @pytest.mark.parametrize(("chance", "shown"), [(-40, 5), (3, 5), (62, 62), (140, 100)])
-def test_d036_the_shown_chance_respects_the_always_succeed_band(chance: int, shown: int) -> None:
+def test_d036_the_chance_as_it_plays_respects_the_always_succeed_band(chance: int, shown: int) -> None:
     odds = check_odds(CheckRequest(Difficulty.ROUTINE, 80, 0, 4, 4, Approach.OTHER))
-    assert dataclasses.replace(odds, chance=chance).shown == shown
+    assert dataclasses.replace(odds, chance=chance).percent == shown
 
 
-def test_d036_a_settled_check_has_no_chance_to_show() -> None:
+def test_d036_a_settled_check_has_no_modifier_to_show() -> None:
     certain = check_odds(CheckRequest(Difficulty.ROUTINE, 20, 0, 4, 1, Approach.OTHER))
-    assert certain.outcome is Outcome.SUCCESS and certain.chance is None and certain.shown is None
+    assert certain.outcome is Outcome.SUCCESS and certain.chance is None and certain.modifier is None
+    assert certain.words == "no roll" and certain.percent == 100
 
 
 class FixedRolls(RngStreams):
@@ -318,7 +319,8 @@ def test_eng03_same_seed_and_inputs_give_the_same_results() -> None:
         return hashlib.sha256(log.encode()).hexdigest()
 
     # The pinned hash also proves Linux CI and the owner's Windows PC agree (D-021).
-    assert run() == run() == "5c015f5cc79244ae1aaf908d3a6ce43abae57461f5bdb1044770f46e0d588e11"
+    # Pinned again when the chance became a modifier in whole steps (D-259); the rolls are the same.
+    assert run() == run() == "d5c1b90d2753a987c0c6a8d022180bb845f156aaf3a98e09f28bebb95a13a39a"
 
 
 def test_eng_08_a_stream_rolls_the_same_whenever_it_is_first_read() -> None:

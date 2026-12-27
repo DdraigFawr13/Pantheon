@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import affinity, effects, foe_hp
-from pantheon.engine.preview import needs_preview
+from pantheon.engine.preview import new_weave
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import KnownWeave
 from pantheon.engine.timeline import Rejected, Simulation
@@ -124,14 +124,13 @@ def test_only_the_same_skill_with_the_same_changes_is_known() -> None:
     assert set(seen.data) == {"preview"}
 
 
-def test_outside_a_fight_only_the_odds_can_still_hold_up_a_known_weave() -> None:
+def test_outside_a_fight_only_a_new_weave_holds_up_the_turn() -> None:
     state = _woven_sim().state
     check = {"skill": SHOT, "weave": ["flame_melt", "flame_spread"], "difficulty": "routine"}
-    assert needs_preview(check, state)
+    assert new_weave(check, state)
     known = KnownWeave(skill=SHOT, effects=["flame_melt", "flame_spread"])
     state = state.model_copy(update={"known_weaves": [known]})
-    assert not needs_preview({**check, "weave": ["flame_spread", "flame_melt"]}, state)
-    assert needs_preview({**check, "difficulty": "hard"}, state)  # As any Hard check does (D-051).
+    assert not new_weave({**check, "weave": ["flame_spread", "flame_melt"]}, state)
 
 
 def test_play_in_the_terminal_asks_for_a_new_weave_only(tmp_path: Path, capsys: Any) -> None:

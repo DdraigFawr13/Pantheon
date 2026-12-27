@@ -44,11 +44,12 @@ def test_audit_f4_a_failed_fresh_create_makes_no_timeline(game: Game) -> None:
         assert timeline_count(game) == 1
 
 
-def test_audit_f5_d036_the_notice_shows_the_clamped_chance() -> None:
+def test_audit_f5_d036_the_notice_shows_the_sum_and_no_chance() -> None:
     base = {"stat": "agility", "roll": 50, "outcome": "success", "complication": False, "automatic": False}
-    assert ": certain 100%, success" in check_notice({**base, "chance": 130})  # With its number (D-237).
-    assert ": unlikely 5%, success" in check_notice({**base, "chance": 2})
-    assert ": fair 60%, success" in check_notice({**base, "chance": 60})
+    for chance in (130, 2, 60):  # No chance is printed since D-259: the sum is, where the event has one.
+        assert check_notice({**base, "chance": chance}) == "***Agility check: success***"
+    summed = check_notice({**base, "chance": 60, "modifier": 4, "needed": 13})
+    assert summed == "***Agility check: 11 + 4 = 15, needed 13: success***"
 
 
 def test_audit_f6_ops03_a_timeline_and_its_first_events_are_written_in_one_transaction(

@@ -148,7 +148,7 @@ def test_d036_stray_markers_never_reach_the_player() -> None:
 
 def test_d036_an_automatic_check_notice_says_the_character_is_far_above_it() -> None:
     roll = {"stat": "agility", "outcome": "success", "automatic": True, "complication": False}
-    assert check_notice(roll) == "***Agility check: certain, success, you are far above this***"
+    assert check_notice(roll) == "***Agility check: no roll, success, you are far above this***"
 
 
 def test_d031_a_plain_question_rolls_nothing() -> None:
@@ -588,7 +588,7 @@ def test_nar06_the_third_rejection_answers_dropped_and_later_calls_are_not_appli
 
 def test_nar08_a_routine_check_beside_a_previewed_one_fixes_nothing() -> None:
     locks: dict[str, dict[str, Any]] = {}
-    routine = {**HARD_CLIMB, "stat": "presence", "difficulty": "routine"}
+    routine = {**HARD_CLIMB, "stat": "vigor", "difficulty": "routine"}  # What they are good at.
     both = LLMReply(tool_calls=(call("request_check", 1, **routine), call("request_check", 2, **HARD_CLIMB)))
     outcome, _ = run([both], locks=locks)
     assert outcome.preview is not None and set(locks) == {"agility"}

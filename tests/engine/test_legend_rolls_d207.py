@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import checks, legend_rolls, oaths, talent_draw, talent_limits, tools, weeks
+from pantheon.engine import legend_rolls, oaths, talent_draw, talent_limits, tools, weeks
 from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.talents_held import every
@@ -57,7 +57,7 @@ def test_d207_saved_luck_fails_now_and_decides_a_later_check(monkeypatch: pytest
     first = put_away(sim, "request_check", challenge_tier=tier, **EASY)
     assert first.data["outcome"] == "failure" and sim.state.kept_roll == 20
     rule = one_talent.summary(sim.state, DATA)["rule"]  # type: ignore[index]
-    assert "Put away now: it passes any check that is possible or better." in rule
+    assert "Put away now: a 17." in rule
     assert state_view(sim.state, DATA)["talent"]["roll_put_away"] is True
     assert "the roll put away with Mine" in " ".join(ledger_lines(sim.events, DATA))
     assert check(sim, difficulty="routine").data["outcome"] == "failure"  # A 99: the kept one is not used
@@ -168,15 +168,9 @@ def test_d207_a_rewound_turn_is_as_it_was() -> None:
     assert not sim.checks and not sim.plain_checks and not sim.flagged_check and sim.last_roll is None
 
 
-@pytest.mark.parametrize(
-    ("roll", "words"),
-    [(5, "any check the dice"), (6, "possible or"), (36, "fair or"), (65, "likely or"), (66, "is certain")],
-)
-def test_d207_a_kept_roll_is_told_in_the_words_of_the_odds(roll: int, words: str) -> None:
-    assert words in legend_rolls.worth(roll)
-    for floor, word in checks.ODDS_BANDS:  # What it promises holds at the bottom of the band it names.
-        if f"is {word}" in legend_rolls.worth(roll):
-            assert checks.outcome_for(floor, roll) in (Outcome.SUCCESS, Outcome.TRIUMPH)
+@pytest.mark.parametrize(("roll", "words"), [(5, "a 20"), (12, "an 18"), (50, "an 11"), (100, "a 1")])
+def test_d207_a_kept_roll_is_told_as_the_die_shows_it(roll: int, words: str) -> None:
+    assert legend_rolls.worth(roll) == words  # D-259: the number of the die, not the odds it would pass.
 
 
 # Always Another Way -----------------------------------------------------------------------------------------

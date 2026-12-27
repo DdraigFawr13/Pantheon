@@ -107,8 +107,8 @@ REFEREE_PROMPT = (
     "what most grown people manage with a little care is simply done, so reply NONE for it. "
     "Judge the difficulty with everything the player planned, prepared or brought counted in. When a "
     "plan makes it easier, say so in plan and without_plan, and the player reads the credit; when it helps "
-    "with something already routine, without_plan is routine, and the odds rise a little. A cast takes plan "
-    "alone, and it raises the odds a little too. A spell or stamina "
+    "with something already routine, without_plan is routine, and the roll gains a little. A cast takes plan "
+    "alone, and the roll gains a little too. A spell or stamina "
     "skill always costs its price: if the player uses one for anything else and nothing could fail, call "
     "cast with purpose other. Set grave only "
     "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
@@ -121,7 +121,7 @@ FIGHT_REFEREE_PROMPT = (
     "creature to learn its ways) or settle (with target: talk it down, calm, trick, bribe or scare it off, "
     "with no skill; with offer when the player offers something real that a scene has shown it wants) or "
     "trick (with trick: an idea with the place, a thing or a skill that wants something "
-    "other than a hit; the player sees its odds before it rolls); stat is the stat the action "
+    "other than a hit; the player sees its card before it rolls); stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
 )
@@ -858,6 +858,10 @@ class _Turn:
             asked += [{"role": "assistant", "content": reply.blocks()}, {"role": "user", "content": results}]
         return False
 
+    def scene(self) -> str:
+        """The scene the player has just read, which shows why a thing is hard, or doesn't (D-259)."""
+        return self.sim.told[-1] if self.sim.told else ""
+
     def gate(self, reply: LLMReply) -> LLMReply | None:
         """Lock each proposed check to its stat's first terms; stop at one that needs a preview (D-050)."""
         assert self.locks is not None
@@ -874,9 +878,9 @@ class _Turn:
                     continue
                 state, data, said = self.sim.state, self.sim.rules.data, self.sim.said
                 locked = fix_terms(state, data, trial, call.args, said)
-                if ask_first(state, data, locked, said) is not None:
+                if ask_first(state, data, locked, said, self.scene()) is not None:
                     kept = fix_terms(state, data, self.locks, call.args, said)  # Only its stat is fixed.
-                    self.preview = ask_first(state, data, kept, said) or kept
+                    self.preview = ask_first(state, data, kept, said, self.scene()) or kept
                     if self.preview.get("weave"):  # The player's yes to it is what confirms a weave.
                         self.preview = {**self.preview, "confirmed": True}
                     return None
@@ -1210,14 +1214,14 @@ def take_turn(
     if engine_wrote or not sim.suggested:
         wayback.ensure(sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
         trial_fight.ensure(sim)
-        if trials.ensure(sim):  # And a Trial its approaches, with their odds (MF8.S10).
+        if trials.ensure(sim):  # And a Trial its approaches, each marked (MF8.S10).
             prose = strip_markers(narration) if narration is not None else fallback.render(sim)
             narration = f"{prose}\n\n{trials.offer_lines(sim.state)}"
     if narration is not None:
         assert world.data is not None
-        narration, shown, missing = stamp_odds(narration, sim.state, world.data)  # D-050: odds in the prose.
+        narration, shown, missing = stamp_odds(narration, sim.state, world.data)  # D-050, D-259.
         if shown:
-            sim.emit("odds_shown", shown_event(sim.state, world.data, shown))
+            sim.emit("odds_shown", shown_event(sim.state, world.data, shown, narration))
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})

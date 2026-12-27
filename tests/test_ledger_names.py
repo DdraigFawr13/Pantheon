@@ -125,4 +125,4 @@ def test_an_option_names_its_skill() -> None:
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 1, "skill": "y_quicken"}
     state.suggested = [Action(label="Hurry", check=check)]
     text = inspect_option(state, WORLD, "1")
-    assert f"Agility 20 + {NAME['y_quicken']}" in text and "y_quicken" not in text
+    assert f"{NAME['y_quicken']} rank 1 +1" in text and "y_quicken" not in text

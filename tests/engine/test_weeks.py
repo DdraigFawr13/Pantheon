@@ -448,8 +448,8 @@ def test_threads_that_do_not_count() -> None:
 def test_a_lead_counts_once_in_odds_and_roll() -> None:
     sim = led()
     hook_id = sim.state.hooks[-1].id
-    plain = check_preview(sim.state, DATA, ODDS).shown
-    shown = check_preview(sim.state, DATA, {**ODDS, "follows": hook_id}).shown
+    plain = check_preview(sim.state, DATA, ODDS).percent
+    shown = check_preview(sim.state, DATA, {**ODDS, "follows": hook_id}).percent
     assert plain is not None and shown == plain + WEEK.lead_bonus
     assert sim.state.hooks[-1].lead  # A preview spends nothing.
     assert f"follows: {hook_id}" in due_material(sim.state, WORLD)

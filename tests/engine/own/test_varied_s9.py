@@ -65,7 +65,7 @@ def test_eng01_a_thread_that_is_cut_is_not_the_roll_that_is_made() -> None:
     for cut in (False, True):
         play(armed(sim), "x_seer_fate_s_thread", "guard")
         seen = adapted_talents.next_roll(sim.state)
-        assert seen and any("Fate's Thread: with your next roll" in c for c in own.chips(sim.state, DATA))
+        assert seen and any("Fate's Thread: your next roll is a" in c for c in own.chips(sim.state, DATA))
         done = play(armed(sim), how="guard", **({"choice": rules.CUT} if cut else {}))
         rolled = next(p["roll"] for t, p in done["events"] if t == "check_resolved")
         assert (rolled == seen) is not cut

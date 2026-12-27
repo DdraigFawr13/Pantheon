@@ -1,6 +1,7 @@
 """D-059, D-060: Oath S3, Sworn gifts in play (docs/specs/oaths.md J4, J6 and Build rules "Gifts")."""
 
 import math
+import re
 from typing import Any
 
 import pytest
@@ -172,7 +173,7 @@ def test_d059_a_reroll_shows_where_the_check_did() -> None:
     reroll(sim, check_id)
     final = sim.checks[check_id].value
     text = place_notices(f"She bet.\n{CHECK_MARKER}\nThe dice fell.", sim.events)
-    assert ", rolled" not in text and f"Rerolled: {final.replace('_', ' ')}" in text  # No roll shown (D-080).
+    assert re.search(rf"Rerolled: \d+ \+ \d+ = \d+, needed \d+: {final.replace('_', ' ')}", text)  # D-259.
     assert ledger_lines(sim.events)[-1].startswith("Rerolled")
     words = {"triumph": "a triumph", "success": "a success", "success_at_cost": "a success, at a cost"}
     assert f"the wager: {words.get(final, 'a failure')}." in render(sim)  # The fallback reads the reroll.

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import preview, trials
-from pantheon.engine.checks import Outcome, shown_chance
+from pantheon.engine.checks import Outcome
 from pantheon.engine.legend_back import find
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState, KeptVow, Npc, apply_event, renown_cost, xp_to_next
@@ -217,11 +217,11 @@ def test_d233_the_step_rolls_at_the_odds_shown(state: GameState, helped: bool) -
     open_trial(sim)
     check = step_check(sim, **({"helped_by": {"kind": "person", "name": "Hale"}} if helped else {}))
     seen = check_terms(sim.state, DATA, check).odds
-    why = preview.reasons(sim.state, DATA, check)
-    assert ("Hale" in why.for_you) is helped and "above your tier" in why.against
+    mine = preview.modifier(sim.state, DATA, check)
+    assert ("Hale" in str(mine.parts)) is helped and mine.total == seen.modifier
     step(sim, **check)
     rolled = next(p for t, p in sim.events if t == "check_resolved")
-    assert seen.shown == shown_chance(rolled["chance"])
+    assert (seen.modifier, seen.needed) == (rolled["modifier"], rolled["needed"])
 
 
 # J4: what each end costs ------------------------------------------------------------------------------------
@@ -389,7 +389,7 @@ def test_d233_the_page_moves_on_at_every_hand_back(game: Game, tmp_path: Path, f
     assert on_now["trial_now"]["line"] == "Your Trial: pass two steps of three to win it."
     assert [w["id"] for w in on_now["trial_now"]["ways"]] == ["fight", "leave"]
     assert on_now["trial_row"] is None and not on_now["trial_ready"]
-    assert len(on_now["odds"]) == 2  # Both approaches, with their odds and reasons.
+    assert len(on_now["odds"]) == 2  # Both approaches, with their modifiers.
     assert game("trial")[0] == 1 and game("trial", "yield")[0] == 1
 
     assert game("trial", "leave")[0] == 0

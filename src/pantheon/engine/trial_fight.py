@@ -26,7 +26,8 @@ class Terms:
     attack: str  # The character's strongest: a skill's name, or empty for a plain attack.
     hits: int  # How many Successes with it bring the foe down.
     strikes: int  # How many of the foe's plain strikes the character can take and still stand.
-    odds: CheckOdds  # Of that attack.
+    odds: CheckOdds  # Of that attack, and the stat it rolls on.
+    stat: str
 
 
 def _opened(state: GameState, rules: Rules) -> GameState:
@@ -64,7 +65,7 @@ def _move(state: GameState, data: GameData, skill: Skill | None) -> dict[str, An
 
 
 def _strongest(now: GameState, rules: Rules) -> tuple[Skill | None, int, CheckOdds]:
-    """The attack whose Success takes the most HP from the foe, that HP, and its odds."""
+    """The attack whose Success takes the most HP from the foe, that HP, and what it rolls with."""
     assert now.fight is not None
     foe, best = now.fight.foes[0], []
     for skill in _attacks(now, rules):
@@ -88,6 +89,7 @@ def terms(state: GameState, rules: Rules) -> Terms:
         hits=-(-foe.hp // max(1, size)),
         strikes=(now.hp - 1) // max(1, blow),
         odds=odds,
+        stat=_stat(now, rules.data, skill),
     )
 
 

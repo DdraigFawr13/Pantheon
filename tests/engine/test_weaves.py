@@ -182,7 +182,7 @@ def test_mas4_known_weave_rows_and_the_tap() -> None:
     assert row["n"] == 1 and row["label"] == "Cinder Shot + Spread"
     assert row["price"] == "15 mana · backlash unlikely"
     assert row["rule"].startswith("15 mana · backlash unlikely · Spread: ")
-    assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
+    assert re.fullmatch(r"Intellect \+\d+", row["odds"]) and "in 100" not in str(row)
     move = weave_move(sim.state, DATA, 1)
     assert move["move"] == "attack" and move["weave"] == ["flame_spread"] and move["confirmed"] is True
     assert move["stat"] == DATA.affinity_rules.stat_of["flame"]

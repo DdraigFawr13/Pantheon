@@ -279,7 +279,7 @@ def test_d240_a_spell_held_leaves_the_check_open_in_the_session(game: Game) -> N
     code, out = game("tool", "cast", json.dumps(holding))
     assert code == 0 and "is cast and held" in out, out
     code, out = game("tool", "request_check", json.dumps(CLIMB))
-    assert code == 0 and "Preview: Agility check, hard" in out, out
+    assert code == 0 and "Preview: " in out and "Agility +" in out, out
     assert game("go")[0] == 0
     assert [c["name"] for c in pending(game)["calls"]] == ["cast", "request_check"]
     assert "<<CHECK>>" in game.narrate("The fire folds into my palm. The wall waits.")[1]  # It rolled.

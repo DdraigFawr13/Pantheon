@@ -250,6 +250,8 @@ def reroll(sim: Simulation, check_id: str) -> dict[str, Any]:
             "outcome": result.outcome.value,
             "roll": result.roll,
             "chance": result.chance,
+            "modifier": result.modifier,
+            "needed": result.needed,
             "complication": result.complication,
         },
     )

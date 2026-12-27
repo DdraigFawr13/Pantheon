@@ -196,7 +196,10 @@ def test_eng13_attuned_spells_cost_less_and_land_surer_in_and_out_of_fights() ->
     spent = next(p for t, p in sim.events if t == "skill_spent")
     assert spent["cost"] == 16 and sim.state.mana >= mana - 16
     rolled = [p for t, p in sim.events if t == "check_resolved"][-1]
-    assert rolled["bonuses"] == [["Dagger", 5], ["Attuned", 5]]  # The Origin kit's dagger is in hand (G-25).
+    assert rolled["bonuses"] == [
+        ["Your dagger", 5],
+        ["Attuned", 5],
+    ]  # The Origin kit's (G-25).
 
 
 def test_eng13_surge_pays_mana_in_hp_but_never_to_zero() -> None:

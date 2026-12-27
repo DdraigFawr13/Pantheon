@@ -295,7 +295,7 @@ def settle_fight(sim: Simulation) -> str | None:
 class Help:
     kind: str
     id: str
-    name: str  # As the player reads it beside the odds.
+    name: str  # As the player reads it beside the modifier.
 
     @property
     def key(self) -> str:
@@ -371,7 +371,7 @@ def check_plan(state: GameState, said: str, args: Any) -> None:
         raise Rejected(f"name the plan in at most {offers.MAX_SAID_WORDS} of the player's words")
 
 
-# A step: the check, the odds beside it and what its roll settles.
+# A step: the check, the modifier beside it and what its roll settles.
 
 
 def check_step(state: GameState, data: GameData, args: Any) -> None:
@@ -614,6 +614,6 @@ def ensure(sim: Simulation) -> bool:
 
 
 def offer_lines(state: GameState) -> str:
-    """The engine's own approaches as text, each with the mark where its odds go."""
+    """The engine's own approaches as text, each with the mark where its modifier goes."""
     rows = [f"- {a.label} <<ODDS {n}>>" for n, a in enumerate(state.suggested, 1)]
     return "\n".join(["What you could try next:", *rows])

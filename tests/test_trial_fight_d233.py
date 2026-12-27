@@ -323,7 +323,12 @@ def test_d233_the_ways_open_now() -> None:
     sim = sim_of(due())
     open_trial(sim)
     row = _ways(sim)["fight"]
-    assert row["label"].startswith("Fight ") and "%" in row["odds"] and "plain attacks" in row["rule"]
+    assert (
+        row["label"].startswith("Fight ")
+        and row["odds"].endswith(" to hit")
+        and " +" in row["odds"]
+        and "plain attacks" in row["rule"]
+    )
     trials.fight(sim)
     assert set(_ways(sim)) == {"yield"}
     its(sim).foes[0].hp //= 2

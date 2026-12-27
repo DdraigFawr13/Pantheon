@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine.checks import odds_words, shown_chance
+from pantheon.engine.checks import face, signed
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import xp_to_next
 from pantheon.engine.timeline import Simulation
@@ -217,7 +217,7 @@ def test_session_check_rolls_before_prose_and_replays_the_same_dice_ENG_04(game:
     code, out = game("begin", "I climb the slick wall")
     assert "request_check" in out
     code, out = game("tool", "request_check", CLIMB)
-    assert code == 0 and "Preview: Agility check, hard" in out  # A typed action shows its odds first (D-050).
+    assert code == 0 and "Preview: " in out  # A typed Hard action shows its card first (D-050).
     code, out = game("go")
     assert code == 0
     first_roll = json.loads(out.split("Engine check: ")[1].split("\n")[0])
@@ -721,11 +721,9 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     game.started()
     game("begin", "I climb the slick wall")
     code, out = game("tool", "request_check", CLIMB)
-    assert code == 0
-    assert (
-        "Preview" in out and "Agility check, hard: " in out and "fair 59%" in out
-    )  # The word and its number (D-237).
-    shown = out.split("Agility check, hard: ")[1].split("\n")[0]
+    assert code == 0 and "Preview" in out and "hard" not in out.split("Preview")[1].lower()
+    found = re.search(r"Agility (\S\d+)\n", out.split("Preview")[1])  # Their modifier (D-259).
+    assert found is not None
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
         assert tid is not None
@@ -733,7 +731,10 @@ def test_d050_a_typed_risky_action_shows_its_odds_before_it_rolls(game: Game) ->
     code, out = game("go")
     assert code == 0
     engine = json.loads(out.split("Engine check: ")[1].split("\n")[0])
-    assert odds_words(shown_chance(engine["chance"])) == shown  # The roll uses the previewed odds (D-036).
+    assert signed(engine["modifier"]) == found[1]  # The roll uses the modifier on the card (D-036).
+    assert face(engine["roll"]) + engine["modifier"] - engine["needed"] == (
+        (engine["chance"] - engine["roll"]) // 5
+    )
 
 
 def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game) -> None:
@@ -744,11 +745,9 @@ def test_d050_backing_off_rolls_nothing_and_rewording_keeps_the_odds(game: Game)
     game("begin", "I scale the wall, carefully this time")
     easier = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a fall"})
     _, second = game("tool", "request_check", easier)
-    assert "Agility check, hard" in second  # Same stat this turn: the first preview's odds hold.
-    shown = first.split("Preview: ")[1].split("\n")[0]  # The same odds, and why (D-224).
-    assert second.split("Preview: ")[1].split("\n")[0] == (
-        f"{shown}. Same difficulty as your first try this turn."
-    )
+    shown = first.split("Preview: ")[1].split("\n")  # Same stat this turn: the first preview's terms hold.
+    again = second.split("Preview: ")[1].split("\n")
+    assert again[0] == f"{shown[0]} Rewording it doesn't make it easier." and again[1:3] == shown[1:3]
     talk = json.dumps(
         {"stat": "presence", "difficulty": "routine", "challenge_tier": 0, "stakes": "a refusal"}
     )
@@ -782,7 +781,7 @@ def test_d050_an_approach_whose_odds_were_not_shown_is_previewed_first(game: Gam
     assert game("commit")[0] == 0
     code, out = game("begin", "--option", "3")
     assert code == 0
-    assert "Engine check" not in out and "Preview" in out and "Agility check, hard" in out
+    assert "Engine check" not in out and "Preview" in out and "Agility +" in out
 
 
 def test_nar08_a_routine_typed_check_rolls_at_once_with_its_odds(game: Game) -> None:
@@ -829,7 +828,8 @@ def test_d050_the_game_page_gets_the_preview(game: Game, tmp_path: Path) -> None
     out = tmp_path / "screen.json"
     game("screen", str(out))
     screen = json.loads(out.read_text(encoding="utf-8"))
-    assert screen["preview"]["text"].startswith("Agility check, hard: ")
+    assert screen["preview"]["text"].startswith("The scene hasn't shown you how this would go.")
+    assert screen["preview"]["sum"].startswith("Agility +") and "hard" not in screen["preview"]["text"]
     assert screen["preview"]["stakes"] == "a fall"
     assert screen["options"] == []  # Outside a fight, no option list (D-050).
 
@@ -1221,7 +1221,7 @@ def _finish(game: Game) -> str:
 def test_d207_session_luck_keeps_a_good_roll_and_uses_it_later(game: Game) -> None:
     game.started()
     _given(game, "saved_luck")
-    easy = {"stat": "vigor", "difficulty": "routine", "challenge_tier": 1, "stakes": "the wall"}
+    easy = {"stat": "agility", "difficulty": "routine", "challenge_tier": 1, "stakes": "the wall"}
     assert game("luck", "keep")[0] != 0 and game("luck", "use")[0] != 0  # Nothing rolled, nothing kept.
     out = _until(game, "success", easy)
     assert "`session luck keep` does it" in out and "Salt Luck" in out
@@ -1577,7 +1577,7 @@ def test_m25_screen_earlier_turns_hide_the_narrators_directions(game: Game, tmp_
     assert _screen(game, tmp_path)["earlier"][0]["said"] == ""  # The opening's input is a direction.
 
 
-def test_m25_screen_roll_for_hard_checks_only(game: Game, tmp_path: Path) -> None:
+def test_d259_every_roll_outside_a_fight_has_its_result_card(game: Game, tmp_path: Path) -> None:
     _rolled_turn(game)
     assert _screen(game, tmp_path)["roll"] is None  # Nothing committed yet: the reveal follows the turn.
     game.narrate("Wren set her fingers to the stone.\n\n<<CHECK>>\n\nShe kept going.")
@@ -1586,33 +1586,37 @@ def test_m25_screen_roll_for_hard_checks_only(game: Game, tmp_path: Path) -> Non
     check = _events(game, "check_resolved")[-1]
     roll = _screen(game, tmp_path)["roll"]
     assert roll == {
-        "label": "Hard Agility check",
-        "chance": odds_words(shown_chance(check["chance"])),
+        "label": "Agility check",
+        "chance": f"You rolled {face(check['roll'])}, plus your {check['modifier']} = "
+        f"{face(check['roll']) + check['modifier']}. You needed {check['needed']}.",
         "result": check["outcome"].replace("_", " ") + (" + complication" if check["complication"] else ""),
         "rerolled": "",
         "in_fight": False,
     }
     game("begin", "I step over the low fence")
-    easy = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "a trip"})
+    easy = json.dumps({"stat": "agility", "difficulty": "routine", "challenge_tier": 1, "stakes": "a trip"})
     assert game("tool", "request_check", easy)[0] == 0
     game.narrate("Wren stepped over.\n\n<<CHECK>>")
     game("tool", "suggest_actions", SUGGEST)
     assert game("commit")[0] == 0
-    assert _screen(game, tmp_path)["roll"] is None  # A Routine check rolls with no reveal.
+    roll = _screen(game, tmp_path)["roll"]  # One card for each, or having one would mean "hard".
+    assert roll is not None and roll["label"] == "Agility check"
 
 
 def test_m25_roll_moment_skips_fight_moves_and_takes_the_reroll() -> None:
-    hard = {"check_id": "c1", "stat": "vigor", "difficulty": "hard", "chance": 50, "outcome": "failure"}
+    dice = {"chance": 50, "roll": 88, "modifier": 3, "needed": 13}
+    hard = {"check_id": "c1", "stat": "vigor", "difficulty": "hard", "outcome": "failure", **dice}
     fight: list[tuple[str, dict[str, Any]]] = [
         ("check_resolved", hard),
         ("foe_hit", {}),
         ("exchange_ended", {}),
     ]
-    assert phone.roll_moment(fight, True) is None  # The move list showed its odds already.
-    rerolled = [("check_resolved", hard), ("check_rerolled", {"check_id": "c1", "outcome": "success"})]
+    assert phone.roll_moment(fight, True) is None  # The move list showed its modifier already.
+    again = {"check_id": "c1", "outcome": "success", **dice, "roll": 40}
+    rerolled = [("check_resolved", hard), ("check_rerolled", again)]
     assert phone.roll_moment(rerolled, False) == {
-        "label": "Hard Vigor check",
-        "chance": "fair 50%",
+        "label": "Vigor check",
+        "chance": "You rolled 13, plus your 3 = 16. You needed 13.",
         "result": "success",
         "rerolled": "yes",
         "in_fight": False,
@@ -1781,11 +1785,11 @@ def test_mas4_a_known_weave_is_one_tap_in_a_fight(tmp_path: Path, capsys: Any) -
     assert (
         row["n"] == 1 and row["label"] == "Douse + Undertow" and row["price"] == "15 mana · backlash unlikely"
     )
-    assert re.fullmatch(r"(unlikely|possible|fair|likely|certain) \d+%", row["odds"])
+    assert re.fullmatch(r"[A-Z][a-z]+ [+\u2212]\d+", row["odds"]) and row["parts"]
     capsys.readouterr()
     assert main([*base, "begin", "weave 2"]) == 1
     assert "no known weave 2" in capsys.readouterr().out
-    assert main([*base, "begin", "Weave 1"]) == 0  # The row showed price and odds: it rolls at once.
+    assert main([*base, "begin", "Weave 1"]) == 0  # The row showed price and modifier: it rolls at once.
     said = capsys.readouterr().out
     assert '"skill": "y_douse"' in said and "Engine fight" in said, said
 

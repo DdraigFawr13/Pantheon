@@ -64,7 +64,7 @@ def test_chronicle_tally_counts_only_recorded_events() -> None:
     rows = dict(tally(events, 7))
     assert rows["Turns"] == "7" and rows["XP earned"] == "15" and rows["HP lost"] == "4"
     assert rows["Checks"] == "3 (1 triumph, 1 failure, 1 success)"
-    assert rows["Best roll"] == "3 (intellect check at 58%)"
+    assert rows["Best roll"] == "20 on the die, Intellect"
     assert rows["Fights"] == "1, 1 won" and rows["Coin"] == "-" + format_cp(14)
     assert dict(tally([], 0)) == {"Turns": "0", "XP earned": "0"}
 

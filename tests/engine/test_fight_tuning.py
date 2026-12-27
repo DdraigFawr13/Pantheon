@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import talent_draw, talents
-from pantheon.engine.checks import Outcome, odds_band, odds_words
+from pantheon.engine.checks import Outcome, signed
 from pantheon.engine.combat import _blow_percent
 from pantheon.engine.commands import choose_attunement, choose_class, create_character
 from pantheon.engine.preview import chance
@@ -261,32 +261,17 @@ def test_d080_the_fight_summary_gives_hp_after_the_tides_mending() -> None:
 # (18) Odds as words -----------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("percent", "band"),
-    [
-        (5, "unlikely"),
-        (34, "unlikely"),
-        (35, "possible"),
-        (49, "possible"),
-        (50, "fair"),  # D-188 split "possible" at 50.
-        (64, "fair"),
-        (65, "likely"),
-        (94, "likely"),
-        (95, "certain"),
-        (100, "certain"),
-    ],
-)
-def test_d080_odds_bands(percent: int, band: str) -> None:
-    assert odds_band(percent) == band
-
-
-def test_d080_odds_show_as_words_on_previews_and_notices() -> None:
+def test_d259_the_modifier_shows_on_previews_and_the_dice_on_notices() -> None:
     sim = character()
     check = {"stat": "vigor", "difficulty": "routine", "challenge_tier": 1}
-    assert chance(sim.state, DATA, check) == odds_words(check_preview(sim.state, DATA, check).shown or 0)
-    notice = check_notice({"stat": "vigor", "outcome": "success", "chance": 59, "roll": 37})
-    assert notice == "***Vigor check: fair 59%, success***"  # The number since D-237.
-    assert "37" not in notice
+    assert chance(sim.state, DATA, check) == signed(check_preview(sim.state, DATA, check).modifier or 0)
+    rolled = {"stat": "vigor", "outcome": "success", "chance": 60, "roll": 37}
+    assert check_notice({**rolled, "modifier": 4, "needed": 13}) == (
+        "***Vigor check: 13 + 4 = 17, needed 13: success***"
+    )
+    assert check_notice(rolled) == "***Vigor check: success***"  # Rolled by the rules from before D-259.
     automatic = check_notice({"stat": "vigor", "outcome": "success", "automatic": True})
-    assert automatic == "***Vigor check: certain, success, you are far above this***"
+    assert automatic == "***Vigor check: no roll, success, you are far above this***"
+    again = {"outcome": "failure", "roll": 82, "modifier": 4, "needed": 13}
+    assert reroll_notice(again) == "***Rerolled: 4 + 4 = 8, needed 13: failure***"
     assert reroll_notice({"outcome": "failure", "roll": 82}) == "***Rerolled: failure***"

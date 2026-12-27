@@ -6,7 +6,6 @@ from typing import Any
 import pytest
 
 from pantheon.engine import preview, trials
-from pantheon.engine.checks import shown_chance
 from pantheon.engine.legend_back import find
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState, xp_to_next
@@ -57,7 +56,7 @@ def test_d223_the_odds_come_first_then_the_scene_then_the_result(game: Game, tmp
 
     assert game("trial")[0] == 0
     asked = _screen(game, tmp_path)
-    assert "see your odds first" in asked["preview"]["text"]
+    assert "see your modifier first" in asked["preview"]["text"]
     assert len(asked["preview"]["about"]["does"]) == 9
     assert not asked["trial_ready"] and asked["version"] != before["version"]
     assert "injury" in asked["words"]
@@ -113,11 +112,11 @@ def test_d223_the_odds_shown_are_the_odds_rolled(unwritten: bool) -> None:
     sim = sim_of(state)
     open_trial(sim)
     check = step_check(sim)
-    assert "above your tier" in preview.reasons(sim.state, DATA, check).against
-    seen = check_terms(sim.state, DATA, check).odds.shown
+    assert "tier" not in " ".join(n for n, _ in preview.modifier(sim.state, DATA, check).parts[1:]).lower()
+    seen = check_terms(sim.state, DATA, check).odds
     step(sim, **check)
     rolled = next(p for t, p in sim.events if t == "check_resolved")
-    assert seen == shown_chance(rolled["chance"])
+    assert (seen.modifier, seen.needed) == (rolled["modifier"], rolled["needed"])
     card = tier_cards.before_trial(state, DATA)
     assert ("Crossing" if unwritten else "Ascension Trial") in card["text"]
     check_text(card["about"], state)

@@ -51,7 +51,7 @@ def trick_card(
         turn = f"{data.skill_growth.way(QUICK).name}: you still make your move this turn, before they attack."
     does = [
         *first,
-        _fit(trick),
+        *filter(None, [_fit(trick)]),
         *works,
         *([] if quick else [f"At a cost: it works{cost}."]),
         f"If it fails: nothing happens{f', and {_attack(now)} you' if now else ''}.",
@@ -62,13 +62,15 @@ def trick_card(
 
 
 def _fit(trick: FightTrick) -> str:
+    """What speaks for the idea and against it, and never a grade (D-259)."""
     graded = trick.graded
     assert graded is not None
     if graded.first:
-        return f"{graded.fit.capitalize()} fit, as you were shown first this turn."
+        return "Rewording it doesn't make it easier."
     against = " and ".join(graded.against)
-    why = f"{graded.helps} helps, but {against}" if graded.helps and against else graded.helps or against
-    return f"{graded.fit.capitalize()} fit: {why}." if why else f"{graded.fit.capitalize()} fit."
+    if graded.helps:
+        return f"{graded.helps} helps{f', but {against}' if against else ''}."
+    return f"{against[0].upper()}{against[1:]}." if against else ""
 
 
 def _does(data: GameData, result: str, under: str | None, foe: Foe | None) -> str:
