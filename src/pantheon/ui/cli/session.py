@@ -66,6 +66,7 @@ from pantheon.engine import (
     stories,
     talent_growth,
     talents,
+    tasks,
     threads,
     titles,
     trial_fight,
@@ -233,6 +234,7 @@ from pantheon.ui.cli import (
     start_picks,
     story_cards,
     talent_growth_cards,
+    task_page,
     tier_cards,
     tool_list,
 )
@@ -601,6 +603,7 @@ class Session:
         companion.settle(sim, story=False)
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
+        tasks.settle(sim, story=False)
         titles.settle(sim, award=False)
         stories.settle(sim, story=False)
         mark_due(sim)
@@ -1504,6 +1507,7 @@ class Session:
         home.settle(run.sim)
         past.settle(run.sim)
         rare_finds.settle(run.sim)
+        tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
         titles.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -2319,6 +2323,7 @@ class Session:
             "talent_growth": talent_growth.choose,
             "growth": skill_growth.choose,
             "skill_name": skill_growth.name_skill,
+            "swap": tasks.swap,
         }
         try:
             if kind == "offer":
@@ -2919,6 +2924,9 @@ class Session:
         }
         shown |= self.blows(self.load_pending())
         shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
+        shown["tasks"] = goals = task_page.page(state, data, logged, shown["choice_groups"])  # D-256.
+        learn = goals is not None and goals["learn"] is not None
+        shown["task_done"] = task_page.done(state, data, logged, shown["turn"], learn) if goals else []
         # What each marked word on those cards means, once for all of them (D-211).
         foes = shown["fight"]["foes"] if shown["fight"] is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
@@ -2926,6 +2934,7 @@ class Session:
             shown["tier_row"],
             shown["skills_help"],
             "[[growth|Growth]]",
+            *task_page.marked(goals),
         ]  # Words outside a card (D-223).
         seen = shown_in({k: v for k, v in shown.items() if k != "lessons"})
         shown["words"] = glossary.meanings(state, data, [*seen, {"does": lines}])

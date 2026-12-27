@@ -402,9 +402,9 @@ def _new_skills(state: GameState, data: GameData) -> str:
         return ""
     done, of = big_deeds.progress(state, data)
     return (
-        f" Every {of} big deeds, you pick a new Common skill. To do one, "
-        f"{big_deeds.how(data.affinity_rules.skill_deeds)}. You have done {min(done, of)} of {of}. Other "
-        "skills come from lessons in towns, full rests and skill shards."
+        f" Every {of} big deeds, you pick a new Common skill. You have done {min(done, of)} of {of}. Your "
+        "tasks, in the Journal, say what counts. Other skills come from lessons in towns, full rests and "
+        "skill shards."
     )
 
 
