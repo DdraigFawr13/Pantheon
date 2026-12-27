@@ -484,7 +484,11 @@ WORDS: dict[str, tuple[str, Says]] = {
     ),
     "fine": (
         "Fine",
-        _always("A better version of the item. It does more, and it is worth more."),
+        _always(
+            "A better version of the item, and worth more. A fine weapon does more damage, fine armour takes "
+            "more HP off each attack, and a fine tonic, draught or meal gives back more.",
+            "A fine charm, such as a ring, helps your rolls as much as a plain one. It is only worth more.",
+        ),
     ),
     "speciality": (
         "Speciality",

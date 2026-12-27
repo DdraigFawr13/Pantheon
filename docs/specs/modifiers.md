@@ -1,6 +1,6 @@
 # Your modifier, not your odds (MF18.S10)
 
-- **Status:** Approved 2026-12-27 (owner, in chat; every recommendation of round `questions-modifier-1` stands, see D-259). S10b is built (D-259 "S10b as built"); S10c is not.
+- **Status:** Approved 2026-12-27 (owner, in chat; every recommendation of round `questions-modifier-1` stands, see D-259). S10b and S10c are built (D-259 "S10b as built", "S10c as built").
 - **Decisions:** D-259. It amends D-050, D-051, D-080 (18), D-188, D-224, D-237, D-240, D-242 and D-254 (a trick's fit), and SPEC NAR-08 and ENG-04.
 - **Mock-up:** https://claude.ai/artifact/KAAdP9a5uAwavuJVB3CtTn, `mockups/modifier.html`; the page in it is `mockups/modifier-table.html`.
 - **Owner's ask (2026-12-27, while playing):** "just show me the modifier for each so I know what I'm good at in this situation even though it might still be the highest difficulty. I wouldn't know that and it helps me read the scene and think before acting on just the highest number". And of "For you: Dagger (a little)": "It's still not perfectly clear."
@@ -87,7 +87,7 @@ The highest number is still often the best choice. In 264 old scenes that offere
 
 - **S10b, the rule, the page and the narrator:** the sum, every place above but the cards, the `sign` field, the stop rule. Files: `engine/checks.py`, `preview.py`, `offers.py`, `tools.py`, `state.py`, `legend_rolls.py`, `trials.py`, `trial_fight.py`, `version.py`; `narrator/notices.py`, `loop.py`, `assemble.py`; `ui/cli/session.py`, `app.py`, `phone.py`, `fight_cards.py`, `tier_cards.py`, `foe_lines.py`, `glossary.py`, `sheet_cards.py`; `ui/novel.py`, `chronicle.py`; `engine/fight_tricks.py`; `docs/play/pantheon-table.html`; `prompts/narrator.md`; the play skill; `world/power_tiers.md` (Checks). Moves RULES_VERSION.
   - **Runs into:** MF18.S3c (`tools.py`, `preview.py`), MF18.S8b (`session.py`, the Table page), MF11.S5b (`tools.py`, `preview.py`, the page, the play skill) and MV.S5c (`narrator.md`, the play skill). MF18.S7c and MF11.S5a changed the same files and are merged. So it starts after S3c, S8b and MF11.S5b, and never beside MV.S5c, which goes first unless S10b has already started (agreed 2026-12-27).
-- **S10c, the cards:** "+2" for "10 more chances in 100", in code and data; the 15 items whose bonus is not a whole step (7, 12, 14, 16) move to the nearest one. **Waits on:** S10b.
+- **S10c, the cards:** "+2" for "10 more chances in 100", in code and data; the 15 items whose bonus is not a whole step (7, 12, 14, 16) move to the nearest one. **Built 2026-12-27** (D-259 "S10c as built").
 
 **Acceptance for S10b:**
 1. For every difficulty, Tier gap, modifier and roll, the d20 sum and the engine's result agree (ENG-04 test).

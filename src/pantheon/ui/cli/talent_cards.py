@@ -429,7 +429,7 @@ def _momentum(t: Held) -> Card:
             f"Each time you roll [[roll|{GOOD}]] on an [[attack|attack]]{skill}, all your rolls after it in "
             f"that fight get {adds(per)}. It adds up, to {adds(cap)} at most.",
             "If you roll a Success at a cost or a Failure on any attack, you lose all of it and start again.",
-            "Other moves, such as [[block|blocking]], don't change it.",
+            "Other moves, such as [[block|blocking]], get it too. They don't add to it or end it.",
             "It is gone when the fight ends.",
         ],
         facts=[(k, f"The most you can have: {v[0].lower()}{v[1:]}") for k, v in t.higher("cap", adds)],
