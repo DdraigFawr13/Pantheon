@@ -7,7 +7,7 @@ Stone's path Rooted: that path's rule is in `stone.py`, and the two share no key
 
 from __future__ import annotations
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import FIGHT, Active, Spend
 from pantheon.engine.magic import guarding
@@ -281,11 +281,13 @@ class IronSkin(Joined):
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         if not self._on(sim.state, row) or marked(sim.state, row.id):
             return
-        if not pay(sim, "mana", row.params["mana"], row.name):
+        if not pay(sim, "mana", prices.now(sim.state, row.params["mana"]), row.name):
             note(sim, row.id, None, tag=f"{row.name} ends: there is no mana left for it")
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
-        return [f"{row.name}: less damage, {row.params['mana']} mana a turn"] * self._on(state, row)
+        return [f"{row.name}: less damage, {prices.now(state, row.params['mana'])} mana a turn"] * self._on(
+            state, row
+        )
 
 
 class IronHail(Mine):

@@ -120,7 +120,7 @@ def test_eng01_power_makes_spells_surer_dearer_and_at_three_stronger(force: Any)
     powered(sim, 2)
     assert (chance(None), chance("arcane_bolt")) == (plain, spell + 2 * p["attack"])
     done = attack(sim, "arcane_bolt")
-    assert cost(done) == 5 + 2 * p["cost"] and struck(done) == 1
+    assert cost(done) == 10 + 2 * p["cost"] and struck(done) == 1
     assert struck(attack(sim, "arcane_bolt")) == 1 + p["full"]
     powered(sim, 3)
     assert struck(attack(sim, "mana_blade")) == 1  # It costs no mana, so it is no spell.
@@ -254,7 +254,7 @@ def test_eng01_what_gives_mana_back(force: Any) -> None:
     done = attack(sim, "drain_magic")
     assert given(done, "Drain Magic") == -(-most * 10 // 100)
     assert "drained" in the(sim).foes[0].conditions
-    hp = sim.state.hp
+    hp = spent(sim, 40).state.hp
     done = ward(sim, "blood_for_mana", intent="guard")
     assert given(done, "Blood for Mana") == -(-most * 20 // 100) and sim.state.hp < hp
     assert "mana is full" in refused(ready("blood_for_mana"), "blood_for_mana", "guard")
@@ -289,13 +289,13 @@ def test_eng01_shape_a_spell_changes_the_next_attack_spell_of_any_affinity(force
     assert [struck(done, f) for f in ("f1", "f2", "f3")] == [1, 0, 1]
     sim.state.wounds = 0
     assert [struck(attack(sim, "water_lash"), f) for f in ("f1", "f2", "f3")] == [1, 0, 0]
-    for choice, hits, paid in (("through_block", 1, 5), ("no_mana", 0, 0)):
+    for choice, hits, paid in (("through_block", 1, 10), ("no_mana", 0, 0)):
         sim.state.wounds = 0
         sim.state.cooldowns.clear()
         ward(sim, "shape_a_spell", choice=choice)
         done = shot(sim, "water_lash", intent="guard")
         assert (struck(done), cost(done)) == (hits, paid)
-        assert cost(shot(sim, "water_lash")) == 5
+        assert cost(shot(sim, "water_lash")) == 10
 
 
 def test_eng01_burst_magic_ends_a_condition_for_a_hit_and_asks_which(force: Any) -> None:
@@ -372,7 +372,7 @@ def test_eng01_charged_blade_keeps_the_row_and_cool_head_its_price(force: Any) -
     assert struck(attack(sim, "charged_blade")) == 2 and power(sim) == 3
     ward(sim, "cool_head")
     costs = [cost(attack(sim, "arcane_bolt")) for _ in range(4)]
-    assert costs == [5, 5, 5, 5 + 3 * thing("in_a_row")["cost"]]
+    assert costs == [10, 10, 10, 10 + 3 * thing("in_a_row")["cost"]]
 
 
 def test_eng01_two_spells_at_once_gives_one_more_common_spell(force: Any) -> None:
@@ -383,7 +383,7 @@ def test_eng01_two_spells_at_once_gives_one_more_common_spell(force: Any) -> Non
     assert struck(done) == 1 and not of(done["events"], "exchange_ended")
     assert "Common" in refused(sim, "arcane_beam")
     done = attack(sim, "arcane_bolt")
-    assert struck(done) == 1 and cost(done) == 5 and of(done["events"], "exchange_ended")
+    assert struck(done) == 1 and cost(done) == 10 and of(done["events"], "exchange_ended")
     assert of(attack(sim, "arcane_bolt")["events"], "exchange_ended")
 
 
@@ -397,7 +397,7 @@ def test_eng01_boundless_mana_fills_the_mana_before_the_move_is_paid(force: Any)
     assert "mana is full" in refused(sim, "arcane_bolt", rare={"skill": "boundless_mana"})
     spent(sim, sim.state.mana)
     done = shot(sim, "arcane_bolt", rare={"skill": "boundless_mana"})
-    assert struck(done) == 1 and sim.state.mana >= sim.state.max_mana - 5
+    assert struck(done) == 1 and sim.state.mana >= sim.state.max_mana - 10
 
 
 def test_every_card_reads_well() -> None:
@@ -416,7 +416,7 @@ def test_a_fight_choice_says_what_its_order_does_and_costs(force: Any) -> None:
         return json.dumps(fight_card(sim.state, sim.rules, {"stat": "intellect", **check}))
 
     said = shown(move="attack", target="f1", skill="arcane_bolt", choice="pour_2")
-    assert "that mana is lost" in said and "12 mana" in said
+    assert "that mana is lost" in said and "24 mana" in said
     assert "costs no mana" in shown(move="guard", skill="shape_a_spell", choice="no_mana")
 
 

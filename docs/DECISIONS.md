@@ -2409,6 +2409,17 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Changes, each when its slice merges:** D-223 (3) (skill picks at levels), D-058 and D-076 (one Talent for each character), D-014 (pace to Tier 2), the part of D-222 that keeps what a level gives, and in `world/power_tiers.md` the XP curve and the 5 % return. Until then the old rule stands.
 - **Why:** in the owner's run and six blind playtests mana almost never ran down (84 of 86 fights ended at 80 % or more), each character held one Talent while 47 to 66 others would have fitted, and Levels 2 and 3 came one turn apart.
 
+### S1 as built (MF18.S1, 2026-12-27, rules 2026.12.203)
+
+- **Prices** are doubled in the data itself: everyday 6, Common 10, Uncommon 16, Rare 24, in mana or stamina. Mana and stamina amounts in a skill's own rule doubled with them, paid or given back (Stormfence, Iron Skin, Arrowrain, Spell Parry, Crushing Grip, Mana Blade, Mana You Pour In, Brew Poison, Teach a Spell, the Oathknight's Sworn Edge). A skill the game made up doubles too.
+- **What comes back:** 10 % of a pool in a fight turn that took nothing from it, nothing in one that did (`engine/prices.py`). A turn of two moves counts as one. A price given back whole counts as not paid.
+- **Games in progress:** the first turn outside a fight says it once, in the Ledger, with old and new numbers. A fight in progress ends under the old prices and the old 5 %. Characters with a class are told as well.
+- **Measured** (`docs/playtests/balance-2026-12-27-mf18-s1.md`): waiting for mana doesn't beat casting, no kit is over 85 % against two elites, and pools average 19 to 32 % after three fights without a rest.
+- **Assumed:**
+  - Prices paid in HP or coin (Blood's skills, Red Ink, Paid in Silver) follow the skill's price, so they doubled too. Blood's kits hold.
+  - Spells in a Row: each power now makes attack spells 4 in 100 surer (was 2), and still costs 2 more mana. Doubled like the rest, its kits fell to 70 to 75 % against one elite.
+  - Bark Shell is 15 % of full HP (was 10) and Healing Seed opens after 2 turns (was 3), because their kits fell under 75 % against one elite.
+
 ## D-258 Skills grow the way you use them
 
 - **Status:** Accepted (owner, 2026-12-27, round `questions-skill-growth-1`: every recommendation picked, no default vetoed, one thing added). Not built. D-257 is MF18.S3a's (PR 458).

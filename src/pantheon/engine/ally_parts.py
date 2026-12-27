@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine import prices
 from pantheon.engine.companion import ally_trait, check_order, full_hits
 from pantheon.engine.state import Ally, GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -134,8 +135,8 @@ def _check_trait(state: GameState, data: GameData, on: bool, act: str, mana: int
             raise Rejected(f"{trait.name} works once an exchange")
         if ally.hits_left >= full_hits(data, ally):
             raise Rejected(f"{ally.name} has every hit")
-        if mana < trait.mana:
-            raise Rejected(f"{trait.name} costs {trait.mana} mana, more than is left")
+        if mana < (cost := prices.now(state, trait.mana)):
+            raise Rejected(f"{trait.name} costs {cost} mana, more than is left")
     return trait, ally
 
 
@@ -159,7 +160,7 @@ def use_trait(sim: Simulation, on: bool = True) -> None:
     if trait.kind == "bulwark":
         given = {"on": on}
     elif trait.kind == "edge":
-        given = {"hits": trait.hits, "mana": trait.mana}
+        given = {"hits": trait.hits, "mana": prices.now(sim.state, trait.mana)}
     sim.emit("ally_trait", {"kind": trait.kind, "trait": trait.name, "name": ally.name, **given})
 
 

@@ -109,7 +109,7 @@ def test_eng01_spell_parry_gives_mana_only_for_magic_foes(force: Any) -> None:
         done = play(armed(sim), "x_spellblade_spell_parry", "guard")
         return sum(p["mana"] for t, p in done["events"] if t == "pools_restored" and "Parry" in p["reason"])
 
-    assert [gained(None), gained("flame", None), gained("flame", "flame", "storm")] == [0, 4, 8]
+    assert [gained(None), gained("flame", None), gained("flame", "flame", "storm")] == [0, 8, 16]
 
 
 # Moves ------------------------------------------------------------------------------------------------------

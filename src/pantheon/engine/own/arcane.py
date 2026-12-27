@@ -10,6 +10,7 @@ a skill that costs mana, and Charged Blade.
 
 from __future__ import annotations
 
+from pantheon.engine import prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.own.joined import Joined, Mine, NextHit
@@ -109,7 +110,7 @@ class InARow(Path):
         """What costs nothing now stays free."""
         if skill.pool != "mana" or not cost or turns_left(state, fight_of(state).own.get(COOL)):
             return cost
-        return cost + row.params["cost"] * _power(state)
+        return cost + prices.now(state, row.params["cost"]) * _power(state)
 
     def extra_hits(
         self,
@@ -201,7 +202,7 @@ class Pour(Path):
     def order_price(
         self, state: GameState, data: GameData, row: OwnThing, choice: str
     ) -> tuple[str, int] | None:
-        return "mana", row.params["mana"] * int(choice.removeprefix(POUR))
+        return "mana", prices.now(state, row.params["mana"]) * int(choice.removeprefix(POUR))
 
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         return ["You pour more mana into this attack. If it misses, that mana is lost."]
@@ -338,7 +339,7 @@ class ArcaneWard(Mine):
 
 class ManaBlade(Mine):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        return [gain_mana(sim, row.params["mana"], row.name)] if blow.hits else []
+        return [gain_mana(sim, prices.now(sim.state, row.params["mana"]), row.name)] if blow.hits else []
 
 
 class DrawInMana(Mine):

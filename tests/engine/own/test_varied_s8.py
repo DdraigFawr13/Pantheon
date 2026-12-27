@@ -144,7 +144,7 @@ def test_eng01_vigour_pays_for_three_stamina_skills(force: Any) -> None:
     for skill in ("bloodletting_cut", "glare", *["bloodletting_cut"] * 3):
         done = play(armed(sim, "guard"), skill)
         spent.append(next(p["cost"] for t, p in done["events"] if t == "skill_spent"))
-    assert spent == [0, 5, 0, 0, 5]  # The mana skill in between counts for nothing.
+    assert spent == [0, 10, 0, 0, 10]  # The mana skill in between counts for nothing.
 
 
 def test_eng01_a_healing_strike_counts_every_foe_that_stood(force: Any) -> None:

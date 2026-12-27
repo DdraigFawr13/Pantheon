@@ -35,7 +35,7 @@ def test_j6_invent_offer_take() -> None:
     kinds = [t for t, _ in sim.events]
     assert kinds[-2:] == ["skill_invented", "discovery_offered"]
     made = sim.state.invented["ancestors_cover"]
-    assert (made.pool, made.cost, made.cooldown, made.classes) == ("mana", 5, 0, ())
+    assert (made.pool, made.cost, made.cooldown, made.classes) == ("mana", 10, 0, ())
     assert made.effects == ("spirit_ancestor",) and sim.state.invented_turns["ancestors_cover"] == 1
     assert sim.state.discovery_offer == "ancestors_cover"
     assert sim.state.discovered_tiers == []  # Not a discovery: the tier's own offer is still to come.
@@ -102,7 +102,7 @@ def test_s7_engine_sets_rarity_pool_cost_cooldown() -> None:
     sim.state.level = 11  # Tier 2.
     call(sim, "invent_skill", **{**WARD, "name": "Grave Hold", "form": "bind", "effects": ["spirit_possess"]})
     held = sim.state.invented["grave_hold"]
-    assert (held.rarity, held.pool, held.cost, held.cooldown) == ("uncommon", "mana", 8, 2)
+    assert (held.rarity, held.pool, held.cost, held.cooldown) == ("uncommon", "mana", 16, 2)
 
 
 def test_s7_canon_row_wins_over_an_invented_one() -> None:
@@ -114,7 +114,7 @@ def test_s7_canon_row_wins_over_an_invented_one() -> None:
         }
     )
     assert skill_data(sim.state, canon, "ancestors_cover").cost == 9  # type: ignore[union-attr]
-    assert skill_data(sim.state, DATA, "ancestors_cover").cost == 5  # type: ignore[union-attr]
+    assert skill_data(sim.state, DATA, "ancestors_cover").cost == 10  # type: ignore[union-attr]
 
 
 def test_s7_old_save_still_loads() -> None:

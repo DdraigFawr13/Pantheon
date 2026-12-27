@@ -80,7 +80,7 @@ def test_a_failed_cast_costs_mana_leaves_nothing_and_is_the_skills_use(force: An
     mana = sim.state.mana
     force(Outcome.FAILURE)
     done = do(sim, "cast", skill="what_the_river_saw", **SPEAK)
-    assert sim.state.mana == mana - 5 and sim.state.lasting == {}
+    assert sim.state.mana == mana - 10 and sim.state.lasting == {}
     assert "brings nothing" in done["result"]["summary"]
     why = no(sim, "cast", skill="what_the_river_saw", **SPEAK)
     assert why == "Ask the Water can be used again after a full rest or on a new day"

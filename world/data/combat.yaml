@@ -48,7 +48,7 @@ block_percent: {triumph: 100, success: 100, success_at_cost: 50, failure: 0}
 guard_difficulty: routine
 flee_difficulty: hard
 offer_bonus: 10  # On talking a foe down with something it really wants (MF16.S18, D-251); a first guess.
-pool_regen_percent: 5
+pool_regen_percent: 10  # In a fight turn that spends nothing from the pool (D-256); one that does gives none.
 overspend_limit_percent: 50
 injury_chance_per_percent: 2
 last_breath_marks: 3

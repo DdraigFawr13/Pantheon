@@ -382,7 +382,7 @@ def test_step_into_stone_can_last_two_turns_once_a_fight(force: Any) -> None:
     sim = tough("step_into_stone")
     first, second = stone(sim), stone(sim)
     assert not damage(first["events"]) and not damage(second["events"])
-    assert [of(d["events"], "skill_spent")[0]["cost"] for d in (first, second)] == [8, 8]
+    assert [of(d["events"], "skill_spent")[0]["cost"] for d in (first, second)] == [16, 16]
     args = {"move": "flee", "skill": "step_into_stone", "stat": "vigor"}
     assert "once a fight" in no(armed(sim), "fight_move", **args)
 
@@ -488,7 +488,7 @@ def test_animal_gift_helps_one_kind_of_roll(animal: str, kind: str) -> None:
     assert not helped(kind)
     mana = sim.state.mana
     use(sim, "animal_gift", animal)
-    assert helped(kind) == [("Animal Gift", 10)] and mana - sim.state.mana == 5
+    assert helped(kind) == [("Animal Gift", 10)] and mana - sim.state.mana == 10
     assert all(not helped(k) for k in ("stealth", "perception", "athletics", "survival") if k != kind)
     assert f"Animal now: {animal}" in said(sim, "animal_gift")
     assert "after the next full rest" in refused_use(sim, "animal_gift", "cat")

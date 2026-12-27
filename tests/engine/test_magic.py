@@ -4,6 +4,7 @@ Fixture skills stand in for canon (the spec's "Journeys and checks"), so these t
 starter batch's numbers. Each check's outcome is forced, so the rule is tested, not the dice.
 """
 
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -114,8 +115,15 @@ def force(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 def move(sim: Simulation, **args: Any) -> dict[str, Any]:
+    """One accepted move. Where only the price stands in its way, the pools are filled first: these tests are
+    about what a skill does, and a fight's bars are short since the prices doubled (D-256)."""
     start = len(sim.events)
     result = apply_tool(sim, "fight_move", {"stat": "intellect", **args})
+    if not result.accepted and re.search(r"more \w+ than is left|too little is left", result.reason or ""):
+        spent = {"mana": sim.state.mana_spent, "stamina": sim.state.stamina_spent}
+        sim.emit("pools_restored", {**spent, "reason": "the test"})
+        start = len(sim.events)
+        result = apply_tool(sim, "fight_move", {"stat": "intellect", **args})
     assert result.accepted, result.reason
     return {"result": result.data, "events": sim.events[start:]}
 

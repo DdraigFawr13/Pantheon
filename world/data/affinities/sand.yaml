@@ -96,90 +96,90 @@ effects:
   - {id: own_shallow_grave, affinity: sand, name: Shallow Grave, kind: own, params: {does: rule, hits: 2, one_foe: 1, says: "{hits} more if the foe is buried or can't act"}, grows: {}}
 skills:
   # The start, and the skills for fights.
-  - {id: sand_spray, name: Sand Spray, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_sand_spray],
+  - {id: sand_spray, name: Sand Spray, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_sand_spray],
      fx: "1 hit, and sand stays in the foe's eyes: its attacks do less damage, and your rolls against it have 10 more chances in 100 to succeed. It stays until the foe next blocks. It uses that block to wipe its eyes, so the block doesn't help it",
      can: "Throws sand where it hurts: in eyes, a lamp, a keyhole, a pot of soup."}
-  - {id: dust_cloak, name: Dust Cloak, affinity: sand, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_dust_cloak],
+  - {id: dust_cloak, name: Dust Cloak, affinity: sand, form: ward, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_dust_cloak],
      fx: "Block. Each foe that attacks you this turn kicks up dust. Next turn the dust hides you: every attack on you does 30 % less damage for each of them, 90 % less at most",
      can: "Raises dust round you: to cross a yard unseen, hide a parcel, spoil an archer's aim."}
-  - {id: grit_strike, name: Grit Strike, affinity: sand, form: strike, rarity: common, pool: stamina, cost: 5, affinity_only: true, effects: [own_grit_strike],
+  - {id: grit_strike, name: Grit Strike, affinity: sand, form: strike, rarity: common, pool: stamina, cost: 10, affinity_only: true, effects: [own_grit_strike],
      fx: "1 hit, and grit gets into the foe's joints for the rest of the fight. Each time it makes a heavy attack, it loses 1 hit",
      can: "Drives grit into what moves: a lock, a cart wheel, a hinge, a crossbow."}
-  - {id: shifting_step, name: Shifting Step, affinity: sand, form: move, rarity: common, pool: mana, cost: 5, cooldown: 4, affinity_only: true, effects: [own_shifting_step, own_shifting_step_2],
+  - {id: shifting_step, name: Shifting Step, affinity: sand, form: move, rarity: common, pool: mana, cost: 10, cooldown: 4, affinity_only: true, effects: [own_shifting_step, own_shifting_step_2],
      fx: "No attack hits you this turn. Choose one foe: the sand carries you behind it. Next turn it stands between you and all the others, so only that foe can attack you",
      can: "Slides you past one person on moving sand: round a sentry, behind a rider, out of a corner."}
-  - {id: whirling_sand, name: Whirling Sand, affinity: sand, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_whirling_sand],
+  - {id: whirling_sand, name: Whirling Sand, affinity: sand, form: bolt, rarity: uncommon, pool: mana, cost: 16, affinity_only: true, effects: [own_whirling_sand],
      fx: "1 hit, and the whirl wanders on. At the end of each of the next 2 turns it moves to another foe, or stays if there is none, and does 1 hit to it",
      can: "Sends a small whirl of sand that hits and wanders on: through a camp, along a wall, from tent to tent."}
-  - {id: storm_of_grit, name: Storm of Grit, affinity: sand, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 4, affinity_only: true, effects: [own_storm_of_grit],
+  - {id: storm_of_grit, name: Storm of Grit, affinity: sand, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 4, affinity_only: true, effects: [own_storm_of_grit],
      fx: "Block. A sandstorm blows for 3 turns, this one included. Every foe's attacks do less damage while it blows, and when it ends every foe takes 1 hit",
      can: "Calls a short sandstorm around you: to blind a watchtower, empty a street, strip the paint off a door."}
-  - {id: desert_floor, name: Desert Floor, affinity: sand, form: ward, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_desert_floor],
+  - {id: desert_floor, name: Desert Floor, affinity: sand, form: ward, rarity: rare, pool: mana, cost: 24, limit: fight, affinity_only: true, effects: [own_desert_floor],
      fx: "Block. For 4 turns the ground is deep sand: every foe sinks 1 step at the end of each turn, even if it didn't attack, and, with the Sinking path, attacking still sinks it 1 more. It also works without that path",
      can: "Turns the ground around you to deep sand: to stop a cart, slow riders, swallow a dropped blade."}
-  - {id: body_of_sand, name: Body of Sand, affinity: sand, form: ward, rarity: rare, pool: mana, cost: 12, limit: fight, affinity_only: true, effects: [own_body_of_sand],
+  - {id: body_of_sand, name: Body of Sand, affinity: sand, form: ward, rarity: rare, pool: mana, cost: 24, limit: fight, affinity_only: true, effects: [own_body_of_sand],
      fx: "Your body turns to sand for 3 turns, this one included: every attack that hits you does half damage. You can still attack",
      can: "Makes your own body sand for some moments: to slip out of ropes, through bars, from under a fallen beam."}
-  - {id: swallow_a_weapon, name: Swallow a Weapon, affinity: sand, form: bolt, rarity: rare, pool: mana, cost: 12, limit: day, affinity_only: true, effects: [own_swallow_a_weapon],
+  - {id: swallow_a_weapon, name: Swallow a Weapon, affinity: sand, form: bolt, rarity: rare, pool: mana, cost: 24, limit: day, affinity_only: true, effects: [own_swallow_a_weapon],
      fx: "1 hit, and the sand takes the foe's weapon: its attacks do half damage for the rest of the fight. After the fight you can dig the weapon up",
      can: "Pulls one thing out of a hand and under the ground: a sword, a key, a crown, a lit torch."}
   # Sinking, then Worn Away.
-  - {id: quicksand, name: Quicksand, affinity: sand, form: ward, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_quicksand],
+  - {id: quicksand, name: Quicksand, affinity: sand, form: ward, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_quicksand],
      fx: "Block. Each foe that attacks you this turn sinks 2 steps instead of 1",
      can: "Makes a patch of ground too soft to run on: a path, a camp's edge, the foot of a wall."}
-  - {id: drag_down, name: Drag Down, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_drag_down],
+  - {id: drag_down, name: Drag Down, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_drag_down],
      fx: "1 hit, and 1 more for each step the foe has sunk. After that it is back at 0 steps",
      can: "Pulls hard on what already stands in soft ground: a fence post, a stuck wagon, a boot."}
-  - {id: sinkhole, name: Sinkhole, affinity: sand, form: bolt, rarity: uncommon, pool: mana, cost: 8, affinity_only: true, effects: [own_sinkhole],
+  - {id: sinkhole, name: Sinkhole, affinity: sand, form: bolt, rarity: uncommon, pool: mana, cost: 16, affinity_only: true, effects: [own_sinkhole],
      fx: "1 hit, and every foe sinks 1 step, the one you hit too",
      can: "Opens a shallow hole of moving sand: under a tent, a pile of crates, a gate's hinge post."}
-  - {id: scour, name: Scour, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 5, affinity_only: true, effects: [own_scour],
+  - {id: scour, name: Scour, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_scour],
      fx: "1 hit, and you choose what it wears away: the foe's block, its weapon or its footing",
      can: "Scrapes one surface bare with a jet of sand: rust, paint, a name on a stone, the edge of a blade."}
-  - {id: grind_down, name: Grind Down, affinity: sand, form: strike, rarity: uncommon, pool: stamina, cost: 8, cooldown: 2, affinity_only: true, effects: [own_grind_down],
+  - {id: grind_down, name: Grind Down, affinity: sand, form: strike, rarity: uncommon, pool: stamina, cost: 16, cooldown: 2, affinity_only: true, effects: [own_grind_down],
      fx: "2 hits, and 1 more for each of the three things already worn away on that foe",
      can: "Grinds on what is already worn until it gives: a thin chain, a cracked lid, a loose step."}
   # Outside fights: two that come free, two that are cheap to learn, and five more.
-  - {id: shape_sand, name: Shape Sand, affinity: sand, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: shape_sand, name: Shape Sand, affinity: sand, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Make sand or dust stand up in any simple shape no bigger than you. It falls apart when you let go",
      can: "Gives sand or dust a shape while you hold it: a step, a bowl, a model of a house, a crouching man."}
-  - {id: footprints, name: Footprints, affinity: sand, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: footprints, name: Footprints, affinity: sand, form: sense, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Every footprint of the last day in this place shows again in the dust",
      can: "Shows who walked here in the last day: how many, which way, who ran and who was carried."}
-  - {id: hide_tracks, name: Hide Tracks, affinity: sand, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+  - {id: hide_tracks, name: Hide Tracks, affinity: sand, form: shape, rarity: common, pool: mana, cost: 6, affinity_only: true,
      fx: "For an hour you and those with you leave no footprints",
      can: "Keeps your party from leaving footprints for an hour: over snow, a dusty hall, a flower bed."}
-  - {id: smother_flames, name: Smother Flames, affinity: sand, form: shape, rarity: common, pool: mana, cost: 3, affinity_only: true,
+  - {id: smother_flames, name: Smother Flames, affinity: sand, form: shape, rarity: common, pool: mana, cost: 6, affinity_only: true,
      fx: "Sand puts out one fire no bigger than a campfire at once, and leaves no smoke",
      can: "Puts one small fire out without smoke: a campfire, a torch, a cooking pot in flames, a signal fire."}
-  - {id: sand_map, name: Sand Map, affinity: sand, form: sense, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: sand_map, name: Sand Map, affinity: sand, form: sense, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Pour out a handful of sand. It takes the shape of the land or the building around you, as far as you could shout",
      can: "Shows the place around you as a small model: rooms behind a wall, a way round a hill, a hidden stair."}
-  - {id: wear_through, name: Wear Through, affinity: sand, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: wear_through, name: Wear Through, affinity: sand, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Sand grinds through a rope, a bar or a lock in ten minutes, with no more noise than a whisper",
      can: "Cuts one thing through in ten quiet minutes: a rope, a window bar, a lock, the leg of a throne."}
-  - {id: catching_sand, name: Catching Sand, affinity: sand, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: catching_sand, name: Catching Sand, affinity: sand, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Sand piles up in one place for ten minutes. Whatever falls or is thrown there lands unhurt, unbroken and without a sound",
      can: "Catches what comes down in one place: a friend at a window, a thrown chest, a loose bell."}
-  - {id: bury_it, name: Bury It, affinity: sand, form: shape, rarity: common, pool: mana, cost: 5, affinity_only: true,
+  - {id: bury_it, name: Bury It, affinity: sand, form: shape, rarity: common, pool: mana, cost: 10, affinity_only: true,
      fx: "Sink one thing you could carry into the ground. Only you can find the place, and it comes up when you call it",
      can: "Hides one thing you could carry under the ground until you call it: a sword, loot, a letter, a key."}
-  - {id: sink_through, name: Sink Through, affinity: sand, form: shape, rarity: uncommon, pool: mana, cost: 8, affinity_only: true,
+  - {id: sink_through, name: Sink Through, affinity: sand, form: shape, rarity: uncommon, pool: mana, cost: 16, affinity_only: true,
      fx: "Sink into sand, soil or a dirt floor and come up again within twenty steps, on the far side of a wall if you like",
      can: "Takes you a short way through soil or sand: under a fence, out of a cell, up inside a barn."}
   # With one of the older affinities.
-  - {id: glass_shards, name: Glass Shards, affinity: sand, joins: flame, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_glass_shards],
+  - {id: glass_shards, name: Glass Shards, affinity: sand, joins: flame, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_glass_shards],
      fx: "1 hit. The sand melts and bursts into glass: every foe bleeds for 2 turns",
      can: "Melts sand and bursts it into sharp glass: to cut ropes, cover a floor with shards, stop bare feet."}
-  - {id: wet_sand, name: Wet Sand, affinity: sand, joins: tide, form: ward, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, leans: sinking, affinity_only: true, effects: [own_wet_sand],
+  - {id: wet_sand, name: Wet Sand, affinity: sand, joins: tide, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, leans: sinking, affinity_only: true, effects: [own_wet_sand],
      fx: "Block. For 3 turns, this one included, each foe that attacks you sinks 1 step more than it would. It needs the Sinking path",
      can: "Makes sand heavy and wet: to trap a wheel, fill a ditch, take the print of a key."}
-  - {id: sandblast, name: Sandblast, affinity: sand, joins: wind, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_sandblast, own_sandblast_2],
+  - {id: sandblast, name: Sandblast, affinity: sand, joins: wind, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_sandblast, own_sandblast_2],
      fx: "1 hit, and nobody can hide from the sand for 3 turns, this one included: a block helps no foe, and each foe that tries to block loses 1 hit",
      can: "Blows sand at everything before you: to strip shutters, scatter archers, scrub a whole wall."}
-  - {id: bite_from_below, name: Bite from Below, affinity: sand, joins: beast, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_bite_from_below],
+  - {id: bite_from_below, name: Bite from Below, affinity: sand, joins: beast, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_bite_from_below],
      fx: "You come up out of the ground: 1 hit, even if the foe is blocking, and no attack hits you this turn. If you roll a Failure, attacks do half damage to you instead",
      can: "Lets you dive into loose ground and burst up elsewhere: inside a ring of spears, under a table."}
-  - {id: shallow_grave, name: Shallow Grave, affinity: sand, joins: death, form: bolt, rarity: uncommon, pool: mana, cost: 8, cooldown: 3, affinity_only: true, effects: [own_shallow_grave],
+  - {id: shallow_grave, name: Shallow Grave, affinity: sand, joins: death, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_shallow_grave],
      fx: "1 hit, and 2 more if the foe is buried or can't act for any other reason",
      can: "Digs a grave's worth of ground open in a breath: to bury the dead, hide a body, drop a sleeper."}

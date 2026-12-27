@@ -758,7 +758,7 @@
 - {id: own_detonate, affinity: flame, name: Detonate, kind: hasten, params: {}, grows: {}}
 - {id: own_start_a_rockslide, affinity: stone, name: Rockslide, kind: later, params: {turns: 3, does: hits, amount: 1, per_guard: 1, to: 4}, grows: {}}
 - {id: own_avalanche, affinity: stone, name: Avalanche, kind: later, params: {turns: 3, does: hits, amount: 2, all: 1}, grows: {}}
-- {id: own_healing_seed, affinity: growth, name: Healing Seed, kind: later, params: {turns: 3, does: heal, amount: 15}, grows: {}}
+- {id: own_healing_seed, affinity: growth, name: Healing Seed, kind: later, params: {turns: 2, does: heal, amount: 15}, grows: {}}
 - {id: own_early_harvest, affinity: growth, name: Early Harvest, kind: hasten, params: {}, grows: {}}
 - {id: own_early_harvest_2, affinity: growth, name: Early Harvest, kind: regrow, params: {percent: 3, exchanges: 3}, grows: {}}
 - {id: own_borrow_strength, affinity: binding, name: Borrow Strength, kind: bonus, params: {stat: attack, amount: 25, exchanges: 4}, grows: {}}
