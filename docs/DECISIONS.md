@@ -2593,3 +2593,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Measured:** the timing on six testers' saves (at 25 turns apart the last meeting falls at Level 9 or 10 in the four long ones), and the difficulty from S5d's bench (few fights). Both are in the spec.
 - **Checked:** three fresh readers of the spec and one of the outline against secret and sealed canon, which found no conflict with it. Their findings are worked in, and the changed rules were read once more.
 - **Kept from the owner:** the outline, `docs/research/spoilers/2026-12-27-villain-design.md`.
+
+## D-264 The strange rift (MF11.S9)
+
+- **Status:** Accepted (owner, 2026-12-27, round `spec-approval-rift-1`: "Approved, start building", nothing vetoed). D-263 is the villain's (MF11.S8).
+- **Decision:** a written story that plays inside a rift which has one rule of its own and is about the people in it. The rules and the story are kept from the owner: `docs/research/spoilers/2026-12-27-rift-rules.md` and `-rift-story.md`. No chat, form, commit, PR title or other doc says what the rule is until the owner has played it, or asks.
+- **The owner's answers:** the rule stays hidden until it is played; even the best ending leaves something that can't be mended; who gets stuck gets a nudge after a while without progress; it may run out of time, and the player is told plainly before it does. Its fight follows the answer for the villain: won about 8 times in 10, for about half the HP (round `spec-approval-villain-1`).
+- **Amends,** from S9b on and for a story's own rift only: D-116 (only a floor's kinds of foe fight in a rift) and D-189 (the last floor's foe can't be talked down).
+- **Settled with it:** asked for from Level 6 in the Ford Reaches' two towns; about two sittings (an estimate); it can be finished without a fight; a companion may come; the player can leave or let it go at any time outside a fight; it doesn't count as a closed rift; built in two slices, never beside MF11.S8b.
+- **Measured:** in six of eight testers' saves the first free turn in one of the two towns at Level 6 came at turn 32 to 75; the other two ended before it. What today's engine allows in such a rift was tried in a throwaway game.
+- **Why:** the owner picked it on 2026-12-25 (D-234). Today's rift and story rules can't tell it.
