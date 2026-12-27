@@ -193,15 +193,11 @@ def test_d211_growth_is_told_as_totals_with_what_it_applies_to() -> None:
     tricks = _facts("party_tricks")
     assert tricks["Limit"] == "Once in each fight. Twice from Tier 4."
     assert tricks["Extra bonus"].endswith(
-        "get more chances in 100 to succeed: 5 more from Tier 2, 10 from Tier 3, 15 from Tier 5, 20 from "
-        "Tier 6, 25 from Tier 7."
+        "get +1 from Tier 2, +2 from Tier 3, +3 from Tier 5, +4 from Tier 6, +5 from Tier 7."
     )
     later = _facts("party_tricks", tier=5)
     assert later["Limit"] == "Twice in each fight."
-    assert (
-        "get 15 more chances in 100 to succeed. At a higher Tier: 20 from Tier 6, 25 from Tier 7."
-        in (later["Extra bonus"])
-    )
+    assert "get +3. At a higher Tier: +4 from Tier 6, +5 from Tier 7." in (later["Extra bonus"])
     assert "At a higher Tier" not in _facts("party_tricks", tier=7)["Extra bonus"]
 
 
@@ -224,7 +220,7 @@ def test_d211_what_a_talent_adds_to_a_skill_is_told_for_each_tier(
 ) -> None:
     """Its size grows with the Talent's steps and with the Tier too: the card's total is what play gives."""
     assert magic._CAPS["sense_bonus"] == talent_cards.SENSE_MOST
-    told = re.findall(r"(\d+)(?:\W% less)? from Tier (\d)", _facts(talent_id)["At a higher Tier"])
+    told = re.findall(r"(\+?\d+)(?:\W% less)? from Tier (\d)", _facts(talent_id)["At a higher Tier"])
     assert told
     force(Outcome.SUCCESS)
     for total, tier in told:
@@ -234,4 +230,5 @@ def test_d211_what_a_talent_adds_to_a_skill_is_told_for_each_tier(
         fight(sim, "strike", foes=(BEAR,))
         events = move(sim, move="attack", target="f1", skill=skill)["events"]
         added = next(p for t, p in events if t == "form_applied" and p.get("rider"))
-        assert int(total) == added.get("sense_bonus", added.get("block_percent")), (talent_id, tier)
+        gives = cards.adds(added["sense_bonus"]) if "sense_bonus" in added else str(added["block_percent"])
+        assert total == gives, (talent_id, tier)

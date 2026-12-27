@@ -36,7 +36,7 @@ from pantheon.engine.calendar import (
     day_and_month,
     season_step,
 )
-from pantheon.engine.checks import Difficulty, Outcome
+from pantheon.engine.checks import Difficulty, Outcome, adds
 from pantheon.engine.loot import format_cp, scaled_xp, tier_scale, xp_cap
 from pantheon.engine.progression import gain_xp, rested
 from pantheon.engine.state import STATS, GameState, Hook, Injury, Npc
@@ -447,7 +447,7 @@ def _gives(state: GameState, data: GameData, pick: str, span_: Span) -> str:
         case "thread":
             return (
                 "One roll. If it goes well you learn something true, and your next roll on it gets "
-                f"+{rules.lead_bonus}."
+                f"{adds(rules.lead_bonus)}."
             )
     return f"The healer's cure, at today's price. It takes {data.rewards.healer_cure.days} of the days."
 

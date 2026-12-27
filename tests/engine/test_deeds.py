@@ -181,14 +181,14 @@ def test_d163_a_turn_shows_the_title_on_the_ledger_the_sheet_and_the_page(
     game = Game(tmp_path, capsys)
     climbed(game)
     code, out = finish(game, f"{PROSE}\n\n<<CHECK>>\n\nIt held.", [HOOK, SUGGESTED])
-    shown = "Met (+5 on Stealth checks), for a test"
+    shown = "Met (+1 on Stealth checks), for a test"
     assert code == 0 and f"Title: {shown}" in " ".join(out.split())
     assert shown in " ".join(game("sheet")[1].split())
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     screen = json.loads(page.read_text(encoding="utf-8"))
     assert [t["name"] for t in screen["titles"]] == ["Met"] and f"Title: {shown}" in screen["ledger"]
-    assert "5 more chances in 100" in screen["titles"][0]["about"]["does"][0]
+    assert "+1" in screen["titles"][0]["about"]["does"][0]
 
 
 BASE = DATA.model_copy(update={"titles": PUBLIC})
@@ -234,6 +234,6 @@ def test_d163_a_bad_file_fails_at_load(tmp_path: Path) -> None:
 def test_d163_an_unknown_title_reads_as_its_id() -> None:
     assert titles.label(None, "old") == "old" and titles.label(DATA, "old") == "old"
     assert titles.label(DATA, "stairbreaker") == (
-        "Stairbreaker (+5 on Athletics checks), for closing the Sunken Stair"
+        "Stairbreaker (+1 on Athletics checks), for closing the Sunken Stair"
     )
     assert GameState().deeds.fight is None

@@ -3,7 +3,7 @@ the number shown is the number rolled with, and no chance or grade of difficulty
 
 import json
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Container, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -13,12 +13,14 @@ from pantheon.engine import preview
 from pantheon.engine.checks import (
     MINUS,
     ODDS_BANDS,
+    STEP,
     Approach,
     CheckRequest,
     Difficulty,
     Outcome,
     OvercomeClaim,
     OvercomeKind,
+    adds,
     check_odds,
     face,
     outcome_for,
@@ -27,6 +29,7 @@ from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, check_terms
 from pantheon.narrator.notices import NOTICE
+from pantheon.ui.cli import cards
 from pantheon.ui.cli.phone import shown_odds
 from pantheon.ui.novel import prose
 from tests.engine.test_fight_tricks import call as trick_call
@@ -131,24 +134,35 @@ GIVES_AWAY = re.compile(
     re.IGNORECASE,
 )
 PERCENT = re.compile(r"\d+\s?%(?! (?:of|HP|mana|less|more))")
-# What S10c rewords ("10 more chances in 100") stands on cards about a skill, an item or a word.
+# A card about a skill, an item or a word may say a real chance ("misses 1 time in 4", "20 % less damage").
 CARDS = {"about", "words", "bag", "gear", "skills", "talents", "talent", "known", "choice_groups", "codex"}
+# A bonus in hundredths, in words or in figures. "+20 defence" is HP kept, not a roll.
+IN_HUNDREDTHS = re.compile(
+    rf"\bchances? in 100\b|\b(?:more|fewer) chances?\b|"
+    rf"(?<![\d(])[+{MINUS}-](?!1[0-2] attack)\d\d\b(?! to hit|%| (?:on )?defence| HP| mana| stamina)"
+)
 BEFORE = ("prose", "odds", "options", "known_weaves", "preview", "trial_row", "trial_now", "foes", "fight")
 
 
-def texts(value: Any, path: str = "") -> Iterator[tuple[str, str]]:
+def every_text(value: Any, path: str = "", skip: Container[str] = ()) -> Iterator[tuple[str, str]]:
     if isinstance(value, str):
         yield path, value
     elif isinstance(value, dict):
         for key, inner in value.items():
-            if key not in CARDS:
-                yield from texts(inner, f"{path}.{key}")
-    elif isinstance(value, list):
+            if key not in skip:
+                yield from every_text(inner, f"{path}.{key}", skip)
+    elif isinstance(value, list | tuple):
         for n, inner in enumerate(value):
-            yield from texts(inner, f"{path}[{n}]")
+            yield from every_text(inner, f"{path}[{n}]", skip)
+
+
+def texts(value: Any, path: str) -> Iterator[tuple[str, str]]:
+    return every_text(value, path, CARDS)
 
 
 def nothing_given_away(screen: dict[str, Any]) -> int:
+    for where, text in every_text({k: v for k, v in screen.items() if k not in ("ledger", "chronicle")}):
+        assert not IN_HUNDREDTHS.search(text), (where, text)
     read = [(where, text) for key in BEFORE for where, text in texts(screen.get(key), key)]
     for where, text in read:
         text = NOTICE.sub("", text)  # What was needed shows after a roll.
@@ -189,6 +203,47 @@ def test_d259_no_trial_screen_gives_one(game: Game, tmp_path: Path) -> None:
     game("begin", "--option", "1")
     tell(game, "agility", "resolve", rolled=True)
     assert nothing_given_away(_screen(game, tmp_path))
+
+
+# Cards and items (S10c) -------------------------------------------------------------------------------------
+
+# What only the engine reads: canon's own rules in hundredths, which `class_cards` and `sheet_cards` say anew.
+CANON_RULES = re.compile(r"^\.(?:classes|evolutions)\[\d+\]\.trait$|^\.crafts\.perks\.\w+\.text$")
+
+
+def test_d259_no_text_in_the_data_gives_a_bonus_in_hundredths() -> None:
+    read = [
+        (where, text)
+        for where, text in every_text(DATA.model_dump(mode="json"))
+        if not CANON_RULES.match(where)
+    ]
+    assert len(read) > 5000
+    assert [(where, text) for where, text in read if IN_HUNDREDTHS.search(text)] == []
+
+
+def test_d259_every_items_bonus_is_a_whole_step() -> None:
+    odd = [i.id for i in DATA.items if i.attack_bonus % STEP or i.check_bonus % STEP]
+    assert odd == []
+
+
+def test_d259_a_whole_step_on_an_item_kept_its_damage() -> None:
+    damage = {i.id: i.damage for i in DATA.items if i.kind == "weapon"}
+    was = {"keen_sword": 12, "fine_sword": 12, "fine_dagger": 7, "fine_hand_axe": 7, "fine_keen_sword": 14}
+    assert {i: damage[i] for i in was} == was
+    assert (damage["longsword"], damage["core_glass_sword"]) == (20, 40)
+
+
+@pytest.mark.parametrize(("amount", "said"), [(5, "+1"), (10, "+2"), (7, "+1"), (8, "+2"), (0, "+0")])
+def test_d259_a_bonus_reads_as_the_steps_it_adds(amount: int, said: str) -> None:
+    assert adds(amount) == said
+    assert adds(-amount) == (f"{MINUS}{said[1:]}" if amount else said)
+
+
+def test_d259_parts_that_do_not_come_to_whole_steps_say_each_total() -> None:
+    """Two of 7 are 14, which is 3 steps and not 2: the card says what the roll will get."""
+    assert cards.adds_with(7, 3, "frenzy") == "+1 to hit with 1 frenzy, +3 with 2 and +4 with 3"
+    assert cards.adds_with(3, 3, "water") == "+1 to hit with 1 or 2 water and +2 with 3"
+    assert cards.adds_with(5, 1, "poison") == "+1 to hit with 1 poison"
 
 
 # How the scene says it --------------------------------------------------------------------------------------

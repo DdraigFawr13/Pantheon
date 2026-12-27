@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 from pantheon.engine.own import varied_s11 as rules
 from pantheon.engine.own.joined import SUNDERED
 from pantheon.ui.cli.adapted_cards_s6 import numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, also, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -299,8 +299,8 @@ def _battle_rhythm(use: Use) -> Card:
     p = numbers(use)
     return block_card(use, "Block, then use one skill turn after turn, cheaper and surer.", [
         f"{_cap(FIGHT)}, a skill that you also used on the turn before costs {p['half']} % less and gets "
-        f"{chances(p['bonus'])}.",
-        f"From the third turn in a row, it gets {chances(p['most'])}.",
+        f"{adds(p['bonus'])}.",
+        f"From the third turn in a row, it gets {adds(p['most'])}.",
         "A turn with another skill or with none starts the count again.",
     ])  # fmt: skip
 

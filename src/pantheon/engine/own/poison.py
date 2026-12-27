@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import effects, foe_hp, rare_story
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import HELD
 from pantheon.engine.own.joined import BLEEDING, Joined
@@ -339,8 +339,8 @@ class OfferTheAntidote(Joined):
         who = target.strip()
         remember(sim, row, f"{row.name}: {who}", waits=who, who=who.casefold(), day=sim.state.day)
         return (
-            f"The cure is on offer to {who}, whom the character poisoned. The next roll to persuade has "
-            f"{row.params['bonus']} more chances in 100: make it with them. If they agree, they are cured."
+            f"The cure is on offer to {who}, whom the character poisoned. The next roll to persuade gets "
+            f"{adds(row.params['bonus'])}: make it with them. If they agree, they are cured."
         )
 
     def lasts(self, state: GameState, row: OwnThing) -> str:

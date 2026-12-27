@@ -36,7 +36,7 @@
 - One word for one thing: "attack" (never blow or strike), "block" (never guard or ward), "turn" (never exchange), "foe", "HP" (never hits, see "HP, not hits"), "move". "Can't attack", not "held".
 - Name the actor: "the foe you choose", not "it", when two things could be meant.
 - Give the character's own numbers ("you heal 5 HP"), rounded as the engine rounds, and the percent only where the HP is approximate.
-- A bonus to a roll is "5 more chances in 100 to succeed", never "+5 on its checks". The odds of a move stay in words (D-080 (18)).
+- A bonus to a roll is what it adds to the modifier (D-259): "+2 to hit" for an attack, "gets +2" for any other roll. One step is 5 in the data. Where a bonus grows by less than a whole step, say each total ("+1 to hit with 1 or 2 water and +2 with 3"; `cards.adds_with`). A real chance of something happening stays a chance ("65 chances in 100").
 - Say every result, a failure included, and what stays in force on a failure.
 - Name a wait by turns: "If you use it on turn 1, you can use it again on turn 4."
 - Growth is given as totals ("10 from Tier 5"), with what it applies to.
@@ -124,7 +124,7 @@ A card by hand for a slice's own rules (MF7.S6, first used there): a function fr
 **Where the old text and the rules disagree** (the card follows the rule; no rule was changed):
 
 - 50 skills promised something no rule did. Settled since: "The 50 promises" below.
-- Some skills name a bonus of their own; the rule gives 5 chances in 100 for each rank.
+- Some skills name a bonus of their own; the rule gives +1 for each rank.
 
 ## The 50 promises (D-218, 2026-12-24)
 
@@ -153,7 +153,7 @@ One fresh reader took the 27 cards; what it could read two ways was reworded.
 
 - Twelve base classes were promised something no rule runs (D-045): Oathknight, Spellblade, Wayfinder, Riftwalker, Arcanist, Cantor, Seer, Votary, Gravewalker, Greenwarden, Runesmith and Gearwright. Their cards show it under "Not in the game yet".
 - Every Oath's new skills and new class at the later levels do nothing yet. The card says so once the level is reached.
-- Hexer: canon says the foe gets -10 on its checks. In play your attacks on it get 10 more chances, and its attacks do less damage.
+- Hexer: canon says the foe gets -10 on its checks. In play your attacks on it get +2 to hit, and its attacks do less damage.
 - Inquisitor: canon says "a foe you have studied". In play it is every attack on every foe from turn 2.
 - Sellsword: only attacks count toward the bonus, or end it.
 - `world/power_tiers.md` gives a bonus with a favoured god's affinities. No rule runs it, so no card says it.

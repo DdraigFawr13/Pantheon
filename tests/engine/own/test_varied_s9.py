@@ -235,7 +235,7 @@ def test_eng01_a_foe_that_held_back_loses_sight_of_you(force: Any) -> None:
 def test_eng01_nobody_hears_you_go_nor_come(force: Any) -> None:
     sim = facing("y_silent_steps", foes=TWO)
     force(HIT)
-    assert "10 more chances in 100" in card(sim, move="flee", skill="y_silent_steps")
+    assert "gets +2" in card(sim, move="flee", skill="y_silent_steps")
     done = play(armed(sim), "y_silent_steps", "flee")
     assert done["result"]["fight_over"]
     assert own.lasting(sim.state, DATA)[0]["name"] == "Silent Steps"

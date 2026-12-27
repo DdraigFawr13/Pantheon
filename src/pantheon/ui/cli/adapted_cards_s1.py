@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from pantheon.ui.cli.cards import LIMIT, Card, chances
+from pantheon.ui.cli.cards import LIMIT, Card, adds
 from pantheon.ui.cli.skill_cards import Use, attack_card, condition_word, span
 
 
@@ -21,7 +21,7 @@ def _own(use: Use) -> dict[str, Any]:
 def _static_dart(use: Use) -> Card:
     p = _own(use)
     return attack_card(use, "Attack one foe, and make your next attack on it surer.", [
-        f"Your next attack on that foe gets {chances(p['bonus'])}. It must come this turn or in the next "
+        f"Your next attack on that foe gets {adds(p['bonus'])} to hit. It must come this turn or in the next "
         f"{p['turns']} turns.",
         "One attack on that foe uses this up, even if it fails.",
     ])  # fmt: skip

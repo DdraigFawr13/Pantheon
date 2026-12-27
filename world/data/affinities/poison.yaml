@@ -61,9 +61,9 @@ own_things:
   stock: venom
   skills: [drink_poison, pass_it_on, bitter_medicine]
   offer: [drink_poison, bitter_medicine]
-  params: {attack: 8, pay: 2}   # Each poison you carry: more chances in 100 for attacks, and percent of full HP a turn.
+  params: {attack: 8, pay: 2}   # Each poison you carry: hundredths added to attacks, and percent of full HP a turn.
   short: "Drink poison. It makes your attacks surer and hurts you, until you give it to a foe or use it to heal."
-  text: "You carry poison in you, 3 at most. Each one makes your attacks 8 in 100 surer and costs you 2 % of your full HP at the end of each turn. Give it to a foe, or make medicine of it."
+  text: "You carry poison in you, 3 at most. Your attacks get +2 to hit with 1 poison, +3 with 2 and +5 with 3. Each one costs you 2 % of your full HP at the end of each turn. Give it to a foe, or make medicine of it."
   meets: "While you carry poison, each foe that attacks you gets 1 dose."
 skills:
 # For a fight
@@ -135,7 +135,7 @@ effects:
 - {id: own_delayed_poison, affinity: poison, name: Delayed Poison, kind: own, params: {does: rule, says: "the foe can't attack in the turn you choose, the next one or the one after"}, grows: {}}
 - {id: own_acid, affinity: poison, name: Acid, kind: condition, params: {condition: sundered, exchanges: 3}, grows: {}}
 - {id: own_acid_2, affinity: poison, name: Acid, kind: own, params: {does: rule, says: "outside a fight, eats through one lock, chain or bar without a sound"}, grows: {}}
-- {id: own_offer_the_antidote, affinity: poison, name: Offer the Antidote, kind: own, params: {does: rule, bonus: 20, says: "a poisoned foe is offered the cure: your next try to talk it into giving up, on a later turn, has {bonus} more chances in 100"}, grows: {}}
+- {id: own_offer_the_antidote, affinity: poison, name: Offer the Antidote, kind: own, params: {does: rule, bonus: 20, says: "a poisoned foe is offered the cure: your next try to talk it into giving up, on a later turn, has +4"}, grows: {}}
 - {id: own_bad_reaction, affinity: poison, name: Bad Reaction, kind: own, params: {does: rule, hits: 1, others: 1, longer: 3, most: 9, says: "burning: {hits} more hit, and every other foe loses {others}; bleeding: {hits} more hit, and poisoned for the fight; chilled: chilled and poisoned last {longer} turns longer"}, grows: {}}
 - {id: own_sleep_dart, affinity: poison, name: Sleep Dart, kind: condition, params: {condition: lulled, exchanges: 3}, grows: {}}
 - {id: own_sleep_dart_2, affinity: poison, name: Sleep Dart, kind: own, params: {does: rule, says: "outside a fight, one person who has not noticed you sleeps ten minutes"}, grows: {}}

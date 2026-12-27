@@ -88,7 +88,7 @@ def test_mark_with_light_as_its_card_says(force: Any, outcome: Outcome) -> None:
         sim.state.wounds = 0
         attack(sim)
     assert seen == ([10, 10, 10, 0] if outcome in (TOP, HIT) else [0] * 4)
-    assert "get 10 more chances" in words
+    assert "get +2 to hit" in words
 
 
 @pytest.mark.parametrize("outcome", ALL)
@@ -114,7 +114,7 @@ def test_unseen_by_one_as_its_card_says(force: Any, outcome: Outcome) -> None:
 def test_do_no_harm_as_its_card_says(force: Any) -> None:
     sim = facing("do_no_harm", hits=30)
     words = says(sim, "do_no_harm")
-    assert "misses 1 time in 2" in words and "10 more chances" in words and "Uses: Once a fight." in words
+    assert "misses 1 time in 2" in words and "+2" in words and "Uses: Once a fight." in words
     force(MISS)  # Whatever the block's roll was.
     guard(sim, "do_no_harm")
     assert bonus(sim, "settle", "f1") == 10
@@ -215,7 +215,7 @@ def test_the_three_for_outside_a_fight_as_their_cards_say() -> None:
     sim = awake("hidden_room", "spirit_helper", "host_a_teacher")
     room, helper, teacher = (says(sim, i) for i in ("hidden_room", "spirit_helper", "host_a_teacher"))
     assert "up to 4 people" in room and "Uses: Once a day." in room and "not in a rift" in room
-    assert "for 24 hours" in helper and "15 more chances" in teacher and "for 7 days" in teacher
+    assert "for 24 hours" in helper and "+3" in teacher and "for 7 days" in teacher
     for skill, target in (("hidden_room", "here"), ("spirit_helper", "help"), ("host_a_teacher", "thief")):
         done = do(sim, "cast", **used(skill, target))
         assert not of(done["events"], "check_resolved")

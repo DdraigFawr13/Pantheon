@@ -73,7 +73,7 @@ epics:
     params: {}
     live: true
 effects:
-  - {id: own_sand_spray, affinity: sand, name: Sand Spray, kind: own, params: {does: rule, less: 10, surer: 10, says: "until it next blocks, the foe's attacks do {less} points less and your rolls against it have {surer} more, and that block does not help it"}, grows: {}}
+  - {id: own_sand_spray, affinity: sand, name: Sand Spray, kind: own, params: {does: rule, less: 10, surer: 10, says: "until it next blocks, the foe's attacks do {less} points less and your rolls against it get +2, and that block does not help it"}, grows: {}}
   - {id: own_grit_strike, affinity: sand, name: Grit Strike, kind: own, params: {does: rule, hits: 1, says: "for the fight, each heavy attack costs the foe {hits}"}, grows: {}}
   - {id: own_dust_cloak, affinity: sand, name: Dust Cloak, kind: own, params: {does: rule, less: 30, most: 3, says: "next turn every attack on you does {less} % less for each foe that attacked you this turn, {most} at most"}, grows: {}}
   - {id: own_shifting_step, affinity: sand, name: Shifting Step, kind: slip, params: {blows: 1}, grows: {}}
@@ -97,7 +97,7 @@ effects:
 skills:
   # The start, and the skills for fights.
   - {id: sand_spray, name: Sand Spray, affinity: sand, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_sand_spray],
-     fx: "1 hit, and sand stays in the foe's eyes: its attacks do less damage, and your rolls against it have 10 more chances in 100 to succeed. It stays until the foe next blocks. It uses that block to wipe its eyes, so the block doesn't help it",
+     fx: "1 hit, and sand stays in the foe's eyes: its attacks do less damage, and your rolls against it have +2. It stays until the foe next blocks. It uses that block to wipe its eyes, so the block doesn't help it",
      can: "Throws sand where it hurts: in eyes, a lamp, a keyhole, a pot of soup."}
   - {id: dust_cloak, name: Dust Cloak, affinity: sand, form: ward, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_dust_cloak],
      fx: "Block. Each foe that attacks you this turn kicks up dust. Next turn the dust hides you: every attack on you does 30 % less damage for each of them, 90 % less at most",

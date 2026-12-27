@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 from pantheon.engine.magic import size_of
 from pantheon.engine.own.varied_s10 import PRONE
 from pantheon.ui.cli.adapted_cards_s6 import no_hit, numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, also, card
 from pantheon.ui.cli.skill_cards import (
     OUTCOMES,
     Use,
@@ -116,14 +116,14 @@ def _disengage(use: Use) -> Card:
 def _bound_away(use: Use) -> Card:
     bonus = size_of(use.state, use.data, use.skill.id)["move_bonus"]
     return _flight(use, "Get out of the fight, with a much better chance.", [
-        f"You run away. The roll gets {chances(bonus)} than if you ran without this skill.",
+        f"You run away. The roll gets {adds(bonus)}.",
     ], "You stay, and the foes attack you")  # fmt: skip
 
 
 def _back_way(use: Use) -> Card:
     bonus = size_of(use.state, use.data, use.skill.id)["move_bonus"]
     return _flight(use, "Run from the fight, and come back into it later.", [
-        f"You run away. The roll gets {chances(bonus)} than if you ran without this skill.",
+        f"You run away. The roll gets {adds(bonus)}.",
         "If you get away, you can come back into the same fight once. The HP the foes lost stays lost, and "
         "none of them attacks you on the first turn.",
         "What you used up in the fight stays used, and skills that had to wait still wait.",
@@ -210,7 +210,7 @@ def _taunt(use: Use) -> Card:
     surer = size_of(use.state, use.data, use.skill.id)["sense_bonus"]
     does = [
         f"Next turn, the foe you choose makes a {HEAVY} on you, whatever it was going to do.",
-        f"For the rest of the fight, your [[roll|rolls]] against it get {chances(surer)}.",
+        f"For the rest of the fight, your [[roll|rolls]] against it get {adds(surer)}.",
         "You still make a move this turn, before the foes attack. You get it whatever you roll.",
     ]
     rolls = dict.fromkeys(OUTCOMES[:2], "All of it") | dict.fromkeys(OUTCOMES[2:], "Nothing happens")

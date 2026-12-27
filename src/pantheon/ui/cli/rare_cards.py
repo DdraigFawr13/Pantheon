@@ -12,7 +12,7 @@ from typing import Any
 
 from pantheon.engine import rare, rare_story, rare_use
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, Fighter, card, chances, count, hp, listed
+from pantheon.ui.cli.cards import ATTACKER, LIMIT, MOVE_COST, Card, Fighter, adds, card, count, hp, listed
 from pantheon.world.schemas import GameData, RareSkill
 
 type Does = tuple[str, list[str]]  # The lead, and what it does.
@@ -349,7 +349,7 @@ def _send_your_shadow(state: GameState, data: GameData, p: Any) -> Does:
         "You choose: it follows someone, it listens to someone, or it brings you one small thing.",
         f"It is back after about {hours} hours and tells you what it saw or heard, or gives you the thing.",
         "Until then you have no shadow, and people may notice. Your Shadow skills get "
-        f"{chances(rare_story.NO_SHADOW)}.",
+        f"{adds(rare_story.NO_SHADOW)}.",
     ]
 
 

@@ -611,7 +611,8 @@ def test_a_second_move_rolls_once(force: Any, slips: Dice) -> None:
 def test_the_panel_and_the_skills_say_what_it_does() -> None:
     sim = lay(stood(), "icy")
     assert _panel(sim.state)["effects"] == [
-        "Icy ground: a blow at you misses 1 time in 4; fleeing is 10 harder; a clean Flame hit melts it"
+        "Icy ground: a blow at you misses 1 time in 4; you get \u22122 to run away; "
+        "a clean Flame hit melts it"
     ]
     state = character(rules=CANON).state
     for skill, says in {
@@ -633,8 +634,8 @@ def test_what_a_row_says_is_what_it_does() -> None:
     for row in DATA.grounds.values():
         for shown, there in (
             ("1 time in 4", row.miss_one_in == 4),
-            ("10 harder", row.flee == -10),
-            ("+10", row.skills is not None and row.skills.bonus == 10),
+            ("\u22122 to run away", row.flee == -10),
+            ("+2", row.skills is not None and row.skills.bonus == 10),
             ("Storm hit does 1 more", row.feeds is not None and row.feeds.hits == 1),
             ("every third turn", row.holds is not None and row.holds.every == 3),
             ("heal 1 % HP", row.guard_heals == 1),

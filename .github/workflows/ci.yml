@@ -110,4 +110,4 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - run: uv sync --locked
-      - run: uv run pytest -m ""  # Every test, the kit fights too.
+      - run: uv run pytest -n auto -m ""  # Every test, the kit fights too; one process a core.

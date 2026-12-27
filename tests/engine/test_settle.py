@@ -377,7 +377,7 @@ def test_eng01_mf16_s18_a_really_good_offer_adds_ten_and_says_why() -> None:
     assert percent(sim, offer=OFFER) == before + 10
     assert "Really good offer" in dict(modifier(sim.state, DATA, {**SETTLE, "offer": OFFER}).parts)
     card = str(fight_card(sim.state, sim.rules, {**SETTLE, "offer": OFFER}))
-    assert OFFER["wants"] in card and "10 more chances in 100" in card
+    assert OFFER["wants"] in card and "+2" in card
     assert "wants what you offer" not in str(fight_card(sim.state, sim.rules, SETTLE))
     sim.state.fight.foes[0].conditions = {"pinned": 2}  # type: ignore[union-attr]
     assert percent(sim, offer=OFFER) == before + 20
@@ -438,5 +438,5 @@ def test_eng02_mf16_s18_a_trick_takes_no_offer() -> None:
 def test_eng01_mf16_s18_the_popups_of_pinned_and_disarmed_say_so() -> None:
     sim = hungry()
     for word in ("pinned", "disarmed"):
-        assert "to give up get 10 more chances" in " ".join(words(DATA)[word][1](sim.state, DATA))
+        assert "to give up get +2." in " ".join(words(DATA)[word][1](sim.state, DATA))
     assert "to give up get" not in " ".join(words(DATA)["prone"][1](sim.state, DATA))

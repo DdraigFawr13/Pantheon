@@ -14,7 +14,7 @@ from typing import Any
 from pantheon.engine import affinity, talent_growth, talents, talents_held
 from pantheon.engine.magic import hit_length
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed, once
+from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, adds, card, count, listed, once
 from pantheon.ui.cli.glossary import hp
 from pantheon.world.schemas import GameData, Talent
 
@@ -70,14 +70,13 @@ class Held(Sized):
     def extra(self, whose: str, key: str = "check_bonus") -> list[tuple[str, str]]:
         """The row of a bonus to rolls that grows by Tier, with what it applies to."""
         have, steps = int(self.p.get(key, 0)), self.totals(key)
-        to_come = ", ".join(f"{n} from [[tier|Tier]] {tier}" for tier, n in steps)
+        to_come = ", ".join(f"{adds(n)} from [[tier|Tier]] {tier}" for tier, n in steps)
         if have:
             more = f" At a higher Tier: {to_come}." if steps else ""
-            return [(EXTRA, f"{whose} get {chances(have)}.{more}")]
+            return [(EXTRA, f"{whose} get {adds(have)}.{more}")]
         if not steps:
             return []
-        first = to_come.replace(" from", " more from", 1)
-        return [(EXTRA, f"{whose} get more chances in 100 to succeed: {first}.")]
+        return [(EXTRA, f"{whose} get {to_come}.")]
 
     def limit(self, key: str = "uses", each: str = "in each fight") -> tuple[str, str]:
         more = self.grows(key, times)
@@ -259,8 +258,11 @@ def _rider(t: Held) -> Card:
         return min(100 if ward else SENSE_MOST, base + sizes.tier_step * (tier - 1))
 
     n, form = size(t.p, t.tier), str(t.p["forms"][0])
-    unit = " % less" if ward else ""
-    more = listed([f"{k}{unit} from Tier {tier}" for tier, k in t.later(size)]) if t.later(size) else ""
+    more = (
+        listed([f"{f'{k} % less' if ward else adds(k)} from Tier {tier}" for tier, k in t.later(size)])
+        if t.later(size)
+        else ""
+    )
     which, whose = {
         "spell": ("a skill of any [[affinity|affinity]]", "Your skills of any affinity"),
         "mend": ("a [[mend|Mend]] skill", "Your Mend skills"),
@@ -286,11 +288,11 @@ def _rider(t: Held) -> Card:
         }[form],
         [
             when,
-            f"For the rest of the fight, you get {chances(n)} against {foe}.",
+            f"For the rest of the fight, you get {adds(n)} against {foe}.",
             "It doesn't add up if you do it again.",
         ],
         facts=[
-            *([(GROWS, f"You get more chances in 100 against that foe: {more}.")] if more else []),
+            *([(GROWS, f"You get more against that foe: {more}.")] if more else []),
             *t.extra(whose),
         ],
     )
@@ -425,12 +427,12 @@ def _momentum(t: Held) -> Card:
         "Each attack that works makes all your next rolls in the fight better.",
         [
             f"Each time you roll [[roll|{GOOD}]] on an [[attack|attack]]{skill}, all your rolls after it in "
-            f"that fight get {chances(per)}. It adds up, to {cap} at most.",
+            f"that fight get {adds(per)}. It adds up, to {adds(cap)} at most.",
             "If you roll a Success at a cost or a Failure on any attack, you lose all of it and start again.",
-            "Other moves, such as [[block|blocking]], don't change it.",
+            "Other moves, such as [[block|blocking]], get it too. They don't add to it or end it.",
             "It is gone when the fight ends.",
         ],
-        facts=[(k, f"The most you can have: {v[0].lower()}{v[1:]}") for k, v in t.higher("cap")],
+        facts=[(k, f"The most you can have: {v[0].lower()}{v[1:]}") for k, v in t.higher("cap", adds)],
     )
 
 
@@ -438,16 +440,16 @@ def _riposte(t: Held) -> Card:
     mine = t.p["affinities"]
     skill = f" with {a(t.named(mine))} [[skill|skill]]" if mine else ""
     steps = t.later(lambda p, _: int(p["bonus"]))
-    more = listed([f"{n} from Tier {tier}" for tier, n in steps]) if steps else ""
+    more = listed([f"{adds(n)} from Tier {tier}" for tier, n in steps]) if steps else ""
     return card(
         "When you block and take no damage, your next attack works more often.",
         [
             f"This happens by itself when you [[block|block]]{skill}, at least one foe attacks you, and no "
             "attack does any damage to you.",
-            f"Your next [[attack|attack]] in that fight gets {chances(int(t.p['bonus']))}.",
+            f"Your next [[attack|attack]] in that fight gets {adds(int(t.p['bonus']))} to hit.",
             "It waits until you attack. That attack uses it up, even if it fails.",
         ],
-        facts=[(GROWS, f"The chances your attack gets: {more}.")] if more else [],
+        facts=[(GROWS, f"What your attack gets: {more}.")] if more else [],
     )
 
 

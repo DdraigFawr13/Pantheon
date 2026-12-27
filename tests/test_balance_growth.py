@@ -73,7 +73,7 @@ def test_found_gear_is_the_engines_own_and_wins_more(growth: Any, monkeypatch: A
     monkeypatch.setattr(growth, "ROWS", {row: None})
     monkeypatch.setattr(growth, "STEPS", [])
     growth.main(["--runs", "2", "--date", "2026-12-25", "--gear"])
-    assert f"| {growth.key(row)} | 5 | 14 |" in capsys.readouterr().out
+    assert f"| {growth.key(row)} | 5 | 15 |" in capsys.readouterr().out
 
 
 def test_every_third_level_takes_a_hit_off_a_foe(growth: Any) -> None:

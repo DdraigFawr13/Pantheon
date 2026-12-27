@@ -8,11 +8,11 @@ slice: mf16_s9
 
 effects:
   # Mind
-  - {id: own_mf7_dread_word, affinity: mind, name: Dread Word, kind: own, params: {does: rule, bonus: 20, says: "the foe is Shaken; if the word takes its last hit, talking any other foe down has 20 more chances in 100 for the rest of the fight"}, grows: {}}
+  - {id: own_mf7_dread_word, affinity: mind, name: Dread Word, kind: own, params: {does: rule, bonus: 20, says: "the foe is Shaken; if the word takes its last hit, talking any other foe down has +4 for the rest of the fight"}, grows: {}}
   - {id: own_mf7_foreseen_blow, affinity: mind, name: Foreseen Blow, kind: own, params: {does: rule, turns: 3, says: "choose one of the next 3 turns: the first attack on you in that turn misses"}, grows: {}}
   - {id: own_mf7_x_seer_fate_s_thread, affinity: mind, name: "Fate's Thread", kind: own, params: {does: rule, says: "you see if your next roll is good or bad, and may throw it away"}, grows: {}}
   - {id: own_mf7_y_suggestion, affinity: mind, name: Suggestion, kind: own, params: {does: rule, says: "on its next turn the foe does what you suggest: attack or block"}, grows: {}}
-  - {id: own_mf7_y_mind_blank, affinity: mind, name: Mind Blank, kind: own, params: {does: rule, bonus: 5, most: 15, says: "each turn no attack costs you HP, all your rolls get 5 more chances in 100, up to 15; the first that does ends it"}, grows: {}}
+  - {id: own_mf7_y_mind_blank, affinity: mind, name: Mind Blank, kind: own, params: {does: rule, bonus: 5, most: 15, says: "each turn no attack costs you HP, all your rolls get +1, up to +3; the first that does ends it"}, grows: {}}
   - {id: own_mf7_mindsight_parry, affinity: mind, name: Mindsight Parry, kind: own, params: {does: rule, percent: 67, says: "each foe whose attack you stop whole: its attacks of that kind do a third less damage to you for the rest of the fight"}, grows: {}}
   - {id: own_mf7_crowded_room, affinity: mind, name: Confusing Aura, kind: own, params: {does: rule, turns: 2, hits: 1, says: "two foes you choose take each other for you: this turn and the next, neither can attack you"}, grows: {}}
   # Song
@@ -41,11 +41,11 @@ effects:
 
 changes:
   # Mind
-  - {id: dread_word, to: {effects: [mind_dread, own_mf7_dread_word], fx: "1 hit, and the foe is Shaken this turn and the next: its block doesn't help it. If this attack takes the foe's last hit, talking any other foe down has 20 more chances in 100 to succeed for the rest of the fight"}}
+  - {id: dread_word, to: {effects: [mind_dread, own_mf7_dread_word], fx: "1 hit, and the foe is Shaken this turn and the next: its block doesn't help it. If this attack takes the foe's last hit, talking any other foe down has +4 for the rest of the fight"}}
   - {id: foreseen_blow, to: {effects: [own_mf7_foreseen_blow], fx: "Block. Then choose one of the next 3 turns: the first attack on you in that turn misses, whatever you do. You can have one such turn waiting at a time"}}
   - {id: x_seer_fate_s_thread, to: {cooldown: 2, effects: [own_mf7_x_seer_fate_s_thread], fx: "Block. You see how good your next roll in this fight will be, in words. With your next move you can cut the thread: that roll is thrown away and a new one is made, which you don't see first"}}
   - {id: y_suggestion, to: {limit: foe, effects: [own_mf7_y_suggestion], fx: "The foe can't attack this turn. On its next turn it does what you suggest: a plain attack, or a block. Once on each foe in a fight. Outside a fight, a roll puts one small, harmless idea into a person's head: they take it for their own"}}
-  - {id: y_mind_blank, to: {effects: [own_mf7_y_mind_blank], fx: "Block, and empty your mind. At the end of this turn and each later one, if no attack has cost you HP, all your rolls get 5 more chances in 100 to succeed, up to 15. The first attack that costs you HP ends it. Outside a fight, for an hour, nobody can read your mind or tell that you are lying"}}
+  - {id: y_mind_blank, to: {effects: [own_mf7_y_mind_blank], fx: "Block, and empty your mind. At the end of this turn and each later one, if no attack has cost you HP, all your rolls get +1, up to +3. The first attack that costs you HP ends it. Outside a fight, for an hour, nobody can read your mind or tell that you are lying"}}
   - {id: mindsight_parry, to: {effects: [own_mf7_mindsight_parry], fx: "Block with your weapon. If your roll is a Triumph or a Success, you learn the attack you stopped: for each foe that attacked you, its attacks of that kind, plain or heavy, do a third less damage to you for the rest of the fight. Each kind counts once for each foe"}}
   - {id: crowded_room, to: {cooldown: 3, effects: [own_mf7_crowded_room], fx: "Block, and fill the foes' heads with voices. Choose two foes: each takes the other for you, so neither can attack you this turn or the next. If one of them was about to make a heavy attack this turn, it makes it on the other, which loses 1 hit. If you hit one of the two, that one sees clearly again. A foe that something stopped in the last 3 turns isn't fooled. Against one foe alone it is a plain block"}}
   # Song
@@ -56,12 +56,12 @@ changes:
   # Shadow
   - {id: pinch_of_night, to: {effects: [own_mf7_pinch_of_night], fx: "1 hit, and the dark stays in the foe's eyes until it attacks: its next attack does half damage, however long that takes. You can leave it in several foes at once"}}
   - {id: veil_of_soot, to: {effects: [own_mf7_veil_of_soot], fx: "Block. Each foe that doesn't attack you this turn loses sight of you in the smoke: it can't attack you next turn. A foe that something stopped in the last 3 turns doesn't lose sight of you"}}
-  - {id: y_silent_steps, to: {effects: [own_mf7_y_silent_steps], fx: "Run away, with 10 more chances in 100 to succeed. If you get away, nobody hears you go, and in your next fight before a full rest no foe attacks you on the first turn"}}
+  - {id: y_silent_steps, to: {effects: [own_mf7_y_silent_steps], fx: "Run away, with +2. If you get away, nobody hears you go, and in your next fight before a full rest no foe attacks you on the first turn"}}
   # Binding
   - {id: debt_ward, again: 1, to: {cooldown: 3, effects: [own_mf7_debt_ward], fx: "Block. The foe that makes the hardest attack on you this turn loses as much HP as that attack would have cost you if you had not blocked, 2 hits at most"}}
   - {id: slip_the_knot, to: {name: Loosen and Tie, cooldown: 3, effects: [own_mf7_slip_the_knot], fx: "Choose a foe with a condition and another foe. The condition leaves the first and goes to the second, with the turns it has left. It always works, and you still make your move this turn. Outside a fight, with no roll, undo any knot or rope you can see"}}
   - {id: x_hexer_hex, to: {limit: foe, effects: [own_mf7_x_hexer_hex], fx: "The foe can't attack this turn. Name one thing: attack or block. For the rest of the fight, each of the first 3 times the foe does it, it loses 1 hit. Once on each foe in a fight"}}
-  - {id: y_lucky_charm, to: {effects: [own_mf7_y_lucky_charm], fx: "Block, and tie a charm. The next roll of yours that fails, and that 10 more chances in 100 would have saved, is a Success at a cost instead, and the charm breaks. It keeps until then, also after the fight. You can have one charm at a time. Outside a fight you can tie it with no roll"}}
+  - {id: y_lucky_charm, to: {effects: [own_mf7_y_lucky_charm], fx: "Block, and tie a charm. The next roll of yours that fails, and that +2 would have saved, is a Success at a cost instead, and the charm breaks. It keeps until then, also after the fight. You can have one charm at a time. Outside a fight you can tie it with no roll"}}
   - {id: chainbound_parry, again: 1, to: {cooldown: 3, effects: [own_mf7_chainbound_parry], fx: "Block with your weapon. The first foe that attacks you this turn is chained to you for the next 2 turns, 1 for an elite: it can attack only in a turn in which you attack, and it can't block"}}
   - {id: sealed_step, to: {effects: [own_mf7_sealed_step], fx: "Block, and draw a seal on the ground. Each foe that attacks you from now on steps on it. Once, on a later turn, you can close the seal as well as making your move: every foe that stepped on it can't attack in that turn. One seal at a time"}}
   # Space

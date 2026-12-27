@@ -144,7 +144,7 @@ from pantheon.ui.cli import (
     task_page,
     tier_cards,
 )
-from pantheon.ui.cli.cards import chances, count, listed, plain
+from pantheon.ui.cli.cards import adds, count, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
 from pantheon.ui.cli.item_cards import coins
 from pantheon.ui.cli.skill_cards import span
@@ -907,7 +907,7 @@ def _form_line(p: dict[str, Any], skills: dict[str, str]) -> str | None:
             return f"{name} blocks {p['block_percent']}%{stands}"
         case "sense":
             foe = p.get("name", "the foe")  # Events before 2026.12.112 hold only its id.
-            return f"{name}: +{p['sense_bonus']} against {foe} this fight"
+            return f"{name}: {adds(p['sense_bonus'])} against {foe} this fight"
     return None  # Mend, Bind and Strike show as their heal, condition and hit lines.
 
 
@@ -1012,7 +1012,7 @@ def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
     def does(gives: dict[str, int]) -> str:
         if "chance" in gives:
             more = f" and {gives['damage']} more damage" if gives.get("damage") else ""
-            return f"gives your attacks {chances(gives['chance'])}{more}"
+            return f"gives your attacks {adds(gives['chance'])} to hit{more}"
         return f"takes {gives['less_hp']} HP off each attack on you"
 
     weapon, used = "chance" in p["gives"], p["in_use"]
@@ -1527,7 +1527,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "creature_learned" if p.get("level"):
                 named = p["name"][:1].upper() + p["name"][1:]
                 lines.append(
-                    f"[bold]{named}: {p['level']}.[/bold] +{p['edge']} on attacks, spells and settling "
+                    f"[bold]{named}: {p['level']}.[/bold] {adds(p['edge'])} on attacks, spells and settling "
                     "aimed at one"
                 )
             case "creature_learned" if p["how"] == "study":
@@ -2341,12 +2341,12 @@ def item_detail(item: Item, growth: int = 0) -> str:
     """An item's effect in words; worth is left out for an Oath's item, which is never sold. `growth` is
     what a forged boon gains from its Oath's level (D-059)."""
     parts = [
-        f"+{item.attack_bonus + growth} on attacks" if item.attack_bonus else "",
+        f"{adds(item.attack_bonus + growth)} on attacks" if item.attack_bonus else "",
         f"blows {item.block_percent + growth} points softer" if item.block_percent else "",
         f"heals {item.heal_percent}% of max HP" if item.heal_percent else "",
         f"restores {item.mana_percent}% of max mana" if item.mana_percent else "",
         f"restores {item.stamina_percent}% of max stamina" if item.stamina_percent else "",
-        f"+{item.check_bonus} on {item.check} checks while worn"
+        f"{adds(item.check_bonus)} on {item.check} checks while worn"
         + (", outside fights" if item.keepsake else "")
         if item.check
         else "",

@@ -12,7 +12,7 @@ from pantheon.engine.magic import size_of
 from pantheon.engine.own.joined import BLEEDING, SUNDERED
 from pantheon.engine.own.varied_s7 import POISONED
 from pantheon.ui.cli.adapted_cards_s6 import numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -74,8 +74,8 @@ def _sure_footing(use: Use) -> Card:
     does = [
         f"Attacks on you this turn do {100 - p['percent']} % less damage.",
         f"{FIGHT.capitalize()}, bad ground helps you: while the ground is icy, wet, dark, overgrown or "
-        f"broken, your attacks get {chances(p['attack'])}, and attacks do about {use.blow_hp(p['defence'])} "
-        "HP less damage to you.",
+        f"broken, your attacks get {adds(p['attack'])} to hit, and attacks do about "
+        f"{use.blow_hp(p['defence'])} HP less damage to you.",
         f"{SURE} You stay in the fight.",
     ]
     return card("Take less damage now, and fight better on bad ground.", does, None, facts_of(use, MOVE_COST))
@@ -210,7 +210,7 @@ def _through_the_thicket(use: Use) -> Card:
         "attacking, an elite only once.",
         "Choose one of two things:",
         "Stay: you stay in the fight.",
-        f"Run: you also try to [[get_away|run away]]. Your roll gets {chances(bonus)}. If you don't get "
+        f"Run: you also try to [[get_away|run away]]. Your roll gets {adds(bonus)}. If you don't get "
         "away, you are still safe this turn.",
         "You roll only if you run.",
     ]
@@ -299,7 +299,7 @@ def _blood_scent(use: Use) -> Card:
     p = numbers(use)
     does = [
         "You make two moves this turn, this one and another, before the foes attack.",
-        f"If the second is an attack on a foe that has lost HP, it gets {chances(p['bonus'])}.",
+        f"If the second is an attack on a foe that has lost HP, it gets {adds(p['bonus'])} to hit.",
         "If you put a foe out of the fight this turn, you can use this again next turn, without a wait.",
         "This move is not an attack: no foe loses HP from it.",
         f"{SURE} You stay in the fight.",

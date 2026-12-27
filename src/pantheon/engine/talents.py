@@ -13,6 +13,7 @@ from collections.abc import Callable, Collection, Sequence
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import new_talents, talent_draw, talent_limits, talent_ways, talents_on_talents
+from pantheon.engine.checks import adds
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, HeldTalent, TalentInFight
 from pantheon.engine.talents_held import Held, every, grown, is_feat, one, silent_left, working
@@ -420,7 +421,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             longer = f"{n} exchange{'s' if n > 1 else ''} longer"
             return f"Every condition you put on a foe lasts {longer}." + _plus(p, "on Bind checks")
         case "wounded_power":
-            return f"Below half HP: +{p['bonus']} on every check that uses a skill."
+            return f"Below half HP: {adds(p['bonus'])} on every check that uses a skill."
         case "first_cast_free":
             n = int(p["casts"])
             first = "The first skill" if n == 1 else f"The first {n} skills"
@@ -429,7 +430,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 p, "on those checks"
             )
         case "purpose_bonus":
-            return f"+{p['bonus']} on spells cast to {p['purpose']}, outside fights."
+            return f"{adds(p['bonus'])} on spells cast to {p['purpose']}, outside fights."
         case "second_element":
             one, two = _player_word(str(p["from"])), _player_word(str(p["also"]))
             back = f" Your {two} skills count as {one} too." if p.get("both_ways") else ""
@@ -473,12 +474,12 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "momentum":
             per, cap = p["per"], p["cap"]
             return (
-                f"Each clean hit in a row{_with(p)} adds +{per} to your checks in that fight, up to +{cap}."
-                + (" A miss resets it.")
+                f"Each clean hit in a row{_with(p)} adds {adds(per)} to your rolls in that fight, "
+                f"up to {adds(cap)}. A miss resets it."
             )
         case "riposte":
             guard = f"{_or(p)} guard" if p["affinities"] else "guard"
-            return f"When your {guard} stops every blow, your next attack gets +{p['bonus']}."
+            return f"When your {guard} stops every blow, your next attack gets {adds(p['bonus'])}."
         case "echo":
             what = f"{_or(p)} skill" if p["affinities"] else "skill"
             cut = "half" if int(p["percent"]) == 50 else f"{p['percent']} % less"
@@ -494,7 +495,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             return f"After a won fight, {more}."
         case "tradecraft":
             works = " and ".join({"craft": "crafting", "gather": "gathering"}[str(w)] for w in p["works"])
-            return f"+{p['bonus']} on your profession's {works} checks."
+            return f"{adds(p['bonus'])} on your profession's {works} checks."
         case "refund":
             what = _player_word(str(p["target"]))
             return f"When a {what} skill fails, you get its cost back." + _plus(p, f"on {what} skills")
@@ -611,7 +612,7 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "own_early":
             return (
                 "Outside a fight, use up the step you would start the next one with, for "
-                f"+{p['bonus']} on one roll."
+                f"{adds(p['bonus'])} on one roll."
             )
         case "own_carry":
             rule_ = "One step of what you still hold when a fight ends carries into the next."
@@ -658,8 +659,8 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             )
         case "never_twice":
             return (
-                f"In a fight, a skill or move you have not used yet in it gets +{p['new']}. One you have "
-                f"used gets {p['used']}."
+                f"In a fight, a skill or move you have not used yet in it gets {adds(p['new'])}. "
+                f"One you have used gets {adds(p['used'])}."
             )
         case "skill_for_life":
             return (
@@ -687,13 +688,13 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
         case "two_at_once":
             return (
                 "Once a fight, take two attacks in one turn, each with its own skill and its own cost, the "
-                f"second at {p['second']}."
+                f"second at {adds(p['second'])}."
             )
         case "swear_off":
             return (
                 "Give up one thing you use: guarding, mending, running away, or one awake affinity. While "
-                f"you hold to it, every other roll in a fight gets +{p['bonus']}. Break it and the Talent is "
-                f"silent for {p['silent_days']} days, then you choose again."
+                f"you hold to it, every other roll in a fight gets {adds(p['bonus'])}. Break it and the "
+                f"Talent is silent for {p['silent_days']} days, then you choose again."
             )
         case "deal":
             return (
@@ -772,8 +773,8 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
             )
         case "useful_curse":
             return (
-                "Choose one flaw for good, and get what comes with it. Limp: running away is harder by "
-                f"{p['flee']} in 100, and the ground can never knock you over or hold you. Pale eyes: you "
+                "Choose one flaw for good, and get what comes with it. Limp: running away gets "
+                f"{adds(-p['flee'])}, and the ground can never knock you over or hold you. Pale eyes: you "
                 "can't read in daylight, and nothing hides from you in the dark. Loud blood: you can't "
                 "sneak, and every fight starts with your foes frightened for a turn."
             )
@@ -814,7 +815,7 @@ _FORM_WORDS = ("bolt", "ward", "wall", "sense", "mend", "bind", "shape", "strike
 
 
 def _plus(p: dict[str, Any], where: str) -> str:
-    return f" +{p['check_bonus']} {where}." if p.get("check_bonus") else ""
+    return f" {adds(p['check_bonus'])} {where}." if p.get("check_bonus") else ""
 
 
 def growth_words(kind_: str, data: GameData) -> str:
@@ -869,19 +870,19 @@ def _named(affinities: list[str], bare: str = "an ") -> str:
 
 _STEP_WORDS: dict[str, Callable[[int], str]] = {
     "percent": lambda n: f"{n} % more off",
-    "bonus": lambda n: f"+{n} more",
-    "attack": lambda n: f"+{n} more on attacks",
+    "bonus": lambda n: f"{adds(n)} more",
+    "attack": lambda n: f"{adds(n)} more on attacks",
     "count": lambda n: f"{n} more foe",
     "exchanges": lambda n: f"{n} more exchange",
     "casts": lambda n: "one more free skill" if n == 1 else f"{n} more free skills",
-    "check_bonus": lambda n: f"+{n} on its checks",
+    "check_bonus": lambda n: f"{adds(n)} on its checks",
     "both_ways": lambda n: "works both ways",
     "size_step": lambda n: "a size larger",
     "uses": lambda n: "one more use",
     "skills": lambda n: "one more skill",
     "saves": lambda n: "one more save a fight",
     "no_backlash": lambda n: "no backlash from overspending it",
-    "cap": lambda n: f"+{n} higher cap",
+    "cap": lambda n: f"{adds(n)} higher cap",
     "days": lambda n: f"{'a day' if n == -1 else f'{-n} days'} sooner",
     "picks": lambda n: "one more find to choose" if n == 1 else f"{n} more finds to choose",
     "hp_percent": lambda n: f"{-n} % of full HP less to pay",

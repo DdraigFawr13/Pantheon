@@ -127,19 +127,17 @@ def test_d156_rules_read_as_the_form_said() -> None:
     assert data.talents is not None
     words = {t.id: talents.rule(t.kind, t.params) for t in data.talents.talents if t.kind in NEW}
     assert words["rolling_stone"] == (
-        "Each clean hit in a row with a Stone or Beast skill adds +5 to your checks in that fight, up to +15."
+        "Each clean hit in a row with a Stone or Beast skill adds +1 to your rolls in that fight, up to +3."
         " A miss resets it."
     )
-    assert words["turned_edge"] == "When your guard stops every blow, your next attack gets +10."
-    assert (
-        words["iron_answer"] == "When your Iron or Stone guard stops every blow, your next attack gets +15."
-    )
+    assert words["turned_edge"] == "When your guard stops every blow, your next attack gets +2."
+    assert words["iron_answer"] == "When your Iron or Stone guard stops every blow, your next attack gets +3."
     assert words["second_chorus"].endswith("the next skill of the same form in that fight costs half.")
     assert words["practised_form"].endswith("costs 25 % less.")
     assert words["lucky_pockets"] == "After a won fight, one extra loot roll."
     assert words["grave_gleaner"].startswith("When a Death or Spirit skill fells a foe")
-    assert words["sure_hands"] == "+10 on your profession's crafting and gathering checks."
-    assert words["green_thumb"] == "+15 on your profession's gathering checks."
+    assert words["sure_hands"] == "+2 on your profession's crafting and gathering checks."
+    assert words["green_thumb"] == "+3 on your profession's gathering checks."
 
 
 # Momentum --------------------------------------------------------------------------------------------------

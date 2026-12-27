@@ -1,12 +1,14 @@
 """Skills rework S1 (D-098, D-099; docs/specs/skills-rework.md): the approved list and paths in canon."""
 
 import dataclasses
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 from rich.console import Console
 
+from pantheon.engine.checks import MINUS
 from pantheon.engine.commands import choose_class, create_character
 from pantheon.engine.progression import _absorb_skill, _offer_class_skills, offer_skills
 from pantheon.engine.rng import RngStreams
@@ -160,6 +162,11 @@ def test_no_two_skills_share_a_name() -> None:
     assert {name: ids for name, ids in seen.items() if len(ids) > 1} == {}
 
 
+def in_steps(fx: str) -> str:
+    """The workshop's words with a bonus as the player reads it: +10 of a hundred is +2 (D-259)."""
+    return re.sub(rf"([+{MINUS}])(\d*[05])\b(?!%| (?:on )?defence)", lambda m: f"{m[1]}{int(m[2]) // 5}", fx)
+
+
 def test_s1_every_workshop_skill_loaded() -> None:
     assert len(MA_S3) == 11
     assert len(EXPORT) == 466
@@ -178,7 +185,11 @@ def test_s1_every_workshop_skill_loaded() -> None:
             row["affinity"],
         )
         assert set(skill.classes) == set(row["classes"]), row["id"]
-        assert (skill.path, skill.cut, skill.fx) == (row.get("path"), bool(row.get("cut")), row["fx"])
+        assert (skill.path, skill.cut, skill.fx) == (
+            row.get("path"),
+            bool(row.get("cut")),
+            in_steps(row["fx"]),
+        )
     assert len(loaded) == 466
 
 

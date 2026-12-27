@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from pantheon.engine import own_paths, talent_limits
 from pantheon.ui.cli.cards import LIMIT as FOE_LIMIT
-from pantheon.ui.cli.cards import Card, card, chances, count, listed
+from pantheon.ui.cli.cards import Card, adds, card, count, listed
 from pantheon.ui.cli.glossary import blow_hp, hp
 from pantheon.ui.cli.talent_cards import GOOD, GROWS, LIMIT, Held
 
@@ -81,10 +81,10 @@ def _own_empty(t: Held) -> Card:
         [
             f"{_PATH} Some paths count something, such as momentum or charge. This works while "
             "you have 0 of it in a fight.",
-            f"Your [[attack|attacks]] then get {chances(int(t.p['attack']))}.",
+            f"Your [[attack|attacks]] then get {adds(int(t.p['attack']))} to hit.",
             f"Each attack on you then does about {less} HP less damage.",
         ],
-        facts=[(GROWS, f"The chances your attacks get: {now[1]}")] if len(now) > 1 else [],
+        facts=[(GROWS, f"What your attacks get: {now[1]}")] if len(now) > 1 else [],
     )
 
 
@@ -105,18 +105,18 @@ def _own_heal(t: Held) -> Card:
 
 def _own_early(t: Held) -> Card:
     steps = t.later(lambda p, _: int(p["bonus"]))
-    more = listed([f"{n} from Tier {tier}" for tier, n in steps]) if steps else ""
+    more = listed([f"{adds(n)} from Tier {tier}" for tier, n in steps]) if steps else ""
     return card(
         "Outside a fight, make one roll better. Your next fight then starts with less.",
         [
             f"{_PATH} Some paths start each fight with something, such as 1 charge.",
             "Outside a fight, you can use that up early. Your next [[roll|roll]] outside a fight gets "
-            f"{chances(int(t.p['bonus']))}.",
+            f"{adds(int(t.p['bonus']))}.",
             "Your next fight then starts with 1 less of it.",
         ],
         facts=[
             (LIMIT, "Once before each fight."),
-            *([(GROWS, f"The chances that roll gets: {more}.")] if more else []),
+            *([(GROWS, f"What that roll gets: {more}.")] if more else []),
         ],
     )
 
@@ -167,8 +167,8 @@ def _never_twice(t: Held) -> Card:
         "In a fight, moves you haven't used yet work more often, and moves you repeat work less often.",
         [
             "The first time you use a [[skill|skill]] in a fight, its roll gets "
-            f"{chances(int(t.p['new']))}. Each time after that in the same fight, it gets "
-            f"{chances(int(t.p['used']))}.",
+            f"{adds(int(t.p['new']))}. Each time after that in the same fight, it gets "
+            f"{adds(int(t.p['used']))}.",
             "A move without a skill, such as a plain [[attack|attack]] or a plain [[block|block]], counts "
             "the same way.",
             "Each new fight starts fresh.",
@@ -244,7 +244,7 @@ def _two_at_once(t: Held) -> Card:
             "Choose it when you [[attack|attack]]. You then make a second attack before the foes attack.",
             "If the first attack uses a [[skill|skill]], the second must use a different one, or none. You "
             "pay for each skill you use.",
-            f"The second attack gets {chances(int(t.p['second']))}.",
+            f"The second attack gets {adds(int(t.p['second']))} to hit.",
         ],
         facts=[(LIMIT, "Once in each fight.")],
     )
@@ -256,7 +256,7 @@ def _swear_off(t: Held) -> Card:
         [
             "Outside a fight, you choose one thing you use now: [[block|blocking]], healing, "
             "[[get_away|running away]], or one of your [[affinity|affinities]].",
-            f"While you do without it, all your [[roll|rolls]] in fights get {chances(int(t.p['bonus']))}.",
+            f"While you do without it, all your [[roll|rolls]] in fights get {adds(int(t.p['bonus']))}.",
             "The game stops you before you do it by mistake. You can choose to break your promise at any "
             f"time. This Talent then does nothing for {t.p['silent_days']} days. After that, you can choose "
             "again.",

@@ -13,7 +13,7 @@ effects:
   - {id: own_mf7_step_into_stone, affinity: stone, name: Step into Stone, kind: own, params: {does: rule, turns: 2, hits: 1, says: "nothing can reach you this turn, and your next attack after you come out does 1 more hit"}, grows: {}}
   - {id: own_mf7_razor_edge, affinity: iron, name: Razor Edge, kind: own, params: {does: rule, hits: 1, says: "for the rest of the fight your best result on an attack does 1 more hit"}, grows: {}}
   - {id: own_mf7_healing_berries, affinity: growth, name: Healing Berries, kind: own, params: {does: rule, berries: 3, heal: 6, says: "3 berries at each full rest, each healing 6 % of full HP"}, grows: {}}
-  - {id: own_mf7_animal_gift, affinity: beast, name: Animal Gift, kind: own, params: {does: rule, bonus: 10, says: "10 more chances in 100 on one kind of roll"}, grows: {}}
+  - {id: own_mf7_animal_gift, affinity: beast, name: Animal Gift, kind: own, params: {does: rule, bonus: 10, says: "+2 on one kind of roll"}, grows: {}}
 
 skills:
   - {id: smoke_burst, name: Smoke Burst, affinity: flame, form: bolt, rarity: uncommon, pool: mana, cost: 16, classes: [], affinity_only: true, fx: "Only on a burning foe. No damage. It stops burning, and every foe is blinded: their attacks do half damage, this turn and the next", effects: [own_mf7_smoke_burst]}
@@ -24,7 +24,7 @@ skills:
   - {id: step_into_stone, name: Step into Stone, affinity: stone, form: move, rarity: uncommon, pool: stamina, cost: 16, classes: [], affinity_only: true, fx: "Step into rock or earth, with no roll: no attack can reach you this turn. Use it again on the next turn to stay in for that one too. Your first attack after you come out does 1 more hit. Once a fight. Outside a fight, hide in there for up to an hour", effects: [own_mf7_step_into_stone]}
   - {id: razor_edge, name: Razor Edge, affinity: iron, form: ward, rarity: uncommon, pool: mana, cost: 16, limit: fight, classes: [], affinity_only: true, fx: "Block. For the rest of the fight, your best result on an attack does 1 more hit", effects: [own_mf7_razor_edge]}
   - {id: healing_berries, name: Healing Berries, affinity: growth, form: shape, rarity: common, classes: [], affinity_only: true, fx: "At each full rest you grow 3 berries, and any left from before spoil. Eating one heals 6 % of your full HP. In a fight you can eat one a turn, on top of your move. Your companion gets back 1 hit from one", effects: [own_mf7_healing_berries]}
-  - {id: animal_gift, name: Animal Gift, affinity: beast, form: shape, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Choose an animal for its gift, 10 more chances in 100 on one kind of roll: cat for Stealth, hawk for Perception, goat for Athletics, dog for Survival. After each full rest you can choose again, once", effects: [own_mf7_animal_gift]}
+  - {id: animal_gift, name: Animal Gift, affinity: beast, form: shape, rarity: common, pool: mana, cost: 10, classes: [], affinity_only: true, fx: "Choose an animal for its gift, +2 on one kind of roll: cat for Stealth, hawk for Perception, goat for Athletics, dog for Survival. After each full rest you can choose again, once", effects: [own_mf7_animal_gift]}
 
 changes:
   - {id: y_snowball, to: {form: move, limit: foe, effects: [own_mf7_snowball], fx: "Choose a foe. Its attack this turn misses you, with no roll and no damage. Thrown at someone outside a fight, it makes them laugh or makes them angry"}}

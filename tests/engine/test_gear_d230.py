@@ -49,7 +49,7 @@ def found(sim: Simulation) -> list[str]:
 def test_eng09_mf9_the_ladders_hold_the_approved_numbers() -> None:
     items = {i.id: i for i in DATA.items}
     weapons = [(items[i].tier, items[i].attack_bonus, items[i].damage) for i in (W1, W2, W3, W4, W5)]
-    assert weapons == [(1, 10, 10), (1, 12, 12), (2, 14, 20), (2, 15, 30), (2, 16, 40)]
+    assert weapons == [(1, 10, 10), (1, 10, 12), (2, 15, 20), (2, 15, 30), (2, 15, 40)]
     armour = [(items[i].tier, items[i].block_percent) for i in (A1, A2, A3, A4, A5)]
     assert armour == [(1, 3), (1, 5), (2, 7), (2, 9), (2, 10)]
     terms = DATA.rewards.gear
@@ -57,7 +57,7 @@ def test_eng09_mf9_the_ladders_hold_the_approved_numbers() -> None:
         terms is not None and terms.weapons == (W1, W2, W3, W4, W5) and terms.armour == (A1, A2, A3, A4, A5)
     )
     others = [i for i in DATA.items if i.kind == "weapon" and i.id not in (W3, W4, W5)]
-    assert others and all(i.damage == i.attack_bonus for i in others)
+    assert others and all(abs(i.damage - i.attack_bonus) <= 2 for i in others)  # Whole steps: D-259.
     assert not any(i.damage for i in DATA.items if i.kind != "weapon")
 
 
@@ -331,9 +331,8 @@ def test_mf9_a_find_waits_in_the_pack_beside_what_is_worn(force: Any) -> None:  
     assert sim.state.equipped == {"weapon": "dagger"} and sim.state.inventory[W1] >= 1
     (line,) = [x for x in ledger_lines(sim.events, DATA) if "Better gear" in x]
     assert line == (
-        "[bold]Better gear:[/bold] Sword (Old Tusk). It gives your attacks 10 more chances in 100 to "
-        "succeed and 10 more damage. Your Dagger gives your attacks 5 more chances in 100 to succeed and 5 "
-        "more damage. It is in your pack: put it on to use it."
+        "[bold]Better gear:[/bold] Sword (Old Tusk). It gives your attacks +2 to hit and 10 more damage. "
+        "Your Dagger gives your attacks +1 to hit and 5 more damage. It is in your pack: put it on to use it."
     )
     ledger_lines(sim.events)  # Also with no data at hand.
 
@@ -360,7 +359,7 @@ def test_mf9_an_items_card_stands_beside_the_one_in_use() -> None:
 
     assert "You use no weapon now." in said(W1) and "You wear no armour now." in said(A1)
     state.equipped = {"weapon": "dagger", "armour": A1}
-    assert "The one you use now, Dagger, gives 5 more chances" in said(W1)
+    assert "The one you use now, Dagger, gives +1 to hit" in said(W1)
     assert "What you wear now, Padded jerkin, takes about 2 HP off." in said(A2)
     assert "you use now" not in said("dagger") and "What you wear now" not in said(A1)
 

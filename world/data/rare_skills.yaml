@@ -123,7 +123,7 @@ skills:
     name: Send Your Shadow
     rarity: epic
     affinities: [shadow]
-    text: "Your shadow goes on an errand alone: follow someone, listen, or bring back one small thing. Until it returns you have no shadow, people may notice, and your Shadow skills roll at -10."
+    text: "Your shadow goes on an errand alone: follow someone, listen, or bring back one small thing. Until it returns you have no shadow, people may notice, and your Shadow skills roll at −2."
     limit: "one errand a day"
     every_days: 1
     where: outside
