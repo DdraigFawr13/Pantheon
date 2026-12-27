@@ -629,8 +629,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .lpin .fold .choose { justify-self: start; } .lpin .fold.took { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; }
 .lpin .fold.took .label::before { content: "✓ "; color: var(--brass); font-weight: 700; }
 .lpin .fold.took .choose { background: var(--brass); color: var(--page); }
-.lpin .tname { margin: 8px 0 6px; font: 600 1.05rem/1.3 var(--prose); } .lpin .tname:first-of-type { margin-top: 0; } .lpin .tname small { font: .95rem var(--prose); color: var(--muted); }
+.lpin .tname { margin: 16px 0 6px; font: 600 1.05rem/1.3 var(--prose); } .lpin .tname:first-of-type { margin-top: 0; } .lpin .tname small { font: .95rem var(--prose); color: var(--muted); }
 .standin { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px dashed var(--mana); border-radius: 999px; font: 600 .85rem/1.5 var(--prose); color: var(--mana); white-space: nowrap; }
+.lpin .way { min-height: 52px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1.05rem/1.4 var(--prose); text-align: left; cursor: pointer; }
+.lpin .way.on { border-color: var(--brass); background: var(--brass-soft); box-shadow: 0 0 0 1px var(--brass) inset; } .lpin .way.on::before { content: "✓ "; color: var(--brass); font-weight: 700; }
 .lpin .later { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; font: 1rem/1.45 var(--prose); color: var(--muted); }
 .lppoint { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .lppoint button { min-height: 60px; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.25 var(--prose); text-align: left; cursor: pointer; }
@@ -2021,6 +2023,11 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     return box;
   }
+  function lpWay(o) { // One way a Talent grows: a sentence with nothing more to open, so one tap picks it.
+    const took = !!lpPicks.grow && lpPicks.grow.id === o.id, b = el("button", "way" + (took ? " on" : ""), o.say); b.type = "button"; b.setAttribute("aria-pressed", String(took)); b.dataset.key = `grow:${o.id}`;
+    b.addEventListener("click", () => { if (took) lpDrop("grow", o.id); else lpPicks.grow = { id: o.id, of: o.of, text: o.text, short: o.short }; drawLedger(); });
+    return b;
+  }
   function drawLedger() {
     const s = screen, p = s.level_page, page = $("ledgerpage"), old = page.querySelector(".lpbody"), at = old ? old.scrollTop : 0;
     const head = el("div", "lphead"), x = el("button", null, "✕"); x.type = "button"; x.setAttribute("aria-label", "Back to the story"); x.addEventListener("click", () => { page.close(); render(); });
@@ -2041,10 +2048,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     if (p.grow) {
       const t = el("section"); t.append(el("h3", null, p.grow.title), el("p", "lsay", p.grow.say)); all.append(t);
-      if (p.talents && !lpPicks.talent) t.append(el("div", "later", "First choose your new Talent. It can be the one that grows."));
-      else p.grow.talents.filter((g) => g.held || (lpPicks.talent && lpPicks.talent.id === g.id)).forEach((g) => {
-        const f = el("div", "folds"), nm = el("div", "tname", g.name); nm.append(el("small", null, g.held ? "" : " (your new one)")); g.ways.forEach((o) => f.append(lpFold("grow", o))); t.append(nm, f);
+      p.grow.talents.filter((g) => g.held || (lpPicks.talent && lpPicks.talent.id === g.id)).forEach((g) => {
+        const f = el("div", "folds"), nm = el("div", "tname", g.name); nm.append(el("small", null, g.held ? "" : " (your new one)")); nm.append(el("span", "standin", "stand-in")); g.ways.forEach((o) => f.append(lpWay(o))); t.append(nm, f);
       });
+      if (p.talents && !lpPicks.talent) { const l = el("div", "later", "Your new Talent can be the one that grows. Choose it above to see its ways here."); l.style.marginTop = "12px"; t.append(l); }
     }
     const pt = el("section"), grid = el("div", "lppoint"), placed = lpPicks.point || []; all.append(pt);
     pt.append(el("h3", null, p.points > 1 ? `Place your ${p.points} free points` : "Place your free point"), grid);
@@ -2057,14 +2064,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const rd = el("section"), ol = el("ol", "road"); rd.append(el("h3", null, "The road to your Trial"), ol); rd.id = "lpRoad"; all.append(rd);
     p.road.forEach(([lv, gives]) => { const li = el("li", [p.levels.includes(lv) ? "here" : lv < p.levels[0] ? "past" : "", lv === 10 ? "big" : ""].join(" ").trim()); li.append(el("span", null, `Level ${lv}`), el("span", null, gives)); ol.append(li); });
     const xp = el("div", "lpxp"); xp.append(meter(`XP to Level ${s.level + 1}`, s.xp, s.xp_next, "var(--brass)")); rd.append(xp);
-    const names = [lpPicks.talent, lpPicks.grow].filter(Boolean).map((o) => o.text), count = {}; placed.forEach((id) => { count[id] = (count[id] || 0) + 1; });
+    const names = [lpPicks.talent, lpPicks.grow].filter(Boolean).map((o) => o.short || o.text), count = {}; placed.forEach((id) => { count[id] = (count[id] || 0) + 1; });
     Object.entries(count).forEach(([id, n]) => names.push(`${p.stats.find((t) => t[0] === id)[1]} +${n}`));
     const foot = el("div", "lpfoot"), fin = el("div"), row = el("div", "row"); foot.append(fin);
     fin.append(el("p", null, names.length ? names.join(" · ") : "What you don't choose now waits for you."), row);
     if (names.length) {
       const go = el("button", "primary", "Do it with my next move"), now = el("button", "again", "Do it now"); go.type = now.type = "button";
       go.addEventListener("click", () => { lpQueued = true; page.close(); render(); $("along").scrollIntoView({ block: "center" }); });
-      now.addEventListener("click", () => { lpQueued = false; page.close(); send(`Pantheon with: ${names.join(", ")}`, now, names.join(", ")); }); row.append(go, now);
+      now.addEventListener("click", () => { lpQueued = false; page.close(); const all = lpList().map((x) => x.text.replace(/\.$/, "")).join("; "); send(`Pantheon with: ${all}`, now, all); }); row.append(go, now);
     } else { const b = el("button", "primary", "Back to the story"); b.type = "button"; b.addEventListener("click", () => { page.close(); render(); }); row.append(b); }
     page.replaceChildren(head, body, foot); body.scrollTop = at;
   }
