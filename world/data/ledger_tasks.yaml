@@ -1,0 +1,61 @@
+# The small tasks the Ledger deals (MF18.S8b, D-256 "S8a"). The big task is the count in `affinity_rules.yaml`,
+# `skill_deeds`. A task is about how the player plays: it never names a creature, a place or a person, and none may
+# hint at a hidden title or at what leads to a rarer ability (a reviewer compares the lists on every change).
+#
+# `goal`: how many times. `counts`: the engine's own events that count, each with a condition in the reveal-gate
+# language on `event.<field>`; a check also gives `event.passed`, a reroll counted. `needs`: who can get the task (`engine/tasks.py`, NEEDS). `pays`: an item, the first in the list the
+# character has a use for; with none it pays `silver`. `how` may use {changes} and {cost} (weaves) and {spell} (outside).
+held: 3        # Small tasks at a time.
+swaps: 1       # Swaps in hand at the start; each small task done gives one more.
+silver: 3      # At Tier 1; it grows with the Tier as other coin does.
+rows:
+  - id: weave
+    name: Change a spell in your own words 3 times
+    goal: 3
+    needs: weaves
+    pays: [focus_draught]
+    counts: [{event: weave_cast}]
+    how: "Type how a spell should change. {changes} Each change adds {cost}% to the price and a small risk. A change you have made before counts too."
+  - id: outside
+    name: Make 2 spells work outside a fight
+    goal: 2
+    needs: outside_spell
+    pays: [healing_tonic]
+    counts: [{event: check_resolved, when: event.purpose and event.passed}]
+    how: "Type what you do with a spell while no fight is on. {spell} is one you can use like that. It counts when the roll is a Success or a Triumph."
+  - id: place
+    name: Reach 2 places you have never been
+    goal: 2
+    counts: [{event: arrived, when: event.first}]
+    how: "A town, a ruin, a rift: any place that is new to you counts."
+  - id: win
+    name: Win 3 fights
+    goal: 3
+    pays: [healing_tonic]
+    counts: [{event: fight_ended, when: event.result == "victory" or event.result == "settled"}]
+    how: "Talking your foes down counts too. Running away doesn't."
+  - id: trick
+    name: Do 2 tricks that work in a fight
+    goal: 2
+    needs: tricks
+    pays: [focus_draught, healing_tonic]
+    counts: [{event: trick_done, when: not event.left}]
+    how: "Type an idea with the place, a thing or a skill, such as pulling a shelf down on a foe."
+  - id: study
+    name: Study 2 creatures
+    goal: 2
+    counts: [{event: creature_learned, when: event.how == "study"}]
+    how: "In a fight or outside one, type that you watch a creature to learn how it fights. It counts unless the roll fails. You can study the same kind once more on another day."
+  - id: craft
+    name: Make 2 things with your trade
+    goal: 2
+    needs: recipes
+    counts: [{event: crafted, when: event.made}, {event: gear_improved, when: event.to}]
+    how: "Type what you want to make. It counts when you get the piece. Making your gear better counts too."
+  - id: job
+    name: Get paid for a job
+    goal: 1
+    needs: jobs
+    pays: [healing_tonic]
+    counts: [{event: beat_recorded, when: event.job and event.outcome == "done"}]
+    how: "Take a job from a board in a town, do it, and go back for the pay. A job of any rank counts."
