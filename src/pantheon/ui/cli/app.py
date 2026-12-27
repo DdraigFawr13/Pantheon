@@ -609,7 +609,9 @@ def sheet(state: GameState, world: World) -> Panel:
     if world.data is not None:
         lines[3:3] = [
             ("Feat" if known["feat"] else "Talent")
-            + f": {escape(known['name'])} ({known['rarity']}), from {known['base']}: {known['rule']}"
+            + f": {escape(known['name'])} ({known['rarity']})"
+            + (f", from {known['base']}" if known["base"] != known["name"] else "")
+            + f": {known['rule']}"
             for known in talents.summaries(state, world.data)
         ]
     if state.permadeath:
@@ -1689,7 +1691,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "unique_changed" if p.get("tag"):  # D-261.
                 lines.append(escape(p["tag"]))
             case "unique_came":
-                lines.append(f"[bold]{escape(p['name'])}:[/bold] {escape(p['text'])} comes")
+                first = len(lines)  # It stands before what the change says of itself.
+                while first and lines[first - 1].startswith(f"{escape(p['text'])}:"):
+                    first -= 1
+                lines.insert(first, f"[bold]{escape(p['name'])}:[/bold] {escape(p['text'])} comes")
             case "unique_gift_used":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] you {escape(p['text'])}")
             case "talent_way_used" | "talent_cured" if p.get("tag"):

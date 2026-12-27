@@ -177,6 +177,7 @@ from pantheon.engine.tools import (
 )
 from pantheon.engine.traits import known_skills, needs_attunement, trait_of
 from pantheon.engine.unique import parts as unique_parts
+from pantheon.engine.unique.kept import SOURCE as UNIQUE_SOURCE
 from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
@@ -197,6 +198,7 @@ from pantheon.narrator.fallback import render as render_fallback
 from pantheon.narrator.habits import SCENES as HABIT_SCENES
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
+    NARRATE_DONE,
     NARRATE_OUTCOME,
     OPENING_TRIES,
     OUTCOME_MEANINGS,
@@ -478,6 +480,17 @@ class Pending:
         return self.player_input.startswith("[")
 
 
+GIFT_WORKS = (
+    "the gift works, and does exactly what its words say. What it finds, wakes or changes is yours to "
+    "decide: make it true, and keep to it."
+)
+
+
+def _by_unique(type_: str, payload: dict[str, Any]) -> bool:
+    """Whether the unique Talent did this in a fight, as the Ledger tells it (D-261)."""
+    return type_ in ("unique_came", "unique_changed") or payload.get("source") == UNIQUE_SOURCE
+
+
 @dataclass
 class Replay:
     sim: Simulation
@@ -490,6 +503,12 @@ class Replay:
     owed: Owed | None = None  # The summary the save owes this turn's scribe step (M3).
     could_forget: list[str] = field(default_factory=list)  # Skills one of which would have kept them up.
     moves: list[bool] = field(default_factory=list)  # Each fight move made: whether it rolled (D-237 S4).
+
+    @property
+    def gift_only(self) -> bool:
+        """The gift of a Talent was used and nothing else was settled, so no dice are to be shown (D-261)."""
+        types = {t for t, _ in self.sim.events}
+        return "unique_gift_used" in types and not self.moves and len(self.outcomes) == 1
 
 
 class Session:
@@ -1152,6 +1171,21 @@ class Session:
         )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
+    def tell_talent(self, pending: Pending, run: Replay) -> None:
+        """What the unique Talent did in the move, which the summary of the blows leaves out, and what it did
+        the turn before, which may still be coming (D-261)."""
+        if not run.fighting:
+            return
+        data, last = self.world.data, pending.turn - 1
+        before = [(e["type"], e["payload"]) for e in self.db.events(pending.timeline) if e["turn"] == last]
+        for words, events in (
+            ("part of that result", run.sim.events),
+            ("the turn before, so it may still be at work", before),
+        ):
+            if done := ledger_lines([e for e in events if _by_unique(*e)], data):
+                told = "; ".join(Text.from_markup(line).plain for line in done)
+                self.console.print(escape(f"[Their Talent, {words}: {told}.]"))
+
     def next_step(self, pending: Pending, run: Replay, *, scribe: bool = False) -> None:
         """What to do now. `scribe` adds the scribe step's words before the prose, once a turn, so the
         prose and every call can go in together with `finish`."""
@@ -1203,8 +1237,10 @@ class Session:
                     )
                 )
             step = any(t == "trial_step" for t, _ in run.sim.events)
+            what = "Trial" if step else "gift" if run.gift_only else "fight"
             for summary in run.summaries:
-                out(f"Engine {'Trial' if step else 'fight'}: {escape(summary)}")
+                out(f"Engine {what}: {escape(summary)}")
+            self.tell_talent(pending, run)
             if run.sim.state.cooldowns:
                 rest = ", ".join(f"{k} ({n})" for k, n in run.sim.state.cooldowns.items())
                 out(f"Resting skills, exchanges left: {escape(rest)}. Suggest none of them.")
@@ -1217,6 +1253,8 @@ class Session:
                     out(escape(shown))
             if run.downed:
                 out(escape(DOWNED_NOTE.format(summary=" ".join(run.summaries))))
+            elif run.gift_only:
+                out(escape(NARRATE_DONE.format(outcomes=GIFT_WORKS)))
             elif run.outcomes:
                 note = ", then ".join(OUTCOME_MEANINGS[o] for o in run.outcomes)
                 out(escape(NARRATE_OUTCOME.format(outcomes=note)))
@@ -1483,7 +1521,7 @@ class Session:
             problems.append(
                 f"write {CHECK_MARKER} once for each move that rolled dice: {sum(run.moves)} here"
             )
-        elif run.outcomes and any(run.moves or [True]) and CHECK_MARKER not in text:
+        elif run.outcomes and not run.gift_only and any(run.moves or [True]) and CHECK_MARKER not in text:
             problems.append(f"put {CHECK_MARKER} on its own line where the check's result lands")
         if problems:
             self.reject(pending, "prose", "")
