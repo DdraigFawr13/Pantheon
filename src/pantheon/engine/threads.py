@@ -37,7 +37,8 @@ def settle(sim: Simulation) -> None:
     state, data = sim.state, sim.rules.data
     if state.dead or (state.level == 0 and not state.unwritten) or not sim.ended_threads:
         return
-    if any(t == "xp_gained" for t, _ in sim.events):  # A roll, a fight or a vow already paid for this turn.
+    # A roll, a fight or a vow already paid for this turn, or a story ended and pays with the next scene.
+    if any(t in ("xp_gained", "story_ended") for t, _ in sim.events):
         return
     hook = min((h for h in state.hooks if h.id in sim.ended_threads), key=lambda h: (h.turn, h.id))
     kind = pay_kind(sim, hook)

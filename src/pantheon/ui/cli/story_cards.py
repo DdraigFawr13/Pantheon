@@ -15,23 +15,26 @@ from pantheon.world.schemas import GameData
 
 def under_way(state: GameState, data: GameData) -> dict[str, Any] | None:
     """The first row of the Journal's Threads: what was asked, and what the character has found out."""
-    arc = data.arc_of(state.story.id) if state.story is not None else None
-    if arc is None or state.story is None:
+    closing = state.story_closing  # Its last step has closed, and the next scene tells the end (MF11.S5a).
+    held = state.story.id if state.story is not None else closing
+    arc = data.arc_of(held) if held is not None else None
+    if arc is None:
         return None
+    truths = state.story.truths if state.story is not None else state.stories[arc.id].truths
     shown = {t.id: t.shown for t in arc.truths}
-    found = [shown[t] for t in state.story.truths if t in shown]
+    found = [shown[t] for t in truths if t in shown]
     return {"name": arc.name, "offer": arc.offer, "truths": found}
 
 
 def past(state: GameState, data: GameData) -> list[dict[str, str]]:
     """The stories that are over, the newest first. One that an old save had lived out has no ending to
-    tell, so it is left out."""
+    tell, so it is left out, and one whose end no scene has told yet still stands under Threads."""
     rows = []
     for story, was in sorted(state.stories.items(), key=lambda s: -s[1].turn):
         arc, ending = data.arc_of(story), stories.ending_of(data, story, was.ending)
         if arc is not None and was.result == "left":
             rows.append({"name": arc.name, "line": f"You let {arc.name} go."})
-        elif arc is not None and ending is not None:
+        elif arc is not None and ending is not None and was.paid:
             rows.append({"name": arc.name, "line": ending.shown})
     return rows
 

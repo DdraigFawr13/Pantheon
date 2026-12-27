@@ -548,6 +548,8 @@ def in_the_middle(state: GameState, data: GameData, turn: int) -> bool:
     thread or a story step is due and has not been left to rest, or a thread opened in the last
     `SCENE_TURNS` turns is still open. In real play the narrator almost never writes a `due` the engine can
     read, so a new thread is the sign that something is going on."""
+    if state.story_closing is not None:  # The next scene tells how a written story ends (MF11.S5a).
+        return True
     due = wayback.way_back(state, data)
     if due is not None and not due.id.startswith("clock:"):  # A clock runs for weeks, not for a scene.
         return True

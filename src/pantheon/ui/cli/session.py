@@ -676,6 +676,7 @@ class Session:
             sim.told.append(pending.narration)
         legend_back.begin(sim)
         wayback.begin(sim)
+        stories.begin(sim)
         fight_tricks.note_told(sim)
         could_forget: list[str] = []
 
@@ -1465,6 +1466,7 @@ class Session:
         shown: list[int] = []
         if pending.narration is None:
             narration = render_fallback(run.sim)  # The previous suggestions stay (NAR-07).
+            run.sim.story_told = None  # The engine's own scene tells no story's end (MF11.S5a).
         elif not run.sim.suggested:
             run.sim.emit("actions_suggested", {"actions": []})  # Old actions would no longer fit.
             narration = strip_markers(pending.narration)

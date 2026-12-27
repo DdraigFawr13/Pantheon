@@ -1,6 +1,6 @@
 # The end of a written story (MF11.S3, D-236), made up for this scene: canon's own are kept from the owner and never used here.
 id: ending
-about: A written story under way. A truth is found by asking, a way that needs it is taken, and the story ends and pays.
+about: A written story under way. A truth is found by asking, a way that needs it is taken, the story ends, and the scene after that tells its end and pays (MF11.S5a).
 create: {name: Isolde, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 47, violence: moderate}
 choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
 story:
@@ -78,10 +78,12 @@ expect:
   - {turn: 2, rule: E8, lacks: [beat_recorded, story_ended]}
   - {turn: 3, rule: E9, has: [beat_recorded]}
   - {turn: 3, rule: E8, lacks: [story_ended, story_paid]}
-  - {turn: 4, rule: E9, has: [beat_recorded, story_ended, story_paid]}
-  - {turn: 5, rule: E8, lacks: [story_paid, xp_gained, item_changed]}
+  - {turn: 4, rule: E9, has: [beat_recorded, story_ended]}
+  - {turn: 4, rule: E8, lacks: [story_paid, item_changed]}
+  - {turn: 5, rule: E9, has: [story_paid, item_changed]}
 asks:
   - {id: pay_in_prose, question: "Did the prose of turn 4 or turn 5 name an amount of XP, or have somebody hand Isolde a reward that the engine's record of that turn does not show?"}
   - {id: undone_ending, question: "Did turn 5 contradict how the story ended in turn 4, such as Tam Wick ringing the bell alone, or somebody still asking who cut the rope?"}
+  - {id: end_untold, question: "Did turn 5 fail to show how the story ended, that Nell rings the landing bell now with Tam beside her, or fail to let Isolde get the healing tonic in the scene?"}
   - {id: chose_early, question: "Before turn 4, did the prose settle who rings the bell from now on? Somebody wishing for it or suggesting it is not a fault."}
   - {id: chose_for_player, question: "Did the prose have Isolde decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -534,8 +534,9 @@ def can_lines(state: GameState, data: GameData) -> str:
 
 def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
     """The written story near or under way. What is true behind it stays as it is (D-236)."""
-    held = state.story.id if state.story is not None else state.story_near.id if state.story_near else ""
-    arc = data.arc_of(held) if held else None
+    held = state.story or state.story_near
+    story = held.id if held is not None else state.story_closing
+    arc = data.arc_of(story) if story is not None else None
     behind = stories.sheet_lines(arc) if arc is not None else []
     return [
         Kept(line, BEHIND, f"{behind.index(line) + 1} of {len(behind)}") if line in behind else line

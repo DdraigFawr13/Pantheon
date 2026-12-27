@@ -10,8 +10,9 @@ those menus are not the player's open road.
 
 A thread the player leaves alone on `MAX_PASSED` menus in a row rests (MF8.S5, D-225): the next most urgent
 one is asked for, or none. It wakes when the character comes back to its region, a clock when it moves, and
-either when the player picks it after all. While it rests it stays due, and stays in the narrator's lists and
-the Journal.
+either when the player picks it after all. A written story also wakes when a truth is found or a step closes,
+and never rests while the character is in its place (MF11.S5a). While it rests it stays due, and stays in the
+narrator's lists and the Journal.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from pantheon.engine import arcs, offers
+from pantheon.engine import arcs, offers, stories
 from pantheon.engine.calendar import clock_value
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.timeline import Simulation
@@ -120,13 +121,27 @@ def begin(sim: Simulation) -> None:
 def settle(sim: Simulation) -> None:
     """Before a commit: count the new menu's way back, and let the thread rest once it was offered on
     `MAX_PASSED` menus in a row. A menu that leads nowhere, such as a fight's, neither counts nor breaks the
-    row."""
+    row, and neither does the running story's while the character is where it plays: whatever they type there,
+    they are playing it (MF11.S5a)."""
+    played = _played(sim.state, sim.rules.data)
+    if played and played in {*sim.state.way_shown, *sim.state.way_rests}:
+        sim.emit("way_woken", {"thread": played})
     led = _led_to(sim.state)
-    if led is None or led.leads_to is None or all(type_ != "actions_suggested" for type_, _ in sim.events):
+    if (
+        led is None
+        or led.leads_to in (None, played)
+        or all(type_ != "actions_suggested" for type_, _ in sim.events)
+    ):
         return
     menus = sim.state.way_shown.get(led.leads_to, 0) + 1
     rests = {"rests": _home(sim.state, sim.rules.data, led.leads_to)} if menus >= MAX_PASSED else {}
     sim.emit("way_shown", {"thread": led.leads_to, "menus": menus, **rests})
+
+
+def _played(state: GameState, data: GameData) -> str:
+    """The thread of the running story, while the character is in its place."""
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    return f"story:{arc.id}" if arc is not None and stories.in_its_place(state, data, arc) else ""
 
 
 def ensure(sim: Simulation) -> None:

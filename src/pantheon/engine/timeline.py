@@ -111,6 +111,7 @@ class Simulation:
         self.ended_threads: list[int] = []  # Hooks the character ended, for `threads.settle` (MF8.S7).
         self.suggested = False
         self.told_way: str | None = None  # The way back the brief named, "" for none (`wayback.begin`).
+        self.story_told: str | None = None  # The ended story whose end this turn's scene tells (MF11.S5a).
         self.rested = False
         self.exempt_from_limits = False
         self.call_counts: Counter[str] = Counter()
