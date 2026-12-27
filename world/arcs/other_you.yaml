@@ -1,0 +1,191 @@
+# A one-sitting story, an odd one (MF11.S7, D-234 "two short stories", D-236). Kept from the owner like sealed canon
+# (AGENTS.md, D-135): tell the owner only its shape, mood and length. The rules it follows: docs/specs/written-stories.md.
+# Three truths, none behind a roll. Every step can be closed without a fight, and a failed one still leads to an ending.
+# Merrin is man or woman as the character is, so nothing here that the player reads says he or she.
+id: other_you
+name: Your Good Name
+region: ford_reaches
+length: about one sitting
+offer: >-
+  A carter thanks you for the well you dug in Wrenfold, a hill village a day's walk away. You have never been to
+  Wrenfold. Somebody there is using your name, and you could go and see who.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 5
+  asks: >-
+    A carter hears the character's name spoken and comes over beaming, with a salted cheese and a little sheep bell from
+    Wrenfold: a present of the carter's own, for the well the character dug there and the bells they thought of. The
+    carter waters the horses at that well once a month and has only ever heard the name. The character has never been in Wrenfold.
+sheet: >-
+  Merrin Sedge has lived in Wrenfold for two months under the character's name. Merrin is of the character's age and
+  build, man or woman as the character is, and no fighter: a runaway from Hale's garrison on the Long Wall, who left a
+  gate one night when it was attacked. Two friends stayed, and died. Hale hangs people for that. Merrin gave the first
+  name that came to mind, one heard in an inn, and then tried to live up to it: dug the well, sat up with the
+  sick, ended two feuds. Merrin takes no money.
+
+  Wrenfold has known from the start. Lennart Coy had seen the real one in town. They talked it over and kept this one,
+  who is a good neighbour, and nobody has told Merrin. They have heard odd things about the real one: tell the
+  character's own true deeds back to them, a little wrong. Merrin has also told them the character's debt, flaw or old
+  trouble as their own, and is paying for it. The one thing they fear is that the real one comes.
+
+  Merrin thought of hanging bells on the sheep, so that none got lost. Two diggers, blind burrowing beasts as long as
+  carts, came down to the ringing. They have killed thirty sheep, and Aud Coy, Lennart's brother, who wore a bell to
+  please Merrin. Lennart has every piece of that and has not put it together. Merrin has sworn in the character's name to end it, is going up
+  tonight with a borrowed spear and a coat hung with bells, and expects to die.
+
+  The diggers feel nothing but sound: whoever is still and silent they pass by. On the hill are bells, a stone fold,
+  carts, and an old quarry with a sheer edge. They follow a bell anywhere, over the ridge into empty country too.
+people:
+  - {name: Merrin Sedge, role: the other one, knows: "all but the bells, and that Wrenfold knows", wants: to be somebody who stays, voice: "brisk and brave, and honest when tired"}
+  - {name: Hester Bly, role: alewife, knows: what Wrenfold knows, wants: to keep Merrin, voice: "comfortable, sly, asks more than she tells"}
+  - {name: Lennart Coy, role: shepherd, knows: "the real one's face, and which sheep were taken", wants: the beasts gone and his brother back, voice: "few words, dry"}
+foes:  # The strengths measured for D-236 S5d.
+  - called: [digger]
+    who: "the two diggers, the bigger one first"
+    fights: "whatever rings, runs or shouts near them on the hill at night"
+    creature: digger
+    strength:
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      10: {standard_up: 2}
+      11: {elite: 1, minion: 1}
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: they_know
+    shown: Everybody in Wrenfold has known from the start that the person who uses your name isn't you.
+    clues:
+      - "Hester says so, to somebody who asks her straight out what she thinks of her neighbour"
+      - "Lennart says that he saw the real one in town, and told all of Wrenfold on the first evening"
+      - "on the slate that Hester keeps behind the counter, and that everybody but Merrin has read, Merrin's beer has stood since the first evening under the character's name with 'not' in front of it"
+  - id: the_wall
+    shown: "Merrin Sedge, who uses your name, ran from a gate on the Long Wall, and two friends who stayed there died."
+    clues:
+      - "Merrin says so, if asked kindly or on the way up the hill"
+      - "a padded jerkin of Hale's garrison lies under Merrin's bed, with a letter never sent, signed Merrin Sedge, to the mothers of two friends: Merrin ran from their gate on the Long Wall, and they stayed and were killed"
+      - "Hester says that Merrin, in a fever in the first week, told her all of it: the gate on the Long Wall, the running, and the two friends who stayed and died"
+  - id: the_bells
+    shown: The beasts on the hill go after the sound of the bells.
+    clues:
+      - "Lennart can name each sheep that was taken, if asked: every one wore a bell, and those that had lost theirs grazed on beside them unhurt"
+      - "a digger goes straight past somebody who stands silent, and turns at once when a bell rings"
+      - "Aud's dog, who has no bell, still sleeps up there every night, untouched, and at every kill lies a bell bitten flat"
+beats:
+  - id: oy_meet
+    when: ""
+    proof: choice
+    brief: >-
+      The character comes to Wrenfold, where somebody with their name is up on a roof, mending it, and everybody has a
+      good word for that name. Children wear little bells. Lennart looks at the character a moment too long and says
+      nothing. Hester asks what they are called. Whether they give their own name decides this step;
+      leaving the question unanswered is quietly.
+    ways:
+      - id: openly
+        text: say who they are
+        after: You came to Wrenfold under your own name.
+        effects:
+          flags: {story.other_you_openly: true}
+          standing: {veshra: "+slight"}
+      - id: quietly
+        text: "give another name or none, and watch first"
+        after: You kept your name to yourself and watched.
+        effects:
+          flags: {story.other_you_quietly: true}
+          standing: {drovash: "+slight"}
+  - id: oy_hill
+    when: beat.oy_meet
+    proof: choice
+    brief: >-
+      It is Merrin's evening to go up the hill. Merrin has a borrowed spear, a coat hung with bells, so that Wrenfold can hear how it goes, and
+      a joke for everybody. Whoever watches those hands sees that they have never held a spear. Let the player look into it
+      first if they want to. The first two ways close once the beasts are dead, led away or shut in, not when
+      somebody makes a plan. The third closes when the character lets Merrin go up alone, knowing what it means;
+      Lennart says it plainly before they choose.
+    ways:
+      - id: together
+        text: "deal with the beasts together with Merrin"
+        after: "You and the one who uses your name went up the hill together, and the beasts are gone."
+        effects:
+          flags: {story.other_you_together: true}
+          standing: {kaul: "+notable"}
+      - id: instead
+        text: "deal with the beasts themselves, and keep Merrin out of it"
+        after: You went up the hill so that the other one didn't have to, and the beasts are gone.
+        effects:
+          flags: {story.other_you_instead: true}
+          standing: {kaul: "+slight"}
+      - id: alone
+        text: "let Merrin go up alone"
+        after: You let the one who uses your name go up the hill alone.
+        effects:
+          flags: {story.other_you_alone: true}
+          standing: {kaul: "-slight"}
+    on_failed:
+      flags: {story.other_you_beasts_loose: true}
+      rumour: "Two beasts have the hill above Wrenfold, and the village has brought its sheep indoors."
+  - id: oy_name
+    when: way.oy_hill == "together" or way.oy_hill == "instead"
+    proof: choice
+    brief: >-
+      In the morning Merrin offers the character their name back, and doesn't know what comes after that. Lennart
+      has told everybody who the character is, if they didn't, and Wrenfold watches from its doors. Hester asks them, not quite in
+      jest, what they have done with that name lately. If the character knows about the bells, whether they tell
+      Merrin or Lennart what drew the beasts is theirs to choose, and it is a hard thing to hear.
+    ways:
+      - id: own_name
+        text: "bring Merrin to put the name down, say who they are, and stay in Wrenfold as themselves"
+        needs: [the_wall]
+        after: "You took your name back, and Merrin Sedge stayed in Wrenfold as Merrin Sedge."
+        effects:
+          flags: {story.other_you_own_name: true}
+          standing: {maru_ghen: "+notable"}
+      - id: share
+        text: "let Merrin keep the name in Wrenfold"
+        after: You let somebody else be you in Wrenfold.
+        effects:
+          flags: {story.other_you_shared: true}
+          standing: {drovash: "+notable"}
+      - id: take
+        text: "take the name back and make Merrin leave Wrenfold"
+        after: You took your name back and made the other one leave.
+        effects:
+          flags: {story.other_you_taken: true}
+          standing: {veshra: "+slight"}
+endings:
+  - id: grave
+    when: way.oy_hill == "alone"
+    effects: {flags: {story.other_you_ended_grave: true}}
+    shown: "The one who used your name led the beasts over the edge of the quarry, bells ringing all the way, and went over with them. Wrenfold held the burial under your name."
+    place: {id: wrenfold, text: "There is a grave in Wrenfold with your name on the stone and fresh flowers on it. Nobody there is unkind to you, and nobody asks you to stay."}
+    pays: {xp: minor}
+  - id: neighbour
+    when: way.oy_name == "own_name"
+    effects: {flags: {story.other_you_ended_neighbour: true}}
+    shown: "The hill above Wrenfold is safe again. Merrin Sedge told Wrenfold the whole of it, and Wrenfold said that it had known for two months and that supper was getting cold."
+    place: {id: wrenfold, text: "Merrin Sedge herds sheep with Lennart Coy above Wrenfold and writes twice a year to two families in Hale. The bells hang in the alehouse, tied so that they can't ring."}
+    pays: {xp: major, item: fine_padded_jerkin}
+  - id: two_of_you
+    when: way.oy_name == "share"
+    effects: {flags: {story.other_you_ended_two: true}}
+    shown: "The hill above Wrenfold is safe again. There are two people with your name now, and one of them mends roofs."
+    place: {id: wrenfold, text: "Somebody in Wrenfold answers to your name, mends roofs and never takes money for it. When you come by, people call you the other one."}
+    pays: {xp: major, item: fine_silver_ring}
+  - id: name_back
+    when: way.oy_name == "take"
+    effects: {flags: {story.other_you_ended_name_back: true}}
+    shown: "The hill above Wrenfold is safe again, and your name is yours alone. The other one is gone."
+    place: {id: wrenfold, text: "The roofs in Wrenfold leak again. People there are polite to you, and look past you down the road as if somebody else might be coming."}
+    pays: {xp: major}
+  - id: slipped_away
+    when: beat.oy_name
+    effects: {flags: {story.other_you_ended_slipped_away: true}}
+    shown: "The hill above Wrenfold is safe again. The one who used your name left in the night without a goodbye, and never heard what you had decided."
+    place: {id: wrenfold, text: "Wrenfold keeps a room ready over the alehouse for somebody who left without a goodbye. People there ask you whether you have heard anything."}
+    pays: {xp: minor}
+  - id: beasts
+    effects: {flags: {story.other_you_ended_beasts: true}}
+    shown: "The beasts still have the hill above Wrenfold. The village has sold most of its sheep, and somebody there still answers to your name and still says that it will all come right."
+    place: {id: wrenfold, text: "Wrenfold keeps its last sheep indoors and its doors shut after dark. The well with your name on it still gives good water."}
+    pays: {xp: minor}
+left:
+  effects:
+    flags: {story.other_you_left: true}
+    rumour: "There has been trouble with two beasts above Wrenfold, and people say that somebody with your name went up the hill to meet them."

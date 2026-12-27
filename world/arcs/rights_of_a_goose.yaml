@@ -1,0 +1,162 @@
+# A one-sitting story, a comedy (MF11.S7, D-234 "two short stories", D-236). Kept from the owner like sealed canon
+# (AGENTS.md, D-135): tell the owner only its shape, mood and length. The rules it follows: docs/specs/written-stories.md.
+# Two truths, none behind a roll. Every step can be closed without a fight, and a failed one still leads to an ending.
+id: rights_of_a_goose
+name: The Rights of a Goose
+region: ford_reaches
+length: about one sitting
+offer: >-
+  There is a trial in Haverstoke, half a day's walk away, and nobody there may speak for the accused. An old woman asks
+  you to do it. The accused is her goose.
+start:
+  when: (town == "cinder_ford" or town == "tallyhouse_of_brannock") and steps >= 2
+  asks: >-
+    Prudence Oakes, an old goosewoman with mud to her knees, is asking everybody in town whether they can talk. Her
+    village tries its cases itself, and whoever speaks for the accused has to come from outside. She has asked nine
+    people. Only when the character shows interest does she say that the accused is a goose, and she does not think
+    that funny: if the goose is found guilty, Prudence loses her cottage.
+sheet: >-
+  Ten nights ago Haverstoke's seed barn burned down, with half the seed corn and Samson, the plough-ox that Tibby Marsh
+  had raised from a calf. That night Hobart Linney's leg was broken too. The goose, Duchess, is charged with both. By
+  the village's law an animal's owner pays for what it did, and Prudence owns nothing but her cottage.
+
+  Duchess did break the leg. She did not start the fire; Linney did. He has fined people for smoking in that barn, and
+  he went up to its loft with his own pipe and fell asleep. Duchess, who roosted there, bit him awake in the smoke
+  and drove him out of the loft hatch, and the drop broke his leg. She saved his life. He is the judge. He let
+  everybody blame the goose because he thought a goose could not be hurt by it, and only then remembered
+  whose goose she was. He is a decent man, ashamed, and digs himself in deeper by being kind.
+
+  The trial is held in the cider shed in full form: oaths, wigs of fleece, a dock made from an apple crate. All of them
+  mean it, so play it straight and let it be funny by itself. Barrels, a loaded hoist, ladders and crates of last year's apples stand
+  about. Prudence swears that Duchess bites anybody who tells a lie. She does anything for dried pears. Tibby will
+  hold any debt, flaw or old trouble of the character's against them as a speaker.
+people:
+  - {name: Prudence Oakes, role: goosewoman, knows: "that Duchess chased Linney from the loft, and is afraid to say so", wants: her goose and her cottage, voice: "tart, proud, talks to the goose first"}
+  - {name: Hobart Linney, role: "judge, with his leg on a stool", knows: all of it, wants: it over with and nobody hurt, voice: "grand in court, mild outside it"}
+  - {name: Tibby Marsh, role: "accuser, fifteen", knows: "what she wrote down, not what it means", wants: somebody to answer for Samson, voice: "fierce, exact, near tears once"}
+foes:  # The strengths measured for D-236 S5d; one bailiff alone while the character is new.
+  - called: [bailiff]
+    who: "the court's bailiffs, two big ploughmen, the elder first; they stop when somebody yields"
+    fights: "whoever strikes somebody in court, dares them or runs off with the goose"
+    strength:
+      1: {elite: 1}
+      3: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      10: {standard_up: 2}
+      11: {elite: 1, minion: 1}
+truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
+  - id: the_fire
+    shown: Hobart Linney fell asleep over his pipe in the loft of the seed barn, and that started the fire.
+    clues:
+      - "in her new nest at Prudence's Duchess sits on what she tore off him in the loft: his nightcap, stuck with scorched loft straw, and his coat pocket, burnt through from the inside by the pipe still in it, with his name on the bowl"
+      - "Tibby has written down everything from that night, also what she can't explain: pipe smoke from the loft hatch before there were any flames, snoring up there, and that Linney was missing from the village supper"
+      - "Linney says so himself, if he is asked alone and without a threat"
+  - id: the_leg
+    shown: "Duchess broke Hobart Linney's leg by driving him out of the burning barn, and that saved his life."
+    clues:
+      - "Prudence owns up that she left the supper early to look for Duchess, and saw her drive Linney out of the loft hatch with smoke pouring out behind him; he broke his leg in the drop, and would have burned without her"
+      - "under the loft hatch lie Linney's bitten collar, goose feathers singed at the tips and the stick he snapped when he landed on that leg; behind the hatch all is ash, so nobody who stayed up there would have lived"
+      - "Linney says so himself, if somebody asks what the goose was doing up there"
+beats:
+  - id: rg_court
+    when: ""
+    proof: happens
+    brief: >-
+      The character comes to Haverstoke and is sworn in as speaker for the goose. Tibby reads out the two charges, the
+      leg and the barn, and Duchess is asked how she pleads. Before it starts Prudence presses a bag of dried pears
+      on the character. The first witnesses are heard, and Linney calls a rest until the cider is poured. The step is done once a witness has been
+      heard, whether she pleaded or not. Let the
+      player ask, object and look around as much as they like.
+  - id: rg_offer
+    when: beat.rg_court
+    proof: choice
+    brief: >-
+      In the rest Linney takes the character aside, behind the barrels. If the goose takes the blame for both, he says,
+      she will only be sent away, not eaten, and he will quietly pay the fine himself, so that Prudence keeps
+      her cottage. It would take all he has saved, and he does not say why he would do it. He means the promise. The
+      character may look around before they answer.
+    ways:
+      - id: agree
+        text: "agree that the goose takes the blame, and Linney pays"
+        after: You shook hands with the judge behind the cider barrels.
+        effects:
+          flags: {story.goose_bargain: true}
+          standing: {drovash: "+slight"}
+      - id: refuse
+        text: refuse, and go on speaking for the goose
+        after: You turned down the judge's quiet offer.
+        effects:
+          flags: {story.goose_no_bargain: true}
+          standing: {veshra: "+slight"}
+  - id: rg_verdict
+    when: beat.rg_offer
+    proof: choice
+    brief: >-
+      The court sits again, and all of Haverstoke waits for the character's last word. Whoever shook Linney's hand may
+      still go back on it. Tibby speaks first, about Samson, and for a moment nobody laughs. If the truth comes out she is
+      the one it hits hardest, since Linney taught her the law. Nothing the character says about the fire is
+      believed without something to show for it, or Linney's own word.
+    ways:
+      - id: he_tells
+        text: "bring Linney to stand up and tell it himself"
+        needs: [the_fire]
+        after: "You gave Hobart Linney the chance to tell it himself, and he took it."
+        effects:
+          flags: {story.goose_judge_owned_up: true}
+          standing: {veshra: "+notable"}
+      - id: name_him
+        text: tell the whole court that the judge burned down the barn
+        needs: [the_fire]
+        after: You told the court who burned down the barn.
+        effects:
+          flags: {story.goose_judge_named: true}
+          standing: {veshra: "+slight"}
+      - id: nobody
+        text: "get the goose cleared of the fire, and leave open who did it"
+        after: You got the goose cleared of the fire and left it at that.
+        effects:
+          flags: {story.goose_cleared: true}
+          standing: {drovash: "+slight"}
+      - id: give_up
+        text: let the goose be found guilty of both
+        after: You let the goose take the blame.
+        effects:
+          flags: {story.goose_guilty: true}
+          standing: {veshra: "-slight"}
+    on_failed:
+      flags: {story.goose_guilty: true}
+endings:
+  - id: owned_up
+    when: way.rg_verdict == "he_tells"
+    effects: {flags: {story.goose_ended_owned_up: true}}
+    shown: "Hobart Linney told Haverstoke that he burned down its barn, and that the goose saved his life. The court cleared her of the fire and found her guilty of breaking his leg, and she has to pay him one egg a week."
+    place: {id: haverstoke, text: "Hobart Linney is building Haverstoke a new barn with his own hands, limping, and Tibby Marsh judges the cases. A goose called Duchess walks into any house she likes."}
+    pays: {xp: major, item: silver_ring}
+  - id: named
+    when: way.rg_verdict == "name_him"
+    effects: {flags: {story.goose_ended_named: true}}
+    shown: "Haverstoke knows that its judge burned down the barn and let a goose take the blame. He dropped the charge about his leg, and Duchess went free. Hobart Linney had to sell his house to pay for the barn."
+    place: {id: haverstoke, text: "Haverstoke has a new barn and no judge. Hobart Linney lives in one room behind the cider shed, and Tibby Marsh crosses the green so as not to meet him."}
+    pays: {xp: major, item: strong_tonic}
+  - id: cleared
+    when: way.rg_verdict == "nobody"
+    effects: {flags: {story.goose_ended_cleared: true}}
+    shown: "Duchess was cleared of the fire. For the broken leg the court fined her one egg a week, and Prudence Oakes keeps her cottage. Nobody was found to blame, so every house in Haverstoke pays its share for the barn."
+    place: {id: haverstoke, text: "Every house in Haverstoke is a little poorer for the new barn. People still argue about who burned the old one, and bow to the goose to be on the safe side."}
+    pays: {xp: major}
+  - id: sent_away
+    when: way.rg_offer == "agree"
+    effects: {flags: {story.goose_ended_sent_away: true}}
+    shown: "Duchess was found guilty of the fire and the broken leg, and was sent away from Haverstoke. The judge kept his word: the fine was paid quietly, and Prudence Oakes keeps her cottage."
+    place: {id: haverstoke, text: "Prudence Oakes still has her cottage in Haverstoke, and an empty goose pen that she sweeps every day. The judge has sold his horse, and he has stopped hearing cases."}
+    pays: {xp: minor}
+  - id: convicted
+    effects: {flags: {story.goose_ended_convicted: true}}
+    shown: "Duchess was found guilty of the fire and the broken leg. Prudence Oakes lost her cottage to pay for the barn, and she and her goose left Haverstoke the same evening."
+    place: {id: haverstoke, text: "Prudence Oakes's cottage in Haverstoke stands empty with a paper nailed to its door. The new barn is up, and nobody likes to talk about the trial."}
+    pays: {xp: minor}
+left:
+  effects:
+    flags: {story.goose_left: true}
+    rumour: "They tried a goose in Haverstoke and found her guilty."
