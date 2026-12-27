@@ -37,6 +37,24 @@ people:
   - {name: Osk Fenn, role: toll-clerk, knows: the scales and his debt, wants: to sleep again, voice: "talks too much, then stops"}
   - {name: Ansa Reed, role: Tallyhouse copyist, knows: who carries her copies, wants: her brother paid fairly, voice: "quick, proud, ink on her sleeves"}
   - {name: Dagna Holt, role: envoy of the Anvil Court, knows: only what Kaulgard was told, wants: a fair answer to take home, voice: "slow, weighs each word"}
+foes:  # How strong they are for the character's level (D-236 S5d, measured).
+  - called: [thief, thieves, burner]
+    who: the thieves hired once the wagon is out
+    fights: whoever corners them
+    strength: &pair
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      10: {standard_up: 2}
+      11: {elite: 1, minion: 1}
+  - called: [rider, captain]
+    who: "the Hale riders, once they come, their captain first"
+    fights: whoever bars their way or draws on them
+    strength: *pair
+  - called: [driver, toll man, toll men, ferry hand]
+    who: "caravan drivers, toll-men or Lusk's ferry hands"
+    fights: whoever strikes them or stands with the other side
+    strength: *pair
 truths:  # What a step turns on (MF11.S3). None waits for a roll.
   - id: short_scales
     shown: The landing scales weigh short because Osk Fenn, the toll-clerk, shaves them.
@@ -111,7 +129,7 @@ beats:
     when: beat.rt_copyist
     proof: choice
     brief: >-
-      A half-company of Hale riders from the Long Wall, under a Tier 2 captain, comes to take the Cinder Ford
+      A half-company of Hale riders from the Long Wall, under a captain, comes to take the Cinder Ford
       toll landing into the crown's hand; Hild Varga swears her caravans will not pay soldiers. It happens
       whether or not anyone stands in the way.
     ways:

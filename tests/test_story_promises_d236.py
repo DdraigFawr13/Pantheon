@@ -227,3 +227,14 @@ def test_d236_the_loader_checks_a_storys_foes(change: dict[str, Any], problem: s
     arc = armed().rules.data.arcs[0]
     bad = arc.model_copy(update={"foes": (arc.foes[1], arc.foes[0].model_copy(update=change))})
     assert f"arc single: foes 2: {problem}" in arc_problems((bad,), DATA, set())
+
+
+def test_d236_canon_stories_with_a_fight_say_how_strong_their_foes_are() -> None:
+    """Measured with `scripts/balance_danger.py`: never as light as one foe of the character's own Tier."""
+    assert WORLD.data is not None
+    foes = [f for a in WORLD.data.arcs for f in a.foes]
+    assert foes and all(a.foes for a in WORLD.data.arcs)
+    for own in foes:
+        for level, group in own.strength.items():
+            first = next(iter(group))
+            assert first in (("standard_up", "elite_up") if 6 <= level <= 10 else ("elite",))
