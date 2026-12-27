@@ -290,7 +290,7 @@ def move_run(what: str, name: str, db_path: Path, world: World, config: Config, 
         with Database.open(db_path) as db:
             session = Session(db, db_path, world, config, console)
             session.page_doc = f"game/{loaded_run(db_path)}"
-            session.refresh_offer()
+            dealt = session.refresh_offer()
             link = db_path.with_name("page.url")
             where = link.read_text(encoding="utf-8").strip() if link.exists() else "none yet"
             console.print(f"Page link of this run: {where}", markup=False, highlight=False, soft_wrap=True)
@@ -299,6 +299,11 @@ def move_run(what: str, name: str, db_path: Path, world: World, config: Config, 
                 console.print(
                     "Then run `session recap`, before a turn: it tells what lasts in this run (D-252)."
                 )
+        if dealt:  # Kept in the saves at once, so that this offer stays as it is (D-261).
+            try:
+                saves(db_path, console, "push")
+            except SessionError as exc:
+                console.print(f"[red]{escape(str(exc))}[/red] The Talent offer just dealt is not pushed yet.")
     console.print(f"Runs: {runs.name} is ready to send to game/runs{', after the screen' if opens else ''}.")
 
 

@@ -159,9 +159,9 @@ def test_d261_the_ledger_has_a_line_for_what_comes_and_for_the_gift() -> None:
 def test_d261_the_talents_of_this_save_and_of_the_listed_runs_are_gone(game: Game) -> None:
     listed = game.db.with_name(past_games.HAD)
     with Database.open(game.db) as db:
-        assert past_games.had_talents(db, listed) == {HELD}
+        assert past_games.had_talents(db, listed, CANON.data) == {HELD}
         listed.write_text("unique_kind_seed_flame1\nunique_late_roots_tide2\n", encoding="utf-8")
-        assert past_games.had_talents(db, listed) == {
+        assert past_games.had_talents(db, listed, CANON.data) == {
             HELD,
             "unique_kind_seed_flame1",
             "unique_late_roots_tide2",

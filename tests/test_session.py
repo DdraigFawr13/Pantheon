@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine import talent_draw, talents
 from pantheon.engine.checks import face, signed
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import xp_to_next
@@ -16,7 +17,6 @@ from pantheon.engine.tools import apply_tool
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main, rules_for
-from pantheon.world.schemas import OUTSIDE_KINDS
 from tests.conftest import WORLD, had_a_start, reusable
 from tests.trial_scene import open_session, tell
 
@@ -1173,7 +1173,7 @@ def test_d257_session_early_after_the_roll_or_for_the_companion(game: Game) -> N
 def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_path: Path) -> None:
     """A Skill for a Life: the step that brings the character down asks; `session forget` plays it again."""
     _start_a_fight(game, tmp_path)
-    pick = {"talent": "a_skill_for_a_life", "name": "Salt Luck", "rarity": "legendary", "settled": True}
+    pick = {"talent": "a_skill_for_a_life", "name": "Salt Luck", "rarity": "legendary", "adds": True}
     wound = {"kind": "damage", "amount": game.state()[0].hp - 1, "source": "hazard:x", "reason": "x"}
     _gets(game, ("talent_chosen", pick), ("effect_applied", wound))
     out = ""
@@ -1198,7 +1198,7 @@ def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_p
     assert game("forget", options[0])[0] != 0  # Never after the prose.
     assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
     code, out = game("commit")
-    assert code == 0 and "Salt Luck:" in out, out
+    assert code == 0 and "A Skill for a Life:" in out, out
     state, _ = game.state()
     assert state.forgotten == [options[0]] and options[0] not in state.skills and not state.downed
     assert state.hp == -(-state.max_hp * 10 // 100)
@@ -1437,9 +1437,8 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     screen = json.loads(out_file.read_text(encoding="utf-8"))
     group = next(g for g in screen["choice_groups"] if g["kind"] == "talent")
     assert len(group["options"]) == 3 and all(
-        o["about"]["lead"] and re.search(r"from (\[\[tier\|)?Tier", json.dumps(o["about"]))
-        for o in group["options"]
-    )  # Each card says how it grows (D-211).
+        o["about"]["lead"] and "Yours alone" in dict(o["about"]["facts"]) for o in group["options"]
+    )  # Unique ones, which never grow (D-261).
     state, _ = game.state()
     assert game("choose", "talent", state.talent_offers[0])[0] == 0
     game("screen", str(out_file))
@@ -1452,7 +1451,7 @@ def test_d056_session_offers_a_talent_and_the_screen_shows_it(game: Game, tmp_pa
     game("screen", str(out_file))
     screen = json.loads(out_file.read_text(encoding="utf-8"))
     assert screen["talent_naming"] is None
-    assert screen["talent"]["name"] == "Salt Luck" and screen["talent"]["next"].startswith("At Tier 2:")
+    assert screen["talent"]["name"] == "Salt Luck" and not screen["talent"]["next"]
     assert screen["talent"]["about"]["lead"]  # The Character tab shows its card (D-211).
     code, out = game("sheet")
     assert "Talent: Salt Luck" in out
@@ -1488,16 +1487,17 @@ def test_d207_a_fated_character_made_before_them_sees_the_swap_offer_on_the_scre
     code, out = game("begin", "I look around")
     assert code == 1 and "keep (the Talent they have)" in out  # Whoever narrates knows the way to decline.
     assert game("choose", "talent", "keep")[0] == 0
-    assert talent_group() == [] and game.state()[0].talent_ids == ["far_eye"]
+    (own,) = talent_group()  # The swap never comes back; the unique Talent they are owed now does (D-261).
+    assert own["title"].startswith("Your own Talent") and own["waits"]
+    assert game.state()[0].talent_ids == ["far_eye"]
 
 
 def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
     game: Game, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """MF3.S2.1 on the session: none is drawn yet, so the offer is forced; the rest is the game's own."""
-    from pantheon.engine import talent_draw
-
-    monkeypatch.setattr(talent_draw, "draw", lambda *_: ["morning_gift", "equal_strength", "far_eye"])
+    three = ["morning_gift", "equal_strength", "far_eye"]
+    monkeypatch.setattr(talents, "first_offer", lambda *_, **__: three)
     game.create()
     assert game("choose", "class", "wayfinder")[0] == 0
     game.pick_class_skill()
@@ -1770,6 +1770,9 @@ def test_d037_after_a_breaking_the_menu_says_rest_before_another_trial(game: Gam
 # MA.S4: weaves on the page (mock-up approved, round mockup-approval-weaves-1).
 
 
+QUIET_TALENT = "unique_kind_thorns_life1"
+
+
 def _affinity_start(base: list[str], db_path: Path) -> None:
     create = ["create", "--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan"]
     assert main([*base, *create, "--seed", "3", "--ruleset", "affinity"]) == 0
@@ -1779,12 +1782,12 @@ def _affinity_start(base: list[str], db_path: Path) -> None:
             offers = db.load_state(db.latest_timeline() or "").skill_offers
         if offers:
             assert main([*base, "choose", "skill", offers[0][0]]) == 0
-    with Database.open(
-        db_path
-    ) as db:  # One that works outside fights, so the fight's prices are plain (D-197).
-        offers = db.load_state(db.latest_timeline() or "").talent_offers
-    talent = next(o for o in offers if (t := WORLD.data.talent_of(o)) is not None and t.kind in OUTSIDE_KINDS)
-    assert main([*base, "choose", "talent", talent]) == 0
+    with Database.open(db_path) as db:  # One that waits for a heal, so the fight's prices are plain (D-197).
+        tid = db.latest_timeline()
+        assert tid is not None
+        offer: EventRecord = ("talent_offered", {"options": [QUIET_TALENT], "draw": talent_draw.DRAW})
+        db.commit_events(tid, db.last_turn(tid) + 1, [offer], db.rng_state(tid))
+    assert main([*base, "choose", "talent", QUIET_TALENT]) == 0
     assert main([*base, "choose", "talent_name", "Salt Luck"]) == 0
 
 
@@ -1933,7 +1936,8 @@ def test_mf7_whom_a_foe_attacks_is_chosen_in_play(tmp_path: Path, capsys: Any) -
 
 def test_mas5_a_clean_use_grows_the_affinity_in_play(tmp_path: Path, capsys: Any) -> None:
     """MA.S5 end to end: a clean Douse in a fight raises Water by its aptitude, and the save keeps it (J7)."""
-    base, db_path = _affinity_fight(tmp_path)
+    blocks: EventRecord = ("foe_turns", {"foe": "f1", "intent": "guard"})
+    base, db_path = _affinity_fight(tmp_path, during=(blocks,))
     with Database.open(db_path) as db:
         before = db.load_state(db.latest_timeline() or "")
     start = before.affinity_start["tide"]

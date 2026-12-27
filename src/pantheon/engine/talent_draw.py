@@ -7,7 +7,7 @@ By a chance of its own, one of the three is a Legendary instead (docs/specs/lege
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from pantheon.engine import affinity, talents_on_talents
 from pantheon.engine.rng import RngStreams
@@ -259,13 +259,33 @@ def workable(state: GameState, data: GameData) -> set[str]:
 
 def eligible(state: GameState, data: GameData) -> list[Talent]:
     """What an ordinary slot of an offer may hold. Never a Legendary: those come by a chance of their own
-    (D-206 (2), D-207)."""
-    return [t for t in _can_hold(state, data) if t.rarity != LEGENDARY]
+    (D-206 (2), D-207). Nor a feat that does what the character's gift does already (D-261)."""
+    table = data.unique_talents
+    same = {table.repeats.get(gift) for gift in gifts_held(state, data)} if table is not None else set()
+    return [t for t in _can_hold(state, data) if t.rarity != LEGENDARY and t.id not in same]
 
 
-def legends(state: GameState, data: GameData) -> list[Talent]:
-    """The Legendary Talents an offer may hold for this character now."""
-    return [t for t in _can_hold(state, data) if t.rarity == LEGENDARY]
+def gifts_held(state: GameState, data: GameData) -> list[str]:
+    """The gifts from the character's mix, by affinity and place: a unique Talent's or a Legendary's."""
+    found = []
+    for own in state.talents:
+        row = data.talent_of(own.id)
+        if own.gift is not None:
+            found.append(own.gift)
+        elif row is not None and row.kind == "unique":
+            found.append(str(row.params["gift"]))
+    return found
+
+
+def legends(state: GameState, data: GameData, had: Collection[str] = ()) -> list[Talent]:
+    """The Legendary Talents an offer may hold for this character now. One that an earlier character `had`
+    comes back only once all of them have been held (D-261)."""
+    assert data.talents is not None
+    every = {t.id for t in _offered(data.talents.talents) if t.rarity == LEGENDARY}
+    gone = every & {*had}
+    if gone == every:
+        gone = set()
+    return [t for t in _can_hold(state, data) if t.rarity == LEGENDARY and t.id not in gone]
 
 
 def from_before(state: GameState) -> bool:
@@ -284,6 +304,11 @@ def legend_due(state: GameState, data: GameData, rng: RngStreams) -> bool:
     return rng.roll("legend", one_in) == 1
 
 
+def is_legend(data: GameData, talent_id: str) -> bool:
+    row = data.talent_of(talent_id)
+    return row is not None and row.rarity == LEGENDARY
+
+
 def rare_count(data: GameData, options: list[str]) -> int:
     """How many of the Talents on an offer are Rare; a Legendary counts as one (D-207)."""
     found = (data.talent_of(o) for o in options)
@@ -291,7 +316,12 @@ def rare_count(data: GameData, options: list[str]) -> int:
 
 
 def draw(
-    state: GameState, data: GameData, rng: RngStreams, swap: bool, legend: bool | None = None
+    state: GameState,
+    data: GameData,
+    rng: RngStreams,
+    swap: bool,
+    legend: bool | None = None,
+    had: Collection[str] = (),
 ) -> list[str]:
     """Up to three distinct Talents on the `world` stream, each as likely as any other of its slot (D-150
     (5)), and the three are different kinds of rule while any are left. A slot whose sort has none left takes
@@ -319,7 +349,7 @@ def draw(
         return picks
     if legend is None:
         legend = legend_due(state, data, rng)
-    if legend and (known := legends(state, data)):
+    if legend and (known := legends(state, data, had)):
         chosen = known[rng.roll("legend", len(known)) - 1]
         place = 1 if chosen.kind in OUTSIDE_KINDS else 0
         picks[place : place + 1] = [chosen.id]

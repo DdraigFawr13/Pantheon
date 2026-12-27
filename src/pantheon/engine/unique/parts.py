@@ -8,13 +8,13 @@ from collections.abc import Callable, Collection, Sequence
 from itertools import product
 from typing import Any
 
-from pantheon.engine import affinity, talent_draw, talent_limits
+from pantheon.engine import affinity, talent_draw
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import GameState
-from pantheon.engine.talents_held import Held, one
+from pantheon.engine.state import GameState, HeldTalent
+from pantheon.engine.talents_held import Held, every, of_their_own, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.unique.kept import CHANGE, EMBERS, KIND
-from pantheon.world.schemas import GameData, Skill, UniqueTalents
+from pantheon.world.schemas import GameData, Skill, Talent, UniqueTalents
 
 CASTS = ("bolt", "strike", "bind", "sense", "mend")  # The forms that can go off by themselves,
 GUARDS = ("ward", "guard", "wall")  # and those that stop attacks when they do.
@@ -25,6 +25,12 @@ _OFFER = 3
 def held(state: GameState, data: GameData) -> Held | None:
     """The character's unique Talent, while it is at work."""
     return one(state, data, KIND)
+
+
+def giver(state: GameState, data: GameData) -> Held | None:
+    """The Talent whose gift the character can use: a unique one, or a Legendary with a gift of the mix. A
+    Legendary that is silent keeps its gift, which is no part of its terms."""
+    return next((t for t in every(state, data) if t.own.gift or t.kind == KIND), None)
 
 
 def says_only(state: GameState, data: GameData, says: Collection[str]) -> bool:
@@ -119,21 +125,6 @@ def _gifts(table: UniqueTalents, pair: tuple[str, str], affinities: Collection[s
     return [f"{a}{n}" for a in rest for n in (1, 2)]
 
 
-def _all(
-    table: UniqueTalents, affinities: Collection[str], gifts: Collection[str], half: bool = False
-) -> list[str]:
-    return [
-        f"{KIND}_{pair[0]}_{pair[1]}_{gift}"
-        for pair in pairs(table, affinities, half)
-        for gift in _gifts(table, pair, gifts)
-    ]
-
-
-def _split(talent_id: str) -> tuple[str, str]:
-    _, moment, change, _ = talent_id.split("_")
-    return moment, change
-
-
 def deal(
     affinities: Collection[str],
     data: GameData,
@@ -141,65 +132,118 @@ def deal(
     had: Collection[str] = (),
     skills: Sequence[Skill] | None = None,
 ) -> list[str]:
-    """Three Talents to choose from, with three different moments and changes while there are some. None that
-    an earlier character `had` is dealt again. When a character's own parts run out, a gift of any other
-    affinity makes new Talents, then a moment or a change of any other, and then any parts do."""
+    """Three Talents to choose from, with three different moments and three different changes: two that share
+    one come only when nothing else is left of the character's own. None that an earlier character `had` is
+    dealt again. When a character's own parts run out, a gift of any other affinity makes new Talents, then a
+    moment or a change of any other, and then any parts do."""
     table = _table(data)
     mine = [a for a in affinities if a in table.affinities]
-    every = list(table.affinities)
+    all_ = list(table.affinities)
     if not mine:
-        mine = every
+        mine = all_
     had = frozenset(had)
     picks: list[str] = []
-    pools = ((mine, mine, False), (mine, every, False), (mine, every, True), (every, every, False))
-    for useful, (of, gifts, half) in product((True, False), pools):
+    pools = ((mine, mine, False), (mine, all_, False), (mine, all_, True), (all_, all_, False))
+    works = {p: suits(data, p, skills) for p in (*table.moments, *table.changes)}
+    steps = [*product(("apart", "new", "any"), pools[:3]), *product(("apart", "any"), pools[3:])]
+    for useful, (differs, (of, gifts, half)) in product((True, False), steps):
         if len(picks) == _OFFER:
             break
-        pool = _all(table, of, gifts, half)
-        if useful:
-            works = {p: suits(data, p, skills) for p in (*table.moments, *table.changes)}
-            pool = [t for t in pool if all(works[p] for p in _split(t))]
-        for apart in (True, False):  # First those that share no part with one that is picked.
-            while len(picks) < _OFFER and (left := _left(pool, had, picks, apart)):
-                picks.append(left[rng.roll("unique", len(left)) - 1])
+        open_ = [p for p in pairs(table, of, half) if not useful or (works[p[0]] and works[p[1]])]
+        while len(picks) < _OFFER:
+            left = _left(table, open_, gifts, picks, differs)
+            if had.issuperset(left):
+                break
+            place = rng.roll("unique", len(left)) - 1
+            # Past those that are gone, so one that somebody else picks later changes no other deal.
+            picks.append(next(t for t in (*left[place:], *left[:place]) if t not in had))
     return picks
 
 
-def fits(state: GameState, data: GameData, talent_id: str) -> bool:
-    """Whether a Talent on offer is made of parts of the character's own affinities, and works for them. One
-    part is enough for a character whose own make fewer than three pairs."""
-    table = _table(data)
-    moment, change = _split(talent_id)
-    skills = talent_draw.in_reach(state, data)
-    own = {*_own(state)}
-    mine = {table.moments[moment][0], table.changes[change][0]} & own
-    whole = mine == {table.moments[moment][0], table.changes[change][0]}
-    works = [p for p in pairs(table, own) if all(suits(data, x, skills) for x in p)]
-    return (
-        (whole or (bool(mine) and len(works) < _OFFER))
-        and suits(data, moment, skills)
-        and suits(data, change, skills)
-    )
+def _left(
+    table: UniqueTalents,
+    open_: Sequence[tuple[str, str]],
+    gifts: Collection[str],
+    picks: Sequence[str],
+    differs: str,
+) -> list[str]:
+    """The Talents of these pairs that are not picked; `apart`: that share no part with a pick; `new`: that
+    differ from each in more than the gift."""
+    made = [tuple(t.split("_")[1:3]) for t in picks]
+    used = {part for pair in made for part in pair} if differs == "apart" else set()
+    rows = [p for p in open_ if used.isdisjoint(p) and (differs == "any" or p not in made)]
+    found = [f"{KIND}_{m}_{c}_{gift}" for m, c in rows for gift in _gifts(table, (m, c), gifts)]
+    return [t for t in found if t not in picks]
 
 
-def _left(pool: Sequence[str], had: Collection[str], picks: Sequence[str], apart: bool) -> list[str]:
-    """Those of the pool that nobody had and that are not picked; `apart`: that share no part with a pick."""
-    used = {part for t in picks if apart for part in _split(t)}
-    return [t for t in pool if t not in had and t not in picks and used.isdisjoint(_split(t))]
+def on(data: GameData) -> bool:
+    return data.unique_talents is not None and data.unique_talents.dealt
 
 
 def dealt(state: GameState, data: GameData) -> bool:
-    """Whether a character's first Talent is a unique one. Off until MF18.S11e."""
-    return data.unique_talents is not None and data.unique_talents.dealt and not state.talents
+    """Whether a character's first Talent is a unique one."""
+    return on(data) and not state.talents
+
+
+def due(state: GameState, data: GameData) -> bool:
+    """Whether a character in play is owed the three to choose from: they chose their Talent before there were
+    unique ones, and it is no Legendary."""
+    return on(data) and state.created and bool(state.talents) and not of_their_own(state, data)
 
 
 def _own(state: GameState) -> list[str]:
     return sorted(affinity.awake(state) if affinity.on(state) else state.affinities)
 
 
-def offer(state: GameState, data: GameData, rng: RngStreams, had: Collection[str]) -> list[str]:
-    """The three for this character, who has just been made."""
-    return deal(_own(state), data, rng, had, talent_draw.in_reach(state, data))
+def offer(
+    state: GameState, data: GameData, rng: RngStreams, had: Collection[str], legend: bool | None = None
+) -> list[str]:
+    """The three for this character. By a chance of its own the last is a Legendary instead, which `legend`
+    may settle beforehand (D-207)."""
+    three = deal(_own(state), data, rng, had, talent_draw.in_reach(state, data))
+    if data.talents is None:
+        return three
+    if legend is None:
+        legend = talent_draw.legend_due(state, data, rng)
+    if legend and (known := talent_draw.legends(state, data, had)):
+        three[-1:] = [known[rng.roll("legend", len(known)) - 1].id]
+    return three
+
+
+# A Legendary's gift -----------------------------------------------------------------------------------------
+
+
+def legend_gift(state: GameState, data: GameData, row: Talent) -> str | None:
+    """The gift this Legendary brings to this character, one of their own affinities'. It is settled by the
+    two alone, so the card on offer can name it."""
+    if row.rarity != talent_draw.LEGENDARY or not on(data) or data.talents is None:
+        return None
+    table = _table(data)
+    gifts = [f"{a}{n}" for a in _own(state) if a in table.affinities for n in (1, 2)]
+    rows = [t.id for t in data.talents.talents if t.rarity == talent_draw.LEGENDARY]
+    return gifts[rows.index(row.id) % len(gifts)] if gifts and row.id in rows else None
+
+
+def gift_due(state: GameState, data: GameData) -> tuple[HeldTalent, str] | None:
+    """A Legendary held that has no gift yet, and the one it brings."""
+    if not on(data) or not state.created or state.fight is not None:
+        return None
+    for own in state.talents:
+        row = data.talent_of(own.id)
+        if row is not None and own.gift is None and (gift := legend_gift(state, data, row)):
+            return own, gift
+    return None
+
+
+def give(sim: Simulation) -> None:
+    """The Legendary's gift, once: as it is picked, or for a character in play between two turns."""
+    state, data = sim.state, sim.rules.data
+    if found := gift_due(state, data):
+        own, gift = found
+        row = data.talent_of(own.id)
+        assert row is not None
+        said = {"name": own.name or row.name, "gift": gift, "text": _table(data).gift(gift)}
+        sim.emit("talent_gift_given", {"talent": own.id, **said})
 
 
 def now(state: GameState, data: GameData, talent: Held) -> str:
@@ -220,16 +264,16 @@ def now(state: GameState, data: GameData, talent: Held) -> str:
 
 
 def gift_text(data: GameData, talent: Held) -> str:
-    return str(_table(data).gift(str(talent.params["gift"])))
+    return str(_table(data).gift(talent.own.gift or str(talent.params["gift"])))
 
 
 def gift_ready(state: GameState, talent: Held) -> bool:
-    return talent.own.spent_on != state.day
+    return talent.own.gift_on != state.day
 
 
 def check_gift(state: GameState, data: GameData) -> Held:
     """The Talent whose gift can be used now, or Rejected."""
-    talent = held(state, data)
+    talent = giver(state, data)
     if talent is None:
         raise Rejected("the character has no gift")
     if state.fight is not None:
@@ -244,5 +288,4 @@ def use_gift(sim: Simulation) -> dict[str, Any]:
     talent = check_gift(sim.state, sim.rules.data)
     text = gift_text(sim.rules.data, talent)
     sim.emit("unique_gift_used", {"talent": talent.id, "name": talent.label, "text": text})
-    talent_limits.spend(sim, talent)
     return {"outcome": "success", "gift": True, "summary": f"{talent.label}: the character can {text}."}

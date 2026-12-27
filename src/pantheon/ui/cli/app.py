@@ -1666,6 +1666,17 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(
                     "[bold]The Ledger offers other Talents.[/bold] Swap yours for one, once, or keep it"
                 )
+            case "talent_offered" if p.get("first"):  # D-261.
+                lines.append(
+                    "[bold]The Ledger offers you a Talent of your own.[/bold] It is made from your "
+                    "affinities, and nobody else ever has it. Pick one of three; "
+                    f"{escape(p['was'])} stays with you as a feat"
+                )
+            case "talent_gift_given":
+                lines.append(
+                    f"[bold]{escape(p['name'])} brings a gift:[/bold] once a day, outside a fight, you can "
+                    f"{escape(p['text'].rstrip('.'))}"
+                )
             case "talent_offered" if p.get("adds"):
                 lines.append("[bold]The Ledger offers a feat.[/bold] Pick one: it is yours for good")
             case "talent_grown":
@@ -1684,7 +1695,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "talent_chosen" if data is not None:
                 chosen = data.talent_of(p["talent"])
                 rule = talents.rule(chosen.kind, dict(chosen.params)).rstrip(".") if chosen else ""
-                what = "Feat" if p.get("adds") else "Talent"
+                what = "Feat" if p.get("adds") and not p.get("first") else "Talent"
                 lines.append(f"[bold]{what}:[/bold] {p['name']} ({p['rarity'].capitalize()}): {rule}")
             case "talent_named":
                 lines.append(f"[bold]Talent named:[/bold] {p['name']}")
@@ -1988,7 +1999,7 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
     if sim.state.talent_offers:
         offered = [data.talent_of(o) for o in sim.state.talent_offers]
         labels = [
-            (o.id, f"{o.name} ({o.rarity.capitalize()}): {talents.rule(o.kind, dict(o.params))}")
+            (o.id, f"{o.name} ({talents.rarity_word(o)}): {talents.rule(o.kind, dict(o.params))}")
             for o in offered
             if o is not None
         ]
@@ -1999,6 +2010,8 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
             title = "The Ledger offers a Talent, yours for good"
             if sim.state.talent_adds:
                 title = "A new feat: one of three, yours for good"
+            if sim.state.talent_first:  # D-261.
+                title = "Your own Talent, made from your affinities: one of three, yours for good"
         talents.choose_talent(sim, _pick(ask, console, title, labels))
 
 
@@ -3016,7 +3029,7 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
             state = db.load_state(tid)
             if not state.created:
                 rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
-                had = past_games.had_talents(db, config.db_path.with_name(past_games.HAD))
+                had = past_games.had_talents(db, config.db_path.with_name(past_games.HAD), rules.data)
                 sim = Simulation(state, rng, replace(rules, had_talents=had), 0)
                 _create_character(sim, ask, console)
                 sim.emit("settings_set", {"permadeath": config.permadeath, "violence": config.violence})

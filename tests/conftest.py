@@ -234,6 +234,14 @@ _WORLD_CACHE: dict[Path, World] = {WORLD_DIR.resolve(): WORLD}
 
 
 @pytest.fixture
+def before_unique(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The game as it was before the unique Talents were dealt (D-261, MF18.S11e): first offers hold what only
+    feats are now. For tests of that draw, of the feats alone, and of runs recorded back then."""
+    assert WORLD.data is not None and WORLD.data.unique_talents is not None
+    monkeypatch.setitem(WORLD.data.unique_talents.__dict__, "dealt", False)
+
+
+@pytest.fixture
 def old_save(monkeypatch: pytest.MonkeyPatch) -> None:
     """New timelines start as they did before D-059: two drawn opening gods and the Dual Offer.
 

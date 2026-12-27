@@ -1,11 +1,12 @@
 """Feats, which levels bring, and how one grows (MF18.S11b, D-261, docs/specs/unique-talents.md).
 
 A feat is a Talent row that a level brought: every one held but the first, which is the character's Talent.
-Levels 3 and 9 bring one more to pick, and at Level 6 one that is held grows in one of its two ways; until
-MF18.S11e gives everyone a Talent of their own, the first one can grow too, since it becomes a feat then. The
-levels are in `world/data/talent_growth.yaml`. What is owed is counted from the level and from what has been
-taken. Either choice waits as long as the player likes. When both are open the new feat comes first, so that
-it can be the one that grows.
+Levels 3 and 9 bring one more to pick, and at Level 6 one that is held grows in one of its two ways. The
+unique Talent never does. A character from before the unique ones (MF18.S11e) is offered theirs here too, and
+the Talent they had is a feat from then on, which no level brought and which can grow. The levels are in
+`world/data/talent_growth.yaml`. What is owed is counted from the level and from what has been taken. Either
+choice waits as long as the player likes. When both are open the new feat comes first, so that it can be the
+one that grows.
 
 A game begun under the older levels (D-257: one more at 3, 6 and 9, growth at 4 and 7) is told, once. What the
 levels up to then brought is still owed, and the levels after it follow the new table.
@@ -95,7 +96,8 @@ def talents_owed(state: GameState, data: GameData) -> int:
     table = data.talent_growth
     if table is None or not state.talents:
         return 0
-    return max(0, _passed(state, levels_of(state, table).offers) - (len(state.talents) - 1))
+    brought = sum(not feat.start for feat in state.talents[1:])
+    return max(0, _passed(state, levels_of(state, table).offers) - brought)
 
 
 def growths_owed(state: GameState, data: GameData) -> int:
@@ -105,15 +107,34 @@ def growths_owed(state: GameState, data: GameData) -> int:
     return max(0, _passed(state, levels_of(state, table).grows) - sum(len(t.ways) for t in state.talents))
 
 
+def feat_due(state: GameState, data: GameData) -> bool:
+    """Whether a feat's offer is to be drawn now: one offer at a time, and never in a fight."""
+    return _quiet(state, data) and talents_owed(state, data) > 0 and bool(talent_draw.eligible(state, data))
+
+
+def _quiet(state: GameState, data: GameData) -> bool:
+    return state.fight is None and not state.talent_offers and not talents.swap_due(state, data)
+
+
 def offer_due(state: GameState, data: GameData) -> bool:
-    """Whether a new offer is to be drawn now: one at a time, and never in a fight."""
-    quiet = state.fight is None and not state.talent_offers and not talents.swap_due(state, data)
-    return quiet and talents_owed(state, data) > 0 and bool(talent_draw.eligible(state, data))
+    """The same for whatever `offer` brings: a feat, a unique Talent for a character in play, or a gift."""
+    from pantheon.engine.unique import parts  # It reads rules that read this module.
+
+    own = _quiet(state, data) and parts.due(state, data)
+    return own or feat_due(state, data) or parts.gift_due(state, data) is not None
 
 
 def offer(sim: Simulation) -> None:
-    if offer_due(sim.state, sim.rules.data):
+    """A feat that is owed comes before the unique Talent, so a feat's offer that the page has shown and no
+    save holds yet is dealt the same again."""
+    from pantheon.engine.unique import parts
+
+    state, data = sim.state, sim.rules.data
+    parts.give(sim)
+    if feat_due(state, data):
         talents.offer_talents(sim, adds=True)
+    elif _quiet(state, data) and parts.due(state, data):
+        talents.offer_own(sim)
 
 
 # The three of an offer --------------------------------------------------------------------------------------
@@ -195,7 +216,7 @@ def growths(state: GameState, data: GameData) -> list[Growth]:
         return []
     mine = {t.id for t in state.talents}  # Never one that is only borrowed.
     found = [g for t in every(state, data) if t.id in mine for g in _open(data, t.row, t.own.ways, True)]
-    if state.talent_adds:
+    if state.talent_adds and not state.talent_first:
         offered = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
         found += [g for t in offered for g in _open(data, t, (), False)]
     return found

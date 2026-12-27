@@ -123,6 +123,7 @@ def test_d119_the_first_crossing_lifts_tier_zero_to_one_on_the_best_stat() -> No
     pytest.fail("no seed in 1 to 59 ascended")
 
 
+@pytest.mark.usefixtures("before_unique")  # A unique Talent has no growth steps, so no facets.
 def test_d119_a_later_crossing_raises_the_tier_and_gives_a_facet_but_no_branch() -> None:
     sim = unwritten()
     talents.offer_talents(sim)

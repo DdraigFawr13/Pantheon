@@ -1,10 +1,11 @@
 """The unique Talent itself (D-261): its parts in canon, the three on offer, its gift, a game with none."""
 
 import random
+from itertools import combinations
 
 import pytest
 
-from pantheon.engine import affinity, rerolls, talent_draw
+from pantheon.engine import rerolls, talent_draw
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState
 from pantheon.engine.talents import first_offer, offer_talents
@@ -23,12 +24,6 @@ GIFTS = [f"{a}{n}" for a in (DATA.unique_talents.affinities if DATA.unique_talen
 def table() -> UniqueTalents:
     assert DATA.unique_talents is not None
     return DATA.unique_talents
-
-
-@pytest.fixture
-def dealt(monkeypatch: pytest.MonkeyPatch) -> None:
-    """As MF18.S11e will have it: a new character is dealt unique Talents."""
-    monkeypatch.setitem(table().__dict__, "dealt", True)
 
 
 def split(talent: str) -> list[str]:
@@ -80,6 +75,17 @@ def test_d261_every_change_and_moment_reads_as_one_sentence() -> None:
 # The three on offer -----------------------------------------------------------------------------------------
 
 
+def own_three(affinities: list[str]) -> bool:
+    """Whether any two picks of their own pairs leave a third that shares no part with them."""
+    own = parts.pairs(table(), affinities)
+
+    def apart(*rows: tuple[str, str]) -> bool:
+        return len({m for m, _ in rows}) == len({c for _, c in rows}) == len(rows)
+
+    twos = [(a, b) for a, b in combinations(own, 2) if apart(a, b)]
+    return bool(twos) and all(any(apart(a, b, c) for c in own) for a, b in twos)
+
+
 def test_d261_three_talents_with_nothing_in_common() -> None:
     rng, dice = RngStreams.from_seed(261), random.Random(261)
     names = [*table().affinities]
@@ -90,12 +96,13 @@ def test_d261_three_talents_with_nothing_in_common() -> None:
         rows = [split(t) for t in three]
         for moment, change, gift in rows:
             pair = {table().moments[moment][0], table().changes[change][0]}
-            if len(parts.pairs(table(), mine)) >= 3:
+            if own_three(mine):
                 assert {*pair, gift[:-1]} <= {*mine}
                 assert len({*pair, gift[:-1]}) == len(mine)  # One part from each of three.
             else:  # Too few of their own that are worth having: one part is still theirs.
                 assert pair & {*mine}
-        if len(mine) == 3 and len(parts.pairs(table(), mine)) > 12:
+        assert len({(m, c) for m, c, _ in rows}) == 3  # Never two that differ in the gift alone.
+        if len(mine) > 1:
             assert len({m for m, _, _ in rows}) == len({c for _, c, _ in rows}) == 3
 
 
@@ -111,28 +118,28 @@ def test_d261_no_talent_is_dealt_twice() -> None:
     assert len(had) == 10_000
 
 
-def test_d261_one_affinity_that_runs_out_takes_other_gifts_and_then_other_parts() -> None:
-    one = max(table().affinities, key=lambda a: len(parts.pairs(table(), [a])))
-    rng, own = RngStreams.from_seed(2), {f"{m} {c}" for m, c in parts.pairs(table(), [one])}
+def test_d261_a_mix_that_runs_out_takes_other_gifts_and_then_other_parts() -> None:
+    mine = next([a, b] for a, b in combinations(table().affinities, 2) if own_three([a, b]))
+    rng, own = RngStreams.from_seed(2), {f"{m} {c}" for m, c in parts.pairs(table(), mine)}
     had: set[str] = set()
 
     def next_three() -> tuple[bool, bool]:
         """Whether their moments and changes are the affinity's own, and whether their gifts are too."""
-        rows = [split(t) for t in parts.deal([one], DATA, rng, had)]
+        rows = [split(t) for t in parts.deal(mine, DATA, rng, had)]
         assert len(rows) == 3
-        return all(f"{m} {c}" in own for m, c, _ in rows), all(g[:-1] == one for *_, g in rows)
+        return all(f"{m} {c}" in own for m, c, _ in rows), all(g[:-1] in mine for *_, g in rows)
 
     assert next_three() == (True, True)
-    had |= {TALENT.format(*pair.split(), g) for pair in own for g in (f"{one}1", f"{one}2")}
+    had |= {TALENT.format(*pair.split(), g) for pair in own for g in GIFTS if g[:-1] in mine}
     assert next_three() == (True, False)
     had |= {TALENT.format(*pair.split(), g) for pair in own for g in GIFTS}
     assert next_three()[0] is False
-    for talent in parts.deal([one], DATA, rng, had):  # One part is still theirs.
+    for talent in parts.deal(mine, DATA, rng, had):  # One part is still theirs.
         moment, change, _ = split(talent)
-        assert one in (table().moments[moment][0], table().changes[change][0])
-    half = {f"{m} {c}" for m, c in parts.pairs(table(), [one], half=True)}
+        assert {table().moments[moment][0], table().changes[change][0]} & {*mine}
+    half = {f"{m} {c}" for m, c in parts.pairs(table(), mine, half=True)}
     had |= {TALENT.format(*pair.split(), g) for pair in half for g in GIFTS}
-    assert len({*parts.deal([one], DATA, rng, had)} - had) == 3  # Then any two parts.
+    assert len({*parts.deal(mine, DATA, rng, had)} - had) == 3  # Then any two parts.
 
 
 def test_d261_pairs_that_are_closed_never_come(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -168,17 +175,7 @@ def fresh(seed: int = 5) -> Simulation:
     return sim
 
 
-def test_d261_until_it_is_switched_on_a_new_character_is_dealt_todays_talents() -> None:
-    assert table().dealt is False
-    sim, same = fresh(), fresh()
-    offer_talents(sim)
-    picks = talent_draw.draw(same.state, DATA, same.rng, False, None)
-    assert sim.state.talent_offers == picks and not any(t.startswith("unique_") for t in picks)
-    assert sim.rng.state() == same.rng.state()
-
-
-@pytest.mark.usefixtures("dealt")
-def test_d261_switched_on_a_new_character_chooses_from_three_unique_ones() -> None:
+def test_d261_a_new_character_chooses_from_three_unique_ones() -> None:
     sim = fresh()
     offer_talents(sim)
     three = [*sim.state.talent_offers]
@@ -189,7 +186,6 @@ def test_d261_switched_on_a_new_character_chooses_from_three_unique_ones() -> No
     assert not parts.dealt(sim.state, DATA)  # What Levels bring is a feat.
 
 
-@pytest.mark.usefixtures("dealt")
 def test_d261_what_another_character_has_is_never_on_offer() -> None:
     sim = fresh()
     first = first_offer(sim.state, DATA, RngStreams.from_seed(8), ())
@@ -197,18 +193,16 @@ def test_d261_what_another_character_has_is_never_on_offer() -> None:
     assert len({*again}) == 3 and {*again}.isdisjoint(first)
 
 
-@pytest.mark.usefixtures("dealt")
 def test_d261_rerolls_are_new_and_fit_the_affinities() -> None:
     sim = fresh()
     offer_talents(sim)
     own = [*sim.state.talent_offers]
     hands = rerolls.talent_hands(sim.state, DATA, 9, 5, {own[0]})
     assert len(hands) == 5 and all(own[0] not in hand for hand in hands)
-    mine = {*(affinity.awake(sim.state) if affinity.on(sim.state) else sim.state.affinities)}
-    assert rerolls.keep_talents(sim.state, DATA, hands) == hands
-    other = sorted({*table().affinities} - mine)[:3]
-    strange = parts.deal(other, DATA, RngStreams.from_seed(4))
-    assert rerolls.keep_talents(sim.state, DATA, [strange, hands[0]]) == [own, hands[0]]
+    assert rerolls.hands_of(sim.state, DATA, 9, 5, {own[0]}) == [own, *hands]
+    skills = talent_draw.in_reach(sim.state, DATA)
+    dealt = [t for hand in hands for t in hand if t.startswith("unique_")]
+    assert len(dealt) > 10 and all(parts.suits(DATA, p, skills) for t in dealt for p in split(t)[:2])
 
 
 # The gift ---------------------------------------------------------------------------------------------------
@@ -252,7 +246,7 @@ def test_d261_the_gift_never_fails_and_not_in_a_fight() -> None:
 
 
 def test_d261_no_gift_without_the_talent() -> None:
-    done = apply_tool(held("saved_luck"), "cast", CAST)
+    done = apply_tool(held("long_hold"), "cast", CAST)
     assert not done.accepted
 
 

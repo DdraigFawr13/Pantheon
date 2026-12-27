@@ -71,6 +71,12 @@ def is_feat(state: GameState, talent_id: str) -> bool:
     return not state.talents or talent_id != state.talents[0].id
 
 
+def of_their_own(state: GameState, data: GameData) -> bool:
+    """Whether the character has a Talent that nobody else has: a unique one, or a Legendary (D-261)."""
+    rows = (data.talent_of(own.id) for own in state.talents)
+    return any(row is not None and (row.kind == "unique" or row.rarity == "legendary") for row in rows)
+
+
 def silent_left(state: GameState, own: HeldTalent) -> int:
     """Days until a silent Talent works again; 0 if it is not silent (D-207)."""
     return max(0, own.silent_until - state.day) if own.silent_until else 0

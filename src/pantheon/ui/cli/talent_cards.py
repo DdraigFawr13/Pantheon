@@ -14,6 +14,7 @@ from typing import Any
 from pantheon.engine import affinity, talent_growth, talents, talents_held
 from pantheon.engine.magic import hit_length
 from pantheon.engine.state import GameState
+from pantheon.engine.unique import parts
 from pantheon.ui.cli.cards import MOVE_COST, Card, Sized, a, card, chances, count, listed, once
 from pantheon.ui.cli.glossary import hp
 from pantheon.world.schemas import GameData, Talent
@@ -130,7 +131,16 @@ def _writers() -> Mapping[str, Callable[[Held], Card]]:
 
 
 def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:
-    return _writers()[talent.kind](Held(state, data, talent))
+    made = _writers()[talent.kind](Held(state, data, talent))
+    own = next((t.gift for t in state.talents if t.id == talent.id), None)
+    gift = own or parts.legend_gift(state, data, talent)  # What a Legendary brings of the mix (D-261).
+    if gift is None or data.unique_talents is None:
+        return made
+    return {**made, "facts": [*made.get("facts", []), *gift_facts(data.unique_talents.gift(gift))]}
+
+
+def gift_facts(text: str | None) -> list[tuple[str, str]]:
+    return [("Outside a fight", f"Once a day, you can {text}.")]
 
 
 def talent_views(state: GameState, data: GameData) -> list[dict[str, Any]]:

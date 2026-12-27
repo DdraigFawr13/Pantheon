@@ -4900,7 +4900,7 @@ GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 def _is_unique_gift(state: GameState, data: GameData, skill: object, purpose: object) -> bool:
     """Whether a cast of `gift` is for the unique Talent's (D-261): it is unless the character has an Odd Gift
     too, which is asked for by a purpose of its own."""
-    if str(skill or "").lower() != GIFT or unique_parts.held(state, data) is None:
+    if str(skill or "").lower() != GIFT or unique_parts.giver(state, data) is None:
         return False
     return str(purpose).lower() == offers.OTHER or not working(state, data, "innate")
 

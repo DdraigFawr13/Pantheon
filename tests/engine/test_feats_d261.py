@@ -15,6 +15,9 @@ from pantheon.ui.cli.talent_cards import talent_views
 from tests.engine.test_magic import DATA, fight, of
 from tests.engine.test_talent_growth_d257 import KEEPER, at_level
 
+# Feats alone. A running game that is dealt a unique Talent too: unique/test_running_d261.py.
+pytestmark = pytest.mark.usefixtures("before_unique")
+
 
 def from_before(level: int) -> Simulation:
     """A game that reached this level when levels brought Talents, and has not been told of feats."""

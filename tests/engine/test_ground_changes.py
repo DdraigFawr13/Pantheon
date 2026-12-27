@@ -770,7 +770,7 @@ def test_an_older_character_gets_the_second_offer_once_the_first_is_answered() -
     ((second, beside),) = offers(sim, start)  # The other is for life outside fights (D-242).
     assert (
         second == "soak_the_ground"
-        and usable.outside(DATA, next(s for s in DATA.skills if s.id == beside))
+        and usable.outside(DATA, next(s for s in DATA.skills_on(True) if s.id == beside))
         and sim.state.style_offered[-1] == "tide:2"
     )
     pick_skill(sim, "soak_the_ground")

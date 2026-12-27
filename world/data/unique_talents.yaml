@@ -3,7 +3,9 @@
 # outside fights), each from the character's own affinities. Its name is the moment's and the change's.
 # `often`: the moment comes often. `strong`: the change does a lot. Both together work once a fight.
 # What a part does is code: engine/unique/moments.py and engine/unique/changes.py, by its id.
-dealt: false  # Until MF18.S11e, no player is dealt one: a new character starts with an ordinary Talent.
+dealt: true  # Since MF18.S11e every character has one, or a Legendary. Off, a new one starts with a feat instead.
+# Gifts that do what a feat does already: that feat is never offered to who has the gift.
+repeats: {iron1: last_hand, death1: drowned_voices, summoning2: lockpickers_ear}
 # Pairs, as "moment change". `taken`: the game uses the name already. The other two are from the fights played
 # (docs/playtests/unique-talents-build-2026-12-27.md): `once` works once a fight, as it brought over 10 more wins
 # in 100, and `never` is not dealt: over 10 even so, or under 3 at every Level.
