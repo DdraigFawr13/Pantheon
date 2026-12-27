@@ -221,6 +221,7 @@ from pantheon.ui.cli import (
     foe_lines,
     glossary,
     growth_cards,
+    level_page,
     past_games,
     path_cards,
     phone,
@@ -2915,6 +2916,7 @@ class Session:
             ],
         }
         shown |= self.blows(self.load_pending())
+        shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
         # What each marked word on those cards means, once for all of them (D-211).
         foes = shown["fight"]["foes"] if shown["fight"] is not None else []
         lines = [k["line"] for f in foes for k in f["condition_list"]]  # A foe's conditions open theirs too.
