@@ -489,7 +489,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .person .why .mark { font-size: .8rem; line-height: 1.7; color: var(--stam); }
 .person .why .down .mark { color: var(--blood); }
 .person .why .date { color: var(--muted); font-size: .85rem; white-space: nowrap; }
-.person .older summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brass); font: 600 .95rem var(--prose); }
+.person .older summary, .could > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--brass); font: 600 .95rem var(--prose); }
 .person .none { color: var(--muted); font: .95rem/1.45 var(--prose); }
 /* A place of your own (MF.S8): the home card on the Character tab. */
 .home h4 { margin: 14px 0 2px; font: 600 1rem/1.3 var(--prose); }
@@ -2912,6 +2912,11 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       c.append(el("p", "sub", h.pitch));
       if (h.off) c.append(el("div", "sub", h.off));
       c.append(act(h.buy, "Pantheon home: buy", h.off));
+      if ((h.could || []).length) { // What the rooms do and cost, before the place is paid for (D-265).
+        const d = el("details", "could");
+        d.append(el("summary", null, "What you could build"), list(h.could.map((r) => row({ ...r, pill: r.price }, null)), ""));
+        c.append(d);
+      }
       return c;
     }
     c.append(list(h.rooms.map((r) => row(r, r.repair ? act(r.repair, "Pantheon home: repair", r.off) : null)), ""));

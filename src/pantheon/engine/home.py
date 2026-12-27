@@ -502,6 +502,10 @@ def screen(state: GameState, data: GameData) -> dict[str, Any] | None:
             "rooms to it as you earn.",
             "buy": f"Buy a place · {format_cp(cost)}",
             "off": _off(state, cost),
+            "could": [
+                {"name": r.name, "gives": _room_text(r, data), "price": format_cp(r.cost_cp)}
+                for r in rules.rooms
+            ],
         }
     here, town_name = at_home(state, data), _town_name(data, state.home.town)
     where = "" if here else f"You build when you are in {town_name}."

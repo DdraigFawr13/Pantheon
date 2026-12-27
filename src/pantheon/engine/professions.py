@@ -8,6 +8,7 @@ The check itself is rolled by `tools`, so this module only plans and pays out.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
 from pantheon.engine import gear, improve, jobs, outside_feats, rifts, talent_ways, talents
@@ -167,6 +168,39 @@ def _cheapest_first(data: GameData, recipe: Recipe) -> list[str]:
     return sorted(recipe.inputs, key=order)
 
 
+def _failure_loses(state: GameState, data: GameData, recipe: Recipe) -> dict[str, int]:
+    """What a failed try costs: some of the materials, the cheapest first; for an improvement some of the
+    salvage alone. The salvage added for a fine version is counted where it is spent."""
+    terms, percent = data.crafts.improve, data.rewards.profession.failure_lose_percent
+    if talents.no_waste(state, data) or not percent:
+        return {}
+    salvage = terms.salvage if terms is not None else ""
+    if recipe.id in improve.KINDS:
+        return {salvage: recipe.inputs[salvage] * percent // 100}
+    units = [i for i in _cheapest_first(data, recipe) if i != salvage for _ in range(recipe.inputs[i])]
+    return dict(Counter(units[: max(1, len(units) * percent // 100)]))
+
+
+def most_cost(state: GameState, data: GameData, recipe: Recipe, tries: int) -> int:
+    """The most a town could charge for the materials of so many tries in a row, however each one goes. A try
+    that needs what no town sells and the pack has run out of never comes (D-265)."""
+    terms, failed = data.crafts.improve, _failure_loses(state, data, recipe)
+    wasted = _cheapest_first(data, recipe)[0]  # One more of it goes on a success at a cost, if there is one.
+    if terms is not None and recipe.id in improve.KINDS:
+        wasted = terms.salvage
+    made = {i: n + (i == wasted) for i, n in recipe.inputs.items()}
+
+    def most(held: dict[str, int], left: int) -> int:
+        short = {i: n - held[i] for i, n in recipe.inputs.items() if held[i] < n}
+        if not left or any(i not in data.crafts.town_materials for i in short):
+            return 0
+        have = {i: max(held[i], n) for i, n in recipe.inputs.items()}
+        after = [{i: max(0, n - lost.get(i, 0)) for i, n in have.items()} for lost in (failed, made)]
+        return material_cost(data, short) + max(most(h, left - 1) for h in after)
+
+    return most({i: _held(state, data, i) for i in recipe.inputs}, tries)
+
+
 def challenge_tier(sim: Simulation, item_id: str) -> int:
     item = sim.rules.data.item_of(item_id)
     return item.tier if item is not None else max(1, sim.state.tier)
@@ -183,14 +217,9 @@ def finish_craft(
     cheapest = [i for i in _cheapest_first(sim.rules.data, recipe) if i in spent]
     made: str | None = None
     if outcome is Outcome.FAILURE:
-        units = [i for i in cheapest for _ in range(recipe.inputs[i])]
-        lost = max(1, len(units) * terms.failure_lose_percent // 100) if terms.failure_lose_percent else 0
-        more = more * terms.failure_lose_percent // 100
-        if talents.no_waste(state, sim.rules.data):
-            lost = more = 0
-        spent = {}
-        for item in units[:lost]:
-            spent[item] = spent.get(item, 0) + 1
+        no_waste = talents.no_waste(state, sim.rules.data)
+        more = 0 if no_waste else more * terms.failure_lose_percent // 100
+        spent = _failure_loses(state, sim.rules.data, recipe)
     else:
         fine = outcome is Outcome.TRIUMPH or ((reach > 0 or more > 0) and outcome is Outcome.SUCCESS)
         more = 0 if outcome is Outcome.TRIUMPH else more
@@ -240,7 +269,7 @@ def finish_improve(
     xp = pay.xp_base + pay.xp_per_level * gear.step_number(data, step)
     if failed:
         xp = xp * pay.failure_xp_percent // 100
-        lost = 0 if talents.no_waste(state, data) else salvage * pay.failure_lose_percent // 100
+        lost = _failure_loses(state, data, recipe).get(terms.salvage, 0)
     else:
         one_more = outcome is Outcome.SUCCESS_AT_COST and salvage_held(state, data) > salvage
         lost = 0 if outcome is Outcome.TRIUMPH else salvage + one_more

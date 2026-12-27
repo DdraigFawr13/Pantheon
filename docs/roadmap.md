@@ -438,6 +438,17 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 
 **Acceptance:** in the spec, "Slices".
 
+## MF19: ChatGPT's ideas
+
+Approved 2026-12-27 (D-265, round `review-chatgpt-features-1`).
+
+- S1 four faults in today's game, and a home's rooms shown before it is bought. **Built 2026-12-27** (D-265 "S1 as built").
+- S2 your weapon has a history: where you got it, how it was improved, the best foes you beat with it. A mock-up first, then its build. No numbers change.
+- S3 the game notes the clever things that worked: a skill's card keeps what a trick or a pair of skills did in a fight. Only what has already happened, so no hints. A mock-up first, then its build.
+- **Once the owner has played further, and asked again before each:** word of you gets around, pin a goal, your companion brings up what happened, places by region, orders for crafters, trouble that moves on without you, a rift floor remembers you, townspeople with goals of their own, ranks inside a faction, running a business, a world that carries on for generations.
+
+**Acceptance:** S2 and S3 show only what happened in this game, change no roll or reward, and old saves load.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.

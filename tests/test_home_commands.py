@@ -94,7 +94,9 @@ def test_home_card(game: Game, tmp_path: Path) -> None:  # noqa: F811
     game.create()
     short = card(game, tmp_path)
     assert (
-        set(short) == {"pitch", "buy", "off"} and "short" in short["off"] and "Cinder Ford" in short["pitch"]
+        set(short) == {"pitch", "buy", "off", "could"}
+        and "short" in short["off"]
+        and "Cinder Ford" in short["pitch"]
     )
     pay(game.db, HOME.place_cp + 7_000)
     assert card(game, tmp_path)["off"] == ""

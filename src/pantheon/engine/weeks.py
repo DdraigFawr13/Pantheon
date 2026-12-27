@@ -176,6 +176,11 @@ def span(state: GameState, data: GameData) -> Span:
 # Coin.
 
 
+def _trade_tries(data: GameData, cut: bool) -> int:
+    """Tries at one recipe, or gathers, in a week at the trade."""
+    return _rules(data).cut_trade_tries if cut else _rules(data).trade_tries
+
+
 def _pay(state: GameState, data: GameData, days: int) -> int:
     return round(_rules(data).work_cp_a_day * days * tier_scale(state.tier, data))
 
@@ -371,10 +376,14 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
         case "trade":
             recipe = professions.named_recipe(state, data, target)
             assert recipe is not None
-            cost = professions.material_cost(data, professions.lacking(state, data, recipe))
+            tries = _trade_tries(data, cut=days < _rules(data).days)
+            cost, most = (professions.most_cost(state, data, recipe, n) for n in (1, tries))
             kind = improve.KINDS.get(target)
             name = improve.label(state, data, kind) if kind else _item_name(data, recipe.output)
             name = name[:1].upper() + name[1:]
+            if most > cost:
+                first = f"{format_cp(cost)}, " if cost else ""  # Short: a phone cuts off a longer row.
+                return f"{name} ({first}up to {format_cp(most)} in all)"
             return f"{name} ({format_cp(cost)} for materials)" if cost else name
         case "person":
             return next(n.name for n in state.npcs if n.id == target)
@@ -433,13 +442,16 @@ def _gives(state: GameState, data: GameData, pick: str, span_: Span) -> str:
         case "work":
             return f"{format_cp(_pay(state, data, days))}, with no roll."
         case "trade":
-            tries = rules.cut_trade_tries if cut else rules.trade_tries
+            tries = _trade_tries(data, cut)
             one, two = (
                 ("gather", "gathers")
                 if _gathers(state, data)
                 else ("try at one recipe", "tries at one recipe")
             )
             buys = "" if _gathers(state, data) else " You buy the common materials you lack."
+            if tries > 1 and buys:
+                buys += " The price is for one try, then the most for both. If your coin runs short, you stop"
+                buys += " after one."
             return f"{f'One {one}' if tries == 1 else f'Two {two}'}, rolled and paid as today.{buys}"
         case "person":
             less = "as after a small kindness." if cut else "as much as if you had done them a real favour."
@@ -730,7 +742,7 @@ def spend(sim: Simulation, text: str) -> None:
     """Take the week: everything is checked first, so a refusal changes nothing."""
     state, data = sim.state, sim.rules.data
     wanted = plan(state, data, sim.turn, text)
-    rules, days, cut = _rules(data), wanted.span.days, wanted.span.cut_by
+    days, cut = wanted.span.days, wanted.span.cut_by
     start, reason = state.day, f"a week in {wanted.town_name}"
     by_pick = {c.pick: c for c in wanted.choices}
     _coin(sim, -wanted.bed, "a week's bed and board")
@@ -745,7 +757,7 @@ def spend(sim: Simulation, text: str) -> None:
     if wanted.pay:
         lines["work"] = f"Worked for pay: {format_cp(wanted.pay)}."
     if "trade" in by_pick:
-        tries = rules.cut_trade_tries if cut else rules.trade_tries
+        tries = _trade_tries(data, cut=cut is not None)
         lines["trade"] = _trade(sim, by_pick["trade"], tries, reason)
     if "thread" in by_pick:
         lines["thread"] = _follow(sim, by_pick["thread"])

@@ -205,7 +205,7 @@ def road(state: GameState, data: GameData) -> list[list[Any]]:
     first = max(2, last - tier_cards.LEVELS_A_TIER + 1)
     when, geared = _when(state, data), gear.levels(state, data, last)
     skills = class_skill_levels(state, first, last)
-    better = "a rare part for your trade" if gear.by_part(state, data) else "better gear"
+    better = {"part": "a rare part for your trade", "find": "better gear"}
     rows: list[list[Any]] = []
     for n in range(first, last + 1):
         gives = [
@@ -214,7 +214,7 @@ def road(state: GameState, data: GameData) -> list[list[Any]]:
             *(["a feat grows"] if when and n in when.grows else []),
             *(["your path"] if n == PATH_LEVEL and class_paths(data, state.class_id) else []),
             *(["a new skill"] if n in skills else []),
-            *([better] if n in geared else []),
+            *([better[geared[n]]] if n in geared else []),
             *([f"your {trials.long_name(state)}"] if n == last and tier_cards.starts(state) else []),
         ]
         said = ", ".join(gives) or "a free point"

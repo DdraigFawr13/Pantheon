@@ -262,9 +262,9 @@ def close_promise(sim: Simulation, hook_id: int, kept: bool, missed: bool = Fals
     text = f"You promised to {hook.promise}, {end}."
     if hook.deal is not None:
         text = f"You made a deal to {hook.promise}, {end}."
-    if not any(d.text.casefold() == text.casefold() for d in person.deeds):
-        broken = "harm" if hook.deal is None else "betrayal"
-        remember(sim, person, "help" if kept else broken, text)
+    broken = "harm" if hook.deal is None else "betrayal"
+    # A hook closes once, so the same words again are another promise, and count again (D-265).
+    remember(sim, person, "help" if kept else broken, text)
     if hook.deal is not None and not kept:
         from pantheon.engine import legend_people  # Here: it imports us.
 
@@ -283,6 +283,15 @@ def lapse_promises(sim: Simulation) -> None:
 
 
 # Visits: now and then someone acts on what they remember without being asked.
+
+
+def close_visits_of_the_gone(sim: Simulation) -> None:
+    """End the open visit of someone who is gone for good, so that others may come again (D-265). It pays
+    nothing and nobody is blamed. A save that was left with one is mended at its next commit."""
+    for hook in [h for h in sim.state.hooks if h.visit and not h.resolved]:
+        person = find(sim.state, hook.who)
+        if person is not None and person.gone:
+            sim.emit("hook_closed", {"hook_id": hook.id, "reason": f"{person.name} is gone for good"})
 
 
 def visitor(state: GameState, skip: str | None = None) -> tuple[Npc, str] | None:

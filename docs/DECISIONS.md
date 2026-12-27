@@ -2637,3 +2637,21 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **Not played by a narrator:** seven of the nine endings (tests reach all nine), a lost fight, a companion there, and Level 7 and up. A blind playtest of the whole story should do some of these. The report, kept from the owner: `docs/research/spoilers/2026-12-27-rift-scenes.md`.
   - **Assumed:** (e) The end cards say only what the player's choices settle, so that they can't disagree with the scene above them (the fault S11 found in other stories). (f) The two best endings pay a milestone, with a title or a thing; the middle ones a major, the sad ones a minor. (g) The fight counts as won when the story's own foe dies, even if something beside it still stands.
 - **Why:** the owner picked it on 2026-12-25 (D-234). Today's rift and story rules can't tell it.
+
+## D-265 ChatGPT's ideas and the faults it found (MF19)
+
+- **Status:** Accepted (owner, 2026-12-27, round `review-chatgpt-features-1`, closed). The ideas and faults come from the branch `docs/pantheon-audit-repair-guide`, which stays unmerged.
+- **Decision, 20 ideas on 19 cards:**
+  - **Build:** your weapon has a history; the game notes the clever things that worked. Each gets a mock-up first.
+  - **Once the owner has played further, and asked again before each:** word of you gets around; pin a goal; your companion brings up what happened; places by region; orders for crafters; trouble that moves on without you; a rift floor remembers you; townspeople with goals of their own; ranks inside a faction; running a business; a world that carries on for generations. (Claude had recommended cutting the last four.)
+  - **Not planned:** letters, practice fights, bookmarks and notes, saved sets of gear, rival teams, prices by region.
+  - **Fix now:** four faults, and the rooms of a home shown before it is bought.
+- **Why:** none of the owner's saves is past turn 22 or one game day (measured 2026-12-27), so ideas that need days to pass would hardly be seen yet.
+- **S1 as built** (2026-12-27, `RULES_VERSION` 2026.12.227):
+  1. The open visit of someone who is gone for good ends at the next commit, so others may come again. It pays nothing and blames nobody, and it mends a save that was left with one.
+  2. A promise in the same words as an earlier one counts again, kept, broken or missed. One promise still counts once.
+  3. The level road of who improves gear keeps what came at each level (`GameState.gear_came`, read from the saved events, so old saves have it too), says "better gear" for a find, and foretells the levels ahead by the rules that pay them.
+  4. A week at the trade shows the price of one try and the most both can cost (`professions.most_cost`): "Dagger (1 sp, up to 2 sp in all)". What is bought, and when, is unchanged (D-238).
+  5. The offer of a home has a folded list, "What you could build", with every room, what it gives and its price.
+- **Checked:** the new tests fail on the old code; 12 faults planted one at a time are each caught. All 25 timelines from copies of the saves load the same on old and new code but for the new field. The page was looked at 390 px wide.
+- **S1 assumed:** (a) only someone gone for good ends their visit, not one shut in for a while. (b) The visit ends without a line in the Ledger, which already says when a companion is lost. (c) The road ahead assumes each step is won at once and each part used.
