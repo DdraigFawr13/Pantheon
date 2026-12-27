@@ -1,6 +1,6 @@
 # Handoff
 
-Updated: 2026-12-26. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2026-12-27. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 M1.7 (D-041) and the 25-class roster (D-042) merged as PR #18. M1a to M1c are merged. PR #20 (master v4.11.0, D-043, two audits) and PR #21 (every audit finding fixed or recorded; the play guard denies by default, D-044) are merged. Still open from the audit: canon gaps G-28 to G-32 (the owner answers them); MEM-01 to MEM-04 have no tests until M3.
@@ -10,11 +10,11 @@ M1.7 (D-041) and the 25-class roster (D-042) merged as PR #18. M1a to M1c are me
 D-048: a due hook or a moved clock always gets one suggested action leading back to it (prompt rule; M4's beat scheduler enforces it later). D-050 (design audit F3): no option menu outside fights; the closing thought carries the odds, a typed action that rolls is previewed first (`session go`); the owner may move to preview-only (shape A) later. Mock-up: https://claude.ai/artifact/8jXbpgTg7zXjRk7bhfWZxb
 
 ## Just done
+- 2026-12-27 **Plain talk in every scene** (D-235 "Plain talk", no game rule changed, merged with its PR): the owner likes the writing in `MainG` ("overall it is good") but finds it short of context and too often clever. Today's voice now has people answer in whole thoughts, says what new things are, and closes scenes in different ways. Table threads update to `main` and reread `session prompt`. **Waits on the owner:** a card asks which voice every game gets (`MainG` has today's, `MainF` the trial one); then MV.S3 closes, and MV.S4 and MF11.S4 follow.
 - 2026-12-26 **MF16.S19: three older hands that won too often are turned down** (D-251 "S19 as built", rules 2026.12.201, merged with its PR): Stone Golem and Everywhere at Once wait 4, Forge Armour gives 5 a metal, Hold Firm lets a turn cost 18 %. By the best play found, all three are under 85 % against two elites. Table threads update to `main` and restart.
 - 2026-12-26 **MF16.S20: GitHub runs the tests in two halves side by side** (D-251 "S20 as built", no game rule changed, merged with its PR): the same tests, each half under 90 s there. `check` is still the one to read before a merge: it is green only when `lint`, `tests 1` and `tests 2` are.
 - 2026-12-26 **More feeling in the writing** (D-235 "More feeling", no rule changed, merged with its PR): the owner found the explained opening without passion and picked the version that says bluntly what the character is sick of. New opening instruction for both voices, and today's voice says what the character hopes, fears or is sick of in every scene. Table threads update to `main` and reread `session prompt`. `MainG` keeps its played scenes. The voice trial in `MainF` still waits on the owner; ask then too whether the new voice may name feelings outright.
 - 2026-12-26 **MF16.S17: a new line for too strong, and six skills turned down** (D-251 "S17 as built", rules 2026.12.200, merged with its PR): at most 85 % won against two elites, held by the kits, the skill lab and the design tool. Call a Wolf, Lightning Rod, the two parries, Living Torch, Build Heat and Set Your Feet are weaker; no kit is over the line now. Table threads update to `main` and restart. **MF16 is closed** (D-251 "MF16 closed").
-- 2026-12-26 **MF17.S5: fewer refused saves** (D-252 "S5 as built", no game rule changed, merged with its PR): `session tools` is a third shorter and starts with the tools that most turns use, and people written on one line in `here` are taken as the list they are. Table threads update to `main` and run `session tools` once more.
 
 ## Next
 

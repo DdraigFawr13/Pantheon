@@ -29,6 +29,7 @@ from pantheon.narrator.habits import (
     choices_line,
     counts,
     ending,
+    endings_line,
     given,
     habit_line,
 )
@@ -213,12 +214,23 @@ def test_mvs2_a_trials_step_says_itself_how_the_scene_ends(monkeypatch: pytest.M
     assert "Choices in this scene" not in reminder([], VOICE, state=state, turn=3)
 
 
-def test_mvs2_with_the_voice_off_no_habit_and_no_person_is_told() -> None:
+def test_d235_with_the_voice_off_people_and_endings_are_told_but_no_habit() -> None:
+    """The owner's 12 scenes in today's voice closed on a noise or a threat, and everybody talked alike."""
     sim = with_tam()
     worn = [("I wait.", WORN)] * 3
-    assert reminder(worn, None, state=sim.state, turn=3) == reminder(worn)
+    today = reminder(worn, None, state=sim.state, turn=3)
+    assert "before the last one closed on: " in today and "Choices in this scene" not in today
+    assert "closed on" not in reminder(worn[:2], None, state=sim.state, turn=3)
     assert "[The last three scenes" in reminder(worn, VOICE, state=sim.state, turn=3)
-    assert people(sim, "I ask Tam.", voice=None) == ""
+    assert people(sim, "I ask Tam.", voice=None) == people(sim, "I ask Tam.") != ""
+
+
+def test_d235_the_endings_line_quotes_each_last_sentence_without_its_odds() -> None:
+    scenes = [f"He ran.\n\nIt fell. Something {word} below (no roll)." for word in ("knocked", "bit", "sang")]
+    line = endings_line(["Too old to count.", *scenes])
+    assert "Something knocked below" in line and "Something bit below" in line
+    assert "sang" not in line  # D-252: the scene just written is not read back.
+    assert "Too old" not in line and "It fell" not in line and "no roll" not in line
 
 
 # People -----------------------------------------------------------------------------------------------------

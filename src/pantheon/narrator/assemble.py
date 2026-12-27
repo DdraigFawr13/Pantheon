@@ -107,8 +107,10 @@ REMINDER = (
     "in a plain sentence or two. Numbers only from the sheet or this turn's results; never state dice. "
     "Invent no belongings and no injury the result did not give. Move the scene "
     "forward with something new, and never reuse an image or phrase from earlier turns. Say plainly, in one "
-    "or two short sentences, what could be done next and what each choice would cost, then end on a "
-    "hook. No lists or headings. The character does only what the player typed: no other deed, choice, "
+    "or two short sentences, what could be done next and what each choice would cost, then end on "
+    "something that leads on. People answer each other plainly, in whole thoughts, with their reasons; "
+    "nobody, the teller included, tries to be clever, and the reader always knows what is meant and why it "
+    "matters. No lists or headings. The character does only what the player typed: no other deed, choice, "
     "promise or answer. When someone asks one of them, leave it open for the player.]"
 )
 
@@ -155,8 +157,10 @@ def reminder(
     """
     fight = state is not None and state.fight is not None
     told = REMINDER if voice is None else _voiced_reminder(voice, fight)
-    if voice is not None:
-        past = [prose for _, prose in recent] if scenes is None else list(scenes)
+    past = [prose for _, prose in recent] if scenes is None else list(scenes)
+    if voice is None:
+        told = "\n".join(filter(None, [told, habits.endings_line(past)]))
+    else:
         trial = state is not None and state.in_trial  # Its step says itself how the scene ends.
         lines = ["" if trial else habits.choices_line(past, turn or 0, fight=fight)]
         lines.append(habits.habit_line(past, voice.text))
@@ -189,8 +193,6 @@ def people_talk(
     In the scene means named in the player's move or the last scene. Somebody written in advance, and the
     rival, bring their own line with the due material.
     """
-    if voice is None:
-        return ""
     read = f"{player_input}\n{recent[-1][1] if recent else ''}"
     canon = {n.name: n.voice for n in data.regions.notables}
     own = data.rival.name if data.rival is not None else ""
