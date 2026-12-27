@@ -41,6 +41,7 @@ def arrive(sim: Simulation, place: Known, reason: str) -> None:
             "region": place.region,
             "region_name": region.name if region else place.region,
             "reason": reason,
+            **({"first": True} if place.id not in sim.state.been else {}),  # For a Ledger task (D-256).
         },
     )
     jobs.arrived(sim, place.id)

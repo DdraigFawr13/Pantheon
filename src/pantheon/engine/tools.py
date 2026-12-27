@@ -2082,6 +2082,8 @@ def roll_check(
         event["grave"] = True
     if category:
         event["category"] = category
+    if not in_fight and move is not None and data.purpose_of(move) is not None:
+        event["purpose"] = move  # A spell cast outside a fight, for what (`_cast`).
     if args.speciality:
         event["speciality"] = args.speciality.strip().lower()
     if found:

@@ -69,7 +69,7 @@ def page(
         "heads": {k: _head(k, state, data, levels) for k in kinds},
         "cannot_grow": _cannot_grow(state, data, kinds),
         "gives": _EACH_POINT,
-        "road": {"title": _road_title(state), "rows": road(state, data)},
+        "road": {"title": road_title(state), "rows": road(state, data)},
         "say": tier_cards.last_bar(state),
     }
 
@@ -186,7 +186,7 @@ def _deed(reason: str) -> str:
 # The road ---------------------------------------------------------------------------------------------------
 
 
-def _road_title(state: GameState) -> str:
+def road_title(state: GameState) -> str:
     return (
         f"The road to your {trials.long_name(state).split()[-1]}"
         if tier_cards.starts(state)

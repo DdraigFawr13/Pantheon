@@ -45,6 +45,7 @@ from pantheon.engine import (
     stories,
     talent_growth,
     talents,
+    tasks,
     titles,
     trials,
     trust,
@@ -126,6 +127,7 @@ from pantheon.ui.cli import (
     standing_text,
     story_cards,
     talent_growth_cards,
+    task_page,
     tier_cards,
 )
 from pantheon.ui.cli.cards import chances, count, listed, plain
@@ -1270,7 +1272,18 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "big_deed":
                 lines.append(_big_deed(p))
             case "skill_offered" if p.get("deeds"):
-                lines.append("[bold]Big deeds:[/bold] you earned a new skill to choose. It can wait")
+                lines.append(f"[bold]Task done:[/bold] {task_page.lower(task_page.LEARN)}")
+            case "tasks_begun":
+                lines.append(
+                    "[bold]Your tasks:[/bold] the Ledger set you small tasks. They count by themselves "
+                    "while you play"
+                )
+            case "task_moved":
+                lines.append(f"[bold]Task:[/bold] {task_page.lower(p['name'])}, {p['done']} of {p['of']}")
+            case "task_done":
+                lines.append(f"[bold]Task done:[/bold] {task_page.lower(p['name'])}")
+            case "task_swapped":
+                lines.append(f"[bold]New task:[/bold] {task_page.lower(p['name'])}")
             case "bars_changed":
                 lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
             case "speciality_gained":
@@ -2419,6 +2432,7 @@ class Game:
         companion.settle(sim, story=False)
         vows.settle(sim, story=False)
         home.settle(sim, story=False)
+        tasks.settle(sim, story=False)
         titles.settle(sim, award=False)
         stories.settle(sim, story=False)
         mark_due(sim)
