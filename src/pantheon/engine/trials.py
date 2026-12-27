@@ -310,7 +310,7 @@ def helps(state: GameState, data: GameData) -> list[Help]:
     found = [
         Help("person", n.id, n.name)
         for n in state.npcs
-        if not n.gone and n.disposition in ("friendly", "trusted") and _reached(state, n.name)
+        if not n.away and n.disposition in ("friendly", "trusted") and _reached(state, n.name)
     ]
     sworn = [o for o in data.oaths if o.id in state.oaths and o.id not in state.breached]
     found += [Help("oath", o.id, o.name) for o in sworn]

@@ -48,6 +48,7 @@ from pantheon.engine import (
     skill_growth,
     small_rifts,
     stories,
+    story_loop,
     talent_limits,
     talent_ways,
     talents,
@@ -60,7 +61,7 @@ from pantheon.engine import (
     weeks,
     written,
 )
-from pantheon.engine.calendar import clock_value, date_of, day_and_month, hour_of
+from pantheon.engine.calendar import clock_value, date_of, day_and_month
 from pantheon.engine.combat import CAUGHT, intent_label
 from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
@@ -147,7 +148,7 @@ def people_talk(
     own = data.rival.name if data.rival is not None else ""
     said, missing = [], []
     for person in state.npcs:
-        if person.gone or person.written or person.name == own or not _named(person.name, read):
+        if person.away or person.written or person.name == own or not _named(person.name, read):
             continue
         if talks := person.talks or canon.get(person.name, ""):
             said.append(f"{person.name}: {talks.rstrip('.')}.")
@@ -217,6 +218,8 @@ def _rift_view(state: GameState, data: GameData) -> dict[str, Any]:
     if found is None:
         return {}
     rift, floor = found
+    if state.in_story_rift:  # Its story's own, with nothing to clear or to count (D-264).
+        return {"rift": {"name": rift.name, "text": floor.text}}
     small = small_rifts.find(state, rift.id)
     kinds = [data.foe_of(f) for f in floor.foes]
     return {
@@ -328,7 +331,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
     return {
         "date": date_of(state.day).view(),
-        "hour": hour_of(state.minutes),  # In words; a new date starts at dawn (D-223).
+        "hour": story_loop.hour(state, data),  # In words; a new date starts at dawn (D-223).
         "day_count": state.day,  # Days since play began: what a hook's `due` reads as `day` (M4.S1).
         "name": state.name,
         "people": state.people,
@@ -539,7 +542,7 @@ def _story_lines(state: GameState, data: GameData, turn: int | None) -> list[str
     apart = state.story_apart.id if state.story_apart is not None else None  # Its sheet stands alone (D-263).
     story = held.id if held is not None else state.story_closing or apart
     arc = data.arc_of(story) if story is not None else None
-    behind = stories.sheet_lines(arc) if arc is not None else []
+    behind = stories.sheet_lines(state, arc) if arc is not None else []
     return [
         Kept(line, BEHIND, f"{behind.index(line) + 1} of {len(behind)}") if line in behind else line
         for line in stories.lines(state, data, turn)

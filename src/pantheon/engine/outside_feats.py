@@ -158,7 +158,7 @@ def friends(state: GameState) -> list[Npc]:
     able = [
         n
         for n in state.npcs
-        if n.disposition in ("trusted", "friendly") and not n.gone and not n.dead and n.id != beside
+        if n.disposition in ("trusted", "friendly") and not n.away and not n.dead and n.id != beside
     ]
     return sorted(able, key=lambda n: n.disposition != "trusted")
 
@@ -479,7 +479,7 @@ def cure_for(state: GameState, data: GameData, target: str) -> Cure:
     if person is not None or near:
         if not held.way(1):
             raise Rejected("a Mend outside a fight heals the caster: target self")
-        if person is not None and person.gone:
+        if person is not None and person.away:
             raise Rejected(f"{person.name} is out of reach")
         name = person.name if person is not None else target.strip()
         return Cure(held, name, person, near)

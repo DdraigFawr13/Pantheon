@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import arcs, companion, past, rare_finds, rival, stories
+from pantheon.engine import arcs, companion, past, rare_finds, rival, stories, story_loop
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState, Hook, StoryRun, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
@@ -332,6 +332,21 @@ def on_to_the_next(sim: Simulation, arc: Arc) -> Simulation:
     raise AssertionError(f"{arc.id}: meeting {ahead} opens nowhere")
 
 
+def time_goes_by(sim: Simulation, arc: Arc) -> list[GameState]:
+    """In a loop story (D-264): the character goes in, or its hours run out, or they leave."""
+    assert sim.state.story is not None and sim.state.story.loop is not None
+    rift = {"rift": arc.id}
+    if not sim.state.story.loop.running:
+        inside = Simulation(sim.state.model_copy(deep=True), sim.rng, sim.rules, 2)
+        inside.emit("rift_entered", {**rift, "floor": 1, "story": True})
+        return [inside.state]
+    late = Simulation(sim.state.model_copy(deep=True), sim.rng, sim.rules, 2)
+    late.emit("pass_counted", {"story": arc.id, "left": 1})
+    out = Simulation(sim.state.model_copy(deep=True), sim.rng, sim.rules, 2)
+    out.emit("rift_left", {**rift, "from_floor": 1, "reason": "x"})
+    return [late.state, out.state]
+
+
 def walk(arc: Arc) -> set[str]:
     """Every order of outcomes, driven by `stories.settle` itself; the endings reached. Two states that no
     condition of the story tells apart are walked once. Each clock a condition reads is empty or
@@ -359,14 +374,27 @@ def walk(arc: Arc) -> set[str]:
         run = state.story
         where = [run.meeting, run.beaten] if run is not None else []
         flags = {k: v for k, v in state.flags.items() if f"flags.{k}" in text}
-        return json.dumps([closed, taken, where, flags], sort_keys=True)
+        hours = run.loop if run is not None else None
+        passed = (
+            [hours.n, hours.left, hours.done, hours.running, hours.last, hours.doors]
+            if hours is not None
+            else []
+        )
+        return json.dumps([closed, taken, where, flags, passed], sort_keys=True)
 
     ended: set[str] = set()
     seen: set[str] = set()
     base = sworn()
     begun = Simulation(base.state, base.rng, rules, 1)
-    begun.emit("story_begun", {"story": arc.id, "name": "x", "adopted": False, "turn": 1})
+    told = {"story": arc.id, "name": "x", "adopted": False, "turn": 1, **story_loop.begun(arc)}
+    begun.emit("story_begun", told)
     todo = [begun.state]
+
+    def add(state: GameState) -> None:
+        if (key := key_of(state)) not in seen:
+            seen.add(key)
+            todo.append(state)
+
     while todo:
         state = todo.pop()
         for world in worlds:
@@ -386,16 +414,18 @@ def walk(arc: Arc) -> set[str]:
                 sim = later(sim, MAX_WAIT)
                 stories.settle(sim)
             found = arcs.due_beats(sim.state, data)
-            assert found, f"{arc.id} is stuck after {sorted(state.beats.items())}"
+            goes_on = story_loop.goes_on(sim.state)
+            assert found or goes_on, f"{arc.id} is stuck after {sorted(state.beats.items())}"
+            if goes_on:
+                for state_after in time_goes_by(sim, arc):
+                    add(state_after)
             for _, beat in found:
                 ways = [w.id for w in beat.ways] or [None]
                 for outcome, way in [("failed", None), ("missed", None), *(("done", w) for w in ways)]:
                     then = Simulation(sim.state, base.rng, rules, 2)
                     told = {"beat": beat.id, "arc": arc.id, "name": "x", "outcome": outcome, "reason": "x"}
                     then.emit("beat_recorded", {**told, "turn": 2, **({"way": way} if way else {})})
-                    if (key := key_of(then.state)) not in seen:
-                        seen.add(key)
-                        todo.append(then.state)
+                    add(then.state)
     return ended
 
 

@@ -74,7 +74,7 @@ def present(state: GameState, said: Iterable[str]) -> list[Present]:
     for words in said:
         name, _, role = (part.strip() for part in " ".join(words.split()).partition(","))
         person = find(state, name)
-        if not name or (person is not None and person.gone):
+        if not name or (person is not None and person.away):
             continue
         shown = Present(name=person.name if person else name, role="" if person else role.rstrip("."))
         found.setdefault(shown.name.casefold(), shown)

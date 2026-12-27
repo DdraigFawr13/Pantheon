@@ -12,7 +12,7 @@ import pytest
 from pantheon.engine import arcs, combat, grudges, rival, stories
 from pantheon.engine.leftoff import left_off
 from pantheon.engine.rare_story_state import Beaten
-from pantheon.engine.state import GameState, LeftFight, StoryRun, replay
+from pantheon.engine.state import GameState, LeftFight, RiftRun, StoryRun, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.wayback import MAX_ON_THE_ROAD, way_back
@@ -171,7 +171,7 @@ def test_d263_with_no_meeting_left_to_open_it_ends() -> None:
 
 @pytest.mark.parametrize(
     "held_up",
-    [{"place": FAR}, {"rift": object()}, {"downed": True}, {"vow_offer": object()}],
+    [{"place": FAR}, {"rift": RiftRun(rift="x")}, {"downed": True}, {"vow_offer": object()}],
     ids=["elsewhere", "a rift", "downed", "another offer"],
 )
 def test_d263_the_next_meeting_waits_for_a_free_moment(held_up: dict[str, Any]) -> None:

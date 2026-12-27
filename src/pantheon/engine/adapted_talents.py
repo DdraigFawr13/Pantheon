@@ -847,7 +847,7 @@ def _ready_lines(state: GameState, data: GameData, held: Held) -> list[str]:
     if state.fight is not None:
         return []
     if talent_limits.refusal(state, held) is not None:
-        back = [n.name for n in state.npcs if _goes_back(state, data, n.name) is not None and not n.gone]
+        back = [n.name for n in state.npcs if _goes_back(state, data, n.name) is not None and not n.away]
         if held.kind == "knows_someone" and anywhere and back:
             return [
                 f"{name}: once today, the player may go back to {_and(back)} for one more meeting, piece of "

@@ -297,7 +297,7 @@ def _bodies(sim: Simulation, vow: Vow, fight: Fight) -> int:
     """How much this fight's fallen add to a vow to bring foes down. The one more foe a companion brings
     counts toward nothing (D-170), nor does a foe that was settled (D-189), nor one that was counted when the
     character left a fight they came back into (MF16.S10c)."""
-    fallen = [f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled and not f.before]
+    fallen = [f for f in fight.foes if f.hp <= 0 and not f.for_nothing and not f.settled and not f.before]
     if vow.target.isdigit():
         return sum(int(vow.target) in (f.grudge, f.sore) for f in fallen)
     counted = [f for f in fallen if f.creature == vow.target and f.tier >= vow.tier]
@@ -309,7 +309,7 @@ def _tried(sim: Simulation, vow: Vow, fight: Fight, result: str) -> bool:
     """Whether the rule was put to the test: a hard fight, won though it went badly, or settled with people
     worn down and spared."""
     data = sim.rules.data
-    worthy = [f for f in fight.foes if f.threat in _WORTHY and f.tier >= vow.tier and not f.extra]
+    worthy = [f for f in fight.foes if f.threat in _WORTHY and f.tier >= vow.tier and not f.for_nothing]
     if vow.target == "people":
         return result in ("story", "settled") and any(_worn(data, f) for f in worthy)
     seen = sim.deeds.fight
@@ -505,7 +505,7 @@ def _swore(words: str) -> str:
 def _heard(sim: Simulation, vow: Vow, kind: str, end: str) -> None:
     person = next((n for n in sim.state.npcs if n.id == vow.npc), None)
     text = f"{_swore(vow.words)}, and {end}."
-    if person is not None and not person.gone:
+    if person is not None and not person.away:
         trust.remember(sim, person, kind, text)
 
 

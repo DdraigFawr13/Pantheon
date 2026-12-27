@@ -1971,6 +1971,8 @@ class BeatWay(_Strict):
     text: str = Field(min_length=1)  # One line for the narrator: what the player does.
     after: str = Field(min_length=1)  # What the player did, for the end card (MF11.S3).
     needs: tuple[str, ...] = ()  # Truths the character must know first (MF11.S3).
+    at: Literal["", "inside", "evening"] = ""  # Of a loop story: only while in there, or at its end (D-264).
+    fell: str | None = None  # Only once that foe of the story's own died in this pass, by its `key`.
     effects: BeatEffects = Field(default_factory=BeatEffects)
 
 
@@ -1987,6 +1989,7 @@ class Beat(_Strict):
     on_failed: BeatEffects | None = None  # None: a failed beat runs `on_missed`.
     on_missed: BeatEffects = Field(default_factory=BeatEffects)
     ways: tuple[BeatWay, ...] = ()  # With ways, done needs one of them (M4.S6).
+    can_fail: bool = False  # Of a loop story: may be recorded failed before its passes are done (D-264).
 
 
 class StoryStart(_Strict):
@@ -1999,11 +2002,17 @@ class StoryStart(_Strict):
 class StoryPerson(_Strict):
     """Somebody in a story's sheet. A name from `regions.yaml` means that person."""
 
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
     name: str = Field(min_length=1)
     role: str = Field(min_length=1)
     knows: str = Field(min_length=1)
     wants: str = Field(min_length=1)
     voice: str = Field(min_length=1)
+    # Of a loop story (MF11.S9b, D-264): the one who remembers, and what they are called until a truth is found.
+    remembers: bool = False
+    as_: str = Field(default="", alias="as")
+    until: str | None = None
 
 
 class StoryEased(_Strict):
@@ -2028,6 +2037,9 @@ class StoryFoes(_Strict):
     lead: tuple[str, ...] = ()  # What he himself may be called; the others in `called` are with him.
     eased: tuple[StoryEased, ...] = ()  # The first row that holds takes the place of `strength`.
     turn: str = ""  # What he does once, in the last meeting, when he is down to half his HP.
+    # Of a loop story (MF11.S9b, D-264): what `fell` names them by, and when they can be fought.
+    key: str | None = Field(default=None, pattern=_ID)
+    at: Literal["", "evening"] = ""
 
     def leads(self, name: str) -> bool:
         """Whether a foe of this name is the lead foe himself: his whole name, articles aside."""
@@ -2059,7 +2071,17 @@ class StoryPay(_Strict):
     title: str | None = None
 
 
-class StoryEnding(_Strict):
+type Fate = Literal["live", "lost"]
+
+
+class StoryFates(_Strict):
+    """What becomes of whoever is inside a loop story's rift, for good (MF11.S9b, D-264)."""
+
+    guests: Fate | None = None
+    but: dict[str, Fate] = Field(default_factory=dict)  # By name in `people`: who fares otherwise.
+
+
+class StoryEnding(StoryFates):
     """How a story closes. The first whose `when` holds is taken; the last has none."""
 
     id: str = Field(pattern=_ID)
@@ -2070,7 +2092,7 @@ class StoryEnding(_Strict):
     pays: StoryPay
 
 
-class StoryLeft(_Strict):
+class StoryLeft(StoryFates):
     effects: BeatEffects
 
 
@@ -2088,10 +2110,35 @@ class StoryMeeting(_Strict):
     meanwhile: tuple[StoryMeanwhile, ...] = ()
 
 
+class LoopRift(_Strict):
+    name: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    tier: int = Field(ge=0, le=8)
+
+
+class LoopNudge(_Strict):
+    when: str = ""
+    text: str = Field(min_length=1)
+
+
+class Loop(_Strict):
+    """A story that plays inside a rift of its own (MF11.S9b, D-264, `engine/story_loop.py`)."""
+
+    rift: LoopRift
+    place: str  # Where it is entered.
+    turns: int = Field(ge=4, le=8)  # Scenes in one pass.
+    passes: int = Field(ge=3, le=4)
+    hours: tuple[Annotated[str, Field(min_length=1)], ...]  # One for each scene.
+    again: str = Field(min_length=1)  # The player reads it when a pass begins again.
+    done_when: str = Field(min_length=1)
+    last_when: str = ""  # From then on the current pass is the last.
+    nudges: tuple[LoopNudge, ...] = ()  # For a pass after one that got nowhere.
+
+
 class Arc(_Strict):
     """A written story from `world/arcs/` (M4, D-135, D-236), kept from the owner like sealed canon (WLD-04).
     The player may read only `name`, `length`, `offer`, a truth's `shown`, a way's `after`, an ending's
-    `shown` and `place`, and what a `rumour` or `hook` effect says."""
+    `shown` and `place`, a person's `as`, a loop's `again`, and what a `rumour` or `hook` effect says."""
 
     id: str = Field(pattern=_ID)
     name: str = Field(min_length=1)
@@ -2107,6 +2154,7 @@ class Arc(_Strict):
     endings: tuple[StoryEnding, ...] = Field(min_length=1)
     left: StoryLeft  # What the player's letting it go does to the world.
     meetings: tuple[StoryMeeting, ...] = ()  # The second and later ones: with any, the story is woven (D-263).
+    loop: Loop | None = None  # With one, it is a loop story (MF11.S9b, D-264).
 
     @property
     def last_meeting(self) -> int:
