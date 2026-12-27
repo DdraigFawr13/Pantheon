@@ -97,6 +97,7 @@ def place_notices(text: str, events: list[EventRecord]) -> str:
         if type_ == "check_resolved" and CHECK_MARKER in text:
             notice = check_notice(payload, trial, step_result(events, payload["check_id"]))
             if payload["check_id"] in rerolls:
-                notice += " " + reroll_notice(rerolls[payload["check_id"]])
+                again = reroll_notice(rerolls[payload["check_id"]])
+                notice = f"{notice.removesuffix('***')}. {again.removeprefix('***')}"  # One notice, one pair.
             text = text.replace(CHECK_MARKER, notice, 1)
     return _LEFTOVER.sub("", text).strip()

@@ -255,7 +255,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S10 the heist. **Waits on:** S5, MF2.S5 and MF2.S6; those two wait until the owner has played two sittings (D-185).
 - S11 a blind playtest of S6 and S7. **Played** 2026-12-27 (`docs/playtests/2026-12-27-blind-new-stories.md`, D-236 "S11 as played"). The owner answered the same day (D-236 "S11's fixes"): seven fixes now, as S12 and S13, one later (the page says when a story is still being written).
 - S12 the end card agrees with the ending, and saying you quit counts, in a fight too: **done** 2026-12-27 (D-236 "S12 as built").
-- S13 the other five fixes: two people can share a first name; a story keeps up with what the player does; a story asks at a calm moment; a strong foe doesn't stand alone (measured first); small faults on the page. **Waits on:** S12.
+- S13 the other five fixes: two people can share a first name; a story keeps up with what the player does; a story asks at a calm moment; a strong foe doesn't stand alone (measured first); small faults on the page: **done** 2026-12-27 (D-236 "S13 as built").
 - Later, not scheduled: the race with the rival, the long road, the character's own past, a place made ready for a bad night, a contest. Not planned: a place to mend.
 
 Tone: warm and funny, with real losses. A bad ending stays in the world, and failing always leads to an ending.

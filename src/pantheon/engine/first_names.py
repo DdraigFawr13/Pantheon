@@ -30,7 +30,9 @@ _SURNAME = r"[ \t]+([A-Z][\w-]*)"
 
 def first_name(name: str, role: str = "") -> str:
     """The first name in a person's name, in lower case; empty for one called by what they are ("the toll
-    clerk", "Old Captain")."""
+    clerk", "Old Captain", "the cousin with the ears")."""
+    if name.lower().startswith(("the ", "a ", "an ")):
+        return ""
     what = _TITLES | set(name_words(role))
     return next((w for w in name_words(name) if w not in what), "")
 

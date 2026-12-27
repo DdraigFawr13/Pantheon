@@ -110,6 +110,8 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
     problems = [f"sheet, people and foes take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
     if len(arc.people) > MAX_PEOPLE:
         problems.append(f"{len(arc.people)} people, over {MAX_PEOPLE}")
+    if arc.one_evening and not any("since." in b.when for b in arc.beats):
+        problems.append("one_evening is for a story with a step that waits for turns")
     notables = [n.name for n in data.regions.notables]
     seen: list[list[str]] = []
     for n, person in enumerate(arc.people, 1):

@@ -47,7 +47,7 @@ def test_d242_a_talk_in_a_fight_says_who_loses_the_hp() -> None:
     said = foe_lines.promise(
         sim.state, sim.rules, {"move": "settle", "target": "f1", "stat": "presence"}
     ).short
-    assert re.fullmatch(rf"{name}: \d+ of the \d+ it takes to calm it", said)
+    assert re.fullmatch(rf"{name}: \d+ of the \d+ needed to give in", said)
 
 
 def test_d242_the_false_thing_is_told_with_both_things(force: Any) -> None:

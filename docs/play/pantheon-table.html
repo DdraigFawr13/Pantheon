@@ -731,6 +731,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       <textarea id="ownText" rows="1" enterkeyhint="send" placeholder="What do you do?" aria-label="Your own action" aria-describedby="ownLeft"></textarea>
       <button type="submit" id="ownBtn">Do it</button>
       <p class="left" id="ownLeft" aria-live="polite" hidden></p>
+      <p class="left" id="ownSpent" aria-live="polite" hidden></p>
     </form>
     <p class="state" id="state">Connecting…</p>
   </div>
@@ -2024,7 +2025,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     box.dataset.key = key; box.replaceChildren();
     const good = r.result.startsWith("success") || r.result.startsWith("triumph");
     box.append(el("div", "rlabel", r.label), el("div", "rchance", r.chance),
-      el("div", "rresult " + (good ? "good" : "bad"), r.result[0].toUpperCase() + r.result.slice(1) + (r.rerolled ? " (rerolled)" : "")));
+      el("div", "rresult " + (good ? "good" : "bad"), r.result[0].toUpperCase() + r.result.slice(1) + (r.paid ? " (paid)" : r.rerolled ? " (rerolled)" : "")));
+    if (r.note) box.append(el("div", "rchance", r.note)); // Why it did not ask to pay this time.
     box.classList.remove("rolling");
     if (below || seen("roll", key) || calm()) return false;
     mark("roll", key);
@@ -2463,7 +2465,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(all)); } catch {}
   }
   function setOwn(text) { $("ownText").value = text; keepDraft(text); ownLeft(); fitOwn(); }
+  // MF11.S13: a rarer ability that can't be used now says so while it is typed, not after the turn is told.
+  function ownSpent() {
+    const typed = ` ${$("ownText").value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `, line = $("ownSpent");
+    const named = ((screen && screen.rare) || []).filter((x) => x.spent && typed.includes(` ${x.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
+    line.hidden = !named.length;
+    line.textContent = named.map((x) => x.spent).join(" ");
+  }
   function ownLeft() {
+    ownSpent();
     const over = tooLong(), line = $("ownLeft"), n = Math.abs(over), letters = `${n} character${n === 1 ? "" : "s"}`;
     line.hidden = over < -OWN_WARN;
     line.classList.toggle("over", over > 0);
@@ -2637,9 +2647,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (drain && foe.lost && now.animate) now.animate([{ width: had }, { width: has }], { duration: 700, easing: "ease-out" });
       if (foe.down) { // It fell last turn: its row stays for this one screen.
         row.classList.add("down");
-        row.append(el("span", "fmeta", foe.down), el("span", "fmeta lost", foe.lost ? `lost ${foe.lost} HP` : "")); box.append(row); return;
+        row.append(el("span", "fmeta", foe.down), el("span", "fmeta lost", foe.lost_says ?? (foe.lost ? `lost ${foe.lost} HP` : ""))); box.append(row); return;
       }
-      row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta lost", foe.lost ? `lost ${foe.lost} HP` : ""));
+      row.append(el("span", "fmeta", `Tier ${foe.tier} · ${foe.threat}${foe.cursed ? " · cursed" : ""}`), el("span", "fmeta lost", foe.lost_says ?? (foe.lost ? `lost ${foe.lost} HP` : "")));
       if (foe.element) {
         // Magic S3: the foe's element, and what it is weak to and resists (elements.yaml).
         const e = el("span", "elem"); e.append(el("b", null, foe.element.name));

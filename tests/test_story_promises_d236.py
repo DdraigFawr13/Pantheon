@@ -237,4 +237,6 @@ def test_d236_canon_stories_with_a_fight_say_how_strong_their_foes_are() -> None
     for own in foes:
         for level, group in own.strength.items():
             first = next(iter(group))
-            assert first in (("standard_up", "elite_up") if 6 <= level <= 10 else ("elite",))
+            up = ("standard_up", "elite_up")
+            fits = up if 6 <= level <= 10 else ("elite", "standard_up") if level == 5 else ("elite",)
+            assert first in fits

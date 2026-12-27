@@ -44,10 +44,14 @@ def paid_off(sim: Simulation) -> bool:
     return won or any(o is not Outcome.FAILURE for o in sim.checks.values())
 
 
-def _check_chosen(sim: Simulation, chosen: str) -> None:
-    """The words that settled a step are the player's own, this turn (D-236, R8 and R9)."""
-    if sim.checks and all(o is Outcome.FAILURE for o in sim.checks.values()):
-        raise Rejected("words don't undo a failed roll: leave chosen out, or record the step failed")
+def _check_chosen(sim: Simulation, chosen: str, other_roll: str) -> None:
+    """The words that settled a step are the player's own, this turn (D-236, R8 and R9). A failed roll undoes
+    them unless it was about something else, `other_roll` (MF11.S13)."""
+    if not other_roll.strip() and sim.checks and all(o is Outcome.FAILURE for o in sim.checks.values()):
+        raise Rejected(
+            "words don't undo a failed roll: leave chosen out, or record the step failed. Only if that roll "
+            "was about something else than this step, say in other_roll what it was for"
+        )
     check_quoted(sim, chosen)
 
 
@@ -63,13 +67,13 @@ def check_quoted(sim: Simulation, chosen: str) -> None:
         )
 
 
-def _check_proof(sim: Simulation, beat: Beat, chosen: str) -> None:
-    if chosen and beat.proof != "choice":
-        raise Rejected(f"{beat.id} is not closed by a choice alone; leave chosen out")
-    if beat.proof == "happens":
+def _check_proof(sim: Simulation, beat: Beat, chosen: str, other_roll: str) -> None:
+    if beat.proof == "happens":  # Words given with it are one too many, and no reason to refuse (MF11.S13).
         return
+    if chosen and beat.proof == "roll" and not paid_off(sim):
+        raise Rejected(f"{beat.id} is not closed by a choice alone; leave chosen out")
     if beat.proof == "choice" and chosen:
-        _check_chosen(sim, chosen)
+        _check_chosen(sim, chosen, other_roll)
     elif not paid_off(sim):
         ask = ", or with chosen: the player's own words that settled it" if beat.proof == "choice" else ""
         raise Rejected(f"{beat.id} is done only after a check that paid off or a won fight this turn{ask}")
@@ -97,7 +101,13 @@ def _check_loop(loop: LoopRun, beat: Beat, outcome: str, way: str | None) -> Non
 
 
 def record(
-    sim: Simulation, beat_id: str, outcome: str, reason: str, way: str | None = None, chosen: str = ""
+    sim: Simulation,
+    beat_id: str,
+    outcome: str,
+    reason: str,
+    way: str | None = None,
+    chosen: str = "",
+    other_roll: str = "",
 ) -> dict[str, Any]:
     """`record_beat` for a story's step: only an open one, and not on the turn it opened; done needs its
     proof, and one of its ways when it has them (M4.S6). The call counts last, so a rejected one spends none
@@ -129,7 +139,7 @@ def record(
     if sim.state.story.loop is not None:
         _check_loop(sim.state.story.loop, beat, outcome, way)
     if outcome == "done":
-        _check_proof(sim, beat, chosen)
+        _check_proof(sim, beat, chosen, other_roll)
         if ways and way is None:
             raise Rejected(f"say which way {beat_id} was done: {', '.join(ways)}")
     sim.count_call("record_beat", 1)
