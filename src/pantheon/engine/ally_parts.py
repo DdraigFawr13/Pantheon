@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import prices
+from pantheon.engine import prices, skill_growth
 from pantheon.engine.companion import ally_trait, check_order, full_hits
 from pantheon.engine.state import Ally, GameState
 from pantheon.engine.timeline import Rejected, Simulation
@@ -43,10 +43,23 @@ def _words(rule: AllySkill, name: str, hits: int) -> str:
     return said.get(rule.part or "", "")
 
 
+def for_two(state: GameState, data: GameData, skill: Skill | None) -> AllySkill | None:
+    """The part of a skill that has grown For Two (D-258): its form's, as it has none of its own."""
+    grown = skill is not None and skill_growth.has(state, skill, skill_growth.TWO)
+    return data.ally_skills.two.get(skill.form or "") if grown and skill is not None else None
+
+
+def at_a_cost(state: GameState, data: GameData, skill: Skill | None) -> bool:
+    """Whether a success at a cost helps the companion too: a block For Two covers them unless it fails."""
+    blocks = skill is not None and skill.form in skill_growth.BLOCKS
+    return blocks and for_two(state, data, skill) is not None
+
+
 def due(state: GameState, data: GameData, skill: Skill | None) -> tuple[AllySkill, Ally, str] | None:
     """The part this skill would give the companion now, with its words; None when it would do nothing."""
     ally = state.fight.ally if state.fight is not None else None
     rule = data.ally_skills.skills.get(skill.id) if skill is not None else None
+    rule = for_two(state, data, skill) or rule
     if ally is None or rule is None or rule.part is None or rule.part == "hardy":
         return None
     if rule.part == "raise":

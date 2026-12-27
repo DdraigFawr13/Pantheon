@@ -40,7 +40,8 @@ def settle(sim: Simulation) -> None:
     hook = min((h for h in state.hooks if h.id in sim.ended_threads), key=lambda h: (h.turn, h.id))
     big_deeds.thread_ended(sim, sim.turn - hook.turn, _name(hook))  # Whatever else paid XP this turn.
     offer_deed_skill(sim)
-    if any(t == "xp_gained" for t, _ in sim.events):  # A roll, a fight or a vow already paid for this turn.
+    # A roll, a fight or a vow already paid for this turn, or a story ended and pays with the next scene.
+    if any(t in ("xp_gained", "story_ended") for t, _ in sim.events):
         return
     kind = pay_kind(sim, hook)
     if kind is not None:

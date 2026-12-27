@@ -14,6 +14,7 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.fight_tricks import FightTrick
 from pantheon.engine.rng import RngStreams
+from pantheon.engine.skill_growth import QUICK
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.timeline import Rules, Simulation
 from pantheon.engine.tools import trick_price
@@ -40,15 +41,22 @@ def trick_card(
     done, *second = [_does(data, result, under, foe) for result, under in fight_tricks.parts(trick)]
     now = attackers(state)
     safe = ", and no attack reaches you this turn" if now else ""
+    quick = bool((check.get("grown") or {}).get("quick"))
+    cost = _at_a_cost(state, rules, trick, check, now, attackers)
+    works = [f"If it works: {done}{safe}.", *(f"On a Triumph also: {also}." for also in second)]
+    if quick:  # The foes attack whatever the roll, unless the trick itself stops them (D-258).
+        works = [f"If it works, even at a cost: {done}{cost}.", *works[1:]]
+    turn = "It takes your turn."
+    if quick and data.skill_growth is not None:
+        turn = f"{data.skill_growth.way(QUICK).name}: you still make your move this turn, before they attack."
     does = [
         *first,
         _fit(trick),
-        f"If it works: {done}{safe}.",
-        *(f"On a Triumph also: {also}." for also in second),
-        f"At a cost: it works{_at_a_cost(state, rules, trick, check, now, attackers)}.",
+        *works,
+        *([] if quick else [f"At a cost: it works{cost}."]),
         f"If it fails: nothing happens{f', and {_attack(now)} you' if now else ''}.",
         *_price(state, data, check),
-        f"It takes your turn. {_once(data, trick, skill)} once a fight.",
+        f"{turn} {_once(data, trick, skill)} once a fight.",
     ]
     return card("", does)
 

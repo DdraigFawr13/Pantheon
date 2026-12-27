@@ -368,9 +368,15 @@ def use_up(sim: Simulation, trick: FightTrick) -> None:
 
 
 def land(
-    sim: Simulation, trick: FightTrick, target: str | None, skill: str | None, outcome: Outcome
+    sim: Simulation,
+    trick: FightTrick,
+    target: str | None,
+    skill: str | None,
+    outcome: Outcome,
+    quick: bool = False,
 ) -> tuple[list[str], int]:
-    """What a trick that has rolled does. Returns the words, and the percent of every blow it stops."""
+    """What a trick that has rolled does. Returns the words, and the percent of every blow it stops. A `quick`
+    one takes no turn, so a good result stops only what the trick's own row does (D-258)."""
     if outcome is Outcome.FAILURE:
         return ["The trick fails: nothing comes of it."], 0
     fight, data = _fight(sim.state), sim.rules.data
@@ -396,7 +402,7 @@ def land(
         },
     )
     words = [_do(sim, row, under, foe) for row, (_, under) in zip(rows, done, strict=True)]
-    clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS)
+    clean = outcome in (Outcome.TRIUMPH, Outcome.SUCCESS) and not quick
     words.append(new_talents.tricked(sim, foe))  # Follow the Trick (D-257).
     return ["The trick works.", *words], 100 if clean else max(r.stops for r in rows)
 

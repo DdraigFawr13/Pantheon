@@ -545,7 +545,7 @@ def fight_over(sim: Simulation, result: str) -> None:
     """Called just before a fight ends: someone down when the character fled or died is left behind."""
     fight = sim.state.fight
     ally = fight.ally if fight is not None else None
-    if ally is None or ally.hits_left or result not in ("fled", "reckoning"):
+    if ally is None or ally.hits_left or ally.carried or result not in ("fled", "reckoning"):
         return
     if result == "fled" and any(
         t.params["act"] == "flee" and t.way(1) for t in working(sim.state, sim.rules.data, "once")
@@ -553,6 +553,35 @@ def fight_over(sim: Simulation, result: str) -> None:
         return  # Take the Door (D-257): they always get away too.
     until = sim.state.day + _rules(sim.rules.data).search_days
     sim.emit("companion_left_behind", {**_tag(ally), "until": until})
+
+
+def carry_out(sim: Simulation) -> list[str]:
+    """A skill that has grown For Two gets a companion who is down out of the fight too (D-258)."""
+    ally = sim.state.fight.ally if sim.state.fight is not None else None
+    if ally is None or ally.hits_left:
+        return []
+    sim.emit("companion_carried", _tag(ally))
+    return [f"{ally.name}, who is down, gets away with the character."]
+
+
+def hurt_beside(state: GameState) -> Beside | None:
+    """The companion, if they are with the character and hurt."""
+    side, held = beside(state), state.companion
+    if side is None or held is None or held.search_until is not None or not hurt(state, side.hurt_until):
+        return None
+    return side
+
+
+def tend(sim: Simulation) -> str:
+    """A Mend that has grown For Two, outside a fight: a hurt companion can fight again a day sooner."""
+    side = hurt_beside(sim.state)
+    if side is None or side.hurt_until is None:
+        return ""
+    sim.emit("companion_tended", {**side.tag, "until": side.hurt_until - 1})
+    now = beside(sim.state)
+    well = now is not None and not hurt(sim.state, now.hurt_until)
+    when = "can fight again now" if well else f"can fight again on {day_and_month(side.hurt_until - 1)}"
+    return f"{side.name} is better too, and {when}."
 
 
 # Left behind, opinions, and parting.

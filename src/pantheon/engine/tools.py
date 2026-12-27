@@ -1401,6 +1401,12 @@ class Cast(_Warned, _Paid):
     confirmed: bool = Field(
         default=False, description="True once the player saw the weave's price and goes on."
     )
+    lasts: bool = Field(
+        default=False,
+        description="Only for a skill that `grown_skills` on the sheet lists with `cast: lasts`, and only "
+        "when the player says it should stay: what it does holds until the next full rest. Another skill "
+        "made to last ends this. Also with purpose other; never with mend, persuade, use, hold, gift or way.",
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -3267,7 +3273,9 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if any(f.was for f in args.foes):
             raise Rejected("either was or left: what the character did beforehand counts once")
         check_left(sim.state, args.left, sim.turn)
+    cast = fight_tricks.last_cast(sim.state, sim.turn)
     done = _open_fight(sim, args)
+    skill_growth.before_fight(sim, cast.skill if cast is not None else None)
     rare_field.under_the_sky(sim, args.indoors)
     if args.left is not None:
         done["left"] = take_left(sim, args.left)
@@ -3509,7 +3517,6 @@ _NOT_WITH_TRICKS = (
     "item",
     "choice",
     "offer",
-    "grown",
     "talent_says",
 )
 
@@ -3529,6 +3536,7 @@ def _trick_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("move trick and the field trick go together, and with no other move")
     if extras := [name for name in _NOT_WITH_TRICKS if getattr(args, name)]:
         raise Rejected(f"a trick takes no {' or '.join(extras)}")
+    skill_growth.check(state, data, args)  # Quick Trick, and no other way (D-258).
     row = fight_tricks.fit_of(trick, data)
     used = skill_data(state, data, args.skill)
     own.check(state, data, used, None, None, args.move)
@@ -3597,8 +3605,19 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
     skill = (args.skill or "").lower() or None
+    if outcome in magic.CLEAN:
+        on_ground = fight_tricks.GROUND in (trick.result, trick.then)
+        skill_growth.did_trick(sim, skill_data(state, data, args.skill), on_ground)
     resolved = resolve_exchange(
-        sim, args.move, target, outcome, opened=opened, stat=request.stat, trick=trick, trick_skill=skill
+        sim,
+        args.move,
+        target,
+        outcome,
+        opened=opened,
+        stat=request.stat,
+        trick=trick,
+        trick_skill=skill,
+        quick=skill_growth.is_quick(args),
     )
     resolved["summary"] = " ".join(w for w in (lost, resolved["summary"]) if w)
     if args.skill is not None:
@@ -4511,6 +4530,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         )
     if why := own.forbidden(state, data, skill):  # D-218.
         raise Rejected(why)
+    if args.lasts:
+        skill_growth.check_lasts(state, data, skill, purpose.id)
     if purpose.skills:
         lasting.check_unused(state, data, name)
     limits.check(state, skill, None)
@@ -4526,7 +4547,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if purpose.id == "mend":
         if args.target.lower() != "self":
             raise Rejected("a Mend outside a fight heals the caster: target self")
-        if not state.wounds and talents.cure_ready(state, data) is None:
+        two = ally_parts.for_two(state, data, skill) and companion.hurt_beside(state)
+        if not state.wounds and talents.cure_ready(state, data) is None and not two:
             raise Rejected("HP is full; there is nothing to mend")
         if state.mends_on.get(name) == state.day:
             raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
@@ -4725,6 +4747,8 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
         raise Rejected(f"{args.skill} is cooling down")
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
+    if args.lasts:
+        skill_growth.check_lasts(state, data, skill, offers.OTHER)
     return skill, *_outside_price(state, data, skill, args)
 
 
@@ -4735,7 +4759,11 @@ def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
     _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
     limits.use(sim, skill, None)
     rare_field.wish_over(sim, skill.id)
-    return {"summary": f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."}
+    skill_growth.did_outside(sim, skill, offers.OTHER, args.target)
+    said = f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."
+    if args.lasts:
+        said = f"{said} {lasting.all_day(sim, offers.OTHER, skill.id, args.target)}"
+    return {"summary": said}
 
 
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
@@ -4744,6 +4772,9 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     No cooldown is set; the daily limits replace it. A failed Mend or persuade still uses the day's attempt.
     An Odd Gift (`skill: gift`) never rolls (D-079).
     """
+    alone = (GIFT, legend_rolls.WAY, talent_days.HOLD, USE)
+    if args.lasts and (args.skill.lower() in alone or args.purpose.lower() in alone):
+        raise Rejected("lasts goes with a skill cast for a purpose of its own, or for other; leave it out")
     if args.skill.lower() == GIFT:
         return _gift(sim, args)
     if args.skill.lower() == legend_rolls.WAY:
@@ -4772,6 +4803,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome, outside=True)
     rare_field.wish_over(sim, skill.id)
+    if outcome in magic.CLEAN:
+        skill_growth.did_outside(sim, skill, purpose.id, args.target)
     result = {k: v for k, v in checked.items() if k in ("check_id", "outcome", "learns")}
     if refunded := _refund(sim, skill, pool, cost, outcome):
         result["refund"] = refunded
@@ -4781,6 +4814,9 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
             sim.emit(
                 "effect_applied", {"kind": "heal", "amount": heal, "source": "mend", "reason": skill.name}
             )
+        if outcome in magic.CLEAN and ally_parts.for_two(state, data, skill) is not None:
+            tended = companion.tend(sim)  # For Two (D-258).
+            result |= {"summary": tended} if tended else {}
         return {**result, "healed": heal, **_talent_cure(sim, skill, outcome)}
     if npc is not None:
         if outcome not in magic.CLEAN:
@@ -4790,11 +4826,15 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     target = lasting.settle_target(purpose.id, args.target)
     clean = {"skill": skill.id, "turn": sim.turn} if outcome in magic.CLEAN else {}
     sim.emit("spell_worked", {"purpose": purpose.id, "target": target, "outcome": outcome.value, **clean})
+    stays = args.lasts and outcome is not Outcome.FAILURE
     if not purpose.skills:
-        return result
+        return {**result, "summary": lasting.all_day(sim, purpose.id, skill.id, target)} if stays else result
     if outcome is Outcome.FAILURE:
         return {**result, "summary": f"{skill.name} brings nothing, and is spent until a rest or a new day."}
-    return {**result, "summary": lasting.leave(sim, purpose.id, skill.id, target)}
+    said = lasting.leave(sim, purpose.id, skill.id, target)
+    if stays:
+        said = f"{said} {lasting.all_day(sim, purpose.id, skill.id, target)}"
+    return {**result, "summary": said}
 
 
 def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:

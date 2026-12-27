@@ -144,7 +144,8 @@ def left_off(state: GameState, data: GameData, turn: int | None = None) -> LeftO
         if who:
             named.add(who)
         shown.append(_waiting(hook, data))
-    arc = data.arc_of(state.story.id) if state.story is not None else None
+    held = state.story.id if state.story is not None else state.story_closing
+    arc = data.arc_of(held) if held is not None else None
     story = (Waiting(arc.name, arc.offer, "", ""),) if arc is not None else ()
     threads = tuple(shown[: SHOWN - len(story)])
     waiting, more = (*story, *threads), len(open_hooks) - len(threads)

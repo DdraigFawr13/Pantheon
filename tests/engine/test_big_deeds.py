@@ -8,7 +8,14 @@ import pytest
 from pantheon.engine import affinity, threads
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import pay_settled
-from pantheon.engine.progression import _outside_skills, can_decline, level_up, offer_missed_picks, pick_skill
+from pantheon.engine.progression import (
+    _outside_skills,
+    can_decline,
+    level_up,
+    offer_missed_picks,
+    pick_skill,
+    start_pool,
+)
 from pantheon.engine.state import GameState, Job, apply_event
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.ui.cli.app import ledger_lines, skill_offer_title
@@ -212,8 +219,9 @@ def test_eng07_d256_two_offers_never_hold_the_same_skill() -> None:
     assert sim.state.skill_offers[: len(waiting)] == waiting  # The start's own picks still come first.
     everything = [s for offer in sim.state.skill_offers for s in offer]
     assert len(sim.state.skill_offers) == len(waiting) + 3 and len(set(everything)) == len(everything)
+    pool = start_pool(sim.state, DATA)  # The start's first pick may be any of these.
     with pytest.raises(Rejected, match="not on offer"):
-        pick_skill(sim, sim.state.skill_offers[-1][0])
+        pick_skill(sim, next(s for s in sim.state.skill_offers[-1] if s not in pool))
 
 
 # Games in progress.

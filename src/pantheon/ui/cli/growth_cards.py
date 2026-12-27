@@ -1,4 +1,4 @@
-"""How a skill grows, as the player reads it (MF18.S7b, D-258): the choice of three, the lines on the skill's
+"""How a skill grows, as the player reads it (MF18.S7b, D-258): the choice of a way, the lines on the skill's
 own card, and what a use of it means for a choice in a fight. The words of each way are canon data
 (`world/data/skill_growth.yaml`); this module only says them (GAME-02)."""
 
@@ -33,7 +33,7 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """The offer's choices, for the page: each with its rule, and what the player did to get it."""
     offered = state.growth_offer
     assert offered is not None
-    found = []
+    found, skill = [], plain_skill(state, data, offered.skill)
     for option in offered.options:
         said = skill_growth.why(data, offered, option)
         lines = [said] if said else []
@@ -42,7 +42,7 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
                 "id": option,
                 "name": skill_growth.way_name(data, option),
                 "detail": "",
-                "about": card(skill_growth.way_text(data, option), lines),
+                "about": card(skill_growth.way_text(data, option, skill), lines),
             }
         )
     if offered.trade:
@@ -64,10 +64,12 @@ def offer_line(state: GameState, data: GameData) -> str:
 
 def grown_lines(state: GameState, data: GameData, skill_id: str) -> list[str]:
     """One line for each way a skill has grown. A step of Stronger is in the card's numbers already."""
-    ways = skill_growth.ways_of(state, skill_id)
+    ways, skill = skill_growth.ways_of(state, skill_id), plain_skill(state, data, skill_id)
     steps = ways.count(STRONGER)
     said = [
-        f"{skill_growth.way_name(data, w)}: {skill_growth.way_text(data, w)}" for w in ways if w != STRONGER
+        f"{skill_growth.way_name(data, w)}: {skill_growth.way_text(data, w, skill)}"
+        for w in ways
+        if w != STRONGER
     ]
     if steps:
         times = "" if steps == 1 else f", {steps} times"
