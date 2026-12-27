@@ -37,14 +37,32 @@ sheet: >-
 
   Everybody in Fallowdene is kind, and means it; let the kindness be a pleasure first. If the honey stops, all of it
   comes back at once: Edda's grief, Gil's guilt, the feud. Whoever accuses the wrong person hurts them and loses
-  their trust, and no step closes. Someone who wants a fight can have Crewe's two hired men, or the old cave bear
-  that eats the glowcaps and is gentle until somebody cuts them.
+  their trust, and no step closes.
 people:
   - {name: Jory Tansley, role: boy of nine, knows: "that he alone cries, not why", wants: his family to mind about things again, voice: "earnest, tells things in order"}
   - {name: Edda Tansley, role: his grandmother, knows: that she ought to be sad, wants: everybody fed, voice: "warm, unhurried"}
   - {name: Agnes Fairlow, role: beekeeper, knows: all of it but Crewe's reason for buying, wants: no more graves, voice: "quiet, exact, answers what she is asked"}
   - {name: Gil Ottaway, role: farmer, knows: that he killed Agnes's younger son and cannot feel it, wants: to be useful to Agnes, voice: "slow, helpful, puzzled"}
   - {name: Barnaby Crewe, role: grain factor, knows: what the honey does, wants: the whole valley, voice: "cheerful, generous, pleased with himself"}
+foes:  # How strong they are for the character's level (D-236 S5d, measured).
+  - called: [hired man, hired men, "Crewe's man", "Crewe's men"]
+    who: "Crewe's two hired men, the stronger one first"
+    fights: "anybody who lays a hand on Crewe, bars his way or dares them"
+    strength:
+      1: {elite: 1, minion: 1}
+      6: {standard_up: 1, minion: 1}
+      8: {standard_up: 1, standard: 1}
+      10: {standard_up: 2}
+      11: {elite: 1, minion: 1}
+  - called: [bear]
+    who: the old bear that eats the glowcaps
+    fights: "whoever cuts the glowcaps or strikes it, and is gentle otherwise"
+    creature: cave bear
+    strength:
+      1: {elite: 1}
+      6: {standard_up: 1}
+      10: {elite_up: 1}
+      11: {elite: 1}
 truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
   - id: the_honey
     shown: People who eat the honey in Fallowdene stop feeling grief, anger and worry.

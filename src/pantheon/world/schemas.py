@@ -7,6 +7,7 @@ from typing import Any, Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pantheon.world.lookup import once, once_for, row_of
+from pantheon.world.names import foe_words
 
 Stat = Literal["vigor", "agility", "intellect", "resolve", "presence"]
 Rarity = Literal["common", "uncommon", "rare", "epic", "legendary", "mythic", "divine"]
@@ -1863,6 +1864,22 @@ class StoryPerson(_Strict):
     voice: str = Field(min_length=1)
 
 
+class StoryFoes(_Strict):
+    """Foes of a story's own, and how strong they are for the character's level (MF11.S5d). A foe whose name
+    or creature holds the words of one of `called` is one of them, and the engine takes no other strength for
+    it. The brief says the first of them."""
+
+    called: tuple[str, ...] = Field(min_length=1)
+    who: str = Field(min_length=1)
+    fights: str = Field(min_length=1)  # What makes them fight.
+    creature: str | None = None  # What sort of creature; None for people.
+    strength: dict[int, FoeGroup] = Field(min_length=1)  # From this level on, the strongest first; all of them.
+
+    @property
+    def words(self) -> list[list[str]]:
+        return [foe_words(called) for called in self.called]
+
+
 class Truth(_Strict):
     """One thing the character can find out, and the three clues that show it (MF11.S3)."""
 
@@ -1912,6 +1929,7 @@ class Arc(_Strict):
     start: StoryStart
     sheet: str = Field(min_length=1)  # The hidden truth, for the narrator from the moment the story is near.
     people: tuple[StoryPerson, ...] = ()
+    foes: tuple[StoryFoes, ...] = ()
     truths: tuple[Truth, ...] = ()
     beats: tuple[Beat, ...] = Field(min_length=1)
     endings: tuple[StoryEnding, ...] = Field(min_length=1)

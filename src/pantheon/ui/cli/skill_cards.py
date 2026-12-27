@@ -1251,6 +1251,8 @@ def facts_of(use: Use, when: str) -> list[tuple[str, str]]:
                       f"{wait + 2}."))  # fmt: skip
     if skill.limit:
         facts.append(("Uses", f"{limit_words(skill)}."))
+        if use.state.skill_notes.get(skill.id, {}).get("spent"):
+            facts.append(("Now", "Ready in fights, used up outside them until a [[full_rest|full rest]]."))
     if use.has("away"):
         facts.append(
             ("Limit", "This does nothing to a foe on the turn right after it stops being Held or Away.")

@@ -272,6 +272,7 @@ class StoryRun(BaseModel):
     moved: int
     opened: dict[str, int] = Field(default_factory=dict)
     truths: list[str] = Field(default_factory=list)  # Found, in order (MF11.S3).
+    reached: bool = False  # The character has come to its place, or moved it on (MF11.S5d).
 
 
 class StoryPast(BaseModel):
@@ -282,6 +283,7 @@ class StoryPast(BaseModel):
     ending: str = ""
     paid: bool = False  # An ending pays once (MF11.S3), with the scene that tells it (MF11.S5a).
     truths: list[str] = Field(default_factory=list)  # Kept for the Journal until then.
+    held: str = ""  # The promised moment its closing scene stopped at, once (MF11.S5d).
 
 
 class Beast(BaseModel):
@@ -2864,8 +2866,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "truth_found":
             assert state.story is not None
             state.story.truths.append(payload["truth"])
+            state.story.reached = True
             state.story.moved = payload["turn"]
             _wake(state, payload["story"])
+        case "story_reached":
+            assert state.story is not None
+            state.story.reached = True
+        case "story_held":
+            state.stories[payload["story"]].held = payload["moment"]
         case "story_paid":
             state.stories[payload["story"]].paid = True
             state.stories[payload["story"]].truths = []
@@ -2938,6 +2946,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.beat_ways[payload["beat"]] = payload["way"]
             if state.story is not None and state.story.id == payload.get("arc"):
                 state.story.moved = payload.get("turn", state.story.moved)
+                state.story.reached = True
                 _wake(state, state.story.id)
             for hook in state.hooks:
                 if hook.id == payload.get("hook_id"):

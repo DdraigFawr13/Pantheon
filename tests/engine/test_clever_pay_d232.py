@@ -46,7 +46,9 @@ def test_eng09_mf10_a_weakened_foe_fights_as_it_is_and_pays_as_it_was(force: Any
 def test_eng09_mf10_its_body_is_searched_as_what_it_was(force: Any, monkeypatch: Any) -> None:  # noqa: F811
     force(Outcome.TRIUMPH)
     tables: list[str] = []
-    monkeypatch.setattr("pantheon.engine.loot.roll_loot", lambda _s, table, *_a: tables.append(table) or {})
+    monkeypatch.setattr(
+        "pantheon.engine.loot.roll_loot", lambda _s, table, *_a, **_k: tables.append(table) or {}
+    )
     beat(make(), DOUSED)
     beat(make(), {**EMBER, "threat": "minion", "was": "standard"})
     beat(make(), {**EMBER, "threat": "standard"})

@@ -1494,7 +1494,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const box = el("div", "about");
     if (lead && a.lead) box.append(el("div", "lead", a.lead));
     if (a.does.length) { const ul = el("ul"); a.does.forEach((t) => ul.append(rich("li", null, t))); box.append(ul); }
-    const rows = (cls, list) => { const d = el("div", cls); list.forEach(([k, v]) => d.append(el("div", null, k), rich("div", null, v))); return d; };
+    const rows = (cls, list) => { const d = el("div", cls); list.forEach(([k, v]) => d.append(rich("div", null, k), rich("div", null, v))); return d; };
     if (a.rolls) box.append(rich("div", null, a.rolls.say), rows("arolls", a.rolls.rows));
     if (a.facts) box.append(rows("afacts", a.facts));
     return box;
@@ -2346,7 +2346,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     // What takes a turn says which turn it was sent from, so one that arrives twice is played once (D-262).
     const fromTurn = screen && screen.created && /^Pantheon (move|week):/.test(message) ? `; turn: ${screen.turn}` : "";
-    const extra = message.startsWith("Pantheon move:") ? alongItems(screen) : [];
+    // Saying yes to a story opens its first scene, so it is the next move for what goes along (MF11.S5d).
+    const extra = /^Pantheon (move:|choose: offer story:yes$)/.test(message) ? alongItems(screen) : [];
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
     sentNote = noteKey(screen);

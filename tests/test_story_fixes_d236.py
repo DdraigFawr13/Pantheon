@@ -15,7 +15,7 @@ from pantheon.engine.arcs import due_beats
 from pantheon.engine.leftoff import left_off
 from pantheon.engine.state import GameState, Hook, StoryPast, replay
 from pantheon.engine.tools import apply_tool
-from pantheon.engine.wayback import MAX_PASSED, way_back
+from pantheon.engine.wayback import MAX_ON_THE_ROAD, MAX_PASSED, way_back
 from pantheon.ui.cli import story_cards
 from pantheon.world.schemas import Arc
 from tests.conftest import WORLD
@@ -166,7 +166,7 @@ def test_d236_a_save_that_ended_and_was_not_paid_goes_on() -> None:
 
 def test_d236_a_story_nobody_plays_still_rests() -> None:
     sim = running(far_story())
-    for _ in range(MAX_PASSED):
+    for _ in range(MAX_ON_THE_ROAD):
         assert OWN not in sim.state.way_rests
         sim = pass_over(sim)
     assert OWN in sim.state.way_rests
@@ -181,7 +181,7 @@ def test_d236_a_story_never_rests_in_its_own_place() -> None:
 
 def test_d236_coming_to_its_place_wakes_a_story() -> None:
     sim = running(far_story())
-    for _ in range(MAX_PASSED):
+    for _ in range(MAX_ON_THE_ROAD):
         sim = pass_over(sim)
     assert "(resting)" in told(sim.state, sim)
     start = sim.state.model_copy(deep=True)
@@ -199,7 +199,7 @@ def test_d236_the_town_that_asks_is_not_the_storys_place() -> None:
     """A character is in the town where a story is asked for with no thought of it, so it rests as before."""
     sim = running(ending_with())
     assert not stories.in_its_place(sim.state, sim.rules.data, sim.rules.data.arcs[0])
-    for _ in range(MAX_PASSED):
+    for _ in range(MAX_ON_THE_ROAD):
         sim = pass_over(sim)
     assert OWN in sim.state.way_rests
 
