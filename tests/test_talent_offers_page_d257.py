@@ -1,6 +1,7 @@
 """More Talents and how they grow (MF18.S3b, D-257), as the page and the steps in this chat play them: both
 choices wait beside the move, go along with one or alone, and a grown Talent reaches the sheet."""
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -8,9 +9,11 @@ import pytest
 
 from pantheon.engine.progression import level_up
 from pantheon.engine.rng import RngStreams
+from pantheon.engine.state import xp_to_next
 from pantheon.engine.timeline import Simulation
 from pantheon.storage.db import Database
 from tests.engine.test_own import CANON
+from tests.test_finish_d160 import PROSE, SUGGESTED, finish
 from tests.test_session import Game
 from tests.test_two_sends_d252 import feed, in_progress
 
@@ -26,6 +29,10 @@ def game(tmp_path: Path, capsys: Any) -> Game:
 def at_level(game: Game, level: int) -> None:
     """The talking turn after the opening, at this Level. What it brings is offered as the next step looks."""
     game.aftermath()
+    reach(game, level)
+
+
+def reach(game: Game, level: int) -> None:
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
         assert tid is not None
@@ -95,3 +102,31 @@ def test_d257_the_page_and_the_play_skill_know_both_choices() -> None:
     for part in ("talent_growth <talent id>", "talent_says", "which_talent"):
         assert part in SKILL, part
     assert "--voice new" not in SKILL
+
+
+def test_d257_the_turn_that_brings_a_level_brings_what_it_owes(game: Game) -> None:
+    """Live play, 2026-12-27: the screen after the turn had the Level and its point, but no Talent offer, no
+    word of the new prices and bars, and the old bar, until the next `session start`."""
+    game.started()
+    assert game("begin", "I look around")[0] == 0
+    with Database.open(game.db) as db:  # A game from before the new prices and bars (D-256).
+        rows = db.conn.execute(
+            "SELECT seq, payload_json FROM event WHERE type = 'character_created'"
+        ).fetchall()
+        for seq, payload in rows:
+            old = {k: v for k, v in json.loads(payload).items() if k not in ("prices", "bars")}
+            db.conn.execute("UPDATE event SET payload_json = ? WHERE seq = ?", (json.dumps(old), seq))
+        db.conn.execute("DELETE FROM snapshot")
+        db.conn.commit()
+    reach(game, 4)
+    assert game.state()[0].old_prices
+    code, out = finish(game, PROSE, [SUGGESTED])
+    assert code == 0, out
+    state, shown = game.state()[0], feed(game)  # The page's own data: no other step has run.
+    kinds = {g["kind"] for g in shown["choice_groups"]}
+    assert state.level == 4 and {"talent", "talent_growth"} <= kinds
+    assert not state.old_prices and not state.old_bars and state.xp_bar == xp_to_next(4)
+    assert "The Ledger offers one more Talent" in out and "session choose talent <id>" in out
+    version, saved = shown["version"], len(game.state()[0].talent_offers)
+    assert game("start")[0] == 0  # Nothing is left for it to bring.
+    assert (feed(game)["version"], len(game.state()[0].talent_offers)) == (version, saved)

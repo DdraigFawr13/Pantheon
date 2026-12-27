@@ -1523,6 +1523,9 @@ class Session:
                 self.console.print(f"  {line}")
         if any(type_ in ("level_up", "renown_gained") for type_, _ in run.sim.events):
             self.console.print(sheet(run.sim.state, self.world), soft_wrap=False)
+        after = self.db.load_state(pending.timeline)
+        if after.created and after.fight is None and not after.retired and not after.dead:
+            self.make_offers(after)  # What this turn brought is on its own screen (D-257).
         self.menu()
 
     def wrote(self, tid: str) -> None:
