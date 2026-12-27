@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import affinity, magic, progression
-from pantheon.engine.checks import Difficulty, base_chance
+from pantheon.engine.checks import Difficulty, base_chance, whole
 from pantheon.engine.effects import sized
 from pantheon.engine.loot import foe_xp
 from pantheon.engine.state import Foe, GameState, xp_to_next
@@ -81,7 +81,7 @@ def test_d223_what_tier_2_changes_is_what_the_engine_does() -> None:
     for hard in Difficulty:
         for stat, against in ((35, 1), (60, 2)):
             gain = base_chance(hard, stat, 1, 2, 2 - against) - base_chance(hard, stat, 1, 1, 1 - against)
-            assert f"{gain} more chances in 100" in text
+            assert f"goes up by {whole(gain)} in fights" in text  # Their modifier, in steps of 5 (D-259).
     ranks = [progression.skill_rank_cap(s, None) for s in (high, low)]
     caps = [affinity.value_cap(s, DATA.affinity_rules) for s in (high, low)]
     awake = [affinity.awake_cap(s, DATA.affinity_rules) for s in (high, low)]
@@ -93,7 +93,7 @@ def test_d223_what_tier_2_changes_is_what_the_engine_does() -> None:
 
 def test_d223_the_skills_help_says_how_a_rank_comes() -> None:
     said = cards.plain(tier_cards.skills_help(somebody(), DATA))
-    assert "Each rank gives 5 more chances in 100" in said and "rank 2 takes 6 days" in said
+    assert "Each rank adds 1 to your" in said and "rank 2 takes 6 days" in said
     assert "skill shard" in said and "At Tier 1, the highest is rank 2." in said
 
 

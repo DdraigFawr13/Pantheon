@@ -149,7 +149,7 @@ class FatesThread(Joined):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         roll = self._seen(state)
-        return [f"{row.name}: with your next roll, {adapted_talents.worth(roll)}"] if roll else []
+        return [f"{row.name}: your next roll is {adapted_talents.worth(roll)}"] if roll else []
 
 
 class Suggestion(Clean):

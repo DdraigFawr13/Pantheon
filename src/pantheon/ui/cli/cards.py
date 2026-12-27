@@ -22,10 +22,12 @@ type Card = dict[str, Any]
 
 LINK = re.compile(r"\[\[([a-z0-9_]+)\|([^\[\]|]+)\]\]")
 # Words the writing standard bans, and shorthand (docs/specs/ability-text.md). A skill's kind keeps its name
-# (Strike, Ward, Guard). The tests hold every card to it, and scripts/skill_design.py every new design.
+# (Strike, Ward, Guard), and a stat its modifier, "Vigor +3" (D-259). The tests hold every card to it, and
+# scripts/skill_design.py every new design.
 BANNED = re.compile(
     r"\b(blows?|strikes?|struck|guards?|guarded|wards?|exchanges?|held|clean|lands?|triumphs?|checks?|"
-    r"tide|foe's guard|felled|Downed|overspend\w*|backlash)\b|\+\d|\bmax HP\b"
+    r"tide|foe's guard|felled|Downed|overspend\w*|backlash)\b|\bmax HP\b|"
+    r"(?<!Vigor )(?<!Agility )(?<!Intellect )(?<!Resolve )(?<!Presence )\+\d"
 )
 _HOLDERS = (dict, list, tuple)  # What screen data may keep more data in; it is what becomes JSON.
 OUTCOME_NAMES = {  # Best to worst.

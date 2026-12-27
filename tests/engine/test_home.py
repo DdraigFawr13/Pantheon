@@ -20,6 +20,7 @@ from pantheon.ui.cli.app import ledger_lines, offer_choices, offer_terms, settle
 from pantheon.world.loader import _home_problems
 from tests.conftest import WORLD
 from tests.engine import test_magic
+from tests.engine.test_companion import without_modifier
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 from tests.engine.test_trust import deed, next_day, who
 
@@ -69,7 +70,12 @@ def test_no_home_changes_nothing() -> None:
             assert p.pop("prices") == 2 and p.pop("bars") == 2  # New prices and slower levels (D-256).
             assert p.pop("growth") == 1  # Skills that grow as they are used (D-258).
             assert p.pop("deeds") == 1  # New skills for big deeds (D-256).
-    assert played == json.loads(BASELINE.read_text(encoding="utf-8"))
+    recorded = json.loads(BASELINE.read_text(encoding="utf-8"))
+    for (kind, p), (_, was) in zip(played, recorded, strict=True):
+        if kind == "check_resolved":  # Told as a modifier, its chance in whole steps of 5 (D-259).
+            without_modifier(p)
+            assert abs(p["chance"] - was.pop("chance")) <= 2 and p.pop("chance")
+    assert played == recorded
 
 
 def of(sim: Simulation, kind: str) -> list[dict[str, Any]]:

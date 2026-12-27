@@ -119,19 +119,15 @@ from pantheon.engine.paths import choose_path, path_missed, path_name
 from pantheon.engine.preview import (
     ODDS_MARKER,
     ask_first,
-    chance,
     fix_terms,
-    low,
+    modifier,
     never_rolls,
     new_weave,
     offer_trick,
     preview_text,
-    reason_lines,
-    reasons,
     shown_event,
     stamp_odds,
     strip_markers,
-    worse_than,
 )
 from pantheon.engine.progression import (
     absorb_shard,
@@ -255,6 +251,8 @@ from pantheon.ui.cli.app import (
     inspect_option,
     ledger_lines,
     menu_price,
+    menu_tag,
+    modifier_lines,
     oath_list,
     odds_text,
     offer_choices,
@@ -928,7 +926,7 @@ class Session:
         preview_only = False
         price_first = False
         tap = WEAVE_TAP.fullmatch(player_input.strip()) if option is None else None
-        if tap is not None:  # A known weave's row: its price and odds were on it, so it rolls (MA.S4).
+        if tap is not None:  # A known weave's row: its price and modifier were on it, so it rolls (MA.S4).
             try:
                 chosen = weave_move(state, data, int(tap.group(1)))
             except Rejected as exc:
@@ -946,19 +944,11 @@ class Session:
                 except Rejected:  # Closed since, as by a price too high now: the referee rolls a fresh one.
                     chosen = None
             last = self.db.last_turn(tid)
-            if (
-                chosen is not None
-                and state.fight is None
-                and (
-                    option not in self._side(self.shown_path, tid, last).get("shown", [])
-                    or offers.asks_first(chosen)
-                    or jobs.last_chance(state, data, chosen)
-                    or worse_than(state, data, chosen, action.label) is not None
-                    or low(state, data, chosen)
-                )
-            ):
-                preview_only = True  # Its odds were never on screen, or something grave is at stake (MF8.S4).
-            if chosen is not None and chosen.get("trick"):  # Its odds and card were on the choice (D-254).
+            if chosen is not None and state.fight is None:
+                shown = option in self._side(self.shown_path, tid, last).get("shown", [])
+                # Its modifier was never on screen, or something is at stake or has changed (MF8.S4, D-259).
+                preview_only = not shown or self._asks_first(tid, state, chosen, action.label) is not None
+            if chosen is not None and chosen.get("trick"):  # Its card was on the choice (D-254).
                 chosen = {**chosen, "confirmed": True}
             if chosen is not None and chosen.get("weave"):  # Its price is asked for only once (D-232).
                 chosen, price_first = {**chosen, "confirmed": True}, new_weave(chosen, state)
@@ -982,13 +972,13 @@ class Session:
         elif trait is not None:
             self.companion_step("trait" if trait == "on" else "trait-off")
         pending = Pending(tid, self.db.last_turn(tid) + 1, player_input, None if preview_only else chosen)
-        if option is not None and breaks is not None:  # Always the price first, and any odds (Oath S5).
+        if option is not None and breaks is not None:  # Always the price first, and any roll (Oath S5).
             pending.breaks, pending.chosen_check, pending.preview = breaks, None, chosen
         elif preview_only and chosen is not None:
             locked = self._locked(pending, chosen, state)
-            pending.preview = ask_first(state, data, locked, player_input)
+            pending.preview = self._asks_first(tid, state, locked, player_input)
             if pending.preview is None:
-                pending.chosen_check = locked  # A Routine check rolls at once (D-051).
+                pending.chosen_check = locked  # Nothing about it needs the player's go (D-259).
         elif price_first and chosen is not None and self.still_works(chosen):
             pending.chosen_check, pending.preview = None, chosen
         run = self.replay(pending)
@@ -1307,9 +1297,9 @@ class Session:
                     f"[yellow]{escape(self.reject(pending, name, refusal_words(exc), args))}[/yellow]"
                 )
                 return
-            pending.preview = ask_first(run.sim.state, self.world.data, locked, pending.player_input)
+            pending.preview = self._asks_first(pending.timeline, run.sim.state, locked, pending.player_input)
             if pending.preview is None:
-                self.roll(pending, locked)  # A Routine check rolls at once, odds in its notice (D-051).
+                self.roll(pending, locked)  # Nothing about it needs the player's go (D-259).
                 run = self.replay(pending)
             self.save_pending(pending)
             self.next_step(pending, run)
@@ -1348,8 +1338,8 @@ class Session:
         )
 
     def weave_tool(self, pending: Pending, run: Replay, name: str, args: dict[str, Any]) -> None:
-        """A new weave never rolls on the narrator's word: its price and odds wait for the player's go, so it
-        is the turn's first check and comes without `confirmed` (MA.S4, D-050)."""
+        """A new weave never rolls on the narrator's word: its price and modifier wait for the player's go, so
+        it is the turn's first check and comes without `confirmed` (MA.S4, D-050)."""
         reason = None
         if args.get("confirmed"):
             reason = (
@@ -1592,14 +1582,14 @@ class Session:
         else:
             narration, shown = self.stamp_odds(pending.narration, run.sim.state)
             if shown:  # So the page can say why, long after this step (D-188).
-                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown))
+                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown, narration))
         if pending.narration is None or not run.sim.suggested:
             wayback.ensure(run.sim)  # An engine-written turn still offers the way back (M4.S3, D-145).
             trial_fight.ensure(run.sim)
-            if trials.ensure(run.sim):  # And a Trial its approaches, with their odds (MF8.S10).
+            if trials.ensure(run.sim):  # And a Trial its approaches, each marked (MF8.S10).
                 told = f"{narration}\n\n{trials.offer_lines(run.sim.state)}"
                 narration, shown = self.stamp_odds(told, run.sim.state)
-                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown))
+                run.sim.emit("odds_shown", shown_event(run.sim.state, self.rules.data, shown, narration))
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
@@ -1774,7 +1764,7 @@ class Session:
         saved = RngStreams.from_state(self.db.rng_state(kept.timeline), self.db.seed(kept.timeline))
         return kept if run.sim.rng.state() != saved.state() else None
 
-    # Odds without an option menu (D-050).
+    # Modifiers without an option menu (D-050).
 
     def _locked(self, pending: Pending, check: dict[str, Any], state: GameState) -> dict[str, Any]:
         """A stat's first preview this turn fixes its terms, kept beside the save across `abandon`."""
@@ -1784,9 +1774,12 @@ class Session:
         self._write_side(self.previews_path, pending.timeline, pending.turn, seen)
         return locked
 
-    def chance(self, state: GameState, check: dict[str, Any]) -> str:
+    def _asks_first(
+        self, tid: str, state: GameState, check: dict[str, Any], said: str
+    ) -> dict[str, Any] | None:
+        """The card this check waits on, judged with the scene the player has just read (D-259)."""
         assert self.world.data is not None
-        return chance(state, self.world.data, check)
+        return ask_first(state, self.world.data, check, said, self.db.last_scene(tid))
 
     def preview_text(self, state: GameState, check: dict[str, Any]) -> str:
         assert self.world.data is not None
@@ -1810,7 +1803,7 @@ class Session:
         stakes = offers.stakes(pending.preview)
         self.console.print(f"Preview: {escape(self.preview_text(state, pending.preview))}")
         assert self.world.data is not None
-        for line in reason_lines(state, self.world.data, pending.preview):
+        for line in modifier_lines(state, self.world, pending.preview):
             self.console.print(f"  {escape(line)}")
         more = woven_lines(state, self.world.data, pending.preview)
         for line in more or trick_lines(state, self.rules, pending.preview):
@@ -1907,6 +1900,13 @@ class Session:
             turn = f"-{self.dropped(tid) or ''}"
         return f"{tid[:8]}:{events}:{turn}"
 
+    def modifier_rows(self, state: GameState, check: dict[str, Any] | None) -> dict[str, Any]:
+        """A choice's modifier for the page; its sum stands on the button already (D-259)."""
+        if check is None:
+            return {"sum": "", "parts": [], "says": []}
+        assert self.world.data is not None
+        return {**phone.modifier_rows(modifier(state, self.world.data, check)), "sum": ""}
+
     def screen_preview(self) -> dict[str, Any] | None:
         pending = self.load_pending()
         if pending is None or not pending.waiting:
@@ -1914,20 +1914,19 @@ class Session:
         state = self.preview_state(pending)
         assert self.world.data is not None
         if (shown := self.trial_card(pending, state)) is not None:
-            return {k: shown[k] for k in ("text", "stakes", "for", "against", "about") if k in shown}
+            return {k: shown[k] for k in ("text", "stakes", "about") if k in shown}
         price = breaking_price(self.world.data, pending.breaks) if pending.breaks else ""
         if pending.preview is None:
-            return {"text": price, "stakes": "", "for": "", "against": ""}
+            return {"text": price, "stakes": ""}
         text = self.preview_text(state, pending.preview)
-        why = reasons(state, self.world.data, pending.preview)
+        mine = modifier(state, self.world.data, pending.preview)
         card = woven_card(state, self.world.data, pending.preview)
         if is_trick(pending.preview) or WARNS in pending.preview:
             card = fight_card(state, self.rules, pending.preview)
         return {
             "text": f"{price}. {text}" if price else text,
             "stakes": offers.stakes(pending.preview),
-            "for": why.for_you,
-            "against": why.against,
+            **phone.modifier_rows(mine),
             **({"about": card} if card else {}),
         }
 
@@ -2049,7 +2048,7 @@ class Session:
             sim = take_back(self.db, tid, self.rules)
         except Rejected as exc:
             raise SessionError(f"Not now: {exc}.") from exc
-        # The older scene's odds are the ones on screen again, so its options may roll at once (D-050).
+        # The older scene's modifiers are the ones on screen again, so its options may roll at once (D-050).
         self._write_side(self.shown_path, tid, self.db.last_turn(tid), {"shown": sim.state.odds_shown})
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
@@ -2088,7 +2087,7 @@ class Session:
         return self.replay(pending).sim.state if pending.calls else self.db.load_state(pending.timeline)
 
     def stamp_odds(self, narration: str, state: GameState) -> tuple[str, list[int]]:
-        """Print each marked approach's odds where the narrator put it, by the same sum as the roll."""
+        """Print each marked approach's modifier where the narrator put it, by the same sum as the roll."""
         assert self.world.data is not None
         text, shown, missing = stamp_odds(narration, state, self.world.data)
         if missing:
@@ -2364,11 +2363,12 @@ class Session:
             out(f"[bold]Your {trial_name(state)} is ready.[/bold] The player may face it (`session trial`).")
         if state.fight is not None:  # A fight's moves stay on the menu beside the foes' intents (D-039).
             for number, action in enumerate(state.suggested, 1):
-                odds = odds_text(state, self.world, action) + promised(state, self.world, action)
-                tag = f"[bold]\\[{action.tag.upper()}{odds}][/bold] " if action.tag else ""
-                out(f"  {number}. {tag}{escape(action.label)}{menu_price(self.world, action)}")
+                out(
+                    f"  {number}. {menu_tag(state, self.world, action)}{escape(action.label)}"
+                    f"{menu_price(self.world, action)}"
+                )
                 if action.check is not None and self.world.data is not None:
-                    for line in reason_lines(state, self.world.data, action.check, bare=False):
+                    for line in modifier_lines(state, self.world, action.check, whole=False):
                         out(f"     {escape(line)}")
         offers = offer_choices(state, self.world)
         terms = offer_terms(state, self.world)
@@ -2760,10 +2760,10 @@ class Session:
                     "label": action.label,
                     "tag": _pill(self.world.data, action.tag),
                     "odds": odds.strip(),
-                    "why": reason_lines(state, self.world.data, action.check, bare=False)
-                    if action.check is not None
-                    else [],
-                    "detail": Text.from_markup(inspect_option(state, self.world, str(number))).plain,
+                    **self.modifier_rows(state, action.check),
+                    "detail": Text.from_markup(
+                        inspect_option(state, self.world, str(number), page=True)
+                    ).plain,
                     **({"about": now} if now else {"rule": move_rule(state, self.world.data, action.check)}),
                     **woven_choice(state, self.world.data, action.check),
                     "price": breaking_price(self.world.data, action.breaks) if action.breaks else "",
@@ -3031,9 +3031,7 @@ class Session:
                 {
                     **row,
                     "about": weave_card(state, data, row["skill"], row["weave"], row["cost"]),
-                    "why": reason_lines(state, data, weave_move(state, data, row["n"]), bare=False)
-                    if row["odds"]
-                    else [],
+                    **self.modifier_rows(state, weave_move(state, data, row["n"]) if row["odds"] else None),
                 }
                 for row in (known_weave_rows(state, data) if affinity.on(state) else [])
             ],
@@ -3735,7 +3733,7 @@ def add_parser(sub: Any) -> None:
         "--fate",
         choices=("ordinary", "fated"),
         default="ordinary",
-        help="affinity rules: fated gives better odds, with a floor (D-206)",
+        help="affinity rules: fated gives a better start, with a floor (D-206)",
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
@@ -3860,7 +3858,7 @@ def add_parser(sub: Any) -> None:
     steps.add_parser("hooks", help="consequences that may come back")
     screen = steps.add_parser("screen", help="write the game page's data as JSON")
     screen.add_argument("file")
-    inspect = steps.add_parser("inspect", help="one option's odds and stakes")
+    inspect = steps.add_parser("inspect", help="one option's modifier and stakes")
     inspect.add_argument("number")
     export = steps.add_parser("export", help="write the save as text")
     export.add_argument("file")

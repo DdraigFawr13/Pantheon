@@ -195,7 +195,7 @@ FIRST_IT = "It always works. You don't [[roll|roll]] for it, and it costs nothin
 FINDS_NOBODY = "That puts the foe you chose out of the fight, so your own move finds nobody."
 NO_MARKS = "Nothing else happens: an attack used this way loses the skill's other effects."
 AS_WELL = "You make your own move this turn as well, before any foe attacks."
-ON_TOP = "You make your own move this turn as well. The odds are for that move."
+ON_TOP = "You make your own move this turn as well. The number is for that move."
 
 
 def option_card(state: GameState, rules: Rules, action: Action) -> Card | None:
@@ -348,7 +348,7 @@ def _trick(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | None
 
 
 def trick_lines(state: GameState, rules: Rules, check: dict[str, Any] | None) -> list[str]:
-    """A trick's card as plain lines for a terminal; its odds stand above them."""
+    """A trick's card as plain lines for a terminal; its modifier stands above them."""
     made = fight_card(state, rules, check) if is_trick(check) else None
     return [plain(line) for line in made["does"]] if made is not None else []
 
@@ -419,8 +419,9 @@ def _falls(state: GameState, after: GameState, data: GameData, target: Foe) -> l
 
 
 def whose_odds(state: GameState, data: GameData, check: dict[str, Any] | None) -> str:
-    """Which foe a choice's odds are for while there are several, and the odds against the others where they
-    differ (D-240). Empty for a move at no foe, one that never rolls, and while nobody can see the foes."""
+    """Which foe a choice's modifier is for, where it is another one against others that stand (D-240,
+    D-259). Empty where it is the same for all, for a move at no foe, one that never rolls, and while nobody
+    can see the foes."""
     fight = state.fight
     if fight is None or not check or len(fight.reachable) < 2 or snowed(state) or is_trick(check):
         return ""
@@ -435,6 +436,8 @@ def whose_odds(state: GameState, data: GameData, check: dict[str, Any] | None) -
             continue  # This move can't go at that foe.
         if odds != mine:
             others.setdefault(odds, []).append(other.name)
+    if not others:
+        return ""
     return "; ".join([f" against {foe.name}", *(f"{o} against {listed(n)}" for o, n in others.items())])
 
 

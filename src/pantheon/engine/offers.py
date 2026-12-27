@@ -1,5 +1,5 @@
-"""What a scene offered with no roll, and what a check says beyond its odds (MF8.S4, D-224): the credit for
-the player's plan, what they added to such an offer, and that something grave is at stake."""
+"""What a scene offered with no roll, and what a check says beyond its modifier (MF8.S4, D-224): the credit
+for the player's plan, what they added to such an offer, and that something grave is at stake."""
 
 from __future__ import annotations
 
@@ -7,17 +7,19 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine.checks import Difficulty
+from pantheon.engine.checks import Difficulty, signed
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected
 
 MAX_SAID_WORDS = 12  # For `plan` and `added`, as for a suggested action.
 _ORDER = [*Difficulty]  # Easiest first.
 _FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # These set how hard it is.
-SEEN = "seen"  # On a check that waits because its odds are worse: the chance the scene showed (D-240).
+SEEN = "seen"  # On a check that waits because the modifier fell: the parts the scene showed (D-240, D-259).
+CHANGED = "changed"  # On one that is harder than the scene offered, after what the player added (D-259).
+WEAK = "weak"  # On one that waits because the character is bad at it (D-259).
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
 _AS_SHOWN = "as_shown"  # On one that kept the difficulty the last scene showed for it (D-242).
-_LATE_PLAN = "late_plan"  # On a cast whose plan came after its odds were shown (MF11.S5b).
+_LATE_PLAN = "late_plan"  # On a cast whose plan came after its card was shown (MF11.S5b).
 _CREDIT = ("plan", "without_plan")
 OTHER = "other"  # The `purpose` of an offered skill that does nothing `cast` takes it for (D-242).
 
@@ -53,24 +55,37 @@ def says(label: str, said: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class Idea:
-    """An approach the last scene printed the odds of (D-242)."""
+    """An approach the last scene printed the modifier of (D-242)."""
 
     n: int
     label: str
     check: dict[str, Any]
-    percent: int  # The chance the player read beside it.
+    percent: int  # The chance it had then, for the engine alone.
+    parts: tuple[tuple[str, int], ...] = ()  # Of the modifier the player read; empty in an older scene.
+
+    @property
+    def modifier(self) -> int | None:
+        return sum(n for _, n in self.parts) if self.parts else None
 
 
 def weighed(state: GameState) -> list[Idea]:
-    """The approaches the last scene gave odds for, in the order they stand. A fight's moves have their own
-    rules."""
+    """The approaches that roll and that the last scene marked, in the order they stand. A fight's moves
+    have their own rules."""
     if state.fight is not None:
         return []
     found = []
     for n, percent in sorted(state.odds_seen.items()):
         if n <= len(state.suggested) and (check := (action := state.suggested[n - 1]).check) is not None:
-            found.append(Idea(n, action.label, check, percent))
+            found.append(Idea(n, action.label, check, percent, tuple(state.mods_seen.get(n, ()))))
     return found
+
+
+def as_offered(state: GameState, idea: Idea | None, said: str) -> bool:
+    """Whether the player's move is that approach in the scene's own words, with nothing added."""
+    if idea is None:
+        return False
+    tag = state.suggested[idea.n - 1].tag
+    return plain(said) in (plain(idea.label), plain(f"{idea.label} {tag or ''}"))
 
 
 def idea_of(state: GameState, check: dict[str, Any], said: str) -> Idea | None:
@@ -84,13 +99,13 @@ def idea_of(state: GameState, check: dict[str, Any], said: str) -> Idea | None:
 
 
 def check_idea(state: GameState, check: dict[str, Any], said: str) -> None:
-    """The approach a check names is one the last scene showed the odds of."""
+    """The approach a check names is one that rolls and that the last scene marked."""
     if check.get("idea") and idea_of(state, check, said) is None:
         listed = "; ".join(i.label for i in weighed(state))
         raise Rejected(
             f"idea must be one of these, word for word: {listed}; or leave it out"
             if listed
-            else "the last scene showed no odds, so leave idea out"
+            else "the last scene marked nothing that rolls, so leave idea out"
         )
 
 
@@ -207,14 +222,18 @@ def stakes(check: dict[str, Any]) -> str:
 
 
 def card_words(check: dict[str, Any]) -> str:
-    """Why the card shows before the odds, a sentence each, or nothing."""
+    """Why the card shows before the roll, a sentence each, or nothing."""
     said = []
     if check.get("added"):
         said.append(f"You were offered this with no roll. What you added needs one: {_line(check['added'])}.")
     if check.get("grave"):
         said.append("If this fails, it can't be undone.")
     if check.get(SEEN):
-        said.append(f"Worse odds than the {check[SEEN]}% the scene showed.")
+        said.append(check[SEEN])
+    if check.get(CHANGED):
+        said.append("What you added makes this something else than the scene offered.")
+    if check.get(WEAK):
+        said.append("You are not good at this.")
     return " ".join(said)
 
 
@@ -222,14 +241,22 @@ def same_try(check: dict[str, Any]) -> str:
     """Why a new plan did not change the difficulty: the turn's first preview fixed it (D-050), or the scene
     had shown this approach's own (D-242). Or why a cast's new plan adds nothing."""
     if check.get(_LATE_PLAN):
-        return "You have seen these odds, so a new plan adds nothing this turn."
-    if check.get(_AS_SHOWN):
-        return "Same difficulty as the scene showed."
-    return "Same difficulty as your first try this turn." if check.get(_SAME_TRY) else ""
+        return "You have seen this card, so a new plan adds nothing this turn."
+    return "Rewording it doesn't make it easier." if check.get(_AS_SHOWN) or check.get(_SAME_TRY) else ""
 
 
-def plan_words(plan: str, difficulty: str, without: str) -> str:
-    """The credit a plan gets, on the card and on the dice line."""
-    if without == difficulty:
-        return f"{plan} (your plan helps)"
-    return f"{plan} (this is {difficulty} instead of {without})"
+def fell(was: tuple[tuple[str, int], ...], now: list[tuple[str, int]]) -> str:
+    """Why a modifier is lower than when the scene offered the move, with the parts that changed (D-259)."""
+    old, new = dict(was), dict(now)
+    less = [f"{name} {signed(n)}" for name, n in now if n < old.get(name, 0)]
+    less += [f"no {name} {signed(n)}" for name, n in was if n > 0 and name not in new]
+    what = f" ({', '.join(less)})" if less else ""
+    return (
+        f"Your modifier was {signed(sum(old.values()))} when the scene offered this. "
+        f"It is {signed(sum(new.values()))} now{what}."
+    )
+
+
+def plan_part(plan: str) -> str:
+    """The credit a plan gets, as a part of the modifier and on the dice line."""
+    return f"Your plan: {plan}"

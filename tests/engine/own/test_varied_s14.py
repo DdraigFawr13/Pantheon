@@ -242,7 +242,7 @@ def test_eng01_a_flurry_rolls_at_the_odds_it_shows() -> None:
         args = {"move": "attack", "stat": "vigor", "skill": "flurry", "target": "f1", "choice": choice}
         odds = check_terms(sim.state, DATA, args).odds
         assert odds is not None
-        chance[choice] = odds.shown
+        chance[choice] = odds.percent
     assert 25 <= chance[rules.TWO] - chance[rules.FOUR] <= 35  # The odds have a floor.
 
 

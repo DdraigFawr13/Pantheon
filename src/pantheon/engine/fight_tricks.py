@@ -1,7 +1,7 @@
 """Tricks in a fight: an idea with the place, a thing or a skill (MF16.S2, D-254; docs/specs/tricks.md).
 
 The narrator names facts and the engine grades them. A trick is checked and graded once, when it is typed or
-offered (`grade`, which reads the told scenes); from then on the card, the odds and the roll read what was
+offered (`grade`, which reads the told scenes); from then on the card, the modifier and the roll read what was
 stored, and `check` looks at the state alone. The sizes are in `world/data/fight_tricks.yaml`.
 """
 
@@ -47,7 +47,7 @@ class Graded(BaseModel):
 
 
 class FightTrick(BaseModel):
-    """What the trick does and what it is done with. State facts only: the engine works out the odds."""
+    """What the trick does and what it is done with. State facts only: the engine judges the fit."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -343,7 +343,7 @@ def no_better(graded: Graded, first: Graded) -> Graded:
 
 def fit_of(trick: FightTrick, data: GameData) -> TrickFit:
     if trick.graded is None:
-        raise Rejected("a trick's odds are shown to the player before it rolls")
+        raise Rejected("a trick's card is shown to the player before it rolls")
     return rules(data).fits[trick.graded.fit]
 
 
@@ -353,7 +353,7 @@ def extra(trick: FightTrick | None, data: GameData, state: GameState) -> tuple[t
     held: list[tuple[str, int]] = []
     if trick is not None and trick.uses == "carried":
         held = [more for thing, more in ways.in_hand(state, data) if _same_thing(thing, called(trick))]
-    return (*((("Good fit", bonus),) if bonus else ()), *held[:1])
+    return (*((("It fits well", bonus),) if bonus else ()), *held[:1])
 
 
 # Doing it ---------------------------------------------------------------------------------------------------

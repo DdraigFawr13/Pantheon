@@ -208,7 +208,15 @@ def test_d237_s4_the_narrator_is_told_which_moves_rolled(rolled: list[bool], sai
 
 def test_d237_s4_no_result_card_for_a_fight_move_that_leaves_a_second() -> None:
     """The move list showed its odds already, as for any other fight move."""
-    check = {"check_id": "c1", "difficulty": "hard", "stat": "agility", "chance": 50, "outcome": "failure"}
+    check = {
+        "check_id": "c1",
+        "difficulty": "hard",
+        "stat": "agility",
+        "chance": 50,
+        "roll": 90,
+        "outcome": "failure",
+    }
+    check |= {"modifier": 6, "needed": 17}
     events: list[tuple[str, dict[str, Any]]] = [("check_resolved", check), ("extra_move_granted", {})]
     assert phone.roll_moment(events, True) is None
     second = {**check, "check_id": "c2"}

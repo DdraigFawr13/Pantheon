@@ -93,8 +93,10 @@ def test_d254_j1_a_typed_trick_shows_its_card_and_waits_for_go(table: Table) -> 
     table("begin", "I cut the chain of the chandelier over it")
     versions = [table.screen()["version"]]
     said = table.trick()
-    assert "Trick: iron chandelier. Agility, likely" in said or "Trick: the iron chandelier. Agility" in said
-    assert 'Good fit: "the links are rusted through"' in said and "Engine fight" not in said, said
+    assert "Trick: the iron chandelier. Agility +6" in said
+    assert 'It fits well +2 "the links are rusted through" helps.' in said and "Engine fight" not in said, (
+        said
+    )
     shown = table.screen()
     versions.append(shown["version"])
     assert "Trick" in shown["preview"]["text"]
@@ -102,7 +104,7 @@ def test_d254_j1_a_typed_trick_shows_its_card_and_waits_for_go(table: Table) -> 
     assert "If it works: Ash Hound" in does and "If it fails: nothing happens" in does
     assert table.saved() == before
     said = table("go")
-    assert "Engine fight" in said and '"Good fit", 10' in said, said
+    assert "Engine fight" in said and '"It fits well", 10' in said, said
     versions.append(table.screen()["version"])
     assert len(set(versions)) == 3
     table("abandon")
@@ -113,12 +115,13 @@ def test_d254_j1_backing_off_costs_nothing_and_rewording_wins_nothing(table: Tab
     table.turn(scene())
     before = table.saved()
     table("begin", "I drop the chandelier on it")
-    assert "Fair fit" in table.trick(helps=None)
+    plain = table.trick(helps=None)
+    assert "Agility +4" in plain and "fits" not in plain
     was = table.screen()["version"]
     table("abandon")
     assert table.saved() == before and table.screen()["version"] != was
     table("begin", "I drop the chandelier with its rusted chain on it")
-    assert "Fair fit, as you were shown first this turn." in table.trick()
+    assert "Agility +4" in table.trick()  # As they were shown first this turn.
     table("abandon")
 
 
@@ -132,7 +135,7 @@ def test_d254_j1_a_refused_trick_says_why_and_leaves_the_move_open(table: Table)
     assert not shown.get("preview")
     said = table("tool", "fight_move", json.dumps({**MOVE, "confirmed": True}))
     assert "without confirmed" in said and "Engine fight" not in said
-    assert "Good fit" in table.trick()  # The same turn still takes a sound one.
+    assert "It fits well +2" in table.trick()  # The same turn still takes a sound one.
     assert table.screen()["version"] != was
     table("abandon")
 
@@ -140,11 +143,11 @@ def test_d254_j1_a_refused_trick_says_why_and_leaves_the_move_open(table: Table)
 def test_d254_j8_a_picked_trick_rolls_at_once_at_the_odds_shown(table: Table) -> None:
     table.turn(scene(), OFFER, GUARD, TALK)
     row = table.screen()["options"][0]
-    assert row["label"] == OFFER["label"] and "Good fit" in " ".join(row["about"]["does"])
-    odds = int("".join(c for c in row["odds"] if c.isdigit()))
+    assert row["label"] == OFFER["label"] and ["It fits well", 2] in [list(p) for p in row["parts"]]
+    shown = int(row["odds"].split("+")[1])
     said = table("begin", "--option", "1")
     assert "Engine fight" in said and "Preview" not in said, said
-    assert f"{odds}%" in said or f"{odds} %" in said or f'"chance": {odds}' in said, said
+    assert f'"modifier": {shown}' in said, said
 
 
 def test_d254_j8_a_trick_quotes_scenes_from_the_whole_fight(table: Table) -> None:
@@ -159,7 +162,7 @@ def test_d254_j8_a_trick_quotes_scenes_from_the_whole_fight(table: Table) -> Non
         assert any("chandelier" in t for t in told)
         assert not any("chandelier" in t for t in db.told_scenes(tid, 2, fighting=False))
     table("begin", "I drop the chandelier on it")
-    assert "Good fit" in table.trick()
+    assert "It fits well +2" in table.trick()
 
 
 def test_d254_j9_the_player_is_told_once_that_ideas_work(table: Table) -> None:
@@ -194,7 +197,7 @@ def test_d254_play_in_the_terminal_shows_the_card_and_asks(table: Table, tmp_pat
     client = MockClient([call, call, prose, acts, *narration()])
     assert main(argv, ask=scripted(lines), client=client) == 0
     out = " ".join(table.capsys.readouterr().out.split())
-    assert out.count("Good fit: ") == 2 and "You back off" in out and "If it works: Ash Hound" in out
+    assert out.count("It fits well +2") == 2 and "You back off" in out and "If it works: Ash Hound" in out
     assert "Used up for this fight's tricks:" in out or "The trick fails" in out or "(Agility" in out
     assert PROSE  # The scripts share one scene.
 

@@ -9,7 +9,7 @@ import pytest
 
 from pantheon.engine import checks, offers, preview
 from pantheon.engine.checks import Approach, CheckRequest, Difficulty, Outcome, check_odds
-from pantheon.engine.preview import fix_terms, preview_text, reasons
+from pantheon.engine.preview import fix_terms, modifier, preview_text
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_preview, check_said, check_terms, used_already
@@ -45,7 +45,7 @@ def terms(sim: Simulation, asked: dict[str, Any], said: str, seen: Any = None) -
 
 @pytest.mark.parametrize(
     ("chance", "with_plan"),
-    [(35, 45), (60, 70), (75, 85), (76, 85), (84, 85), (85, 85), (90, 90), (110, 110)],
+    [(35, 45), (60, 70), (75, 85), (80, 85), (85, 85), (90, 90), (110, 110)],
 )
 def test_eng04_a_plan_adds_ten_and_never_lifts_a_chance_past_85(chance: int, with_plan: int) -> None:
     asked = CheckRequest(Difficulty.ROUTINE, 35, 0, 1, 1, Approach.OTHER, bonus=chance - 60, planned=True)
@@ -58,7 +58,8 @@ def test_eng04_a_planned_check_rolls_at_the_odds_the_card_shows() -> None:
     plain, planned = check("presence"), check("presence", **ROPE)
     assert odds(sim.state, planned) == odds(sim.state, plain) + checks.PLAN_ADDS
     found = check_terms(sim.state, DATA, planned)
-    assert sum(n for _, n in preview.parts(sim.state, DATA, found)) + 60 == found.odds.chance
+    mine = modifier(sim.state, DATA, planned)
+    assert sum(n for _, n in mine.parts) == mine.total == found.odds.modifier
     shown = odds(sim.state, planned)
     done = apply_tool(sim, "request_check", planned)
     assert done.accepted, done.reason
@@ -69,12 +70,12 @@ def test_eng04_a_planned_check_rolls_at_the_odds_the_card_shows() -> None:
 def test_nar08_the_credit_of_a_plan_that_adds_is_read_once() -> None:
     sim = scene(WAIT)
     asked = terms(sim, check("presence", **ROPE), "I throw the rope")
-    why = reasons(sim.state, DATA, asked)
-    assert why.for_you.startswith("the rope around the beam (your plan helps)")
-    assert why.for_you.count("rope") == 1
+    mine = modifier(sim.state, DATA, asked)
+    assert mine.parts[1] == ("Your plan: the rope around the beam", 2)
+    assert str(mine.parts).count("rope") == 1
     apply_tool(sim, "request_check", asked)
     notice = check_notice(of(sim.events, "check_resolved")[0])
-    assert notice.count("rope") == 1 and "(your plan helps)" in notice and "instead of" not in notice
+    assert notice.count("rope") == 1 and "(Your plan: the rope around the beam +2)" in notice
 
 
 def test_nar08_a_plan_with_nothing_left_to_add_gets_no_credit() -> None:
@@ -83,7 +84,7 @@ def test_nar08_a_plan_with_nothing_left_to_add_gets_no_credit() -> None:
     asked = check("presence", **ROPE)
     assert odds(sim.state, asked) >= checks.PLAN_MOST
     assert "plan" not in terms(sim, asked, "I throw the rope")
-    assert "rope" not in reasons(sim.state, DATA, asked).for_you
+    assert "rope" not in str(modifier(sim.state, DATA, asked).parts)
     apply_tool(sim, "request_check", asked)
     assert "plan" not in of(sim.events, "check_resolved")[0]
 
@@ -108,7 +109,7 @@ def test_eng04_a_plan_that_moved_the_task_a_step_adds_no_ten() -> None:
     fixed = terms(sim, asked, "I show him the rope")
     assert fixed["without_plan"] == "hard" and odds(sim.state, fixed) == odds(sim.state, check("presence"))
     assert odds(sim.state, fixed) == sim.state.odds_seen[1] + 20
-    assert "routine instead of hard" in reasons(sim.state, DATA, fixed).for_you
+    assert modifier(sim.state, DATA, fixed).parts[1] == ("Your plan: the rope around the beam", 4)
 
 
 def test_nar08_an_idea_offered_with_its_plan_keeps_what_the_plan_adds() -> None:
@@ -127,7 +128,7 @@ def test_d050_a_plan_first_named_after_backing_off_comes_too_late() -> None:
         for _ in range(3):  # However often it is asked.
             fixed = terms(sim, {**check("presence", **ROPE), **idea}, "I show him the rope", seen)
             assert "plan" not in fixed and odds(sim.state, fixed) == odds(sim.state, check("presence"))
-            assert "Same difficulty as" in preview_text(sim.state, DATA, fixed)
+            assert "Rewording it doesn't make it easier." in preview_text(sim.state, DATA, fixed)
 
 
 def test_d050_a_plan_named_at_the_first_try_keeps_its_bonus_after_backing_off() -> None:
@@ -142,15 +143,12 @@ def test_eng04_a_check_on_fixed_terms_takes_no_plan(fixed: dict[str, Any]) -> No
     assert not done.accepted
 
 
-def test_nar08_a_plan_that_lifts_a_low_roll_to_fifty_takes_the_question_away() -> None:
+def test_nar08_a_plan_that_makes_up_for_a_weak_side_takes_the_question_away() -> None:
     sim = scene(WAIT)
-    asked = check("agility", tier=2)
-    sim.state.stats["agility"] = next(
-        n for n in range(20, 90) if not sim.state.stats.update(agility=n) and odds(sim.state, asked) == 40
-    )
+    asked = check("agility")
+    sim.state.stats["agility"] = 20  # Below 4 for each Tier, so the game stops them (D-259).
     assert preview.ask_first(sim.state, DATA, asked, "I jump") is not None
     planned = terms(sim, {**asked, **ROPE}, "I jump with the rope")
-    assert odds(sim.state, planned) == 50
     assert preview.ask_first(sim.state, DATA, planned, "I jump with the rope") is None
 
 

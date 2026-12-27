@@ -14,7 +14,7 @@ def run(capsys: Any, *args: str) -> tuple[int, str]:
 
 def test_roll_uses_the_engine_rules_and_is_seeded(capsys: Any) -> None:
     code, out = run(capsys, "roll", "--stat", "35", "--difficulty", "hard", "--count", "3", "--seed", "4")
-    assert code == 0 and "chance 40% shown" in out and out.count("rolled") == 3
+    assert code == 0 and "modifier +4, needed 17 (40 in 100)" in out and out.count("(d100 ") == 3
     assert (
         run(capsys, "roll", "--stat", "35", "--difficulty", "hard", "--count", "3", "--seed", "4")[1] == out
     )
@@ -22,8 +22,8 @@ def test_roll_uses_the_engine_rules_and_is_seeded(capsys: Any) -> None:
 
 def test_roll_shows_a_bonus_and_a_settled_tier_gap(capsys: Any) -> None:
     plain = run(capsys, "roll", "--stat", "35")[1]
-    assert "chance 60% shown" in plain
-    assert "chance 70% shown" in run(capsys, "roll", "--stat", "35", "--bonus", "10")[1]
+    assert "modifier +4, needed 13 (60 in 100)" in plain
+    assert "modifier +6, needed 13 (70 in 100)" in run(capsys, "roll", "--stat", "35", "--bonus", "10")[1]
     code, out = run(capsys, "roll", "--tier", "4", "--challenge", "1")
     assert code == 0 and "settled by the tier gap" in out and "no roll: success" in out
     assert run(capsys, "roll", "--tier", "9")[0] == 1

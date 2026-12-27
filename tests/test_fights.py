@@ -1,5 +1,6 @@
 """A fight through the CLI, with scripted input and MockClient: the owner's path (D-039)."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -61,7 +62,7 @@ def test_eng12_picking_a_suggested_move_rolls_it_without_a_referee(tmp_path: Pat
     script = opened(fight_turn(START), [prose, LLMReply(tool_calls=(suggest,))])
     _, state, tid = play(tmp_path, [*STARTED, "I draw on it", "2", "/quit"], script)
     out = capsys.readouterr().out
-    assert "[VIGOR" in out
+    assert re.search(r"Vigor \+\d", out)
     assert state.checks_made == 1
     with Database.open(tmp_path / "game.db") as db:
         check = next(e for e in db.events(tid) if e["type"] == "check_resolved")

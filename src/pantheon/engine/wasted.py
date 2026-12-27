@@ -16,7 +16,7 @@ from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import FightMove, check_preview, own_stat, skill_price
 from pantheon.engine.traits import skill_data
 
-WARNS = "warns"  # On a fight move that waits: what the player is told before the odds.
+WARNS = "warns"  # On a fight move that waits: what the player is told before it rolls.
 _OWN_WAY = ("long", "weave", "talent", "trait", "rare", "choice", "grown", "talent_says")  # Decide for
 # themselves what the hit does, so nothing is foretold of them here.
 

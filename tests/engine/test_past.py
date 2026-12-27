@@ -382,7 +382,7 @@ def test_eng01_a_grave_holds_one_charm_that_helps_outside_fights_only() -> None:
     sim.emit("item_unequipped", {"slot": "charm"})
     assert worn - check_preview(sim.state, DATA, check).chance == 5
     sim.emit("item_equipped", {"slot": "charm", "item": "lore_keepsake"})
-    assert ("Lore keepsake", 5) in bonuses(sim.state, DATA, "intellect", None, category="lore")
+    assert ("Your lore keepsake", 5) in bonuses(sim.state, DATA, "intellect", None, category="lore")
     call(
         sim, "start_fight", foes=[{"name": "Thug", "tier": 1, "threat": "minion", "person": True}], reason="x"
     )

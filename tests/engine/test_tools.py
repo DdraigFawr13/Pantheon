@@ -162,7 +162,7 @@ def test_eng09_check_returns_engine_values_and_records_outcome() -> None:
     assert result.accepted and result.data["check_id"] == "c1"
     event = next(p for t, p in sim.events if t == "check_resolved")
     assert event["skill_rank"] == 1
-    assert event["chance"] == 40 + (29 - 35) // 5 + 5
+    assert event["modifier"] == 5 and event["chance"] == 45  # An edge of -2 and a rank's 5: +1 on Tier 1.
     assert event["roll"] is not None
 
 

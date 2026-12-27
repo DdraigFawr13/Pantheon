@@ -416,5 +416,5 @@ def test_eng01_the_ledger_line_names_a_beasts_check_bonus(skill: str, named: lis
     call(sim, "request_check", stat="resolve", difficulty="hard", challenge_tier=1, skill=skill)
     event = next(p for t, p in sim.events if t == "check_resolved")
     assert event.get("bonuses") == named
-    assert check_notice(event).endswith("(for you: Good Nose)***") == (named is not None)  # In words, D-188.
+    assert event["modifier"] == (5 if named else 3) and f" + {event['modifier']} = " in check_notice(event)
     assert sim.check_requests[event["check_id"]].bonus == (10 if named else 0)

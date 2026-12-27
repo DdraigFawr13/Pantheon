@@ -1,8 +1,10 @@
-"""One home for D-050 and D-051: the preview rule, the stat lock and the closing-thought odds."""
+"""One home for D-050 and D-259: the stop rule, the stat lock and the closing thought's modifiers."""
 
-from pantheon.engine.checks import odds_words
-from pantheon.engine.preview import chance, lock, needs_preview, preview_text, stamp_odds
-from pantheon.engine.state import Action
+import pytest
+
+from pantheon.engine.checks import signed
+from pantheon.engine.preview import NOT_SEEN, ask_first, chance, lock, modifier, preview_text, stamp_odds
+from pantheon.engine.state import Action, GameState
 from pantheon.engine.tools import check_preview
 from tests.conftest import WORLD
 from tests.narrator.test_loop import sworn_state
@@ -12,9 +14,42 @@ DATA = WORLD.data
 HARD = {"stat": "agility", "difficulty": "hard", "challenge_tier": 0, "stakes": "a fall"}
 
 
-def test_nar08_only_hard_or_harder_checks_preview() -> None:
-    assert needs_preview(HARD) and needs_preview({**HARD, "difficulty": "heroic"})
-    assert not needs_preview({**HARD, "difficulty": "routine"})
+SCENE = "The top stones were small. The big ones had locked together under them. It was cold."
+SIGN = "the big ones had locked together under them"
+
+
+@pytest.mark.parametrize(
+    ("check", "scene", "stops"),
+    [
+        ({**HARD, "sign": SIGN}, SCENE, False),  # The scene showed why it is hard.
+        ({**HARD, "sign": "the wall leans out"}, SCENE, True),
+        (HARD, SCENE, True),
+        ({**HARD, "sign": SIGN}, "", True),
+        ({**HARD, "difficulty": "routine"}, "", False),
+        ({**HARD, "difficulty": "heroic", "sign": SIGN}, SCENE, False),  # A bad chance alone never stops it.
+        ({**HARD, "sign": SIGN, "grave": True}, SCENE, True),
+        ({**HARD, "sign": SIGN, "added": "a jump at the end"}, SCENE, True),
+    ],
+)
+def test_nar08_a_typed_idea_stops_when_the_scene_has_not_shown_why(
+    check: dict, scene: str, stops: bool
+) -> None:
+    state, _ = sworn_state()
+    assert (chance_of(state, check) or 0) >= 4 * state.tier
+    assert (ask_first(state, DATA, check, "I climb", scene) is not None) is stops
+
+
+def chance_of(state: GameState, check: dict) -> int | None:
+    return check_preview(state, DATA, check).modifier
+
+
+def test_nar08_a_typed_idea_the_character_is_bad_at_stops_and_says_so() -> None:
+    state, _ = sworn_state()
+    weak = {**HARD, "difficulty": "routine"}
+    state.stats["agility"] = 5
+    assert (chance_of(state, weak) or 0) < 4 * state.tier
+    card = ask_first(state, DATA, weak, "I climb")
+    assert card is not None and "You are not good at this." in preview_text(state, DATA, card)
 
 
 def test_nar08_a_stats_first_preview_fixes_its_difficulty_and_tier_for_the_turn() -> None:
@@ -27,12 +62,14 @@ def test_nar08_a_stats_first_preview_fixes_its_difficulty_and_tier_for_the_turn(
     assert lock(seen, other) == other and set(seen) == {"agility", "presence"}
 
 
-def test_d036_chance_and_preview_text_come_from_the_roll_calculation() -> None:
+def test_d036_the_modifier_comes_from_the_roll_and_the_card_gives_no_difficulty() -> None:
     state, _ = sworn_state()
-    shown = check_preview(state, DATA, HARD).shown
-    assert shown is not None
-    assert chance(state, DATA, HARD) == odds_words(shown)  # The word with its number (D-237).
-    assert preview_text(state, DATA, HARD) == f"Agility check, hard: {odds_words(shown)}"
+    odds = check_preview(state, DATA, HARD)
+    assert odds.modifier is not None
+    assert chance(state, DATA, HARD) == signed(odds.modifier)
+    assert modifier(state, DATA, HARD).sum == f"Agility {signed(odds.modifier)}"
+    assert preview_text(state, DATA, HARD) == NOT_SEEN
+    assert preview_text(state, DATA, {**HARD, "sign": "the wall leans out"}) == "The wall leans out."
 
 
 def test_d050_stamp_odds_prints_each_marked_approach_and_removes_strays() -> None:

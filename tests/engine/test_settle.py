@@ -10,7 +10,7 @@ from pantheon.engine import bestiary, vows
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import _end_exchange
 from pantheon.engine.loot import foe_xp
-from pantheon.engine.preview import reasons
+from pantheon.engine.preview import modifier
 from pantheon.engine.state import Creature, GameState, Job
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import check_preview
@@ -326,7 +326,7 @@ def test_gam02_mf2_s2_the_reasons_beside_a_settle_name_what_the_character_knows(
     sim = fight(WOLF)
     sim.state.creatures["wolf"] = Creature(name="wolf", tier=1, down=10)
     check = {"move": "settle", "stat": "presence", "target": "f1"}
-    assert reasons(sim.state, DATA, check).for_you == "Mastered foe"
+    assert "Mastered foe" in dict(modifier(sim.state, DATA, check).parts)
 
 
 # What makes it easier (MF16.S18, D-251).
@@ -356,7 +356,7 @@ def test_eng01_mf16_s18_a_pinned_or_disarmed_foe_is_easier_to_talk_down(conditio
     assert percent(sim) == before + 10  # Both together count once.
     assert percent(sim, target="f2") == other
     named = max(conditions).capitalize()
-    assert f"{named} foe" in reasons(sim.state, DATA, SETTLE).for_you
+    assert f"{named} foe" in dict(modifier(sim.state, DATA, SETTLE).parts)
     sim.state.fight.foes[0].conditions = dict.fromkeys(conditions, 0)  # type: ignore[union-attr]
     assert percent(sim) == before
 
@@ -375,7 +375,7 @@ def test_eng01_mf16_s18_a_really_good_offer_adds_ten_and_says_why() -> None:
     sim = hungry()
     before = percent(sim)
     assert percent(sim, offer=OFFER) == before + 10
-    assert "Really good offer" in reasons(sim.state, DATA, {**SETTLE, "offer": OFFER}).for_you
+    assert "Really good offer" in dict(modifier(sim.state, DATA, {**SETTLE, "offer": OFFER}).parts)
     card = str(fight_card(sim.state, sim.rules, {**SETTLE, "offer": OFFER}))
     assert OFFER["wants"] in card and "10 more chances in 100" in card
     assert "wants what you offer" not in str(fight_card(sim.state, sim.rules, SETTLE))

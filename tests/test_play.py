@@ -210,9 +210,9 @@ def test_d050_play_stamps_closing_thought_odds_and_shows_no_menu(tmp_path: Path,
         saved = db.recent_turns(tid, 1)[0][1]
         assert db.last_turn(tid) == 1  # The bare number and inspect used no turn.
     # Level 1 means Tier 1: routine 60, (30 - 35) // 5 for Presence 30, and +20 against a Tier 0 obstacle.
-    assert "ask what it wants (Presence likely 79%), or back away (no roll)." in saved
+    assert "ask what it wants (Presence +4), or back away (no roll)." in saved
     out = capsys.readouterr().out
-    assert "1. Ask what it wants" not in out and "[PRESENCE" not in out  # No list outside a fight.
+    assert "1. Ask what it wants" not in out and "[Presence" not in out  # No list outside a fight.
     assert "Type what you do" in out and "There is no list outside a fight" in out
     assert "inspect works on fight moves" in out and "it may remember" not in out
 
@@ -241,7 +241,7 @@ def test_nar08_play_previews_a_hard_check_and_rolls_it_on_yes(tmp_path: Path, ca
     script = [*talk(), referee(HARD), *narration()[1:]]
     _code, _state, tid = play(tmp_path, [*started_game(), "I climb the wall", "y", "/quit"], script)
     out = capsys.readouterr().out
-    assert "Preview: Agility check, hard:" in out and "At stake: a fall" in out
+    assert "Preview: " in out and "Agility +" in out and "At stake: a fall" in out
     rolled = checks_in(tmp_path, tid)
     assert len(rolled) == 1 and rolled[0]["difficulty"] == "hard" and rolled[0]["stat"] == "agility"
     with Database.open(tmp_path / "game.db") as db:
@@ -275,7 +275,7 @@ def test_nar08_play_locks_a_stats_first_preview_for_the_turn(tmp_path: Path, cap
     lines = [*started_game(), "I climb the wall", "n", "I just hop up, it is easy", "n", "/quit"]
     _code, _state, tid = play(tmp_path, lines, script)
     out = capsys.readouterr().out
-    assert out.count("Preview: Agility check, hard:") == 2  # The rewording kept the first terms.
+    assert out.count("Preview: ") == 2  # The rewording kept the first terms.
     assert checks_in(tmp_path, tid) == []
 
 
@@ -676,9 +676,9 @@ def odds_state(level: int) -> GameState:
 def test_d036_a_settled_check_shows_sure_and_an_impossible_one_shows_no_chance() -> None:
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "x"}
     sure = Action(label="Walk the plank", check=check)
-    assert odds_text(odds_state(31), WORLD, sure) == " certain"
+    assert odds_text(odds_state(31), WORLD, sure) == " no roll"
     hopeless = Action(label="Lift the gate", check={**check, "challenge_tier": 5, "approach": "force"})
-    assert odds_text(odds_state(1), WORLD, hopeless) == " no chance"
+    assert odds_text(odds_state(1), WORLD, hopeless) == " Agility far beyond you"
     plain = Action(label="Wait")
     assert odds_text(odds_state(1), WORLD, plain) == ""
 
@@ -688,7 +688,7 @@ def test_d036_inspect_says_what_a_tag_rests_on_and_shows_sure_odds() -> None:
     check = {"stat": "agility", "difficulty": "routine", "challenge_tier": 0, "stakes": "the plank"}
     state.suggested = [Action(label="Walk the plank", check=check, tag="Held Line", cost="a splinter")]
     text = inspect_option(state, WORLD, "1")
-    assert "Rests on: Held Line" in text and "certain" in text
+    assert "Rests on: Held Line" in text and "No roll" in text and "far below you" in text
     assert "Cost or risk: a splinter" in text
 
 

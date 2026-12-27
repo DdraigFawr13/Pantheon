@@ -72,10 +72,10 @@ def test_d123_a_worn_charm_helps_its_check_and_one_is_worn_at_a_time() -> None:
     _give(sim, "silver_ring")
     _give(sim, "rifters_cloak")
     equip_item(sim, "silver_ring")
-    assert ["Silver ring", 5] in _check_bonuses(sim, "persuasion")
+    assert ["Your silver ring", 5] in _check_bonuses(sim, "persuasion")
     equip_item(sim, "rifters_cloak")
     assert sim.state.equipped["charm"] == "rifters_cloak"
-    assert not [b for b in _check_bonuses(turn(sim), "persuasion") if b[0] == "Silver ring"]
+    assert not [b for b in _check_bonuses(turn(sim), "persuasion") if b[0] == "Your silver ring"]
     assert_replays(sim)
 
 

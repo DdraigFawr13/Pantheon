@@ -1,8 +1,9 @@
-"""MF14.S1 (D-242): odds that keep their word. A check is compared only with the idea it is, a plan is
-credited only when it helped, a spell is offered at the odds it will roll, and a roll below 50 in 100 asks
-first."""
+"""MF14.S1 (D-242) and MF18.S10 (D-259): a scene keeps its word. A check is compared only with the idea it is,
+a plan is credited only when it helped, a spell is offered at the modifier it will roll with, and a bad chance
+alone never stops the game."""
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -50,39 +51,50 @@ def ask(sim: Simulation, asked: dict[str, Any], said: str) -> dict[str, Any] | N
     return preview.ask_first(sim.state, DATA, asked, said)
 
 
-# Worse odds, compared with the same idea --------------------------------------------------------------------
+# A lower modifier, compared with the same idea ----------------------------------------------------------
 
 
-@pytest.mark.parametrize("asks_at", [2, 3])
-def test_nar08_a_check_is_never_compared_with_an_unrelated_offer(asks_at: int) -> None:
+def weaker(sim: Simulation, stat: str) -> None:
+    """Something since the scene made the character worse at it."""
+    sim.state.stats[stat] = 20
+
+
+def test_nar08_a_check_is_never_compared_with_an_unrelated_offer() -> None:
     """As twice in the long voice test (`eval-2026-12-25-m.md`): a Presence move, Agility on offer."""
     sim = scene(CLIMB, WAIT)
-    sim.state.stats["agility"] = 90
-    sim.emit("odds_shown", preview.shown_event(sim.state, DATA, [1, 2]))
-    sim.state.stats["presence"] = 58 + asks_at  # Lower than the climb's, and above 50 in 100.
-    plea = check("presence")
-    assert preview.LOW_ODDS <= odds(sim.state, plea) < sim.state.odds_seen[1]
-    assert ask(sim, plea, "I beg her to open the gate") is None
+    weaker(sim, "agility")
+    card = ask(sim, check("presence"), "I beg her to open the gate")
+    assert card is None
 
 
 def test_nar08_nor_with_another_idea_on_the_same_stat() -> None:
     """Turn 39 of the rule bender: 35 in 100 "worse than" what was shown for asking somebody else."""
     sim = scene(TALK, WAIT)
-    harder = check("presence", "severe")
-    assert odds(sim.state, harder) < sim.state.odds_seen[1]
-    assert preview.worse_than(sim.state, DATA, harder, "I ask the duke himself") is None
+    weaker(sim, "presence")
+    assert preview.lower_than(sim.state, DATA, check("presence"), "I ask the duke himself") is None
 
 
 def test_nar08_the_idea_a_move_names_is_compared_in_the_players_words_or_the_narrators() -> None:
-    sim = scene(CLIMB, TALK)
-    seen, harder = sim.state.odds_seen[1], check("agility", "hard")
-    for asked, said in (
-        (harder, "Climb the wall, but blindfold"),
-        ({**harder, "idea": "climb the wall."}, "Up I go"),
-    ):
+    sim, plain = scene(CLIMB, TALK), check("agility")
+    was = checks.signed(sum(n for _, n in sim.state.mods_seen[1]))
+    weaker(sim, "agility")
+    now = preview.modifier(sim.state, DATA, plain)
+    for asked, said in ((plain, CLIMB["label"]), ({**plain, "idea": "climb the wall."}, "Up I go")):
         card = ask(sim, asked, said)
-        assert card is not None and card[offers.SEEN] == seen
-    assert preview.worse_than(sim.state, DATA, harder, "Up I go") is None
+        assert card is not None
+        told = f"Your modifier was {was} when the scene offered this. It is {checks.signed(now.total or 0)} "
+        assert card[offers.SEEN].startswith(f"{told}now (") and "Agility" in card[offers.SEEN]
+        assert card[offers.SEEN] in preview.preview_text(sim.state, DATA, card)
+    assert preview.lower_than(sim.state, DATA, plain, "Up I go") is None
+
+
+def test_nar08_an_idea_made_harder_by_what_the_player_added_asks_and_says_so() -> None:
+    sim = scene(CLIMB, TALK)
+    card = ask(sim, check("agility", "hard"), "Climb the wall, but blindfold")
+    assert card is not None and offers.SEEN not in card
+    assert "What you added makes this something else than the scene offered." in preview.preview_text(
+        sim.state, DATA, card
+    )
 
 
 def test_nar08_of_two_ideas_that_begin_alike_the_longer_one_is_meant() -> None:
@@ -97,7 +109,7 @@ def test_eng02_an_idea_nobody_showed_is_refused() -> None:
     sim = scene(CLIMB, WAIT)
     with pytest.raises(Rejected, match="word for word: Climb the wall; or leave it out"):
         check_said(sim.state, DATA, "I dig", {**check("agility"), "idea": "Wait for dark"})
-    with pytest.raises(Rejected, match="showed no odds"):
+    with pytest.raises(Rejected, match="marked nothing that rolls"):
         check_said(fresh()[0], DATA, "I dig", {**check("agility"), "idea": "Climb the wall"})
     check_said(sim.state, DATA, "I go up", {**check("agility"), "idea": "Climb the wall"})
 
@@ -125,7 +137,7 @@ def test_d050_an_idea_cannot_be_shopped_for_either() -> None:
     preview.fix_terms(sim.state, DATA, seen, check("presence", "severe"), "I threaten him")
     kept = preview.fix_terms(sim.state, DATA, seen, easier, "I bluff")
     assert kept["difficulty"] == "hard" and "plan" not in kept
-    assert offers.same_try(kept) == "Same difficulty as the scene showed."
+    assert offers.same_try(kept) == "Rewording it doesn't make it easier."
     # Its own first preview this turn stands too, with the plan it had.
     seen = {}
     first = preview.fix_terms(sim.state, DATA, seen, easier, "I bluff")
@@ -143,7 +155,7 @@ def test_nar08_the_session_keeps_an_ideas_odds_after_a_back_off(game: Game) -> N
     seen = game.state()[0].odds_seen[1]
     game("begin", "I threaten the reeve")
     _, out = game("tool", "request_check", json.dumps(check("presence", "severe", 3)))
-    assert "Preview: Presence check, severe" in out
+    assert "Preview: " in out and "severe" not in out.split("Preview: ")[1].lower()
     assert game("abandon")[0] == 0
     game("begin", "Talk the clerk round, gently")
     _, out = game("tool", "request_check", json.dumps(TALK["check"]))
@@ -186,28 +198,28 @@ def test_nar08_a_plan_that_changes_nothing_in_the_sum_gets_no_credit() -> None:
     assert not credited(sim, hopeless, "I shout at the god")
 
 
-# Below 50 in 100 --------------------------------------------------------------------------------------------
+# When a bad chance stops the game: never by itself ---------------------------------------------------
 
 
-def test_nar08_a_roll_below_fifty_asks_first_and_fifty_does_not() -> None:
-    sim, plain = scene(WAIT), check("agility", tier=2)
-    found = {}
-    for stat in range(5, 100):
-        sim.state.stats["agility"] = stat
-        found[odds(sim.state, plain)] = ask(sim, plain, "I jump") is not None
-    assert found[49] and not found[50]
-    assert all(asked is (percent < 50) for percent, asked in found.items())
+def test_nar08_a_bad_chance_alone_never_stops_an_idea_the_scene_offered() -> None:
+    """The card would give the odds away (D-259)."""
+    cliff = {"label": "Jump the gap", "check": check("agility", "heroic", 2)}
+    sim = scene(cliff, WAIT)
+    assert odds(sim.state, cliff["check"]) < 20
+    assert ask(sim, cliff["check"], "Jump the gap") is None
 
 
-def test_nar08_a_trials_step_has_its_own_rule() -> None:
+def test_nar08_a_typed_step_of_a_trial_always_shows_its_card() -> None:
     sim = scene(WAIT)
-    step = check("agility", tier=2)
-    assert preview.low(sim.state, DATA, step)
-    assert not preview.low(sim.state, DATA, {**step, "trial": True})
+    assert ask(sim, check("agility"), "I jump") is None
+    step = {**check("agility"), "trial": True}
+    sim.state.stats["agility"] = 200
+    with pytest.raises(Rejected):  # Only inside a Trial, where tests/test_trial_d233.py plays it.
+        ask(sim, step, "I jump")
 
 
-@pytest.mark.parametrize(("tier", "asks"), [(1, False), (2, True)])
-def test_nar08_an_idea_picked_at_low_odds_asks_too(game: Game, tier: int, asks: bool) -> None:
+@pytest.mark.parametrize("tier", [1, 2])
+def test_nar08_an_idea_picked_at_low_odds_rolls_at_once(game: Game, tier: int) -> None:
     game.started()
     game("begin", "[Narrate the aftermath.]")
     game.narrate("She could jump <<ODDS 1>>, wait <<ODDS 2>>, or call out <<ODDS 3>>.")
@@ -215,22 +227,23 @@ def test_nar08_an_idea_picked_at_low_odds_asks_too(game: Game, tier: int, asks: 
     ways = [jump, WAIT, {"label": "Call out"}]
     assert game("tool", "suggest_actions", json.dumps({"actions": ways}))[0] == 0
     assert game("commit")[0] == 0
-    assert (game.state()[0].odds_seen[1] < 50) is asks
     code, out = game("begin", "--option", "1")
-    assert code == 0 and ("Preview: Agility check, routine" in out) is asks
-    assert ("Engine check" in out) is not asks
-    if asks:
-        assert "Engine check" in game("go")[1]
+    assert code == 0 and "Preview" not in out and "Engine check" in out
 
 
-def test_nar08_the_api_loop_asks_below_fifty_too() -> None:
+def test_nar08_the_api_loop_asks_for_what_no_scene_showed_too() -> None:
     sim = scene(WAIT)
-    client = MockClient([tools(call("request_check", **check("agility", tier=2)))])
+    hard = check("agility", "hard", sign="the far edge was wet")
+    client = MockClient([tools(call("request_check", **hard))])
     done = take_turn(client, WORLD, RULES, sim.state, sim.rng.state(), [], "I jump", 3, locks={})
     assert done.preview is not None and done.events == []
     client = MockClient([LLMReply(text=PROSE), SUGGEST])
     more: dict[str, Any] = {"locks": {}, "chosen_check": done.preview, "previewed": True}
     done = take_turn(client, WORLD, RULES, sim.state, sim.rng.state(), [], "I jump", 3, **more)
+    assert done.preview is None and any(kind == "check_resolved" for kind, _ in done.events)
+    client = MockClient([tools(call("request_check", **hard)), LLMReply(text=PROSE), SUGGEST])
+    told = {"told": ["She stopped. The far edge was wet."]}
+    done = take_turn(client, WORLD, RULES, sim.state, sim.rng.state(), [], "I jump", 3, locks={}, **told)
     assert done.preview is None and any(kind == "check_resolved" for kind, _ in done.events)
 
 
@@ -327,7 +340,7 @@ def test_nar08_an_offer_counts_how_the_person_it_names_sees_the_character() -> N
     sim = character("quiet_word")
     meet(sim, "Tam Orrey")
     way = {"label": "Talk Orrey into waiting", "check": check("presence")}
-    assert "how Tam Orrey sees the character changes these odds" in offer(sim, **way)
+    assert "how Tam Orrey sees the character changes this roll" in offer(sim, **way)
     assert offer(sim, **way, asks_nobody=True) == ""
     assert offer(sim, label=way["label"], check=check("presence", asks="Tam Orrey")) == ""
     assert offer(sim, label="Talk the clerk into waiting", check=check("presence")) == ""
@@ -347,6 +360,7 @@ def test_nar08_an_offer_counts_how_the_person_it_names_sees_the_character() -> N
         "She could climb [<<ODDS 1>>], or wait ( <<ODDS 2>> ).",
         "She could climb (Agility <<ODDS 1>>), or wait <<ODDS 2>>.",
         "She could climb (Agility likely 72%) <<ODDS 1>>, or wait <<ODDS 2>> (no roll).",
+        "She could climb (Agility +4) <<ODDS 1>>, or wait <<ODDS 2>>.",
         "She could climb <<ODDS 1>> (agility 58%), or wait (no roll) <<ODDS 2>>.",
     ],
 )
@@ -364,7 +378,7 @@ def test_nar04_brackets_that_are_the_storys_own_stay() -> None:
     text, _, _ = preview.stamp_odds(told, state, DATA)
     assert text.startswith("He nodded (no more than that), then she could (perhaps) climb (or fall (Agility")
     text, _, _ = preview.stamp_odds("(She could climb (<<ODDS 1>>)) and rest.", state, DATA)
-    assert text.startswith("(She could climb (Agility ") and text.endswith("%)) and rest.")
+    assert re.fullmatch(r"\(She could climb \(Agility \+\d+\)\) and rest\.", text)
     assert preview.strip_markers("Wait (no roll), or run (<<ODDS 2>>).") == "Wait, or run."
 
 

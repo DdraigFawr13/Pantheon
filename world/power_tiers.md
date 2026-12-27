@@ -23,6 +23,16 @@ tier_gap = actor_tier - challenge_tier
 
 Difficulty: **Routine 60, Hard 40, Severe 20, Heroic 0.**
 
+**What the player reads** is the same sum on a d20, and never the chance: `d20 + modifier >= needed`.
+
+```
+d20 = 21 - ceil(roll / 5)
+modifier = round((stat_edge + 5 * skill_rank + bonuses) / 5) + 4 * actor_tier
+needed = 9 Routine, 13 Hard, 17 Severe, 21 Heroic, + 4 * challenge_tier
+```
+
+The modifier is rounded once, on the total, and the chance uses the rounded total, so both sums agree on every roll. A plan's help is part of the modifier and never changes what is needed.
+
 | Roll | Outcome |
 |---|---|
 | Under the chance by 30 or more | Triumph |

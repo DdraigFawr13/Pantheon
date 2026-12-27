@@ -58,14 +58,16 @@ def _block(state: GameState, data: GameData) -> list[str]:
 
 
 def _roll(state: GameState, data: GameData) -> list[str]:
-    number = "The number beside your odds is your chance, out of 100, of a Success or a Triumph. "
-    cost = "Up to 10 more in 100 give a Success at a cost."
-    twice = "When a skill gives you a second roll, the number counts it, and up to 19 more in 100 do."
+    twice = "When a skill gives you a second roll, the choice says so."
     return [
-        "The game rolls dice to see how well a move goes.",
+        "The game rolls a die with 20 sides to see how well a move goes, and adds your modifier: what your "
+        "stat, your skill, your gear and your Tier bring to it.",
+        "You see your modifier before you roll, but not how hard the thing is. The scene shows you that.",
         "The four results, from best to worst: Triumph, Success, Success at a cost (a weaker success), "
         "Failure.",
-        number + cost + (f" {twice}" if second_rolls(state, data) else ""),
+        "If the total is what you needed or more, you succeed. 6 more than that, or a 20 on the die, is a "
+        "Triumph. 1 or 2 too few is a Success at a cost.",
+        *([twice] if second_rolls(state, data) else []),
     ]
 
 

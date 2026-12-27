@@ -71,7 +71,7 @@ def test_d242_a_save_from_before_tells_the_two_things_without_the_name() -> None
 
 @pytest.mark.parametrize(
     ("outcome", "says"),
-    [("success", "certain, success, you are far above this"), ("failure", "no chance, failure, this is far")],
+    [("success", "no roll, success, you are far above this"), ("failure", "far beyond you, failure")],
 )
 def test_d242_a_settled_roll_says_who_is_far_above_whom(outcome: str, says: str) -> None:
     line = check_notice({"stat": "presence", "outcome": outcome, "automatic": True})

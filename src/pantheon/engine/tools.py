@@ -106,9 +106,9 @@ from pantheon.engine.checks import (
     check_odds,
     outcome_for,
     par,
+    plan_steps,
     resolve_check,
     risk_band,
-    second_adds,
 )
 from pantheon.engine.combat import (
     come_back,
@@ -242,8 +242,24 @@ def _said(text: str) -> str:
 Said = Annotated[str, AfterValidator(_said)]
 
 
+def _sign(text: str) -> str:
+    """The reason a thing is easy or hard, or nothing where it says a number or a grade: the turn goes on
+    without it, since a refusal costs the player a wait (D-259)."""
+    text = " ".join(re.sub(r"[*_`<>\[\]]", "", text).split()).strip(' ."\u201c\u201d')
+    graded = _DIGIT.search(text) or _GRADES.search(text)
+    return "" if graded or len(text.split()) > MAX_SIGN_WORDS else text
+
+
+MAX_SIGN_WORDS = 30
+_GRADES = re.compile(
+    r"\b(?:routine|hard|harder|hardest|severe|heroic|easy|easier|easiest|easily|difficult|difficulty|likely|"
+    r"unlikely|possible|impossible|certain|chances?|odds|modifier|roll|per ?cent)\b",
+    re.IGNORECASE,
+)
+
+
 class _Warned(_Args):
-    """What the player reads before a check rolls, besides its odds (MF8.S4)."""
+    """What the player reads before a check rolls, besides their modifier (MF8.S4)."""
 
     stakes: str = Field(
         default="",
@@ -253,7 +269,14 @@ class _Warned(_Args):
         default=False,
         description="True only when a failure could cost something that can't be put right: someone's life "
         "or freedom, a home, a bond. Never for coin, lost time, a wound or an awkward moment. The player "
-        "sees the odds and the stakes, and decides, before it rolls.",
+        "sees their modifier and the stakes, and decides, before it rolls.",
+    )
+    sign: Annotated[str, AfterValidator(_sign)] = Field(
+        default="",
+        description="The one plain thing, there to be seen, that makes this easy or hard. In a suggested "
+        "action: the scene's own words for it, copied exactly. For a move the player typed: the scene's "
+        "words if it showed the thing, else what the character sees now, in one short sentence. The player "
+        "reads it in place of any difficulty, so no number and no word such as hard, easy, likely or chance.",
     )
     added: Said = Field(
         default="",
@@ -263,9 +286,9 @@ class _Warned(_Args):
     )
     idea: str | None = Field(
         default=None,
-        description="When the player's move is, in other words, one of the approaches the last scene showed "
-        "odds for: that approach, word for word as the brief lists it. Leave it out for any other move. The "
-        "engine then compares the odds, and gives a plan its credit, against that approach.",
+        description="When the player's move is, in other words, one of the approaches the last scene "
+        "marked: that approach, word for word as the brief lists it. Leave it out for any other move. The "
+        "engine then keeps its difficulty, and gives a plan its credit, against that approach.",
     )
 
     @model_validator(mode="after")
@@ -317,7 +340,7 @@ class RequestCheck(_Warned, _Paid):
     approach: Approach = Field(default=Approach.OTHER, description="force for direct force, else other.")
     skill: str | None = Field(
         default=None,
-        description="A skill on the sheet that this very roll uses, if any. Its rank adds to the odds. "
+        description="A skill on the sheet that this very roll uses, if any. Its rank adds to the roll. "
         "For a spell, only when the roll is whether the spell itself works: one that has already worked, or "
         "that only sets up the talking or the climb this roll is for, is a plan, not the skill. A spell or "
         "stamina skill named here is paid for at its own price, and refused when too little is left.",
@@ -334,13 +357,13 @@ class RequestCheck(_Warned, _Paid):
     plan: Said = Field(
         default="",
         description="When something the player planned, prepared or brought makes this easier: that thing, "
-        "in a few plain words, such as the rope around the beam. The player reads it beside the odds. "
+        "in a few plain words, such as the rope around the beam. The player reads it beside their modifier. "
         "Only what they really set up, brought or thought of, never a plain try worded well.",
     )
     without_plan: Difficulty | None = Field(
         default=None,
         description="With plan: how hard this would be without it. Harder than difficulty when the plan made "
-        "it easier; routine when this was routine already, and the engine adds a little to the odds.",
+        "it easier; routine when this was routine already, and the engine adds a little to the roll.",
     )
     overcome: Literal["oath", "terrain", "divine_favor"] | None = Field(
         default=None, description="An Overcome Condition, for an action far above the character's tier."
@@ -387,7 +410,7 @@ class RequestCheck(_Warned, _Paid):
     asks: str | None = Field(
         default=None,
         description="A known person's name, when the character asks them for something with this check: "
-        "a favour, a secret, a better deal, to come along. How they see the character changes the odds, so "
+        "a favour, a secret, a better deal, to come along. How they see the character changes the roll, so "
         "a suggested action says it too.",
     )
     turned_on: bool = Field(
@@ -1260,8 +1283,8 @@ class FightMove(_Args):
     trick: FightTrick | None = Field(
         default=None,
         description="Only with move trick: what it does and what with. State the facts; the engine works out "
-        "the odds and shows them to the player before anything rolls. target is the foe it acts on, stat the "
-        "one that fits how it is done, skill one that is used in it.",
+        "how well it fits, and the player sees its card before anything rolls. target is the foe it acts on, "
+        "stat the one that fits how it is done, skill one that is used in it.",
     )
     offer: settle.Offer | None = Field(
         default=None,
@@ -1403,7 +1426,7 @@ class Cast(_Warned, _Paid):
     plan: Said = Field(
         default="",
         description="When something the player planned, prepared or brought helps the spell: that thing, in "
-        "a few plain words. It adds a little to the odds, and the player reads it beside them. Only what "
+        "a few plain words. It adds a little to the roll, and the player reads it there. Only what "
         "they really set up, brought or thought of, never a plain try worded well.",
     )
     weave: list[str] = Field(
@@ -1444,8 +1467,8 @@ class SuggestedAction(_Args):
     )
     check: RequestCheck | None = Field(
         default=None,
-        description="The check this action would roll, if it is uncertain; the game shows the odds and rolls "
-        "exactly this when picked. Omit it for talking, asking and looking, which never roll.",
+        description="The check this action would roll, if it is uncertain; the game shows the modifier and "
+        "rolls exactly this when picked. Omit it for talking, asking and looking, which never roll.",
     )
     purpose: str | None = Field(
         default=None,
@@ -1635,6 +1658,7 @@ def _check_request(
         outside=outside,
         sure=sure,
         no_failure=no_failure,
+        without=args.without_plan if args.plan and not cast else None,
         planned=outside
         and (
             bool(args.plan)
@@ -1717,7 +1741,7 @@ class CheckTerms:
     person: str | None = None  # Whom a request or a persuading cast is aimed at.
     in_fight: bool = False  # A fight move, whose tier is a foe's; a plain check suggested mid-fight is not.
     sure: str = ""
-    open_tier: bool = False  # A Trial's tier, which the player knows (D-223).
+    second: tuple[str, str] | None = None  # A second roll: which kind, and the skill that gives it (MF7).
 
 
 def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> CheckTerms:
@@ -1785,8 +1809,7 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
     plain = _on_own_stat(state, data, RequestCheck.model_validate(check))
     _named_price(state, data, plain)  # Refused here when it can't be paid.
     rested = _rested(state, data, plain)
-    terms = _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
-    return replace(terms, open_tier=plain.trial)
+    return _rolled_terms(state, data, plain, extra=rested, person=plain.asks)
 
 
 def _rested(state: GameState, data: GameData, args: RequestCheck) -> tuple[tuple[str, int], ...]:
@@ -1815,10 +1838,10 @@ def _rolled_terms(
     found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
     odds = check_odds(request)
     lucky = _luck(state, data, args, move, target)
+    second = None
     if lucky is not None and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
-        more = second_adds(request, odds.chance, twice=lucky[0] == own.TWICE)
-        odds, found = replace(odds, more=more), (*found, (lucky[2].name, more))
-    return CheckTerms(odds, args, request, found, person, in_fight)
+        second = lucky[0], lucky[2].name
+    return CheckTerms(odds, args, request, found, person, in_fight, second=second)
 
 
 def _luck(
@@ -1842,33 +1865,26 @@ def _roll(
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The roll, with a second one where a skill gives it: twice and the better counts, or again after a
     failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
-    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill, and
-    say what the second roll added to the odds even when it was not needed, as the odds did (D-237)."""
+    player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
     result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
     lucky = _luck(sim.state, sim.rules.data, args, move, target)
     if lucky is None or result.automatic:
         return result, {}
     kind, rule, row = lucky
-    odds = check_odds(request)
-    adds = (
-        {}
-        if odds.chance is None
-        else {"second_adds": second_adds(request, odds.chance, twice=kind == own.TWICE)}
-    )
     if kind == own.AGAIN and result.outcome is not Outcome.FAILURE:
-        return result, adds
+        return result, {}
     other = resolve_check(sim.rng, request)
     rule.lucky(sim, row, own.Check(move, args.skill, target, _category(sim.rules.data, args)))
     order = [*Outcome]  # Worst first.
     best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
-    return best, {"second": {"name": row.name, "kind": kind}, **adds}
+    return best, {"second": {"name": row.name, "kind": kind}}
 
 
 def _saved(
     sim: Simulation, request: CheckRequest, result: CheckResult, check: own.Check
 ) -> tuple[CheckResult, dict[str, Any]]:
     """The result once a rule has saved a failure by little, if one does (MF16), and what `check_resolved`
-    says of it. The odds shown are those of a Success, which this never gives, so they stay as they are."""
+    says of it."""
     state, data = sim.state, sim.rules.data
     failed = result.outcome is Outcome.FAILURE and not request.no_failure
     if not failed or result.roll is None or result.chance is None:
@@ -1883,7 +1899,7 @@ def _saved(
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
-    """The odds a stored action's check has right now, for the screen (D-036)."""
+    """What a stored action's check would roll with right now, for the screen (D-036)."""
     return check_terms(state, data, check).odds
 
 
@@ -2105,6 +2121,7 @@ def roll_check(
         "tier_gap": result.tier_gap,
         "chance": result.chance,
         "roll": result.roll,
+        **({} if result.modifier is None else {"modifier": result.modifier, "needed": result.needed}),
         "outcome": result.outcome.value,
         "complication": result.complication,
         "automatic": result.automatic,
@@ -2116,6 +2133,8 @@ def roll_check(
     if args.without_plan is not None and args.credited(odds := check_odds(request)):
         event |= {"plan": args.plan, "without_plan": args.without_plan.value}
         event |= {"plan_adds": odds.plan} if odds.plan else {}
+        if steps := plan_steps(request, odds):
+            event["plan_steps"] = steps
     if args.grave:
         event["grave"] = True
     if category:
@@ -2125,7 +2144,7 @@ def roll_check(
     if args.speciality:
         event["speciality"] = args.speciality.strip().lower()
     if found:
-        event["bonuses"] = [[name, amount] for name, amount in found]  # Shown on the Ledger line (D-045).
+        event["bonuses"] = [[name, amount] for name, amount in found]
     sim.emit("check_resolved", event)
     if seen is not None and not result.automatic:
         adapted_talents.roll_used(sim)
@@ -3560,7 +3579,10 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if not args.confirmed or args.trick is None or args.trick.graded is None:
         args = graded_trick(sim, args)
     if not args.confirmed:
-        return {"preview": "the player sees what it does and the odds first", "check": _stored(sim, args)}
+        return {
+            "preview": "the player sees what it does and their modifier first",
+            "check": _stored(sim, args),
+        }
     trick, target = args.trick, args_target(data, args)
     assert trick is not None
     request = _fight_terms(state, data, args)
@@ -3987,21 +4009,17 @@ def _with_overdrive(state: GameState, data: GameData, skill: Skill, pool: str | 
 
 
 def weave_preview(state: GameState, data: GameData, args: FightMove | Cast) -> str:
-    """A weave's price and odds before anything rolls (MA.S4, J6): the same sums as the cast."""
+    """A weave's price and risk before anything rolls (MA.S4, J6): the same sums as the cast."""
     skill = _weave_skill(state, data, args.skill, args.weave)
     names = " + ".join(row.name for i in sorted(args.weave) if (row := data.effect_of(i)) is not None)
     cost = _woven_cost(state, data, skill, args)
     if isinstance(args, FightMove):
-        request = _fight_terms(state, data, args)
+        _fight_terms(state, data, args)
     else:
-        request, _, _ = _cast_terms(state, data, args)
-    odds = check_preview(state, data, args.model_dump())
+        _cast_terms(state, data, args)
+    check_preview(state, data, args.model_dump())
     risk = affinity.weave_risk(data.affinity_rules, len(args.weave))
-    return (
-        f"{skill.name} + {names}: {cost or 'no cost'}. "
-        f"{request.stat.capitalize()} check, {request.difficulty.value}: "
-        f"{odds.words}. Light backlash: {risk_band(risk)}."
-    )
+    return f"{skill.name} + {names}: {cost or 'no cost'}. Light backlash: {risk_band(risk)}."
 
 
 def weave_text(state: GameState, data: GameData, check: dict[str, Any]) -> str:
@@ -4073,7 +4091,7 @@ def weave_move(state: GameState, data: GameData, n: int) -> dict[str, Any]:
 
 def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """The weaves this character has cast, newest first, as the page lists them (MA.S4, mock-up approved):
-    a usable one in a fight carries its odds; `n` is the number `weave_move` takes."""
+    a usable one in a fight carries its modifier; `n` is the number `weave_move` takes."""
     rows: list[dict[str, Any]] = []
     for n, woven in enumerate(state.known_weaves[::-1], start=1):
         skill = skill_data(state, data, woven.skill)
@@ -4087,7 +4105,7 @@ def known_weave_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
             try:
                 move = FightMove.model_validate(weave_move(state, data, n))
                 cost = _woven_cost(state, data, skill, move)
-                odds = check_preview(state, data, move.model_dump()).words
+                odds = f"{str(move.stat).capitalize()} {check_preview(state, data, move.model_dump()).words}"
             except (Rejected, ValueError):
                 odds = ""
         price = f"{cost} · backlash {risk}" if cost else f"backlash {risk}"
@@ -5139,7 +5157,7 @@ def _offered_check(sim: Simulation, action: SuggestedAction) -> dict[str, Any] |
         known = [n for n in first_names.spoken_of(state, action.label) if not n.gone]
         if counted := [n.name for n in known if trust.ask_bonus(state, n.name)]:
             raise Rejected(
-                f"how {counted[0]} sees the character changes these odds: set asks to them in the check, or "
+                f"how {counted[0]} sees the character changes this roll: set asks to them in the check, or "
                 "asks_nobody if nothing is asked of them"
             )
     return stored
