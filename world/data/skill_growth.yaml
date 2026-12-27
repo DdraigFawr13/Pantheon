@@ -1,0 +1,66 @@
+# How a skill grows the way it is used (docs/specs/skill-growth.md, D-258). It took the place of Insight.
+#
+# `uses`: the successful uses each growth takes, the third from Tier `last_from_tier` on. Outside fights at most
+# `a_day` uses of one skill count each day. An offer has `ways` ways, and waits until `least` of them fit; the ways
+# for outside fights (MF18.S7c) are not here yet, and lower it to 2.
+uses: [5, 15, 30]
+last_from_tier: 2
+a_day: 3
+ways: 3
+least: 3
+name_after: 2  # Growths, before the player may give the skill a name.
+own_way_at: 2  # The growth from which a way of the skill's own affinity takes the drawn place (MF18.S7e).
+# Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card, and
+# `percent` is what the build tunes. A way with an `affinity` is for skills of that affinity alone. The order
+# settles ties.
+rows:
+  - id: split
+    name: Split It
+    fits: [attack, hold]
+    text: "You may aim it at two foes. Each loses {percent} % of the HP one foe would lose. A skill that holds a foe holds each of them for one turn less."
+    did: "used it with two or more foes standing"
+    percent: 70
+  - id: after_block
+    name: After a Block
+    fits: [attack]
+    text: "On the turn after you blocked, it does {more} % more damage."
+    did: "used it on the turn after a block"
+    percent: 150
+  - id: carry
+    name: Carry Through
+    fits: [attack]
+    text: "When it brings the foe you aimed at to 0 HP, the damage that foe did not need goes to another foe."
+    did: "brought foes to 0 HP with it"
+  - id: spare
+    name: Stop Short
+    fits: [attack]
+    text: "When it would bring the foe you aim at to 0 HP, you may leave that foe beaten and alive. If it can speak, it answers one question with the truth after the fight. This doesn't work on the last guardian of a rift."
+    did: "used it in a fight where you also talked to a foe"
+  - id: half
+    name: Half Price
+    fits: [attack, block]
+    text: "You may pay half its price for a small version. A small attack does half the damage and still puts its condition on the foe, such as Burning. A small block stops one foe's attack, the one you name. Nothing else the skill does happens, but its other ways to grow still work."
+    did: "used it with less than half your mana or stamina left"
+    percent: 50
+  - id: strike_back
+    name: Strike Back
+    fits: [block]
+    text: "When it stops a heavy attack, the foe that made it loses {percent} % of a plain attack's damage."
+    did: "stopped heavy attacks with it"
+    percent: 35
+  - id: mix
+    name: Mix In
+    fits: [mix]
+    text: "Each time you use it, you say if it counts as {affinity} or as its own affinity, for what a foe is weak to or resists."
+    did: "used it in the same fight as a skill of another of your affinities"
+  - id: sooner
+    name: Sooner
+    fits: [waits]
+    text: "You wait one turn less before you can use it again, and it costs {more} % more."
+    did: "used it as soon as its wait was over"
+    percent: 150
+  - id: stronger
+    name: Stronger
+    fits: [numbers]
+    text: "Each number on its card that can grow goes up one step."
+    again: true

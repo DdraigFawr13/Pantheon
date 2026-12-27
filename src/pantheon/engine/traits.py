@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine import affinity, prices, talents
+from pantheon.engine import affinity, prices, skill_growth, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, row_of
@@ -33,15 +33,23 @@ def needs_attunement(state: GameState, data: GameData) -> bool:
 
 
 def skill_data(state: GameState, data: GameData, skill: str | None) -> Skill | None:
-    """A skill's row, as the character's ruleset has it: a canon row first, then the skills invented in play
-    (S7, D-107)."""
+    """A skill's row as the character has it: `plain_skill`, then how it has grown (D-258) and what is woven
+    into it."""
     name = (skill or "").lower()
-    found = row_of(data.skills_on(affinity.on(state)), name) or state.invented.get(name)
+    found = plain_skill(state, data, name)
+    if found is not None and name in state.skill_growth:
+        found = skill_growth.row(state, data, found)
     fight = state.fight
     if found is not None and fight is not None and fight.weave_skill == name and fight.weave:
         # A woven move (MA.S4): every reader of the skill's effects sees the weave through this one lookup.
         return found.model_copy(update={"effects": (*affinity.own_signatures(data, found), *fight.weave)})
     return found
+
+
+def plain_skill(state: GameState, data: GameData, name: str) -> Skill | None:
+    """A skill's row as the character's ruleset has it: a canon row first, then the skills invented in play
+    (S7, D-107)."""
+    return row_of(data.skills_on(affinity.on(state)), name) or state.invented.get(name)
 
 
 def can_do(state: GameState, data: GameData, skill: str | None) -> str:
@@ -58,7 +66,11 @@ def _by_id(rows: tuple[Skill, ...]) -> dict[str, Skill]:
 
 def known_skills(state: GameState, data: GameData) -> dict[str, Skill]:
     """Every skill row by id, invented ones too; a canon row wins over an invented one with its id."""
-    return {**state.invented, **_by_id(data.skills_on(affinity.on(state)))}
+    rows = {**state.invented, **_by_id(data.skills_on(affinity.on(state)))}
+    for grown in state.skill_growth:
+        if grown in rows:
+            rows[grown] = skill_growth.row(state, data, rows[grown])
+    return rows
 
 
 def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
@@ -80,6 +92,7 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     cost = prices.now(state, skill.cost)
     cost -= cost * min(percent, _DISCOUNT_CAP) // 100
     cost = talents.echo_cost(state, data, skill, cost)  # After the capped discounts (D-156).
+    cost = skill_growth.price(state, data, skill, cost)  # Half Price (D-258).
     if state.fight is None:
         return cost
     from pantheon.engine import own  # It reads this module.

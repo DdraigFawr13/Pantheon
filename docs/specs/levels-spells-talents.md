@@ -56,7 +56,7 @@ From save copies, 2026-12-27. The owner's run is `MainG` (12 turns, Level 3). Th
 ## 3. Spells come from the world
 
 - The skill pick at Levels 3, 5, 7 and 9 goes for characters who use affinities. Class characters keep theirs (default, not vetoed).
-- Instead a deed pays a skill to choose, one of three: an elite, a cleared rift or a big job. The chance grows with each deed that didn't pay, tuned to about four by Level 9, as many as the picks it replaces.
+- Instead four big deeds pay a skill to choose, one of three, by a count the player sees (owner, 2026-12-27, D-256 "S8a", which lists the deeds; it replaces a chance that grew with each deed). Tuned to about four skills by Level 9, as many as the picks it replaces.
 - Lessons, teachers, shards and the offers after a night's sleep stay. The last is a default the owner did not veto.
 
 ## 4. Slower levels
@@ -75,7 +75,7 @@ The first column's Level 2 is the turn the save shows; the replay of a changed c
 
 1. **The level moment:** a full Ledger page at each level. It shows what went up from what to what, the choice this level gives, and what each level to the Trial will give. Changes the page, so a mock-up comes first (VER-06).
 2. **Skills grow with use:** a much-used skill lets the player choose how it grows. Already wanted (D-251 (6)); its design is `docs/specs/skill-growth.md` (D-258, approved 2026-12-27).
-3. **Ledger tasks:** a goal with its progress and its reward shown before it is done, for things the character already does. Mock-up, waiting for the owner: https://claude.ai/artifact/R6jmn9yw6j4LsujyoBzLj2 (D-256 "S8a"). It proposes that section 3's growing chance becomes a visible count, so S5 waits for that answer too.
+3. **Ledger tasks:** a goal with its progress and its reward shown before it is done, for things the character already does. Mock-up, approved 2026-12-27: https://claude.ai/artifact/R6jmn9yw6j4LsujyoBzLj2 (D-256 "S8a").
 
 **The rhythm of Tier 1:**
 
@@ -111,10 +111,10 @@ One PR each, each in a fresh session from an up to date `main`.
 | S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | nothing |
 | S3b | Its build, with the check at Levels 6 and 9 | S1, S2, S3a's form |
 | S4 | Slower levels. **Built 2026-12-27** (D-256 "S4 as built") | nothing |
-| S5 | No skill picks from levels; skills from deeds | S3b and the owner's answer to S8a |
+| S5 | No skill picks from levels; skills from deeds | S3b |
 | S6a, S6b | The level moment: mock-up, then build | S3b for the build |
 | S7a to S7e | Skills grow with use: design with its own round (approved), two builds, then a way for each affinity, designed and built (`skill-growth.md`) | S7b on S1 |
-| S8a, S8b | Ledger tasks: mock-up, then build | S8b on S6b, S5 and the owner's yes to S8a |
+| S8a, S8b | Ledger tasks: mock-up, then build | S8b on S6b and S5 |
 | S9 | A fresh blind player to Level 6, and the report | the rest |
 
 S1, S2 and S4 touch different rules, but all raise the rules version, so they merge one after another. S5 waits for S3b so no level is ever empty.

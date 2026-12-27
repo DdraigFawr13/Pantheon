@@ -7,20 +7,21 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, gear, own, settle
+from pantheon.engine import foe_hp, gear, own, settle, skill_growth
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell
 from pantheon.engine.own.adapted_s8 import snowing
 from pantheon.engine.own_paths import no_hit
 from pantheon.engine.state import EventRecord, Fight, Foe, GameState, own_copy
-from pantheon.engine.timeline import Rules
+from pantheon.engine.timeline import Rejected, Rules
+from pantheon.engine.tools import FightMove
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import blow_hp
 from pantheon.world.schemas import GameData
 
 # What a check may call on that changes the hits of its attack, or whom it lands on.
 ASKS = ("weave", "talent", "trait", "choice")
-OUT, GAVE_UP = "Out of the fight", "Gave up"
+OUT, GAVE_UP, SPARED = "Out of the fight", "Gave up", "Beaten, alive"
 
 
 # When it loses HP -------------------------------------------------------------------------------------------
@@ -78,7 +79,7 @@ def hp_row(state: GameState, data: GameData, foe: Foe, lost: int) -> dict[str, A
     """The foe's HP for its bar, and the HP its shown attack would take from the character."""
     row = {"hp": foe.hp, "max_hp": foe.max_hp, "lost": lost}
     if foe.hp <= 0:
-        return {**row, "down": GAVE_UP if foe.settled and not foe.swept else OUT}
+        return {**row, "down": GAVE_UP if foe.settled and not foe.swept else SPARED if foe.spared else OUT}
     return {**row, "blow": blow_hp(state, data, blow_percent(state, data, foe))}
 
 
@@ -122,6 +123,11 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
     if not check or "stat" not in check or check.get("rare") or check.get("long"):
         return Promise()
     state, data, stat = foe_hp.current(state, rules.data), rules.data, str(check["stat"])
+    if check.get("grown"):  # A small version, or one aimed at two foes (D-258).
+        try:
+            state = skill_growth.using(state, data, FightMove.model_validate(check))
+        except (Rejected, ValueError):
+            return Promise()
     fight, target = state.fight, check.get("target")
     foe = next((f for f in fight.standing if f.id == target), None) if fight is not None else None
     if foe is None:

@@ -330,7 +330,9 @@ def fight_ending(sim: Simulation, result: str) -> None:
     fight = sim.state.fight
     if fight is None or fight.trial:  # A Trial's fight serves no vow and breaks none (D-233).
         return
-    slain = any(f.creature is None and f.hp <= 0 and not (f.settled or f.before) for f in fight.foes)
+    slain = any(
+        f.creature is None and f.hp <= 0 and not (f.settled or f.spared or f.before) for f in fight.foes
+    )
     for vow in list(sim.state.vows):
         if vow.kind == "foes":
             _progress(sim, vow, _bodies(sim, vow, fight))
