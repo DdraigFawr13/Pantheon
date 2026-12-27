@@ -116,7 +116,7 @@ One PR each, each in a fresh session from an up to date `main`.
 | S6a, S6b | The level moment: mock-up, then build. **Built 2026-12-27** (D-256 "S6b as built") | S3b for the build |
 | S7a to S7e | Skills grow with use: design with its own round (approved), two builds, then a way for each affinity, designed and built (`skill-growth.md`). **All built 2026-12-27** (D-258) | S7b on S1 |
 | S8a, S8b | Ledger tasks: mock-up, then build. **Built 2026-12-27** (D-256 "S8b as built") | S8b on S6b and S5 |
-| S9 | A fresh blind player to Level 6, and the report. **Played 2026-12-27:** `docs/playtests/2026-12-27-blind-growth.md` | the rest |
+| S9 | A fresh blind player to Level 6, and the report. **Played 2026-12-27:** `docs/playtests/2026-12-27-blind-growth.md`; fixes in MF20 (D-266) | the rest |
 
 S1, S2 and S4 touch different rules, but all raise the rules version, so they merge one after another. S5 waits for S3b so no level is ever empty.
 

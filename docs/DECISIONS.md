@@ -2447,7 +2447,8 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Played:** one blind tester, a new character, 88 turns to Level 7, on rules 2026.12.227 (`docs/playtests/2026-12-27-blind-growth.md`).
 - **Against the spec's acceptance:** mana fell under half in 2 of 6 fights, both before Level 3, and not under 67 % from Level 4 on. Every level had a free point, but Levels 4, 5 and 7 had no other choice, and gear stood still.
 - **Found:** new and grown skills are what the tester loved most. After the first fight no foe took any HP (one tester, six fights; Open a Portal works on a failed roll, and most foes stood alone). A job done in the story can still lapse, because the narrator may offer its last step without the roll that counts.
-- **Status of the fixes:** Proposed, on round `review-playtest-growth-1`.
+- **Status of the fixes:** approved, D-266.
+- **MF18 closed** (owner, 2026-12-27, in chat with round `milestone-close-mf18-1` open: "I approve all as recommended"; nothing saved on the form): the audit comes at phase end. The nine choices the round listed are Accepted: what counts as a big deed; gear due at Levels 2, 5 and 8, one find for all missed; prices in HP or coin doubled; a skill grows once two ways fit; what small tasks pay; a fine charm helps as much as a plain one; an old Talent stays as a feat beside the unique one; no feat that repeats the Talent; five weak parts are never dealt. **Not answered:** whether MF18 made developing ideas more tedious, as that question had no recommended answer.
 
 ### S8b as built (MF18.S8b, 2026-12-27, rules 2026.12.212)
 
@@ -2694,3 +2695,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   7. Tricks without a skill get a short list under the skills.
   8. One Ledger line when a move is noted; for a weapon only when an elite joins its best three.
 - **What S2b and S3b need** (read in the code 2026-12-27): no event says that a second skill did more because of a first; `Foe.left_by` knows only who left a condition, so the build adds that. Neither `foe_hit` nor `trick_done` keeps the day or place. `improve_words.change` tells only the damage, and the card also shows the gain to hit. How far old saves can be filled in from their events is an assumption to check.
+
+## D-266 Fixes from the growth playtest (MF20)
+
+- **Status:** Accepted (owner, 2026-12-27, in chat with round `review-playtest-growth-1` open: "I approve all as recommended"; nothing saved on the form). The slices and their order are Assumed.
+- **Decision, now:** (1) fights can hurt again: many test fights first, then a failed roll of Open a Portal fails, and foes that stand alone get company where the numbers ask for it; (2) a job's step that the story settled counts, and the job says what is left; (3) one line on the fight page for a Talent that depends on this turn; (4) a fight roll names every bonus; (5) choices wait until the danger is over, and an Epic turned down does not come back the next turn; (6) skill cards say which stat they roll, with the small word faults; (7) the Ledger says once when something you carry can help; (8) somebody in town mentions the teachers; (9) a new affinity gets a card.
+- **After those:** the narrator is given the last hour it told, and hears that some foes are simply cruel; the page warns when a night gives no rest; one of three feats fits an affinity.
+- **No change:** the pace of levels, spell prices (mana in fights is measured with (1)), Ledger tasks. Levels 4, 5 and 7 get no new choice until gear is in use.
+- **To protect in every slice:** silly ideas that count, failed rolls that make good scenes, spells that are useful outside fights, small things typed at the start that come back.
+- **Why:** `docs/playtests/2026-12-27-blind-growth.md`: one tester, six fights, no HP lost after the first. That is too few fights to choose numbers from, so (1) measures before it changes anything.
