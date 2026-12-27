@@ -57,5 +57,13 @@ skills:
   x_oathknight_righteous_fury: {story: "it pays the character, not the companion"}
   pack_from_everywhere: {story: "its own rule has them bite from behind (MF7.S7)"}
   same_thought: {story: "its own rule has them do what the character does (MF7.S12)"}
+# What a skill that has grown For Two (`skill_growth.yaml`, D-258) does for them, by its form, where it has no part above.
+two:
+  ward: {part: shield, blows: 1}
+  guard: {part: shield, blows: 1}
+  wall: {part: shield, blows: 1}
+  move: {part: shield, blows: 1}
+  mend: {part: mend, hits: 1}
+  sense: {part: steady, amount: 10, exchanges: 3}
 # Skills that name your beast and keep their effects; the summary names the beast when it is in the fight.
 beasts: [pack_hold, x_wildkin_pack_tactics, x_wildkin_guardian_beast, x_wildkin_twin_strike, t2_wildkin_dragged_down]
