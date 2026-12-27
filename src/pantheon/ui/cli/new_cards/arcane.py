@@ -216,12 +216,13 @@ def _blood(use: Use, p: dict[str, Any]) -> list[str]:
 
 
 def _row(p: Of) -> list[str]:
-    each = p["attack"]
+    from pantheon.ui.cli.cards import adds_with
+
     return [
         f"A spell here is any skill that costs mana. At the end of each turn in which you used one, you get "
         f"{p['gain']} power. You can have {p.most} at most.",
-        f"Each power gives your attack spells {each} more chances in 100, and makes every spell cost "
-        f"{p['cost']} more mana.",
+        f"Your attack spells get {adds_with(p['attack'], p.most, 'power')}.",
+        f"Each power makes every spell cost {p['cost']} more mana.",
         f"At {p.most} power, a {GOOD} with a spell makes the foe lose {p.more(p['full'])}.",
         "A turn with no spell takes all your power away.",
         f"{p.skill('release_power')} uses up your power, and makes the foe lose more HP for each.",

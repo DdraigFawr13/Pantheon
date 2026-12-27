@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.own import iron
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
@@ -81,12 +81,12 @@ def test_metal_skills(force: Any) -> None:
     whole = percent(sim)
     done = attack(hammered(sim, 2), "forge_blade")
     assert struck(done) == 1 and edge(sim) == 2 * EACH["forge_blade"]
-    assert f"Forged edge: +{2 * EACH['forge_blade']}." in done["result"]["summary"]
+    assert f"Forged edge: {adds(2 * EACH['forge_blade'])}." in done["result"]["summary"]
     assert metal(sim) == 1  # All of it went, then this turn's hit hammered.
     move(armed(sim), move="guard", skill="forge_armour")
     assert percent(sim) == whole - EACH["forge_armour"] and metal(sim) == 1
     said = own.chips(sim.state, DATA)
-    assert f"Forged edge +{2 * EACH['forge_blade']}" in said
+    assert f"Forged edge {adds(2 * EACH['forge_blade'])}" in said
     assert f"Forged armour +{EACH['forge_armour']}" in said
 
 

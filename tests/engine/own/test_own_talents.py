@@ -380,7 +380,7 @@ def test_spend_early_is_one_roll_for_one_step(force: Any) -> None:
     asked = {"stat": "vigor", "difficulty": "hard", "challenge_tier": 1, "stakes": "x"}
     plain = check_terms(sim.state, DATA, asked)
     own_talents.spend_early(sim)
-    assert "+10 on the next roll" in ledger_lines(sim.events[-1:], DATA)[0]
+    assert "+2 on the next roll" in ledger_lines(sim.events[-1:], DATA)[0]
     with pytest.raises(Rejected, match="ready for the next roll"):
         own_talents.spend_early(sim)
     more = check_terms(sim.state, DATA, asked)
@@ -501,7 +501,7 @@ def test_the_nine_in_words() -> None:
         "heal_instead": "When your own thing would add damage to an attack, "
         "you may heal instead: 8 % for each plain attack's worth.",
         "spend_early": "Outside a fight, use up the step you would start the next one with, "
-        "for +10 on one roll.",
+        "for +2 on one roll.",
         "carry_over": "One step of what you still hold when a fight ends carries into the next.",
     }
     assert {k: talents.rule(t.kind, t.params) for k, t in NINE.items()} == said

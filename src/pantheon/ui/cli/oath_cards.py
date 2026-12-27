@@ -10,7 +10,7 @@ from collections.abc import Sequence
 
 from pantheon.engine import oaths
 from pantheon.engine.state import GameState
-from pantheon.ui.cli.cards import Card, card, chances, count
+from pantheon.ui.cli.cards import Card, adds, card, count
 from pantheon.ui.cli.glossary import blow_hp, hp, share
 from pantheon.world.schemas import GameData, Gift, Oath
 
@@ -61,7 +61,7 @@ def gift_line(state: GameState, data: GameData, gift: Gift) -> str:
             return "Your skills that heal you heal twice as much."
         case "check_bonus":
             return (
-                f"When you roll {_CHECK[str(p['flag'])]}, you get {chances(int(p['amount']))}. If one of "
+                f"When you roll {_CHECK[str(p['flag'])]}, you get {adds(int(p['amount']))}. If one of "
                 "your moves needs two such rolls, only one of them gets it."
             )
         case "intent_sight":
@@ -94,9 +94,8 @@ def _boon(state: GameState, data: GameData, gift: Gift) -> str:
     blade, shield = (data.item_of(str(gift.params[k])) for k in ("weapon", "shield"))
     assert blade is not None and shield is not None
     now = {i.id: oaths.boon_growth(state, data, i.id) for i in (blade, shield)}
-    as_blade = (
-        f"{blade.name}, a weapon: your [[attack|attacks]] get {chances(blade.attack_bonus + now[blade.id])}"
-    )
+    hits = adds(blade.attack_bonus + now[blade.id])
+    as_blade = f"{blade.name}, a weapon: your [[attack|attacks]] get {hits} to hit"
     less = blow_hp(state, data, shield.block_percent + now[shield.id])
     as_shield = f"{shield.name}: each attack on you does about {less} HP less damage"
     if state.boon_choice in oaths.BOON_CHOICES and "held_line" in state.oaths:

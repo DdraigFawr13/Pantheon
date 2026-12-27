@@ -63,9 +63,9 @@ def test_ledger_lines_name_elements_as_the_sheet_does() -> None:
     ("talent", "skill", "kind", "said"),
     [
         ("warding_hand", "deep_chill", "attack", "Your Talent blocks 10%"),
-        ("hunters_read", "stoop", "attack", "Your Talent: +5 against Cave Bear this fight"),
+        ("hunters_read", "stoop", "attack", "Your Talent: +1 against Cave Bear this fight"),
         ("kind_hands", "mending_tide", "cast", "Your Talent blocks 10%"),
-        ("watchful_step", "wind_catch", "flee", "Your Talent: +5 against Cave Bear this fight"),
+        ("watchful_step", "wind_catch", "flee", "Your Talent: +1 against Cave Bear this fight"),
     ],
 )
 def test_a_talent_that_adds_a_form_has_its_own_ledger_line(
@@ -87,7 +87,7 @@ def test_watchful_step_reads_the_first_foe_when_the_move_names_none(force: Any) 
     bear = {"name": "Cave Bear", "tier": 1, "threat": "elite", "person": True}
     fight(sim, "heavy", foes=(bear, {**bear, "name": "Grey Wolf"}))
     done = _plain(move(sim, move="flee", skill="wind_catch")["events"])
-    assert "Your Talent: +5 against Cave Bear this fight" in done
+    assert "Your Talent: +1 against Cave Bear this fight" in done
 
 
 def test_a_sense_names_its_foe_and_an_older_event_does_not_show_an_id(force: Any) -> None:
@@ -98,9 +98,9 @@ def test_a_sense_names_its_foe_and_an_older_event_does_not_show_an_id(force: Any
     )
     force(Outcome.SUCCESS)
     done = _plain(move(sim, move="cast", target="f1", skill="quiet_word")["events"])
-    assert f"{NAME['quiet_word']}: +5 against Cave Bear this fight" in done
+    assert f"{NAME['quiet_word']}: +1 against Cave Bear this fight" in done
     old = {"form": "sense", "skill": "quiet_word", "size": "common", "foe": "f1", "sense_bonus": 5}
-    assert _plain([("form_applied", old)]) == f"{NAME['quiet_word']}: +5 against the foe this fight"
+    assert _plain([("form_applied", old)]) == f"{NAME['quiet_word']}: +1 against the foe this fight"
 
 
 @pytest.mark.parametrize("source", ["blood_price", "surge", "overdrive"])

@@ -197,7 +197,7 @@ def test_ally_part_shows_in_the_preview() -> None:
     sim.state.skills["x_votary_blessing"] = 1
     ally(sim).hits_left = 3
     for skill, move, said in (
-        ("x_votary_blessing", "guard", "Tam has +10 to hit for 3 exchanges"),
+        ("x_votary_blessing", "guard", "Tam has +2 to hit for 3 exchanges"),
         ("x_marshal_charge", "attack", "Tam's hits take 1 more for 1 exchange"),
         ("x_marshal_orders", "cast", "Tam acts once more this exchange"),
         ("mending_hum", "cast", "Tam gets back 1 hit"),

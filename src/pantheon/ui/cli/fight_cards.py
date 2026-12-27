@@ -52,7 +52,7 @@ from pantheon.ui.cli import (
 )
 from pantheon.ui.cli.adapted_cards_s8 import after_choice, snowed
 from pantheon.ui.cli.adapted_cards_s9 import ancestor_words, answer_words
-from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, card, chances, count, listed, once, plain
+from pantheon.ui.cli.cards import OUTCOME_NAMES, Card, adds, card, count, listed, once, plain
 from pantheon.ui.cli.promise_cards import LEAVES
 from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.skill_cards import (
@@ -613,7 +613,7 @@ def _ally(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
         "raise": f"{name} gets up again with {companion_hits(rule.hits)}, but is still hurt after the fight",
         "shield": f"{attacks} on {name} takes 1 [[companion_hits|hit]] fewer",
         "take": f"you take {rule.percent} % of the damage of {attacks} on {name}, and {name} takes none",
-        "steady": f"{name}'s rolls get {chances(rule.amount)}, {turns}",
+        "steady": f"{name}'s rolls get {adds(rule.amount)}, {turns}",
         "sharpen": f"{name}'s attacks do twice as much damage, {turns}",
         "again": f"{name} makes one more move this turn",
     }
@@ -930,7 +930,7 @@ def _cast(
         return _bare(rule_card(state, data, skill, stat), [LEAVES, *_ally(state, data, skill)])
     if skill.form == "sense":
         bonus = size_of(state, data, skill.id)["sense_bonus"]
-        good = f"For the rest of the fight, all your rolls against {foe.name} get {chances(bonus)}."
+        good = f"For the rest of the fight, all your rolls against {foe.name} get {adds(bonus)}."
         rolls = {
             o.value: good if o in (Outcome.TRIUMPH, Outcome.SUCCESS) else "Nothing happens" for o in Outcome
         }
@@ -953,7 +953,7 @@ def _split_hold(state: GameState, data: GameData, skill: Skill, foe: Foe, second
 def _study(state: GameState, data: GameData, foe: Foe) -> Card:
     learn = f"You learn something about {foe.name}."
     rolls = {o.value: "You learn nothing" if o is Outcome.FAILURE else learn for o in Outcome}
-    why = f"Once you know enough, your rolls against foes like {foe.name} get more chances to succeed."
+    why = f"Once you know enough, your rolls against foes like {foe.name} get a bonus."
     return card("", [why, _still(_attackers(state, data), state)], (SAY, rolls))
 
 
@@ -985,5 +985,5 @@ def _settle(
     wanted = []
     if offer:
         wants = " ".join(str(offer["wants"]).split()).strip('"')
-        wanted = [f'It wants what you offer ("{wants}"): {chances(data.combat.offer_bonus)}.']
+        wanted = [f'It wants what you offer ("{wants}"): {adds(data.combat.offer_bonus)}.']
     return card("", [why, *wanted], (SAY, rolls))

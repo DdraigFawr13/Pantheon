@@ -211,14 +211,14 @@ def test_mfs3_the_codex_entry_fills_in_once_known() -> None:
     entry = creature_entry(DATA, Creature(name="stair-crawler", tier=1, met=2, down=2))
     assert entry["learned"].startswith("Learned 2 of 3") and "habits" not in entry and "edge" not in entry
     known = creature_entry(DATA, Creature(name="stair-crawler", tier=1, met=3, down=3))
-    assert known["level"] == "Known" and known["element"] == "none" and known["edge"].startswith("+5 ")
+    assert known["level"] == "Known" and known["element"] == "none" and known["edge"].startswith("+1 ")
     assert known["habits"] == (
         "Most often a plain strike; also a heavy blow or a guarded stance. "
         "After a guarded stance, always a heavy blow."
     )
     burning = creature_entry(DATA, Creature(name="ash hound", tier=1, affinity="flame", down=10))
     assert burning["element"] == "Flame; weak to frost, water, sand; resists flame"
-    assert burning["edge"] == "+10 on attacks, spells and settling aimed at one"  # Settling: D-189.
+    assert burning["edge"] == "+2 on attacks, spells and settling aimed at one"  # Settling: D-189.
 
 
 def test_mfs3_every_canon_foe_has_habits_and_its_own_key() -> None:

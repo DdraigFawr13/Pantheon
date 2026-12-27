@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -177,7 +177,7 @@ def _healing_berries(use: Use) -> Card:
 
 
 def _animal_gift(use: Use) -> Card:
-    more = chances(_params(use)["bonus"])
+    more = adds(_params(use)["bonus"])
     return card(
         "Get better at one kind of roll.",
         [

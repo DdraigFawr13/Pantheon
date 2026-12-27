@@ -82,6 +82,7 @@ from pantheon.engine import (
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
 from pantheon.engine.branches import branch_of, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
+from pantheon.engine.checks import adds
 from pantheon.engine.combat import downed_exchange, foresee, intent_label
 from pantheon.engine.commands import (
     CharacterChoices,
@@ -393,7 +394,7 @@ def creature_entry(data: GameData, creature: Creature, met: int = 0, down: int =
         "line": kind.codex if kind else "",
         "habits": habits(data, creature.kind),
         "element": element,
-        "edge": f"+{EDGES[level]} on attacks, spells and settling aimed at one{more}",
+        "edge": f"{adds(EDGES[level])} on attacks, spells and settling aimed at one{more}",
     }
 
 
@@ -3327,7 +3328,7 @@ class Session:
         return {
             "exchange": fight.exchange,
             "last_breath": state.last_breath,
-            "momentum": fight.momentum,
+            "momentum": adds(fight.momentum) if fight.momentum else "",
             "trait_used": fight.trait_used,
             "effects": [
                 *answers.chips(state, self.world.data),

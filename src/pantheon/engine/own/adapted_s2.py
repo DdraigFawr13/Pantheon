@@ -8,6 +8,7 @@ Lift and Drop, which leaves none, goes through `put`.
 from __future__ import annotations
 
 from pantheon.engine import companion
+from pantheon.engine.checks import adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import has_effect
 from pantheon.engine.own.joined import Joined
@@ -357,7 +358,7 @@ class AnimalGift(Joined):
     def use(self, sim: Simulation, row: OwnThing, target: str) -> str:
         animal = target.strip().lower()
         kind = ANIMALS[animal].capitalize()
-        said = f"{row.name}: the {animal}, {row.params['bonus']} more chances in 100 on {kind} rolls"
+        said = f"{row.name}: the {animal}, {adds(row.params['bonus'])} on {kind} rolls"
         remember(sim, row, said, animal=animal, chosen=1)
         return f"{said}, until the character chooses another."
 

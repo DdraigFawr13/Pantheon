@@ -14,7 +14,7 @@ from pantheon.engine.own.joined import BLEEDING, CONFUSED, SUNDERED
 from pantheon.engine.own.shared import named
 from pantheon.engine.state import AWAY, GameState
 from pantheon.ui.cli.adapted_cards_s6 import no_hit, numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card
 from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, facts_of, span
 
 ELITE = "[[elite|elite]]"
@@ -239,8 +239,8 @@ def _ghost_form(use: Use) -> Card:
         f"Its strength: it is {condition_word(use.data, rules.DISARMED)} {turns}, so its attacks do half "
         f"damage. The next foe that you hit loses {use.more(p['hits'])}.",
         f"Its block: it is {condition_word(use.data, SUNDERED)} {turns}, so it can't block.",
-        f"Its plan: you see its next {p['moves']} moves, and your attacks on it get {chances(p['bonus'])} "
-        f"{FIGHT}.",
+        f"Its plan: you see its next {p['moves']} moves, and your attacks on it get {adds(p['bonus'])} to "
+        f"hit {FIGHT}.",
         f"{SURE} You stay in the fight.",
     ]
     lead = "Take no damage for a turn, and weaken one foe."

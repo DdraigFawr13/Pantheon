@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.225"  # D-264 MF11.S9c: the strange rift's story
+RULES_VERSION = "2026.12.226"  # D-264 MF11.S9c: the strange rift's story
 SCHEMA_VERSION = 4

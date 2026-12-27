@@ -12,7 +12,7 @@ effects:
   - {id: own_mf7_bid_stillness_lull, affinity: life, name: Calm, kind: condition, params: {condition: lulled, exchanges: 2}, grows: {}}
   - {id: own_mf7_bid_stillness, affinity: life, name: Calm, kind: own, params: {does: rule, mends: 1, says: "the foe gets back 1 hit of what it had lost"}, grows: {}}
   - {id: own_mf7_x_oathknight_lay_on_hands, affinity: life, name: "Lay On Hands", kind: own, params: {does: rule, self: 5, foe: 1, settle: 25, below: 50, says: "choose who gets the rest of the healing: you, or a foe at half its HP or less"}, grows: {}}
-  - {id: own_mf7_x_votary_blessing, affinity: life, name: Blessing, kind: own, params: {does: rule, bonus: 20, turns: 3, says: "one kind of roll has 20 more chances in 100 for the next 3 turns"}, grows: {}}
+  - {id: own_mf7_x_votary_blessing, affinity: life, name: Blessing, kind: own, params: {does: rule, bonus: 20, turns: 3, says: "one kind of roll has +4 for the next 3 turns"}, grows: {}}
   - {id: own_mf7_y_soothe, affinity: life, name: Soothe, kind: own, params: {does: rule, quick: 1, says: "it does not use your move for the turn"}, grows: {}}
   - {id: own_mf7_y_stop_bleeding, affinity: life, name: "Stop Bleeding", kind: own, params: {does: rule, heal: 4, turns: 5, says: "until you attack, 5 turns at most, you heal 4 % each turn"}, grows: {}}
   - {id: own_mf7_y_vigour, affinity: life, name: Vigour, kind: own, params: {does: rule, skills: 3, says: "your next 3 skills that cost stamina cost nothing"}, grows: {}}
@@ -46,7 +46,7 @@ effects:
   - {id: own_mf7_x_oathknight_oathbound_strike, affinity: light, name: "Oathbound Strike", kind: own, params: {does: rule, condition: sundered, turns: 3, says: "for 3 turns neither you nor that foe can block, and it can't make a heavy attack"}, grows: {}}
   # Spirit
   - {id: own_mf7_cold_hand, affinity: spirit, name: "Ghost Hand", kind: own, params: {does: rule, hits: 1, says: "it reaches a foe that is far away, behind a wall or under water, and does 1 more hit there"}, grows: {}}
-  - {id: own_mf7_ghostpalm_strike, affinity: spirit, name: "Ghostpalm Strike", kind: own, params: {does: rule, bonus: 10, most: 30, says: "a roll to make that foe give in has 10 more chances in 100, to 30"}, grows: {}}
+  - {id: own_mf7_ghostpalm_strike, affinity: spirit, name: "Ghostpalm Strike", kind: own, params: {does: rule, bonus: 10, most: 30, says: "a roll to make that foe give in has +2, to +6"}, grows: {}}
   - {id: own_mf7_y_lend_a_spirit, affinity: spirit, name: "Spirit Guide", kind: own, params: {does: rule, turns: 3, says: "the first time a skill of yours fails in the next 3 turns, you get its cost back and make another move"}, grows: {}}
   - {id: own_mf7_aunts_warning, affinity: spirit, name: "Spirit's Warning", kind: own, params: {does: rule, says: "the spirit names one thing not to do next turn; do it, and it won't come again in this fight"}, grows: {}}
 
@@ -54,8 +54,8 @@ changes:
   # Life
   - {id: hearthward, to: {effects: [own_mf7_hearthward], fx: "Block, and a warmth waits in you. From the next turn on, the first time attacks cost you HP, you heal 10 % of your full HP at the end of that turn, and 4 % more for each full turn the warmth waited, up to 22 %. One at a time"}}
   - {id: bid_stillness, to: {effects: [own_mf7_bid_stillness_lull, own_mf7_bid_stillness], fx: "One foe grows calm: it can't attack this turn or the next. It wakes as soon as it loses HP. If it had lost HP, it gets back up to 1 hit"}}
-  - {id: x_oathknight_lay_on_hands, to: {effects: [own_mf7_x_oathknight_lay_on_hands], fx: "Heal 10 % of your full HP, then choose. You: heal 5 % more. Or a foe at half its HP or less: it gets back 1 hit, and for the rest of the fight a roll to make it give in has 25 more chances in 100 to succeed. A companion gets back 2 hits as well"}}
-  - {id: x_votary_blessing, to: {effects: [own_mf7_x_votary_blessing], fx: "Block, and choose attacks, blocks or words. For the next 3 turns, that kind of roll has 20 more chances in 100 to succeed. A companion's hits are surer as well"}}
+  - {id: x_oathknight_lay_on_hands, to: {effects: [own_mf7_x_oathknight_lay_on_hands], fx: "Heal 10 % of your full HP, then choose. You: heal 5 % more. Or a foe at half its HP or less: it gets back 1 hit, and for the rest of the fight a roll to make it give in has +5. A companion gets back 2 hits as well"}}
+  - {id: x_votary_blessing, to: {effects: [own_mf7_x_votary_blessing], fx: "Block, and choose attacks, blocks or words. For the next 3 turns, that kind of roll has +4. A companion's hits are surer as well"}}
   - {id: y_soothe, to: {cooldown: 5, effects: [own_mf7_y_soothe], fx: "Heal 10 % of your full HP. It does not use your move for the turn. Outside a fight, end pain, a fever or a hangover"}}
   - {id: y_stop_bleeding, to: {cooldown: 3, effects: [life_purify, own_mf7_y_stop_bleeding], fx: "Heal 10 % of your full HP, and a bandage holds while you keep still: you heal 4 % at the end of this turn and each later one, for 5 turns at most, until you attack. It also ends 2 costs of a spell that went wrong. Outside a fight, stop anyone's bleeding"}}
   - {id: y_vigour, to: {effects: [own_mf7_y_vigour], fx: "Block. The next 3 skills you use in this fight that cost stamina cost nothing. Outside a fight, you or someone else can march, work or dance for a day without getting tired"}}
@@ -86,7 +86,7 @@ changes:
   - {id: x_oathknight_oathbound_strike, to: {effects: [own_mf7_x_oathknight_oathbound_strike], fx: "1 hit, and a fair duel for 3 turns, this one included. That foe can't block, and a heavy attack it was planning does not come. You can't block either"}}
   # Spirit
   - {id: cold_hand, to: {effects: [own_cold_hand, own_mf7_cold_hand], fx: "1 hit, and a block doesn't stop it. It also reaches a foe that is far away, behind a wall or under water. Such a foe doesn't expect it, and loses 1 more hit"}}
-  - {id: ghostpalm_strike, to: {effects: [own_mf7_ghostpalm_strike], fx: "1 hit. For the rest of the fight, a roll to make that foe give in has 10 more chances in 100 to succeed for each time this has hit it, up to 30"}}
+  - {id: ghostpalm_strike, to: {effects: [own_mf7_ghostpalm_strike], fx: "1 hit. For the rest of the fight, a roll to make that foe give in has +2 for each time this has hit it, up to +6"}}
   - {id: y_lend_a_spirit, to: {effects: [own_mf7_y_lend_a_spirit], fx: "Block. The first time a skill of yours fails in the next 3 turns, you get back what it cost and make another move at once. A companion's hits are surer as well"}}
   - {id: aunts_warning, to: {effects: [own_aunts_warning, own_mf7_aunts_warning], fx: "No attack does damage to you this turn. Then the spirit names one thing you must not do next turn: first attack, then spend mana, then block, and round again. If you do it, the spirit won't come again in this fight"}}
 

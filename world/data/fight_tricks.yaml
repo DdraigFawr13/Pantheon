@@ -13,13 +13,13 @@ results:
      now: is pinned, used: pinning, says: "it can't attack or block"}
   down:
     {name: down, on_foe: true, condition: prone, lasts: {minion: 3, standard: 3, elite: 2},
-     now: is knocked down, used: knocking down, says: "its attacks do half damage and your rolls against it have +10"}
+     now: is knocked down, used: knocking down, says: "its attacks do half damage and your rolls against it get +2"}
   blinded:
     {name: blinded, on_foe: true, condition: blinded, lasts: {minion: 3, standard: 3, elite: 2},
-     now: is blinded, used: blinding, says: "its attacks do half damage and your rolls against it have +10"}
+     now: is blinded, used: blinding, says: "its attacks do half damage and your rolls against it get +2"}
   unguarded:
     {name: unguarded, on_foe: true, condition: off_guard, lasts: {minion: 3, standard: 3, elite: 2},
-     now: is wide open, used: getting past a block, says: "it can't block and your rolls against it have +10"}
+     now: is wide open, used: getting past a block, says: "it can't block and your rolls against it get +2"}
   disarmed:
     {name: disarmed, on_foe: true, condition: disarmed, lasts: {minion: 3, standard: 3, elite: 2},
      now: is disarmed, used: disarming, says: "its attacks do half damage"}
@@ -34,5 +34,5 @@ results:
      card: "your next attack that is a Triumph or a Success does more damage, also through a block. A plain Success does double"}
   cover:
     {name: cover, stops: 100, next_roll: 10,
-     now: you are in cover, used: taking cover, says: "no attack reaches you this turn, and your next turn's roll has +10",
-     card: "next turn's roll gets 10 more chances in 100 to succeed"}
+     now: you are in cover, used: taking cover, says: "no attack reaches you this turn, and your next turn's roll gets +2",
+     card: "next turn's roll gets +2"}

@@ -56,11 +56,11 @@ def _block(lead: str, does: _Lines) -> Callable[[Use], Card]:
 
 
 def _sand_spray(use: Use, p: dict[str, Any]) -> list[str]:
-    from pantheon.ui.cli.cards import chances
+    from pantheon.ui.cli.cards import adds
 
     return [
         f"Sand also gets into the foe's eyes. Its attacks then do about {use.blow_hp(p['less'])} HP less "
-        f"damage to you, and all your rolls against it get {chances(p['surer'])}.",
+        f"damage to you, and all your rolls against it get {adds(p['surer'])}.",
         "This lasts until the end of the next turn in which the foe [[blocking|blocks]]. It wipes its eyes "
         "in that turn, so the block doesn't protect it.",
         "If the foe is blocking when you use this, the sand gets into its eyes too, but the foe loses HP "
@@ -221,7 +221,7 @@ def _sinking(p: Of) -> list[str]:
 
 
 def _worn(p: Of) -> list[str]:
-    from pantheon.ui.cli.cards import chances
+    from pantheon.ui.cli.cards import adds
 
     return [
         "Your Sand skills wear away three things on a foe. They stay worn away for the whole fight, from the "
@@ -231,7 +231,7 @@ def _worn(p: Of) -> list[str]:
         "Its weapon: a block with a Sand skill wears away the weapon of each foe that attacks you that "
         f"turn. Its attacks then do {p['dull']} % less damage.",
         "Its footing: a [[move_skill|Move skill]] of Sand wears away the footing of each foe that attacks "
-        f"you that turn. Your attacks on it then get {chances(p['slip'])}.",
+        f"you that turn. Your attacks on it then get {adds(p['slip'])} to hit.",
         f"When all three are worn away, each {GOOD} on that foe makes it lose {p.more(p['hits'])}.",
     ]
 

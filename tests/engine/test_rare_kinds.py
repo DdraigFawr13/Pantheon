@@ -120,7 +120,7 @@ def test_d128_steal_chills_the_foe_and_lends_the_character_a_bonus_on_a_hit(forc
     sim = fight(character(skill.id, rules=rules), "strike", foes=(BRUTE, HOUND))
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", target="f1", skill=skill.id)
-    tag = "Pilfer: foe chilled (2), you +7 attack"
+    tag = "Pilfer: foe chilled (2), you +1 to hit"
     assert [
         (c["foe"], c["condition"], c["exchanges"], c["tag"]) for c in of(done["events"], "condition_applied")
     ] == [("f1", "chilled", 2, tag)]
@@ -210,7 +210,7 @@ def test_d128_field_puts_its_condition_on_every_foe_each_exchange_and_boosts_a_s
     sim = fight(character(skill.id, rules=rules), "guard", "guard", foes=(HOUND, HOUND))
     force(Outcome.FAILURE)
     done = move(sim, move="guard", skill=skill.id)
-    tag = "Frostfield: every foe chilled each exchange, +6 attack (2)"
+    tag = "Frostfield: every foe chilled each exchange, +1 to hit (2)"
     put = of(done["events"], "condition_applied")
     assert [(c["foe"], c["condition"], c["exchanges"], c["tag"]) for c in put] == [
         ("f1", "chilled", 1, tag),

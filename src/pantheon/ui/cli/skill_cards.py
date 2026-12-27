@@ -31,8 +31,8 @@ from pantheon.ui.cli.cards import (
     Card,
     Fighter,
     Sized,
+    adds,
     card,
-    chances,
     count,
     listed,
     once,
@@ -251,8 +251,9 @@ def _bonus_line(use: Use, stat: str, amount: int, n: int) -> str:
     if stat == "mend":
         return _first(f"{_after(n)}, skills that heal you heal {use.hp(amount)} HP more.")
     time = span(max(n, 2)) if use.has("extra_move") else _after(n)
-    rolls = "your attacks get" if stat == "attack" else "all your [[roll|rolls]] get"
-    return _first(f"{time}, {rolls} {chances(amount)}.")
+    gets = adds(amount)
+    rolls = f"your attacks get {gets} to hit" if stat == "attack" else f"all your [[roll|rolls]] get {gets}"
+    return _first(f"{time}, {rolls}.")
 
 
 def _bonus(use: Use, a: Active) -> list[str]:
@@ -430,11 +431,12 @@ def _side(use: Use, side: dict[str, Any], first: str) -> list[str]:
             f"each attack does about {use.blow_hp(abs(n))} HP {'less' if n > 0 else 'more'} damage to you"
         )
     if n := gives.get("attack"):
-        said.append(f"your attacks get {chances(n)}")
+        said.append(f"your attacks get {adds(n)} to hit")
     if climb := side.get("climbs"):
         by, to, attack = climb["by"], climb["to"], climb["stat"] == "attack"
         said.append(
-            f"your attacks get {chances(by)}, and {by} more after each turn, up to {to}" if attack else
+            f"your attacks get {adds(by)} to hit, and {adds(by)} more after each turn, up to {adds(to)}"
+            if attack else
             f"each attack does about {use.blow_hp(by)} HP less damage to you, and this grows after each "
             f"turn, up to {use.blow_hp(to)} HP"
         )  # fmt: skip
@@ -1158,7 +1160,7 @@ def _move_card(use: Use) -> Card:
     rolls = dict.fromkeys(OUTCOMES[:3], "You get away") | {"failure": "You stay, and the foes attack you"}
     return card(
         "Get out of the fight.",
-        [f"You run away. The roll gets {chances(bonus)} than if you ran without this skill."],
+        [f"You run away. The roll gets {adds(bonus)}."],
         ("Your [[roll|roll]] decides if you get away:", rolls),
         facts_of(use, MOVE_COST),
     )
@@ -1208,7 +1210,7 @@ def _outside(use: Use) -> list[str]:
 
 def _stays(use: Use) -> list[str]:
     terms = use.data.affinity_rules.lasting
-    words = {"bonus": chances(terms.check_bonus), "turns": count(terms.intents, "turn")}
+    words = {"bonus": adds(terms.check_bonus), "turns": count(terms.intents, "turn")}
     return [
         f"Outside a fight, you can {_LASTING[p.id].format(**words)}. This lasts until you take a "
         "[[full_rest|full rest]] or a new day starts, and you can't do it again before then."
@@ -1231,7 +1233,7 @@ def companion_facts(use: Use) -> list[tuple[str, str]]:
         "fight",
         "shield": f"loses 1 [[companion_hits|hit]] fewer to {attacks} on it",
         "take": f"isn't hurt by {attacks} on it. You take {rule.percent} % of the damage instead",
-        "steady": f"gets {chances(rule.amount)} on its attacks, {turns}",
+        "steady": f"gets {adds(rule.amount)} to hit, {turns}",
         "sharpen": f"does twice as much damage with its attacks, {turns}",
         "again": "makes one more move this turn",
     }.get(rule.part)
@@ -1275,7 +1277,7 @@ def _story(use: Use) -> list[str]:
     """What the skill does in the story: its own words, then the uses and the bonus the rules give it."""
     skill, said = use.skill, [*SAYS.get(use.skill.id, ()), *_stays(use)]
     if skill.id in HELPS:  # Any roll that names a held skill gets this for its rank.
-        more = chances(5 * use.state.usable_skills.get(skill.id, 1))
+        more = adds(5 * use.state.usable_skills.get(skill.id, 1))
         said.append(f"When you roll to {HELPS[skill.id]}, this skill can help. The roll then gets {more}.")
     return said
 
@@ -1292,7 +1294,7 @@ def _story_card(use: Use) -> Card:
     say = "Outside a fight, if it could go wrong and that would matter, your [[roll|roll]] decides:"
     facts = [("Cost", f"{cost_words(use)}, each time you roll for it."), *companion_facts(use)]
     if use.skill.form == "sense":
-        more = chances(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
+        more = adds(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
         facts += [
             ("When", "In a fight or outside one."),
             ("In a fight", "It uses your move for the [[turn|turn]], and the foes still attack you. You "

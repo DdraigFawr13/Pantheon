@@ -10,6 +10,7 @@ from __future__ import annotations
 from itertools import takewhile
 
 from pantheon.engine import foe_hp, prices, settle
+from pantheon.engine.checks import adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import guarding
 from pantheon.engine.own.adapted_s7 import HEAVY, Lasting
@@ -271,7 +272,7 @@ class Flurry(More):
         if choice not in (TWO, THREE, FOUR):
             return []
         worse = -self.choice_bonus(state, row, choice)
-        odds = f", with {worse} fewer chances in 100 to succeed" if worse else ""
+        odds = f", with {adds(-worse)} to hit" if worse else ""
         return [f"You attack this foe {choice}{odds}."]
 
     def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:

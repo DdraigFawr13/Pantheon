@@ -13,7 +13,7 @@ from pantheon.engine.magic import size_of
 from pantheon.engine.own.joined import CONFUSED, SUNDERED
 from pantheon.engine.own.promises import BLEEDING, BURNING, CHILLED, DISARMED
 from pantheon.ui.cli.adapted_cards_s3 import NO_ROLL, OUTSIDE, _own
-from pantheon.ui.cli.cards import MOVE_COST, Card, also, card, chances, count, listed
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, also, card, count, listed
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -85,8 +85,8 @@ def _charge(use: Use, p: dict[str, Any]) -> list[str]:
 
 def _space(use: Use, p: dict[str, Any]) -> list[str]:
     return [
-        f"For the rest of the fight, your attacks with [[bolt|Bolt]] skills get {chances(p['bonus'])}, on "
-        "every foe.",
+        f"For the rest of the fight, your attacks with [[bolt|Bolt]] skills get {adds(p['bonus'])} to hit, "
+        "on every foe.",
         "Your Bolts can also hit foes that are too far away for other attacks.",
     ]
 
@@ -111,8 +111,7 @@ def _mark(use: Use, p: dict[str, Any]) -> list[str]:
 
 def _name(use: Use, p: dict[str, Any]) -> list[str]:
     return [
-        f"Your skills of the affinity Binding get {chances(p['bonus'])} on that foe, on top of "
-        "the bonus above."
+        f"Your skills of the affinity Binding get {adds(p['bonus'])} on that foe, on top of the bonus above."
     ]
 
 
@@ -126,7 +125,7 @@ def _sense(lead: str, does: Lines, outside: str, every: bool = False) -> Callabl
     """A Sense that leaves the turn's move. `outside` says what it does outside a fight, with a roll."""
 
     def made(use: Use) -> Card:
-        bonus = chances(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
+        bonus = adds(size_of(use.state, use.data, use.skill.id)["sense_bonus"])
         lines = [
             f"For the rest of the fight, all your rolls against every foe get {bonus}."
             if every
@@ -165,7 +164,7 @@ def _judgement(use: Use) -> Card:
     p, made = _own(use), bind_card(use)
     more = [
         "For the rest of the fight, the foe can't hide, run away or lie.",
-        f"For the rest of the fight, your rolls to [[calm|get it to give in]] get {chances(p['settle'])}.",
+        f"For the rest of the fight, your rolls to [[calm|get it to give in]] get {adds(p['settle'])}.",
     ]
     return {**made, "lead": "Stop one foe from attacking, and make it easier to talk down.",
             "does": [*made["does"], *more]}  # fmt: skip
@@ -304,8 +303,8 @@ def _shape(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         "You turn into an animal until your next [[full_rest|full rest]]. If you use this skill again, at "
         "its full cost, you turn back.",
-        f"As an animal, your Athletics, Stealth, Survival and Perception rolls get {chances(p['bonus'])}.",
-        f"Your plain attacks and [[strike|Strike]] skills get {chances(p['attack'])}.",
+        f"As an animal, your Athletics, Stealth, Survival and Perception rolls get {adds(p['bonus'])}.",
+        f"Your plain attacks and [[strike|Strike]] skills get {adds(p['attack'])} to hit.",
         "As an animal you can't speak, so you can't talk foes into giving in. You also can't use skills that "
         "cost mana, except Beast skills.",
     ]

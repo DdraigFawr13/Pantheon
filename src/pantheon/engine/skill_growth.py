@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from pantheon.engine import own_paths
+from pantheon.engine.checks import adds
 from pantheon.engine.state import STRONGER, GameState, GrownSkill, GrowthOffer, WayUse, apply_event, own_copy
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Skill, SkillGrowth, Way
@@ -484,7 +485,8 @@ def way_text(data: GameData, option: str, skill: Skill | None = None) -> str:
         "more": found.percent - 100,
         "affinity": data.affinities.label(affinity) if affinity and way != TIE else "",
     }
-    return text.format(**{**gaps, **found.params})
+    shown = {k: adds(-n if k == "fewer" else n) for k, n in found.params.items() if k in ("chances", "fewer")}
+    return text.format(**{**gaps, **found.params, **shown})  # Those two add to a roll (D-259).
 
 
 def in_fights(data: GameData, skill: Skill, way: Way) -> bool:

@@ -9,7 +9,7 @@ from collections.abc import Callable
 from typing import Any
 
 from pantheon.engine.own.adapted_s3 import BLEEDING, DISARMED, HostATeacher
-from pantheon.ui.cli.cards import LIMIT, MOVE_COST, Card, also, card, chances, listed
+from pantheon.ui.cli.cards import LIMIT, MOVE_COST, Card, adds, also, card, listed
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -39,7 +39,7 @@ def _turns(n: int) -> str:
 def _mark(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"The foe glows for the next {p['turns']} turns. While it glows, your attacks on it get "
-        f"{chances(p['bonus'])}, and it can't hide.",
+        f"{adds(p['bonus'])} to hit, and it can't hide.",
     ]
 
 
@@ -56,7 +56,7 @@ def _unseen(use: Use, p: dict[str, Any]) -> list[str]:
 def _no_harm(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         f"From this turn on, each attack on you misses 1 time in {p['chance']}, at random.",
-        f"From this turn on, your rolls to [[calm|get a foe to give in]] get {chances(p['settle'])}.",
+        f"From this turn on, your rolls to [[calm|get a foe to give in]] get {adds(p['settle'])}.",
         "Both end when you make a foe lose HP, with an attack or with a [[condition|condition]] such as "
         "Burning. Getting a foe to give in doesn't end them, and your [[companion|companion's]] attacks "
         "don't either.",
@@ -141,7 +141,7 @@ def _teacher(use: Use, p: dict[str, Any]) -> list[str]:
     return [
         "A dead expert sits with you until your next [[full_rest|full rest]]. You choose what it knows: "
         f"{kinds}.",
-        f"Until then, your rolls of that kind get {chances(p['bonus'])}.",
+        f"Until then, your rolls of that kind get {adds(p['bonus'])}.",
         "Make at least one roll of that kind before you rest. If you don't, that expert won't come again for "
         f"{p['away']} days.",
         f"You can have one expert at a time. {NO_ROLL}",
