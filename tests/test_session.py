@@ -1408,7 +1408,7 @@ def test_d207_a_fated_character_made_before_them_sees_the_swap_offer_on_the_scre
     code, out = game("begin", "I look around")
     assert code == 1 and "keep (the Talent they have)" in out  # Whoever narrates knows the way to decline.
     assert game("choose", "talent", "keep")[0] == 0
-    assert talent_group() == [] and game.state()[0].talent == "far_eye"
+    assert talent_group() == [] and game.state()[0].talent_ids == ["far_eye"]
 
 
 def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
@@ -1435,7 +1435,7 @@ def test_d207_a_legendary_is_picked_lends_a_skill_and_reads_on_the_page(
     assert code == 0, out
     assert game("tool", "suggest_actions", SUGGEST)[0] == 0
     assert game("commit")[0] == 0
-    [lent] = game.state()[0].guest_skills
+    [lent] = game.state()[0].lent_skills
     screen = _screen(game, tmp_path)
     talent = screen["talent"]
     assert "is yours until the next full rest" in json.dumps(screen)

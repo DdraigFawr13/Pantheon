@@ -16,6 +16,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
 from pantheon.ui.cli.words import move_rule, skill_words
 from pantheon.world.loader import _effect_problems
+from tests.engine import one_talent
 from tests.engine.test_magic import DATA, HOUND, character, damage, fight, force, move, of
 from tests.engine.test_play_types import TITAN, hit, stood, ward
 from tests.engine.test_play_types_2 import marks, pair, taken
@@ -387,16 +388,13 @@ def test_what_a_ward_puts_on_a_striker_is_shared(force: Any) -> None:
     assert marks(ward_as_shown(sim, "frost_shell")) == [("f1", "chilled", 2), ("f2", "chilled", 2)]
 
 
-def test_a_longer_mark_stays_and_a_lingering_one_is_lengthened_once(
-    force: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_longer_mark_stays_and_a_lingering_one_is_lengthened_once(force: Any) -> None:
     sim = foes(pair("link_minds", "wrong_friend"), 30, 30, intents=("strike", "strike"))
     force(Outcome.SUCCESS)
     hit(sim, "link_minds")
     marked(sim, "f2", "confused", 5)
     assert marks(hit(armed(sim), "wrong_friend")) == [("f1", "confused", 2)]
-    monkeypatch.setattr("pantheon.engine.talents.kind", lambda state, data: "lingering")
-    monkeypatch.setattr("pantheon.engine.talents.params", lambda state, data: {"exchanges": 1})
+    one_talent.hold(sim.state, "long_hold")
     foes(sim, 30, 30, intents=("strike", "strike"))
     assert marks(hit(sim, "wrong_friend")) == [("f1", "confused", 3), ("f2", "confused", 3)]
 
@@ -476,7 +474,7 @@ def test_a_parried_blow_counts_as_stopped(force: Any) -> None:
     sim = foes(fight(talented("turned_edge", "perfect_parry"), "strike"), 30)
     force(Outcome.SUCCESS)
     move(armed(sim), move="guard", skill="perfect_parry")
-    assert sim.state.fight is not None and sim.state.fight.riposte
+    assert sim.state.fight is not None and one_talent.mark(sim.state).riposte
 
 
 def test_a_foe_felled_by_a_parry_is_not_hit_again(force: Any) -> None:

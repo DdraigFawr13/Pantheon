@@ -49,6 +49,7 @@ from pantheon.engine import (
     stories,
     talent_limits,
     talents,
+    talents_held,
     titles,
     trials,
     trust,
@@ -63,6 +64,7 @@ from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
 from pantheon.engine.state import GameState, Hook, renown_cost, xp_to_next
+from pantheon.engine.talents_held import Held
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
 from pantheon.engine.traits import can_do, skill_data, trait_of
@@ -167,27 +169,37 @@ def _named(name: str, read: str) -> bool:
 
 
 def _talent_view(state: GameState, data: GameData) -> dict[str, Any]:
-    """The Talent's name and rule in words; an Odd Gift's uses left today (D-079)."""
-    found = talents.summary(state, data)
-    if found is None:
-        return {}
-    view = {"name": found["name"], "rule": found["rule"]}
-    if talents.kind(state, data) == "innate":
-        view["gift_uses_left_today"] = talents.gift_left(state, data)
-    if "fight_uses" in found:  # Whether it can still be called on in this fight (D-197).
-        view["fight_uses"] = found["fight_uses"]
-    if talents.kind(state, data) == "toll":
-        view["tolls_left_today"] = talents.tolls_left(state, data)
-    if state.kept_roll:  # Saved Luck (D-207): `session luck use`, before a check.
-        view["roll_put_away"] = True
-    if talents.kind(state, data) == "own_early":  # `session early`, before a check (MP3.S13).
-        view["can_spend_early"] = own_talents.can_spend_early(state, data)
-    if talent_limits.EVERY in (held := talents.params(state, data)):  # Used once in so many days (D-207).
+    """The Talent's name and rule in words; an Odd Gift's uses left today (D-079). Someone with several has a
+    list of them, each with the id that `which_talent` takes (D-256)."""
+    known = zip(talents_held.every(state, data), talents.summaries(state, data), strict=True)
+    views = [_one_talent(state, data, held, said) for held, said in known]
+    if len(views) < 2:
+        return {"talent": views[0]} if views else {}
+    ids = state.talent_ids
+    return {"talents": [{"id": i, **view} for i, view in zip(ids, views, strict=True)]}
+
+
+def _one_talent(state: GameState, data: GameData, held: Held, said: dict[str, Any]) -> dict[str, Any]:
+    view = {"name": said["name"], "rule": said["rule"]}
+    if "fight_uses" in said:  # Whether it can still be called on in this fight (D-197).
+        view["fight_uses"] = said["fight_uses"]
+    if talent_limits.EVERY in held.params:  # Used once in so many days (D-207).
         view["can_use"] = talent_limits.wait(state, held) == 0
-    if talents.kind(state, data) == "held_spell":
-        view["held_spell"] = state.held_spell
-        view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))
-    return {"talent": view}
+    if talents_held.silent_left(state, held.own):
+        return view
+    match held.kind:
+        case "innate":
+            view["gift_uses_left_today"] = talents.day_left(state, held)
+        case "toll":
+            view["tolls_left_today"] = talents.day_left(state, held)
+        case "saved_luck" if state.kept_roll:  # `session luck use`, before a check (D-207).
+            view["roll_put_away"] = True
+        case "own_early":  # `session early`, before a check (MP3.S13).
+            view["can_spend_early"] = own_talents.can_spend_early(state, data)
+        case "held_spell":
+            view["held_spell"] = state.held_spell
+            view["can_hold"] = state.held_spell is None and bool(talents.holds_left(state, data))
+    return view
 
 
 def _speciality_view(state: GameState, data: GameData | None) -> dict[str, Any]:

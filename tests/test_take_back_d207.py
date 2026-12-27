@@ -19,6 +19,7 @@ from pantheon.storage.undo import take_back
 from pantheon.ui import chronicle, novel
 from pantheon.ui.cli.app import main, rules_for
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_talent_moves_d197 import held
 from tests.test_play import narration, play, scripted, started_game, talk
 from tests.test_session import SUGGEST, Game, _given
@@ -84,7 +85,8 @@ class Run:
 
     def is_as(self, before: GameState, turn: int) -> None:
         """All but the use itself is what it was, read with or without a snapshot."""
-        used = {"talent_spent_on": before.day, "taken_back": turn}
+        (mine,) = before.model_dump()["talents"]
+        used = {"talents": [mine | {"spent_on": before.day}], "taken_back": turn}
         assert self.state.model_dump() == before.model_dump() | used
         events = self.db.events(self.tid)
         assert replay((e["type"], e["payload"]) for e in events) == self.state
@@ -145,11 +147,11 @@ def test_d207_a_kept_roll_and_a_deal_go_back_too(db: Database) -> None:
     before = run.state
     sim = run.sim()
     legend_back.begin(sim)
-    sim.state.talent = "unbreakable_deal"
+    one_talent.hold(sim.state, "unbreakable_deal")
     deal = {"npc": "Tam", "theirs": "mend the boat", "yours": "bring him the iron"}
     made = apply_tool(sim, "make_deal", deal)
     assert made.accepted, made.reason
-    sim.state.talent = "take_it_back"
+    one_talent.hold(sim.state, "take_it_back")
     sim.events[:] = [e for e in sim.events if e[0] != "talent_spent"]  # That one was the other Talent's.
     kept = {"check_id": "c", "stat": "vigor", "outcome": "failure", "roll": 9, "complication": False}
     sim.emit("check_resolved", {**kept, "put_away": "x", "difficulty": "hard", "chance": 50})
@@ -380,4 +382,4 @@ def test_d207_play_takes_a_turn_back(tmp_path: Path, capsys: Any) -> None:
     with Database.open(tmp_path / "game.db") as opened:
         after = opened.load_state(tid)
         assert opened.last_turn(tid) == 3 and opened.taken_back(tid) == {2}
-        assert (after.talent_spent_on, after.wounds) == (before.day, before.wounds)
+        assert (one_talent.held(after).spent_on, after.wounds) == (before.day, before.wounds)

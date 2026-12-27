@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import casting, combat, rare, talents, tools
+from pantheon.engine import casting, combat, rare, tools
 from pantheon.engine.checks import Outcome
 from pantheon.engine.commands import choose_profession
 from pantheon.engine.state import Ally, GameState, replay
@@ -17,6 +17,7 @@ from pantheon.ui.cli.words import move_rule, sheet_words
 from pantheon.world.loader import _effect_problems
 from pantheon.world.schemas import Skill
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_affinity_rite import made
 from tests.engine.test_magic import DATA, HOUND, WOLF, force, move, of
 
@@ -288,12 +289,9 @@ def test_d210_extra_moves_do_not_shorten_casting(monkeypatch: pytest.MonkeyPatch
     assert sim.state.fight.casting.held == 0  # Guarding on in the same turn uses up no holding.
 
 
-def test_d210_a_talent_that_lengthens_marks_does_not_hold_an_elite_longer(
-    force: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(talents, "kind", lambda state, data: "lingering")
-    monkeypatch.setattr(talents, "params", lambda state, data: {"exchanges": 1})
+def test_d210_a_talent_that_lengthens_marks_does_not_hold_an_elite_longer(force: Any) -> None:
     sim = _casting(fight(held("cold_wave"), "guard", "guard", foes=(ELITE, HOUND)), "cold_wave")
+    one_talent.hold(sim.state, "long_hold")
     force(S)
     finish(sim)
     assert sim.state.fight is not None

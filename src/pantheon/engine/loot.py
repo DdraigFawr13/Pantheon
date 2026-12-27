@@ -230,11 +230,9 @@ def _search(
             paid.append({"coin_cp": 0, "items": [item], "fragments": []})
     paying = [f for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
     first = next(iter([*paying, *robbed]), None) if won else None
-    for _ in range(
-        talents.extra_loot_rolls(sim.state, data) if first is not None else 0
-    ):  # Windfall (D-156).
-        assert first is not None
-        paid.append(roll_loot(sim, f"foe:{first.worth}", talents.label(sim.state, data)))
+    if first is not None:  # Windfall (D-156).
+        rolls = talents.extra_loot_rolls(sim.state, data)
+        paid += [roll_loot(sim, f"foe:{first.worth}", name) for name in rolls]
     for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
             paid.append(roll_loot(sim, f"foe:{foe.worth}", foe.name))

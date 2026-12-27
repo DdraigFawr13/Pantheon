@@ -19,6 +19,7 @@ from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, check_preview, resolve_offer
 from pantheon.narrator.loop import SCRIBE_PROMPT
 from pantheon.narrator.notices import check_notice, reroll_notice
+from tests.engine import one_talent
 from tests.engine.test_combat import RULES as REAL_RULES
 from tests.engine.test_magic import CHOICES, DATA, HOUND, RULES, character, fight, force, move, of
 from tests.engine.test_oath_gifts import _fight as oath_fight
@@ -176,7 +177,7 @@ def test_d080_a_talent_name_is_optional() -> None:
     talents.ensure_talent_offer(sim)
     talents.choose_talent(sim, sim.state.talent_offers[0])
     assert talents.unnamed(sim.state)  # It keeps its base name; nothing waits for a new one.
-    summary = talents.summary(sim.state, sim.rules.data)
+    summary = one_talent.summary(sim.state, sim.rules.data)
     assert summary is not None and summary["name"] == summary["base"]
 
 

@@ -57,7 +57,8 @@ from pantheon.engine.preview import (
 from pantheon.engine.reveal import release
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import EventRecord, GameState
-from pantheon.engine.talent_days import toll, toll_price, tollable
+from pantheon.engine.talent_days import toll, toll_held, toll_price, tollable
+from pantheon.engine.talents_held import one
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
     ToolResult,
@@ -634,7 +635,9 @@ class _Turn:
         if check_id is None:
             return
         state, data = self.sim.state, self.sim.rules.data
-        name, price = talents.label(state, data), toll_price(state, data)
+        held = toll_held(state, data)
+        assert held is not None
+        name, price = held.label, toll_price(state, held)
         if not ask(f"The check failed. Pay {price} HP with {name} to make it succeed?"):
             return
         self.replace_result(messages, toll(self.sim, check_id), "paid with HP to turn the check")
@@ -647,7 +650,7 @@ class _Turn:
                 offer_trick(self.sim, {}, args, first=not self.moves)
             except Rejected as exc:
                 return ToolResult(name, False, reason=str(exc))
-        keeps = talents.kind(self.sim.state, self.sim.rules.data) == "saved_luck"
+        keeps = one(self.sim.state, self.sim.rules.data, "saved_luck") is not None
         mark = self.sim.mark() if keeps else None
         result = apply_tool(self.sim, name, args)
         if mark is not None and result.accepted:
@@ -661,7 +664,7 @@ class _Turn:
         if check_id is None or self.undo is None or check_id in self.luck_asked:
             return
         self.luck_asked.add(check_id)
-        name = talents.label(self.sim.state, self.sim.rules.data)
+        name = talents.name_of(self.sim.state, self.sim.rules.data, "saved_luck")
         if not ask(f"A good roll. Put it away with {name}, so that this check fails?"):
             return
         mark, tool, args = self.undo
@@ -675,7 +678,7 @@ class _Turn:
         check_id = passable(self.sim)
         if check_id is None:
             return
-        name = talents.label(self.sim.state, self.sim.rules.data)
+        name = talents.name_of(self.sim.state, self.sim.rules.data, "another_way")
         if not ask(f"The check failed. If it was to get past something, find another way with {name}?"):
             return
         data = take_way(self.sim, check_id)
@@ -1032,7 +1035,7 @@ def turn_tools(
 
 def _give_up(state: GameState, rules: Rules, ask: Callable[[str], bool], skills: list[str]) -> str | None:
     """A Skill for a Life (D-207): the skill the player forgets for good to stay up, or None to go down."""
-    name = talents.label(state, rules.data)
+    name = talents.name_of(state, rules.data, "skill_for_life")
     if not ask(f"This blow brings the character down. Forget a skill for good with {name} to stay up?"):
         return None
     rows = {s: skill_data(state, rules.data, s) for s in skills}

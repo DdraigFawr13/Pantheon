@@ -13,7 +13,7 @@ from pantheon.engine import casting, effects, foe_hp
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import resolve_exchange
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import Creature, Fight, Foe, GameState
+from pantheon.engine.state import Creature, Fight, Foe, GameState, HeldTalent
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.traits import skill_data
@@ -361,7 +361,7 @@ def test_d211_other_moves_have_their_four_results_and_a_move_with_more_keeps_its
 
 def test_d211_a_talent_that_makes_conditions_last_shows_on_the_card() -> None:
     longer = next(t for t in DATA.talents.talents if t.kind == "lingering")
-    state = somebody(talent=longer.id)
+    state = somebody(talents=[HeldTalent(id=longer.id)])
     card = skill_cards.skill_card(state, DATA, "rime_dart")
     assert (
         card is not None and "The foe is [[chilled|Chilled]] this turn and the next 2 turns." in card["does"]

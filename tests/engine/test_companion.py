@@ -16,6 +16,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import due_material
 from pantheon.ui.cli.app import ledger_lines, offer_choices, settle_offer
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_combat import HOUND, RAT, fighting
 from tests.engine.test_rest_skills_regions import DATA, assert_replays, call, make, refused, turn
 from tests.engine.test_trust import deed, meet, next_day, who
@@ -668,9 +669,8 @@ def test_mf_s6_felling_only_the_one_more_foe_marks_no_windfall(monkeypatch: pyte
 
 
 def test_mf_s6_a_blow_the_companion_took_lends_no_element(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("pantheon.engine.talents.kind", lambda *_: "turncoat")
-    monkeypatch.setattr("pantheon.engine.talents.params", lambda *_: {"skills": 1})
     sim = battle("shield")
+    one_talent.hold(sim.state, "thief_of_weather")
     now(sim).foes[0].affinity = "flame"
     intents(sim, "strike", "strike", "guard")
     drawn = [now(sim).foes[0]]
