@@ -1,0 +1,88 @@
+# Skills that grow your way (MF18.S7a)
+
+- **Status:** Proposed 2026-12-27 (D-258). Waits for the owner on round `questions-skill-growth-1`. Nothing here is built before the answers; the build is MF18.S7b.
+- **Read with it:** D-251 (6) (a much-used skill lets the player choose how it grows), D-256 and `levels-spells-talents.md`, D-104 (Insight), D-223 (quiet Insight), `new-talents.md` (D-257, how Talents grow; PR 458 until it merges), `tricks.md`, `ability-text.md`.
+- **Fights behind it:** `docs/playtests/skill-growth-2026-12-27.md`.
+
+## Answer
+
+After 5 and after 15 successful uses a skill grows, and the player picks one of three ways. There are 13 ways, shared by all skills, and a plain fourteenth, Stronger, which is today's Insight. Two of the three offered come from what the player did with that skill. Growth replaces Insight.
+
+## How it differs from a Talent's growth
+
+| | A Talent (D-257) | A skill |
+|---|---|---|
+| When | at Levels 4 and 7 | when that skill has been used enough |
+| Which | any Talent held, the player's pick | the skill that was used |
+| Ways | two, fixed for that Talent | three of up to eight, by what was done with it |
+| What changes | the Talent's own rule | how this one skill is aimed, paid for or hidden |
+
+## Rules
+
+1. A successful use is a Success or a Triumph, counted as `skill_clean_uses` does today. Outside fights at most 3 uses of one skill count each day.
+2. The first growth comes at 5, the second at 15. A third comes at 30, from Tier 2 on. Any skill may grow; there is no limit on how many.
+3. The offer has three ways that fit the skill and that it does not have: the two whose "offered first" deed the player did most with this skill (ties by the order of the table), and one new one, drawn by the seeded dice. The card says what was done and how often. If fewer than two deeds were done, the rest are drawn.
+4. Stronger fills a place when fewer than three others fit, and is the drawn one like any other. It may be taken more than once. 13 of the 662 skills, all attacks that do no damage of their own, have only two ways that fit; they are offered those two.
+5. A choice waits until it is answered, is never put in the middle of a fight, and comes one at a time. A growth is for good.
+6. After the second growth the player may give the skill a name of their own, by the rule for a named piece of gear (`improve.checked_name`).
+7. Characters with a class have it too. A retired skill that is still held grows as well.
+8. **Games in progress:** uses already made count. An Insight level already held stays as Stronger and as that growth; when its offer comes, the player may trade it once for one of the ways. The game says so once.
+
+## The ways
+
+"Attack" is a Bolt or a Strike, "block" a Ward, Guard or Wall, "hold" a Bind. The count is of the 662 skills a character with affinities can come across (1,430 with those of classes); a way fits by the skill's form and rule, so nothing is listed by hand.
+
+| Way | Fits | Skills | What it does | Offered first if you |
+|---|---|---|---|---|
+| **Split It** | attacks and holds | 253 | You may aim it at two foes. Each loses 70 % of the HP one foe would lose. A hold lasts one turn less on each. | used it with two or more foes standing |
+| **After a Block** | attacks | 250 | On the turn after you blocked, it does half again as much damage. | used it on the turn after a block |
+| **Carry Through** | attacks | 250 | When it brings a foe to 0 HP, the damage that foe did not need goes to another foe. | brought foes to 0 HP with it |
+| **Stop Short** | attacks | 250 | When it would bring a foe to 0 HP, you may leave that foe beaten and alive. If it can speak, it answers one question with the truth. | used it in a fight where you also talked to a foe |
+| **Half Price** | attacks and blocks | 461 | You may pay half its price for a small version. A small attack does half the damage and still leaves its mark. A small block stops one foe's attack, the one you name. | used it with less than half your mana or stamina left |
+| **Strike Back** | blocks | 211 | When it stops a heavy attack, the foe that made it loses 35 % of a plain attack's damage. | stopped heavy attacks with it |
+| **Mix In** | attacks and holds, if you have two affinities | 276 | Choose another of your affinities, once. From then on, each time you use the skill you say which of the two it counts as, for what a foe is weak to or resists. | used it in the same fight as a skill of that other affinity |
+| **Sooner** | skills you have to wait for | 249 | You wait one turn less for it, and it costs half as much again. | used it as soon as its wait was over |
+| **For Two** | blocks, moves, healing and senses | 291 | It also works for your companion, or for one person beside you. | used it with a companion or somebody you protect beside you |
+| **Unseen** | all but blocks | 450 | Nobody sees or hears you use it. It wakes nobody and doesn't give away where you hide. | used it while hidden, or before a fight began |
+| **Quick Trick** | all but attacks | 388 | Once a fight, you may do a trick with it on top of your move. The foes still attack that turn. | did tricks with it |
+| **Bigger** | skills for outside fights | 138 | It covers a whole house or street, where it covered a room or a doorway. | used it on a place |
+| **Last All Day** | blocks and skills for outside fights | 313 | Used outside a fight, it can last until your next full rest. You can have one skill lasting this way at a time. | used it again while its first use still helped you |
+| **Stronger** | skills with a number that grows | 159 | Today's Insight: each number on its card that can grow goes up one step. | (fills a place when fewer than three others fit) |
+
+What the build must know:
+
+- **Split It** is not for a hold that lasts one turn, nor for a skill that already takes every foe. A skill's own rule and its mark act on the first foe only.
+- **Carry Through** works for a Success too. The Triumph's carried hit (D-080 (3)) is part of it, not on top.
+- **Stop Short** never applies to a rift's last guardian. The foe counts as beaten and pays the same. It adds no strength in a fight.
+- **Half Price:** a rule of the skill's own that is not damage, a mark or a block does not happen in the small version.
+- **Mix In** counts for weakness and resistance only. It does not feed a path or leave the other affinity's mark.
+- **Quick Trick** still keeps the rules of tricks (D-254): the same result works once a fight, and an elite shakes it off after a turn. As the foes still attack, a success acts like a trick's Success at a cost.
+- **Bigger** and **Last All Day** are told by the narrator, who reads them in the skill's row of the brief. The one lasting skill is kept in the state.
+
+## The line for strength
+
+A way that adds more than 5 points alone in the hard fights of Level 6 or 9 is turned down in the build, without asking. Strike Back was, from 50 to 35 %. With Talents picked with some care the average must stay under 85 % at Level 9. Single hands that pass it are listed for the owner.
+
+## What each choice costs to build
+
+Estimates, from MF16, where a build reworked 18 to 40 skills:
+
+| Choice | Builds |
+|---|---|
+| 13 shared ways | 2: S7b the count, the offer, the cards and the ways for fights; S7c the five for both and outside, with the narrator's brief |
+| One way of its own for each of about 100 skills, on top | 3 or 4 more |
+| Ways of its own for every skill (662, about 30 a build) | about 22 |
+
+S7b waits on S1. It changes the same files as S3b (the offers between turns, `combat.py`), so the two run one after the other.
+
+## Rejected
+
+- **A growth that only raises numbers:** that is Insight today. Alone it added 0.0 to 0.8 points and does something for 159 of 662 skills.
+- **Points to spend on a skill:** another number to keep in mind, and no link to what the player did.
+- **A way that makes a skill free or stops its roll:** D-256 has just made spells cost something.
+
+## Not known
+
+- How often a skill is used at D-256's prices. The pace was counted in games at the old ones.
+- Stop Short, For Two, Unseen, Bigger and Last All Day were not played in fights. Half Price was played for blocks only, Quick Trick only as a pinned foe, Mix In in a small sample.
+- The ways' texts were not yet read by a fresh reader; S7b does that before they go on a card (D-211).

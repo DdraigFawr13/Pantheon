@@ -413,7 +413,7 @@ Approved 2026-12-27 (D-256, round `questions-litrpg-1`; plan and measurements: `
 - S4 slower levels. **Waits on:** nothing.
 - S5 no skill picks from levels, skills from deeds instead. **Waits on:** S3b.
 - S6a the level moment, a mock-up; S6b its build. **Waits on:** S6b on S3b.
-- S7a skills that grow with use, a design with its own round; S7b its build. **Waits on:** S7b on S1.
+- S7a skills that grow with use, a design with its own round (**designed 2026-12-27**, D-258 Proposed, `docs/specs/skill-growth.md`, round `questions-skill-growth-1`); S7b its build for fights; S7c the ways for both and outside. **Waits on:** S7b on S1 and S7a's form, not beside S3b; S7c on S7b.
 - S8a Ledger tasks, a mock-up; S8b its build. **Waits on:** S8b on S6b.
 - S9 a fresh blind player to Level 6, and the report. **Waits on:** the rest.
 
