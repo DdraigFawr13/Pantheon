@@ -1,6 +1,6 @@
 # SPOILERS: the strange rift's outline (MF11.S9a)
 
-**Kept from the owner, like `world/arcs/` (D-135).** Morgan: please don't read on. For the build of MF11.S9c, on the rules in `2026-12-27-rift-rules.md`. A design note, not canon: nothing here is true in the game until S9c writes it into `world/`. It keeps the heart of idea 4 in `2026-12-25-adventure-ideas.md` (an afternoon that starts again, and someone who lets it, for a sister) and changes the rest.
+**Kept from the owner, like `world/arcs/` (D-135).** Morgan: please don't read on. For the build of MF11.S9c, on the rules in `2026-12-27-rift-rules.md`. A design note, not canon. **Built 2026-12-27 (S9c)** as `world/arcs/kites_over_tillowby.yaml`; where the two differ the story file holds, and `2026-12-27-rift-scenes.md` lists it. It keeps the heart of idea 4 in `2026-12-25-adventure-ideas.md` (an afternoon that starts again, and someone who lets it, for a sister) and changes the rest.
 
 **Why it changed.** The first outline was a wedding on a barge. S6 is a betrothal feast, S8's outline opens with a runaway barge, and a wedding is a promise, which stands too close to `world/secret/`. So: no wedding, no vow, no promise kept or broken, and nothing that ends *because* something was completed.
 
