@@ -488,6 +488,7 @@ class Session:
         self.db = db
         self.db_path = db_path
         self.page_doc = ""  # The page's document for this run, once a message has named the run.
+        self.found_saved = False  # `settle_saved` cleared away a turn that was already in the save.
         self.blows_out = False  # This step has written a fight's move for the page (MF17.S4).
         self.world = world
         self.config = config
@@ -585,6 +586,23 @@ class Session:
         if pending is None:
             raise SessionError("No turn is in progress. Start one with `session begin`.")
         return pending
+
+    def settle_saved(self) -> bool:
+        """Finish a commit that was cut off after the save and before its clean-up (OPS-03, D-262). The turn
+        in the file is then the last one in the save, with the same number and words: nothing is played again.
+        Any other file is left as it is."""
+        try:
+            pending = self.load_pending()
+        except SessionError:  # It cannot be read; the step that needs it says so.
+            return self.found_saved
+        if pending is None or pending.timeline != self.db.latest_timeline():
+            return self.found_saved
+        if (pending.turn, pending.player_input) != self.db.last_said(pending.timeline):
+            return self.found_saved
+        self.clean_up(pending, self.db.load_state(pending.timeline).odds_shown)
+        self.console.print(f"Turn {pending.turn} was saved. You can continue.")
+        self.found_saved = True
+        return True
 
     def timeline(self) -> str:
         tid = self.db.latest_timeline()
@@ -1603,9 +1621,7 @@ class Session:
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )
-        self.wrote(pending.timeline)
-        self.pending_path.unlink()
-        self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
+        self.clean_up(pending, shown)
         self.console.print(escape(narration))
         for line in ledger_lines(run.sim.events, self.world.data):
             if line not in narration:
@@ -1616,6 +1632,13 @@ class Session:
         if after.created and after.fight is None and not after.retired and not after.dead:
             self.make_offers(after)  # What this turn brought is on its own screen (D-257).
         self.menu()
+
+    def clean_up(self, pending: Pending, shown: list[int]) -> None:
+        """What is left once the turn is in the save. The file goes last: while it stands, `settle_saved` can
+        do all of this again."""
+        self.wrote(pending.timeline)
+        self._write_side(self.shown_path, pending.timeline, pending.turn, {"shown": shown})
+        self.pending_path.unlink()
 
     def wrote(self, tid: str) -> None:
         """The scene just saved is one the narrator knows: they wrote it."""
@@ -3910,6 +3933,9 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
 
 def dispatch(session: Session, args: argparse.Namespace) -> str:
     """Run one step. Returns the words the next turn begins with, when the step leads straight into one."""
+    if session.settle_saved() and args.step in ("commit", "finish", "abandon"):
+        session.menu()  # The turn this step was for is in the save.
+        return ""
     match args.step:
         case "start" | "status":
             session.refresh_offer()

@@ -30,7 +30,9 @@ An open-ended, AI-narrated LitRPG. The player controls one life in a medieval fa
 
 ## Status
 
-M1.7 is merged (M1a to M1c, M1.5 to M1.7). Play on the PC with `start.bat` (Claude Haiku through the API), or in a Claude Code session on this repo by saying "play": the session is the narrator, at no API cost (D-041). Next: M1d combat (draft PR #16) in `docs/BUILD_PLAN.md`; `docs/HANDOFF.md` has the current step.
+The game is playable and still growing. [`docs/HANDOFF.md`](docs/HANDOFF.md) has the current state and the next step.
+
+Play on the PC with `start.bat` (Claude Haiku through the API), or in a Claude Code session on this repo by saying "play": the session is the narrator, at no API cost (D-041).
 
 ## Configuration
 
