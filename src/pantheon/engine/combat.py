@@ -1643,7 +1643,7 @@ def resolve_exchange(
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
         return _first_of_two(sim, words, hits, left, opened)
     if (
-        rare_field.still(state) and ended is None
+        rare_field.still(state) and ended is None and state.fight.standing
     ):  # Stop Time: no blow comes until its moves are done (D-208).
         rare_field.stood_still(sim, block)
         words += own.acted(sim, move, skill, target, last=False, choice=choice, outcome=outcome)
@@ -1994,6 +1994,11 @@ def _first_of_two(sim: Simulation, words: list[str], hits: int, left: int, opene
     if state.fight is not None and state.fight.way_use is not None:
         sim.emit("way_used", {})
     own.between(sim, opened)
+    if state.fight is not None and not state.fight.standing:  # Poison, say, took the last one: it is over.
+        fell = [p for t, p in sim.events[opened:] if t == "foe_hit" and not p["left"]]
+        words += [f"{p['name']} is down: {p['tag']}." for p in fell if p.get("tag")]
+        over = resolve_exchange(sim, "still", None, None, done={"summary": ""}, heard=(words, len(fell)))
+        return over | {"hits": hits, "foe_hp_left": left}
     words.append(rare_field.next_move(sim) or "The character takes a second move before the foes strike.")
     return {
         "hits": hits,

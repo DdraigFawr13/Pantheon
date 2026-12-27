@@ -484,6 +484,22 @@ def test_d257_a_foe_that_did_not_listen_hesitates(force: Any) -> None:
             assert now(sim).foes[0].intent == guards
 
 
+@pytest.mark.parametrize("foes", [(HOUND,), (HOUND, ELITE)])
+def test_d257_poison_that_takes_the_last_foe_after_the_talk_ends_the_fight(force: Any, foes: Any) -> None:
+    sim = only(mixed(grown("talk_while_you_fight", 0, "poison_dart", "paralyse"), "poison"), "poison")
+    sim = tough(fight(sim, *["strike"] * len(foes), foes=foes), 3)
+    sim.emit("own_changed", {"key": "doses", "to": 4, "foe": "f1"})  # Enough for what the talk leaves.
+    force(HIT)
+    done = move(sim, **SAY)
+    assert done["result"].get("second_move", False) is (len(foes) > 1)
+    assert done["result"]["fight_over"] is (len(foes) == 1)
+    if len(foes) == 1:
+        assert "is down: its doses of poison" in done["result"]["summary"]
+        assert sim.state.fight is None and len(of(done["events"], "fight_ended")) == 1
+    else:
+        assert [f.id for f in now(sim).standing] == ["f2"]
+
+
 def test_d257_terms_for_all_of_them(force: Any) -> None:
     sim = tough(fight(grown("talk_while_you_fight", 2), "strike", "strike", foes=(HOUND, ELITE)))
     ask = {**SAY, "talent_says": {"talk_while_you_fight": "all"}}

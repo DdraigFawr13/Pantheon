@@ -70,9 +70,8 @@ def tell(sim: Simulation) -> None:
     """The news, once. A level this fight still brings comes after it, by the new table."""
     state = sim.state
     if told_due(state):
-        text = TEXT.format(
-            **({"many": "Renown", "one": "Renown"} if state.unwritten else {"many": "Levels", "one": "Level"})
-        )
+        many, one = ("Renown", "Renown") if state.unwritten else ("Levels", "Level")
+        text = TEXT.format(many=many, one=one)
         if held := every(state, sim.rules.data):
             text += f" {held[0].label} is still your Talent."
         sim.emit("feats_told", {"text": text, "steps": state.steps})
