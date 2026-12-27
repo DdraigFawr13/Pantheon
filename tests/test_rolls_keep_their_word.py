@@ -116,7 +116,7 @@ def test_nar08_the_engine_keeps_the_word_whatever_tool_would_roll() -> None:
     assert not refused.accepted and "with no roll, so nothing rolls" in refused.reason
     with pytest.raises(Rejected, match="with no roll"):
         check_said(state, DATA, ASK, TALK)
-    assert turn_tools(state, ASK) == ("cast",)
+    assert turn_tools(state, ASK) == ("cast", "start_fight")
     assert referee_prompt(state, ASK) != REFEREE_PROMPT == referee_prompt(state, "I climb the wall")
     sim.said = "I climb the wall"
     assert apply_tool(sim, "request_check", TALK).accepted

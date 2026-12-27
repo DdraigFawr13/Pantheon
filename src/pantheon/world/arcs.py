@@ -70,7 +70,7 @@ def arc_problems(arcs: tuple[Arc, ...], data: GameData, registered_flags: set[st
             problems.append(f"arc {arc.id}: unknown region {arc.region}")
         start = _when_problems(arc.start.when, data, known_beats, with_ways, plain=_START_PLAIN)
         problems += [f"arc {arc.id} start: {p}" for p in start]
-        problems += [f"arc {arc.id}: {p}" for p in (*_sheet_problems(arc, data, taken), *_truth_problems(arc))]
+        problems += [f"arc {arc.id}: {p}" for p in _own_problems(arc, data, taken)]
         for beat in arc.beats:
             problems += _beat_problems(arc, beat, data, registered_flags)
         problems += [f"arc {arc.id} {p}" for p in _ending_problems(arc, data, registered_flags)]
@@ -87,8 +87,9 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
     """The sheet's length and its people, each told by their place in the list. `taken` gains the new names,
     so no two stories make up the same person."""
     texts = [arc.sheet, *(t for p in arc.people for t in (p.name, p.role, p.knows, p.wants, p.voice))]
+    texts += [t for f in arc.foes for t in (*f.called, f.who, f.fights)]
     words = sum(len(text.split()) for text in texts)
-    problems = [f"sheet and people take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
+    problems = [f"sheet, people and foes take {words} words, over {MAX_SHEET_WORDS}"] if words > MAX_SHEET_WORDS else []
     if len(arc.people) > MAX_PEOPLE:
         problems.append(f"{len(arc.people)} people, over {MAX_PEOPLE}")
     notables = [n.name for n in data.regions.notables]
@@ -103,6 +104,27 @@ def _sheet_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[st
         if any(same_name(words_, other) for other in (*taken, *map(name_words, notables))):
             problems.append(f"person {n}: the name is taken")
         taken.append(words_)
+    return problems
+
+
+def _own_problems(arc: Arc, data: GameData, taken: list[list[str]]) -> list[str]:
+    return [*_sheet_problems(arc, data, taken), *_truth_problems(arc), *_foe_problems(arc, data)]
+
+
+def _foe_problems(arc: Arc, data: GameData) -> list[str]:
+    """Its own foes, each told by their place in the list: known by their words alone, with a strength from the
+    first level on, and never more than a fight holds."""
+    problems = []
+    seen: list[set[str]] = []
+    for n, foes in enumerate(arc.foes, 1):
+        mine = [set(words) for words in foes.words]
+        if not all(mine) or any(m <= other or other <= m for m in mine for other in seen):
+            problems.append(f"foes {n}: called like others in this story")
+        seen += mine
+        if min(foes.strength) != 1:
+            problems.append(f"foes {n}: strength starts at level 1")
+        if any(sum(group.values()) > data.combat.max_foes for group in foes.strength.values()):
+            problems.append(f"foes {n}: a group is over max_foes")
     return problems
 
 

@@ -200,6 +200,7 @@ from pantheon.narrator.loop import (
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
     STEP_RULES,
+    began,
     moves_note,
     numbers_in,
     referee_prompt,
@@ -253,6 +254,7 @@ from pantheon.ui.cli.app import (
     menu_price,
     menu_tag,
     modifier_lines,
+    move_price,
     oath_list,
     odds_text,
     offer_choices,
@@ -295,6 +297,8 @@ from pantheon.world.loader import World, load_world
 from pantheon.world.schemas import GameData
 
 PLAYING = ".playing"
+# What a change of the rules says once to a game from before it.
+RULE_NEWS = frozenset({"prices_changed", "bars_changed", "deeds_told", "growth_told"})
 LOOK_FIRST = (  # Before the prose, near a rift (D-260).
     "If this scene goes into the rift, down to its next floor or into a fight with its foes, see them first: "
     "write only the calls that lead there to data/calls.json and run `session look data/calls.json`. It "
@@ -1179,7 +1183,12 @@ class Session:
             if longer := lengths.outcome_note(self.db.load_state(pending.timeline), run.sim.state, types):
                 out(escape(longer))
             if names:
-                referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
+                referee = referee_prompt(
+                    run.sim.state,
+                    pending.player_input,
+                    moved=bool(run.moves),
+                    opened=not run.fighting and began(run.sim),
+                )
                 referee = self.short(pending, referee)
                 out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
@@ -1280,7 +1289,7 @@ class Session:
         assert self.world.data is not None
         if (
             name in ("request_check", "cast")
-            and not run.fighting
+            and run.sim.state.fight is None
             and not run.outcomes
             and not (
                 name == "cast" and never_rolls(self.world.data, args)
@@ -1745,7 +1754,7 @@ class Session:
                 pending.turn,
                 pending.player_input,
                 pending.chosen_check,
-                calls=[c for c in pending.calls if c["name"] in ("fight_move", *REFEREE_TOOLS)],
+                calls=self.rolled_calls(pending.calls),
                 rerolled=pending.rerolled,
                 tolled=pending.tolled,
                 forgets=pending.forgets,
@@ -1763,6 +1772,15 @@ class Session:
             return None
         saved = RngStreams.from_state(self.db.rng_state(kept.timeline), self.db.seed(kept.timeline))
         return kept if run.sim.rng.state() != saved.state() else None
+
+    @staticmethod
+    def rolled_calls(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The calls of the step before the prose. A fight counts among them only when a move was made in it
+        this turn; one that the scribe step started goes with the prose."""
+        moves = [n for n, c in enumerate(calls) if c["name"] == "fight_move"]
+        opens = {n for n, c in enumerate(calls) if c["name"] == "start_fight" and any(m > n for m in moves)}
+        kept = {"fight_move", *REFEREE_TOOLS} - {"start_fight"}
+        return [c for n, c in enumerate(calls) if c["name"] in kept or n in opens]
 
     # Modifiers without an option menu (D-050).
 
@@ -2743,7 +2761,12 @@ class Session:
         recent = [(said, prose) for _, said, prose in rows[-1:]]
         logged = self.db.events(tid)
         changes = self.db.count_events(tid)  # Only ever grows, also when a turn is taken back.
-        events = [(e["type"], e["payload"]) for e in logged if e["turn"] >= last]
+        telling = self.pending_path.exists()  # The scene on its way tells the news, not both (MF11.S5d).
+        events = [
+            (e["type"], e["payload"])
+            for e in logged
+            if e["turn"] >= last and not (telling and e["turn"] > last and e["type"] in RULE_NEWS)
+        ]
         prose = recent[0][1] if recent else ""
         plain = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
         oaths = {o.id: o.name for o in self.world.data.oaths}
@@ -2753,13 +2776,14 @@ class Session:
         for number, action in enumerate(state.suggested if state.fight is not None else [], 1):
             whose = whose_odds(state, self.world.data, action.check)
             odds = odds_text(state, self.world, action) + whose + promised(state, self.world, action)
+            odds += move_price(state, self.world, action)
             now = option_card(state, rules, action)
             options.append(
                 {
                     "n": number,
                     "label": action.label,
                     "tag": _pill(self.world.data, action.tag),
-                    "odds": odds.strip(),
+                    "odds": odds.strip(" ·"),
                     **self.modifier_rows(state, action.check),
                     "detail": Text.from_markup(
                         inspect_option(state, self.world, str(number), page=True)

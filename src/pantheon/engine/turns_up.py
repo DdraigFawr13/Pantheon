@@ -26,7 +26,8 @@ def foes_in(group: FoeGroup, tier: int) -> list[tuple[str, int, int]]:
     return [(role.removesuffix(UP), tier + role.endswith(UP), count) for role, count in group.items()]
 
 
-def _words(group: FoeGroup, tier: int) -> str:
+def words_of(group: FoeGroup, tier: int) -> str:
+    """Who comes, such as "1 Tier 2 standard with 2 Tier 1 minion"."""
     return " with ".join(f"{count} Tier {up} {threat}" for threat, up, count in foes_in(group, tier))
 
 
@@ -40,7 +41,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
     if not sizes:
         return []
     said = "; ".join(
-        f"about {s.share} are {s.size} ({', or '.join(_words(g, state.tier) for g in s.groups)})"
+        f"about {s.share} are {s.size} ({', or '.join(words_of(g, state.tier) for g in s.groups)})"
         for s in sizes
     )
     return [

@@ -12,6 +12,8 @@ and changes a place for good (MF11.S3). Numbers are in `world/data/stories.yaml`
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Sequence
 from typing import Any
 
 from pantheon.engine import arcs, gear
@@ -20,8 +22,10 @@ from pantheon.engine.loot import scaled_xp
 from pantheon.engine.progression import gain_xp
 from pantheon.engine.state import START_SHRINE, GameState, StoryNear, StoryPast
 from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.turns_up import foes_in, from_level, words_of
 from pantheon.world.gates import evaluate, parse
-from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding
+from pantheon.world.names import foe_words
+from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding, StoryFoes
 
 _RESTS = " (resting)"
 _TRUTHS_A_TURN = 2  # R19.
@@ -102,6 +106,69 @@ def find_truth(sim: Simulation, truth: str, clue: int) -> dict[str, Any]:
     sim.count_call("find_truth", _TRUTHS_A_TURN)
     sim.emit("truth_found", {"story": arc.id, "truth": truth, "way": clue, "turn": sim.turn})
     return {"truth": truth, "note": "It stands in the Journal now."}
+
+
+def check_foes(state: GameState, data: GameData, foes: Sequence[tuple[str, str, int, str]]) -> None:
+    """`start_fight`: a foe of the story's own has the strength its story gives it, so that it is a danger
+    (MF11.S5d). Each foe is its name, what creature it is, its tier and its threat before any plan."""
+    arc = data.arc_of(state.story.id if state.story is not None else state.story_closing or "")
+    for own in arc.foes if arc is not None else ():
+        come = Counter(
+            (threat, tier)
+            for name, creature, tier, threat in foes
+            if any(set(words) <= set(foe_words(s)) for words in own.words for s in (name, creature))
+        )
+        if not come:
+            continue
+        group = foes_in(from_level(own.strength, max(state.steps, 1)), state.tier)
+        strongest = (group[0][0], group[0][1])  # As the story writes them: one alone is no weakling either.
+        if strongest not in come or come - Counter({(threat, tier): count for threat, tier, count in group}):
+            raise Rejected(
+                f"the story sets how strong its own foes are ({own.called[0]}): {_strength(state, own)}. "
+                "When fewer come, the first of these is among them"
+            )
+
+
+def _strength(state: GameState, own: StoryFoes) -> str:
+    return words_of(from_level(own.strength, max(state.steps, 1)), state.tier)
+
+
+def _foe_lines(state: GameState, arc: Arc) -> list[str]:
+    """Who fights in the story, and how strong they are for this character (MF11.S5d)."""
+    if not arc.foes:
+        return []
+    return [
+        "  Who fights here. When the player gives one of them cause, or simply dares or strikes them, they "
+        "do fight: call start_fight, with no check before it. Each foe's name holds the words in front, and "
+        "its tier and threat are these, never less; when fewer are there, the first of these is among them.",
+        *(
+            f"  - {own.called[0]}: {own.who}; "
+            + (f"creature {own.creature}" if own.creature else "person: true")
+            + f"; fights {own.fights}; {_strength(state, own)}"
+            for own in arc.foes
+        ),
+    ]
+
+
+def hold_end(sim: Simulation, moment: str) -> dict[str, Any]:
+    """`hold_end`: the closing scene stops at a moment the player gave their word to be at, so that they play
+    it themselves. The next scene tells the end and pays. Once a story (MF11.S5d)."""
+    story = sim.story_told
+    if story is None:
+        raise Rejected("this scene tells no story's end")
+    if sim.state.stories[story].held:
+        raise Rejected("the end has waited once already; this scene tells it")
+    if sim.state.fight is not None or sim.state.downed:
+        raise Rejected("not in a fight or while the character is Downed")
+    sim.emit("story_held", {"story": story, "moment": moment, "turn": sim.turn})
+    sim.story_told = None  # Not told yet, so nothing is paid this turn.
+    return {"story": story, "note": "The next scene plays that moment out and tells the end."}
+
+
+def may_hold(state: GameState) -> bool:
+    """Whether the scene of this turn tells an end that has not waited yet."""
+    told = _to_tell(state)
+    return told is not None and not state.stories[told].held
 
 
 def answer(sim: Simulation, yes: bool) -> str:
@@ -377,7 +444,11 @@ _PROOF = {
 def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None) -> list[str]:
     assert state.story is not None
     rests = _RESTS if f"story:{arc.id}" in state.way_rests else ""
-    lines = [f"The story under way: {arc.name} ({arc.id}){rests}.", *sheet_lines(arc)]
+    lines = [
+        f"The story under way: {arc.name} ({arc.id}){rests}.",
+        *sheet_lines(arc),
+        *_foe_lines(state, arc),
+    ]
     closed = [b for b in arc.beats if b.id in state.beats]
     if closed:
         lines.append("  So far: " + "; ".join(f"{b.id} {_how(state, b)}" for b in closed) + ".")
@@ -455,13 +526,24 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
     assert arc is not None
     got = _things(state, data, ending)
     given = f" Let the character get {got} in it; the game adds it by itself, so call no tool." if got else ""
+    held = state.stories[told].held
+    waits = (
+        f" The last scene stopped at a moment of the character's own: {held}. The player's move is what they "
+        "do there, so play that first."
+        if held
+        else " If the character gave their word to be somewhere, or to do something, at a moment that this "
+        "end passes through, and it was not played yet, never play it for them: bring the scene up to that "
+        "moment, stop there, tell nothing of what comes after, leave the end untold, and call hold_end. The "
+        "end waits like that once."
+    )
     return [
         *lines,
-        f"{arc.name} is over ({ending.id}), and this scene tells its end: {ending.shown} Take up the "
+        f"{arc.name} is over ({ending.id}), and this scene tells its end: {ending.shown}{waits} Take up the "
         "player's move, then show how it came to this; if that takes some days, let them pass. Nobody has "
         f"told the player yet.{given} Name no XP, and open nothing new in that story: the game's own card "
         "stands below this scene.",
         *sheet_lines(arc),
+        *_foe_lines(state, arc),
     ]
 
 

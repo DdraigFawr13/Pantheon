@@ -124,15 +124,23 @@ def pay_settled(sim: Simulation, name: str, threat: str, tier: int) -> None:
         big_deeds.foe_gone(sim, name, threat, tier, settled=True)
 
 
-def roll_loot(sim: Simulation, table_name: str, source: str, affinity: str | None = None) -> dict[str, Any]:
-    """Roll a loot table: each roll pays coin, an item or a shard fragment. Returns what it paid."""
+def is_person(foe: Foe) -> bool:
+    """A foe with no creature or kind named is a person (D-165)."""
+    return foe.creature is None and foe.kind is None
+
+
+def roll_loot(
+    sim: Simulation, table_name: str, source: str, affinity: str | None = None, *, near: bool = False
+) -> dict[str, Any]:
+    """Roll a loot table: each roll pays coin, an item or a shard fragment. Returns what it paid. `near`: it
+    lay near a creature, which carries no coin or gear itself (MF11.S5d)."""
     data = sim.rules.data
     table = data.rewards.loot.get(table_name)
     if table is None:
         raise Rejected(f"there is no loot table {table_name}")
     if affinity is not None and affinity not in data.affinities.basic:
         raise Rejected(f"affinity must be a basic affinity, not {affinity}")
-    sim.emit("loot_granted", {"source": source})
+    sim.emit("loot_granted", {"source": source, **({"near": True} if near else {})})
     paid: dict[str, Any] = {"coin_cp": 0, "items": [], "fragments": []}
     total = sum(e.weight for e in table.entries)
     for _ in range(table.rolls):
@@ -222,7 +230,11 @@ def _search(
 ) -> list[dict[str, Any]]:
     """Everything these foes leave. `robbed` have been searched already, and only count for a won fight."""
     data = sim.rules.data
-    paid = [roll_loot(sim, f"foe:{f.worth}", f.name) for f in fallen if f"foe:{f.worth}" in data.rewards.loot]
+    paid = [
+        roll_loot(sim, f"foe:{f.worth}", f.name, near=not is_person(f))
+        for f in fallen
+        if f"foe:{f.worth}" in data.rewards.loot
+    ]
     for foe in fallen:  # A foe kind's own drops (D-118): one, at foe_drop_percent.
         kind = data.foe_of(foe.kind)
         if kind is None or not kind.drops:
@@ -238,7 +250,7 @@ def _search(
         paid += [roll_loot(sim, f"foe:{first.worth}", name) for name in rolls]
     for foe in paying:  # A foe that came back over a grudge is searched once more (MF.S7).
         if foe.grudge:
-            paid.append(roll_loot(sim, f"foe:{foe.worth}", foe.name))
+            paid.append(roll_loot(sim, f"foe:{foe.worth}", foe.name, near=not is_person(foe)))
     chance = data.rewards.elite_shard_percent
     for foe in fallen:  # A fallen elite may leave an Uncommon skill shard (owner's form prof1, D-123).
         if chance and foe.worth == "elite" and sim.rng.roll("loot", 100) <= chance:
@@ -247,14 +259,14 @@ def _search(
 
 
 def _salvage(sim: Simulation, fallen: list[Foe]) -> list[dict[str, Any]]:
-    """What a crafter can use of each foe brought down, by its tier (D-238). Rolled last and for nobody else,
-    so no other loot moves."""
+    """What a crafter can use of each creature brought down, by its tier (D-238); a person leaves no hide or
+    bone (MF11.S5d). Rolled last and for nobody else, so no other loot moves."""
     state, data = sim.state, sim.rules.data
     if data.crafts.improve is None or state.profession not in data.professions.crafting:
         return []
     item, paid = data.crafts.improve.salvage, []
     for foe in fallen:
-        if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent:
+        if sim.rng.roll("loot", 100) <= data.rewards.foe_drop_percent and not is_person(foe):
             n = max(1, foe.tier)
             sim.emit("item_changed", {"item": item, "quantity": n, "reason": foe.name})
             paid.append({"coin_cp": 0, "items": [item] * n, "fragments": []})

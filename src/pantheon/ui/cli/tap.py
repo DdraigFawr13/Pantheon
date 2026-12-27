@@ -164,6 +164,8 @@ def read(session: Session, kind: str, rest: str) -> Steps:
             return [["go"]]
         case "back off", "":
             return [["abandon"]]
+        case "choose", picks if picks.startswith("offer ") and (found := ALONG.search(picks)):
+            return [*along(found[1]), *choices(picks[: found.start()])]
         case "choose", picks if picks:
             return choices(picks)
         case "create", fields if fields:

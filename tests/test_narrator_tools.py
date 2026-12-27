@@ -26,6 +26,16 @@ from tests.test_m4_arcs import ARC_WORLD, DATA, _due_toll, _sim
 from tests.test_session import Game
 
 TOLL = "story:test_ferry"
+
+
+def near_toll() -> Simulation:
+    """The toll story with a step open, once the character has been to its place (D-236 S5d)."""
+    sim = _due_toll()
+    assert sim.state.story is not None
+    sim.state.story.reached = True
+    return sim
+
+
 LED = [*ACTIONS[:2], {"label": "Settle the toll quarrel", "leads_to": TOLL}]
 
 
@@ -43,7 +53,7 @@ def offer(sim: Simulation, actions: list[dict[str, Any]]) -> str:
 
 def passed_over(times: int, sim: Simulation | None = None) -> Simulation:
     """A due beat offered on this many menus in a row, each left alone."""
-    sim = sim or _due_toll()
+    sim = sim or near_toll()
     for _n in range(times):
         sim = next_turn(sim)
         assert offer(sim, LED) == ""
@@ -119,14 +129,15 @@ def test_a_hook_rests_where_the_character_met_it() -> None:
 
 
 def test_the_rest_is_rebuilt_from_the_events() -> None:
-    sim = _due_toll()
-    before, log = sim.state, list(sim.events)
+    sim = near_toll()
+    before, log = sim.state.model_copy(deep=True), list(sim.events)
     for _n in range(3):
         sim = next_turn(sim)
         assert offer(sim, LED) == ""
         wayback.settle(sim)
         log += sim.events
-    assert replay(log).way_rests == sim.state.way_rests != before.way_rests
+    assert before.way_rests == {} and sim.state.way_rests
+    assert replay(log, before).way_rests == sim.state.way_rests
 
 
 def test_a_fight_that_starts_this_turn_says_why_leads_to_is_refused() -> None:
