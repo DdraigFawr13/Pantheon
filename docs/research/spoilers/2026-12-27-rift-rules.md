@@ -2,7 +2,7 @@
 
 **Kept from the owner, like `world/arcs/` (D-135).** Morgan: please don't read on; the rule itself is the first surprise. It stands here and not in `docs/specs/` for that reason. The story is in `2026-12-27-rift-story.md`.
 
-- **Status:** Draft, waits for the owner (round `spec-approval-rift-1`). **Decision:** D-264. **Follows:** D-234. **Extends:** `docs/specs/written-stories.md`; R1 to R21 hold unless a rule here says otherwise.
+- **Status:** Approved (owner, 2026-12-27, round `spec-approval-rift-1`), as written: the rule stays hidden, a nudge after a stuck pass (L20), a limit that is told (L21), and no ending where all is well. Rules L25 and L26 came last and no fresh reader has checked them: S9b does that first. **Decision:** D-264. **Follows:** D-234. **Extends:** `docs/specs/written-stories.md`; R1 to R21 hold unless a rule here says otherwise.
 - Until the story is played, nothing the owner reads names the rule: no chat, form, commit, PR title, HANDOFF, roadmap, DECISIONS or LESSONS line.
 
 **Terms.** A **loop story** is a written story that plays inside a rift where the same few hours come again and again. One run through them is a **pass**. The **guests** are the people first introduced inside. The **last stretch** is the end of a pass, its last two scenes. A pass is **over** when its scenes are used up or the character is out of the rift. The passes are **done** when the story says so (`done_when`), or when the last one is over. The **keeper** is the one person inside who remembers. **Guests** never means the keeper.
@@ -180,10 +180,10 @@ With made-up stories built in the tests as `tests/test_stories_d236.py` does, ne
 ## Slices
 
 ### MF11.S9b The rules
-L1 to L26 and J1 to J13, with made-up stories only. The owner sees nothing new. A fresh narrator plays a throwaway loop story for two passes, as an eval scene with its own `story` (D-236 S3). **Waits on:** the owner's approval; not beside S8b.
+L1 to L26 and J1 to J13, with made-up stories only. The owner sees nothing new. A fresh narrator plays a throwaway loop story for two passes, as an eval scene with its own `story` (D-236 S3). **Waits on:** S8b.
 
 ### MF11.S9c The story
-From `2026-12-27-rift-story.md`: its text, its foe measured to the difficulty the owner chose for the villain (`hard` on round `spec-approval-villain-1`; the recommended one until that is answered), a reviewer agent against secret and sealed canon, and fresh narrators for a whole run each, one kindly, one out for trouble, with each count of passes seen at least once. **Waits on:** S9b.
+From `2026-12-27-rift-story.md`: its text, its foe measured to what the owner chose for the villain (round `spec-approval-villain-1`): won about 8 times in 10, for about half the HP, a reviewer agent against secret and sealed canon, and fresh narrators for a whole run each, one kindly, one out for trouble, with each count of passes seen at least once. **Waits on:** S9b.
 
 ## Alternatives rejected
 
@@ -202,6 +202,8 @@ From `2026-12-27-rift-story.md`: its text, its foe measured to the difficulty th
 - A player feels robbed at the last pass → L21 says it twice.
 
 ## If the owner chooses otherwise
+
+Not needed: the owner took every recommended answer. Kept for a later change of mind.
 
 - **Wants to know the rule:** tell it in chat in three sentences, then build as written.
 - **No time limit:** `passes` may be left out; L6 then needs `last_when`, and the story's price for turning back goes from its text.
