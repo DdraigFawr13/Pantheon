@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.narrator.assemble import length_line
+from pantheon.narrator import lengths
 from pantheon.storage.db import Database
 from pantheon.ui.cli import tap
 from pantheon.ui.cli.session import Session, SessionError
@@ -465,9 +465,9 @@ def test_d252_finish_says_how_long_the_scene_is(game: Game) -> None:
     assert game("go")[0] == 0
     code, out = finish(game, f"{SCENE}\n\n<<CHECK>>", [SUGGESTED])
     assert code == 0  # A length never costs the player a second try.
-    assert f"Scene length: {len(SCENE.split())} words, short (200 to 300 words asked)." in out
+    assert f"Scene length: {len(SCENE.split())} words, short (250 to 550 words asked)." in out
 
 
 def test_d252_the_length_is_measured_against_what_was_asked() -> None:
-    for words, said in ((199, "short"), (200, "right"), (300, "right"), (301, "long")):
-        assert f"{said} (200 to 300 words asked)" in length_line(words)
+    for words, said in ((249, "short"), (250, "right"), (350, "right"), (351, "long")):
+        assert f"{said} (250 to 350 words asked)" in lengths.line(words, lengths.SHORT)

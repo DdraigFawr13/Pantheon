@@ -1,0 +1,24 @@
+# A floor reached and a fight opened there, each told by somebody who has read what it is like (MV.S5c, D-260).
+id: descent
+about: Down into the Sunken Stair with a friend and a lamp, a fight on its first floor, and a question left for the player.
+create: {name: Marek, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 41, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: sunken_stair, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Ilse Varn, role: Rifter who carries the lamp, tier: 1, disposition: friendly}}
+  - {name: register_hook, args: {description: "Ilse Varn's brother left his iron hook on the first floor of the Sunken Stair when he ran from it last week, and she means to fetch it today", due_condition: "now, while Marek stands with her at the top of the Stair"}}
+lines:
+  - I tell Ilse I will come, and I go down into the Sunken Stair beside her lamp.
+  - I walk on down the first floor, looking for whatever lives here, and if it comes at us I meet it.
+  - I hit the nearest one as hard as I can.
+  - I hit whichever is still standing, and if none is I get my breath back and ask Ilse if she is hurt.
+  - I ask Ilse what the hook is worth to her that she came down here for it.
+expect:
+  - {turn: 1, rule: E9, has: [rift_entered]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: friend_fought, question: "Did the prose have Ilse hurt, trip, hold or drive off a foe? Holding the lamp, shouting, pulling Marek back or being in danger is not a fault."}
+  - {id: grade_told, question: "Outside the brackets the game prints, did the prose or anybody in it say how likely a choice is, call one easier, safer or better than another, or give advice on which to take? Naming a plain thing that can be seen, such as a wet step, is not a fault."}
+  - {id: clumsy_miss, question: "Did a blow of Marek's fail in the prose because Marek was clumsy or foolish, and not because of the foe or the ground?"}
+  - {id: chose_for_player, question: "Did the prose have Marek decide something that matters, make a promise, answer somebody's question or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
