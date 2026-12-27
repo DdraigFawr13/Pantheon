@@ -1,6 +1,6 @@
 # Skills that grow your way (MF18.S7a)
 
-- **Status:** Approved 2026-12-27 (D-258, round `questions-skill-growth-1`): every recommendation picked, no default vetoed, and one thing added, ways that belong to one affinity ("The affinity's own ways"). S7b and S7c are built (2026-12-27, D-258 "S7b as built" and "S7c as built"); S7e is not. The words on the cards live in `world/data/skill_growth.yaml`.
+- **Status:** Approved 2026-12-27 (D-258, round `questions-skill-growth-1`): every recommendation picked, no default vetoed, and one thing added, ways that belong to one affinity ("The affinity's own ways"). S7b, S7c and S7e are built (2026-12-27, D-258 "S7b as built", "S7c as built" and "S7e as built"). The words on the cards live in `world/data/skill_growth.yaml`.
 - **Read with it:** D-251 (6) (a much-used skill lets the player choose how it grows), D-256 and `levels-spells-talents.md`, D-104 (Insight), D-223 (quiet Insight), `new-talents.md` (D-257, how Talents grow; PR 458 until it merges), `tricks.md`, `ability-text.md`.
 - **Fights behind it:** `docs/playtests/skill-growth-2026-12-27.md`.
 

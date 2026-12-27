@@ -8,7 +8,8 @@ from typing import Any
 
 from pantheon.engine import foe_hp, skill_growth
 from pantheon.engine.checks import Outcome
-from pantheon.engine.skill_growth import HALF, KEEP, MIX, SPARE, SPLIT, STRIKE_BACK
+from pantheon.engine.own import ways
+from pantheon.engine.skill_growth import FORGET, HALF, KEEP, MIX, REWRITE, SPARE, SPLIT, STRIKE_BACK
 from pantheon.engine.state import STRONGER, Foe, GameState
 from pantheon.engine.traits import plain_skill, skill_data
 from pantheon.ui.cli.cards import Card, card, count, plain
@@ -26,6 +27,11 @@ def title(state: GameState, data: GameData) -> str:
     name = _named(state, data, offered.skill)
     if offered.trade:
         return f"{name}: keep Stronger, or trade it once for another way to grow"
+    if offered.ask == REWRITE:
+        return f"{name}: choose its way until your next full rest"
+    if offered.ask == FORGET:
+        _, waits = ways.blood_kinds(state, data, offered.skill)
+        return f"{name} can know the blood of {', '.join(waits.values())}: choose which kind it forgets"
     return f"{name} grows: choose how"
 
 
@@ -33,6 +39,8 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """The offer's choices, for the page: each with its rule, and what the player did to get it."""
     offered = state.growth_offer
     assert offered is not None
+    if offered.ask == FORGET:
+        return _to_forget(state, data, offered.skill)
     found, skill = [], plain_skill(state, data, offered.skill)
     for option in offered.options:
         said = skill_growth.why(data, offered, option)
@@ -48,7 +56,29 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
     if offered.trade:
         stays = "The skill stays as it is. This step of Stronger can't be traded later."
         found.append({"id": KEEP, "name": "Keep Stronger", "detail": "", "about": card(stays)})
+    if offered.ask:
+        now = skill_growth.grown(state, offered.skill).rewritten
+        if now is None:
+            found.append(
+                {"id": KEEP, "name": "None", "detail": "", "about": card("It gets no other way now.")}
+            )
+        else:
+            name = skill_growth.way_name(data, now)
+            stays = f"It keeps {name} until your next full rest."
+            found = [o for o in found if o["id"] != now]
+            found.append({"id": KEEP, "name": f"Keep {name}", "detail": "", "about": card(stays)})
     return found
+
+
+def _to_forget(state: GameState, data: GameData, skill_id: str) -> list[dict[str, Any]]:
+    """Learn Its Blood knows three kinds, and a fourth is there to be known (MF18.S7e)."""
+    known, waits = ways.blood_kinds(state, data, skill_id)
+    new = ", ".join(waits.values())
+    found = [
+        (kind, f"Forget {name}", f"It then knows {new} in place of {name}.") for kind, name in known.items()
+    ]
+    found.append((KEEP, f"Leave {new}", "It keeps the three kinds it knows."))
+    return [{"id": i, "name": name, "detail": "", "about": card(text)} for i, name, text in found]
 
 
 def offer_line(state: GameState, data: GameData) -> str:
@@ -64,13 +94,17 @@ def offer_line(state: GameState, data: GameData) -> str:
 
 def grown_lines(state: GameState, data: GameData, skill_id: str) -> list[str]:
     """One line for each way a skill has grown. A step of Stronger is in the card's numbers already."""
-    ways, skill = skill_growth.ways_of(state, skill_id), plain_skill(state, data, skill_id)
-    steps = ways.count(STRONGER)
+    has, skill = skill_growth.ways_of(state, skill_id), plain_skill(state, data, skill_id)
+    steps = has.count(STRONGER)
     said = [
         f"{skill_growth.way_name(data, w)}: {skill_growth.way_text(data, w, skill)}"
-        for w in ways
+        for w in has
         if w != STRONGER
     ]
+    if (found := ways.rule_of(state, data, skill_id)) is not None and (
+        kept := found[0].lasts(state, found[1])
+    ):
+        said.append(f"{found[1].name}: {kept}.")
     if steps:
         times = "" if steps == 1 else f", {steps} times"
         said.append(f"Stronger{times}: the numbers on this card count it already.")
