@@ -294,7 +294,7 @@ def test_d236_calming_a_foe_does_not_read_as_hurting_it(force: Any) -> None:
     done = apply_tool(sim, "fight_move", {"move": "settle", "target": "f1", "stat": "presence"})
     told = next(line for line in ledger_lines(sim.events) if "wavers" in line)
     row = of(sim.events, "foe_settled")[0]
-    assert told == f"Foe 1 wavers: {row['damage']} of the {had} it takes to calm it"
+    assert told == f"Foe 1 wavers: {row['damage']} of the {had} needed to give in"
     assert "unhurt" in done.data["summary"] and "loses" not in told
 
 

@@ -24,10 +24,11 @@ from pantheon.engine import arcs, gear, story_foes, story_loop
 from pantheon.engine.due import own_paths, precondition_view
 from pantheon.engine.loot import scaled_xp
 from pantheon.engine.progression import gain_xp
-from pantheon.engine.state import START_SHRINE, GameState, StoryNear, StoryPast, StoryRun
+from pantheon.engine.state import START_SHRINE, GameState, Npc, StoryNear, StoryPast, StoryRun
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.arcs import MAX_WAIT
 from pantheon.world.gates import evaluate, parse
+from pantheon.world.names import name_words
 from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding, Truth
 
 _RESTS = " (resting)"
@@ -76,6 +77,54 @@ def to_come(state: GameState, data: GameData, turn: int) -> list[tuple[Beat, int
                 known.add(beat.id)
                 found.append((beat, later))
     return found
+
+
+def before_the_night(sim: Simulation) -> str:
+    """Why the character can't sleep or let days go by yet, or "" (MF11.S13). In a story of one evening, what
+    comes by itself comes before that: the next step comes on at once, and one that only has to happen is
+    played first. So sleep waits a scene for each, and never for a choice."""
+    state, data = sim.state, sim.rules.data
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    if arc is None or not arc.one_evening or state.downed or not in_its_place(state, data, arc):
+        return ""  # On the way there, or gone from it, the character sleeps as they like.
+    opened = [b for _, b in arcs.due_beats(state, data) if b.proof == "happens"]
+    if opened:
+        return (
+            f"the evening isn't over: {opened[0].id} comes before the character can sleep. If this scene has "
+            "played it, record it done first and call this again. If not, no time has passed: the next scene "
+            "keeps them up or wakes them for it, the same evening"
+        )
+    coming = to_come(state, data, sim.turn)
+    if not coming:
+        return ""
+    beat, wait = coming[0]
+    if wait:
+        sim.emit("story_hurried", {"story": arc.id, "turns": wait})
+    return (
+        f"the evening isn't over, so no time has passed: {beat.id} comes with the next scene, which keeps "
+        "the character up or wakes them for it, the same evening"
+    )
+
+
+def _says(role: str) -> set[str]:
+    """The words of a role that say what somebody is."""
+    return {w for w in name_words(role) if len(w) > 3 and w not in ("from", "with", "that", "their", "whose")}
+
+
+def of_a_story(state: GameState, data: GameData, name: str, known: Npc) -> bool:
+    """Whether this is a person of a story under way, by their whole name, and `known` somebody else with the
+    same first name: met before the story came near, for another reason (MF11.S13)."""
+    words = name_words(name)
+    if len(words) < 2 or name_words(known.name) == words:
+        return False
+    for run in (state.story, state.story_apart, state.story_near):
+        arc = data.arc_of(run.id) if run is not None else None
+        person = next((p for p in arc.people if name_words(p.name) == words), None) if arc else None
+        if run is None or person is None:
+            continue
+        first = state.story_first.get(run.id, run.turn)  # A save from before this has no first turn.
+        return known.turn < first and not _says(known.role) & _says(person.role)
+    return False
 
 
 def _other_offer(state: GameState) -> bool:
@@ -659,7 +708,8 @@ def _own_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:
             if asked
             else "Let somebody bring it up once, when the scene has room, and tell the player what is asked "
             f"and no more; then call offer_story with story {arc.id}. Never answer for the player, and "
-            "don't bring it up in a fight."
+            "don't bring it up in a fight, nor while somebody else holds the character up or waits for "
+            "their answer: finish that first, and ask in a later scene."
         ),
         *sheet_lines(state, arc),
     ]
@@ -708,6 +758,16 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         return [*lines, note]
     lines += _truth_lines(arc.truths, state.story.truths)
     lines += _coming_lines(coming)
+    if (
+        arc.one_evening
+        and in_its_place(state, data, arc)
+        and (coming or any(b.proof == "happens" for _, b in found))
+    ):
+        lines.append(
+            "  All this is one evening, and what comes by itself comes before the character can sleep. When "
+            "the player goes to bed or lets the night go by, let them lie down or say good night, and end "
+            "the scene as somebody or something keeps them up. No morning comes yet."
+        )
     if not found:
         note = (
             "  No step is open right now, and the story is not over: let the player do as they like in it. "
@@ -719,7 +779,7 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         f"lists ways, or failed when it went wrong for good. {_quit_line(state, arc)} Once the last step "
         "closes, the scene after it tells how the story ends."
     )
-    under_way = bool(state.story.truths) or in_its_place(state, data, arc)
+    under_way = in_its_place(state, data, arc)  # A truth found on the way there proves no scene (MF11.S13).
     for _, beat in found:
         left = arcs.days_left(state, beat)
         when = "" if left is None else {0: ", last day", 1: ", 1 day left"}.get(left, f", {left} days left")

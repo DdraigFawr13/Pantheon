@@ -46,7 +46,7 @@ def settle_line(p: dict[str, Any]) -> str:
     """The Ledger line of a `foe_settled` that did not finish it."""
     if "damage" not in p:
         return f"{p['name']} wavers ({p['left']} to go)"
-    return f"{p['name']} wavers: {p['damage']} of the {p['damage'] + p['left']} it takes to calm it"
+    return f"{p['name']} wavers: {p['damage']} of the {p['damage'] + p['left']} needed to give in"
 
 
 # Its row on the page ----------------------------------------------------------------------------------------
@@ -67,6 +67,11 @@ def last_losses(fight: Fight, events: Sequence[EventRecord]) -> dict[str, int]:
     return lost
 
 
+def last_talks(fight: Fight, events: Sequence[EventRecord]) -> dict[str, int]:
+    """How much of `last_losses` was talk, which hurts nobody (MF11.S13)."""
+    return last_losses(fight, [e for e in events if e[0] != "foe_hit"])
+
+
 def fell_now(events: Sequence[EventRecord], foe: Foe) -> bool:
     """Whether this foe, now at 0 HP, went down in the last turn: its row stays on the page for one turn."""
     return any(
@@ -76,9 +81,14 @@ def fell_now(events: Sequence[EventRecord], foe: Foe) -> bool:
     )
 
 
-def hp_row(state: GameState, data: GameData, foe: Foe, lost: int) -> dict[str, Any]:
-    """The foe's HP for its bar, and the HP its shown attack would take from the character."""
-    row = {"hp": foe.hp, "max_hp": foe.max_hp, "lost": lost}
+def hp_row(state: GameState, data: GameData, foe: Foe, lost: int, talked: int = 0) -> dict[str, Any]:
+    """The foe's HP for its bar, and the HP its shown attack would take from the character. `lost` is what
+    the bar went down by; `lost_says` tells it when some of that was talk, which nobody would call lost."""
+    talked = min(talked, lost)
+    row: dict[str, Any] = {"hp": foe.hp, "max_hp": foe.max_hp, "lost": lost}
+    if talked:
+        hurt = f"lost {lost - talked} HP, " if lost > talked else ""
+        row["lost_says"] = f"{hurt}{talked} closer to giving in"
     if foe.hp <= 0:
         return {**row, "down": GAVE_UP if foe.settled and not foe.swept else SPARED if foe.spared else OUT}
     return {**row, "blow": blow_hp(state, data, blow_percent(state, data, foe))}
@@ -139,8 +149,8 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
         whole = state.stats.get(stat, 0) + foe_hp.for_level(state, data)
         parts = f"{_parts(state, data, stat, False)} = {n}" if whole == n else f"{n}, the least it can take"
         top = n * settle.PASSES[Outcome.TRIUMPH]
-        short = " gives up" if n >= foe.hp else f": {n} of the {foe.hp} it takes to calm it"
-        return Promise(f"{foe.name}{short}", f"How much it calms: {parts}. A Triumph does {top}.")
+        short = " gives up" if n >= foe.hp else f": {n} of the {foe.hp} needed to give in"
+        return Promise(f"{foe.name}{short}", f"How much closer it gets: {parts}. A Triumph does {top}.")
     skill = skill_data(state, data, check.get("skill"))
     if check.get("move") != "attack" or no_hit(data, skill) or any(check.get(c) for c in ASKS):
         return Promise()

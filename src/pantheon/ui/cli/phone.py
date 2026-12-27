@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.checks import MINUS, NO_ROLL, face
 from pantheon.engine.leftoff import LeftOff
 from pantheon.engine.preview import Modifier, modifier, preview_text
 from pantheon.engine.state import Action, GameState
+from pantheon.engine.talent_days import toll_held
 from pantheon.engine.timeline import Rejected
 from pantheon.narrator.notices import ODDS_MARK
 from pantheon.storage.db import Summary
@@ -66,10 +68,20 @@ def roll_moment(events: list[tuple[str, dict[str, Any]]], fight_on: bool) -> dic
             "label": f"{str(payload['stat']).capitalize()} check",
             "chance": _rolled(payload, final),
             "result": outcome,
-            "rerolled": "yes" if final is not payload else "",
+            "rerolled": "yes" if final is not payload and final.get("roll") is not None else "",
+            **({"paid": "yes"} if final.get("toll") else {}),
             "in_fight": _in_fight(events, i, fight_on),
         }
     return None
+
+
+def toll_spent(state: GameState, data: GameData, events: list[tuple[str, dict[str, Any]]]) -> str:
+    """Why a failed roll outside a fight didn't ask about paying, for a character who can (MF11.S13)."""
+    held = toll_held(state, data)
+    used = held is not None and not talents.day_left(state, held)
+    if held is None or not used or any(t == "check_rerolled" and p.get("toll") for t, p in events):
+        return ""
+    return f"{held.label} is used up for today. You can use it again tomorrow."
 
 
 def _rolled(payload: dict[str, Any], final: dict[str, Any]) -> str:

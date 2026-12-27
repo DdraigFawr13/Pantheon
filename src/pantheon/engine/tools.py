@@ -252,7 +252,7 @@ def _said(text: str) -> str:
 Said = Annotated[str, AfterValidator(_said)]
 
 
-def _sign(text: str) -> str:
+def plain_sign(text: str) -> str:
     """The reason a thing is easy or hard, or nothing where it says a number or a grade: the turn goes on
     without it, since a refusal costs the player a wait (D-259)."""
     text = " ".join(re.sub(r"[*_`<>\[\]]", "", text).split()).strip(' ."\u201c\u201d')
@@ -281,11 +281,12 @@ class _Warned(_Args):
         "or freedom, a home, a bond. Never for coin, lost time, a wound or an awkward moment. The player "
         "sees their modifier and the stakes, and decides, before it rolls.",
     )
-    sign: Annotated[str, AfterValidator(_sign)] = Field(
+    sign: Annotated[str, AfterValidator(plain_sign)] = Field(
         default="",
         description="The one plain thing, there to be seen, that makes this easy or hard. In a suggested "
         "action: the scene's own words for it, copied exactly. For a move the player typed: the scene's "
-        "words if it showed the thing, else what the character sees now, in one short sentence. The player "
+        "words if it showed the thing, else what the character sees now, in one short sentence. Always a "
+        "whole sentence about the place or somebody in it, never an order or half a line. The player "
         "reads it in place of any difficulty, so no number and no word such as hard, easy, likely or chance.",
     )
     added: Said = Field(
@@ -1158,6 +1159,12 @@ class RecordBeat(_Args):
         max_length=200,
         description="For a story's step that a choice closes, when no roll settled it: the piece of the "
         "player's own move that did, word for word. An approach they picked counts.",
+    )
+    other_roll: str = Field(
+        default="",
+        max_length=200,
+        description="With chosen, when a roll failed this turn that was about something else than this step: "
+        "what that roll was for, in a few words. Never to get round a failed try at the step itself.",
     )
 
 
@@ -2376,6 +2383,8 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
         if args.source == "rest":
             if sim.rested:
                 raise Rejected("the character has already rested this turn")
+            if awake := stories.before_the_night(sim):
+                return {"no_time_passed": awake}
             amount = state.wounds
             _sleep(sim, args.reason)
         elif args.source.startswith("aid:"):
@@ -2458,6 +2467,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     short = sim.rules.data.rewards.short_rest
     if args.span == "short_rest" and state.short_rests >= short.per_full_rest:
         raise Rejected(f"at most {short.per_full_rest} short rests between full rests; rest fully first")
+    if args.span in ("rest", "day", "days") and (awake := stories.before_the_night(sim)):
+        return {"no_time_passed": awake}
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
     if args.span == "short_rest":
         pass_time(sim, SHORT_REST_MINUTES, args.span, args.reason)
@@ -2649,7 +2660,8 @@ def _record_beat(sim: Simulation, args: RecordBeat) -> dict[str, Any]:
         sim.count_call("record_beat", 1)
         return trace.record(sim)
     if sim.rules.data.beat_of(args.beat_id) is not None:  # A story's step says itself what closes it.
-        return arcs.record(sim, args.beat_id, args.outcome, args.reason, args.way, args.chosen)
+        told = (args.reason, args.way, args.chosen, args.other_roll)
+        return arcs.record(sim, args.beat_id, args.outcome, *told)
     job = jobs.held(state, args.beat_id)
     if job is not None:
         if state.fight is not None:
@@ -2759,7 +2771,7 @@ def _introduce_npc(sim: Simulation, args: IntroduceNpc) -> dict[str, Any]:
     if own is not None:  # Somebody of a loop story, whatever they are called now (D-264).
         return _introduce_own(sim, args, own, talks)
     for npc in state.npcs:
-        if same_name(words, name_words(npc.name)):
+        if same_name(words, name_words(npc.name)) and not stories.of_a_story(state, data, args.name, npc):
             return _known_already(sim, npc, talks)
     came = state.past  # MF.S11: part of their name means them; a longer name is someone else's.
     if came is not None and set(words) <= set(name_words(came.name)):

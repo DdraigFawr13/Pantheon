@@ -286,7 +286,7 @@ def test_d236_the_narrator_hears_that_a_scene_has_been_played() -> None:
     there = go(later(sim), FAR)
     assert says in told(there.state, there)
     knows = running(_welcome())
-    assert find(knows) == "" and says in told(knows.state, knows)
+    assert find(knows) == "" and says not in told(knows.state, knows)  # Not there yet (MF11.S13).
     choice = go(running(far_story()), FAR)
     assert due_beats(choice.state, choice.rules.data) and says not in told(choice.state, choice)
 
