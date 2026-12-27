@@ -51,6 +51,17 @@ def _group(state: GameState, data: GameData, arc: Arc, own: StoryFoes, *, led: b
     return from_level(table, level)
 
 
+def is_one(own: StoryFoes, foe: Comer) -> bool:
+    """Whether a foe is one of these: its name or its creature holds the words they go by."""
+    said = [set(foe_words(s)) for s in (foe.name, foe.creature)]
+    return not foe.kind and any(set(words) <= s for words in own.words for s in said)
+
+
+def strongest_first(state: GameState, data: GameData, arc: Arc, own: StoryFoes) -> list[tuple[str, int]]:
+    """The threat and tier of each sort of them, in the order the story writes."""
+    return [(threat, tier) for threat, tier, _ in foes_in(_group(state, data, arc, own), state.tier)]
+
+
 def check(state: GameState, data: GameData, foes: Sequence[Comer]) -> None:
     """`start_fight`: a foe of the story's own has the strength its story gives it."""
     lead_foe.check_there(state, data, [f.name for f in foes])
@@ -61,15 +72,7 @@ def check(state: GameState, data: GameData, foes: Sequence[Comer]) -> None:
 
 def _check_row(state: GameState, data: GameData, arc: Arc, own: StoryFoes, foes: Sequence[Comer]) -> None:
     lead = next((f for f in foes if own.leads(f.name)), None)
-    come = Counter(
-        (f.threat, f.tier)
-        for f in foes
-        if f is lead
-        or (
-            not f.kind
-            and any(set(words) <= set(foe_words(s)) for words in own.words for s in (f.name, f.creature))
-        )
-    )
+    come = Counter((f.threat, f.tier) for f in foes if f is lead or is_one(own, f))
     group = _group(state, data, arc, own, led=lead is not None)
     if not come or not group:
         return

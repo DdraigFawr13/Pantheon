@@ -122,7 +122,7 @@ def _first_steps(sim: Simulation) -> None:
     if rules is None:
         return
     lasts = rules.written.first_step_lasts_turns
-    for person in [n for n in state.npcs if n.written and not n.gone]:
+    for person in [n for n in state.npcs if n.written and not n.away]:
         beside = state.companion is not None and state.companion.npc == person.id
         steps = [h for h in state.hooks if h.companion_step and h.who == person.name]
         waiting, tale = own_story.open_step(state, person), own_story.tale_of(sim.rules.data, person)
@@ -201,7 +201,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
     for met in state.npcs:
         card = card_of(data, met)
         beside = held is not None and held.npc == met.id
-        if card is None or met.gone or not (beside or met.region == state.region):
+        if card is None or met.away or not (beside or met.region == state.region):
             continue
         out.append(f"{met.name}. Voice: {card.voice}. Wants: {card.wants}.")
         if not beside:  # `companion.lines` tells the step of someone who travels along.

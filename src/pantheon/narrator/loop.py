@@ -32,6 +32,7 @@ from pantheon.engine import (
     rare_finds,
     rare_story,
     stories,
+    story_loop,
     talents,
     tasks,
     threads,
@@ -374,6 +375,7 @@ SCRIBE_TOOLS = (
     "offer_story",
     "find_truth",
     "hold_end",
+    "skip_hours",
     "meet_past_character",
     "introduce_location",
     "set_flag",
@@ -1124,6 +1126,8 @@ def turn_tools(
         names = tuple(n for n in names if n != "offer_story")
     if not told:
         names = tuple(n for n in names if n != "find_truth")
+    if not story_loop.may_skip(state):  # Only where a story's hours can be skipped (D-264).
+        names = tuple(n for n in names if n != "skip_hours")
     if not stories.may_hold(state):  # Only while the scene tells how a story ended (MF11.S5d).
         names = tuple(n for n in names if n != "hold_end")
     names = tuple(

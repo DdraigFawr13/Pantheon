@@ -138,7 +138,7 @@ def note_beaten(state: GameState) -> None:
             was=f.was,
         )
         for f in state.fight.foes
-        if not f.extra and not f.swept
+        if not f.extra and not f.swept and not state.in_story_rift  # Nothing of them leaves it (D-264).
     ]
     state.wonders.beaten_day = state.day
 

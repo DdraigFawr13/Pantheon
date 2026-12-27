@@ -201,7 +201,7 @@ ROBBED = "robbed"  # On a foe: what it carried was taken while it stood, so its 
 
 def has_loot(data: GameData, foe: Foe) -> bool:
     """Whether this foe would leave anything when it falls: not one more foe (D-170), nor one robbed."""
-    return not foe.extra and not foe.own.get(ROBBED) and f"foe:{foe.worth}" in data.rewards.loot
+    return not foe.for_nothing and not foe.own.get(ROBBED) and f"foe:{foe.worth}" in data.rewards.loot
 
 
 def rob(sim: Simulation, foe: Foe) -> list[dict[str, Any]]:
@@ -219,7 +219,7 @@ def victory_loot(sim: Simulation) -> list[dict[str, Any]]:
     fight = sim.state.fight
     if fight is None:
         return []
-    down = [f for f in fight.foes if f.hp <= 0 and not f.extra and not f.settled]
+    down = [f for f in fight.foes if f.hp <= 0 and not f.for_nothing and not f.settled]
     return _search(
         sim, [f for f in down if not f.own.get(ROBBED)], robbed=[f for f in down if f.own.get(ROBBED)]
     )

@@ -250,7 +250,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
   - S8c the story itself, its last fight measured: **done** 2026-12-27 (D-263 "S8c as built"). A blind playtest of it can come with the next round of playtests.
 - S9 the strange rift, in three slices (D-264). Its rules and its story are kept from the owner, in `docs/research/spoilers/2026-12-27-rift-*.md`.
   - S9a the design (docs only). **Approved 2026-12-27** (round `spec-approval-rift-1`).
-  - S9b the rules, with made-up stories only; the owner sees nothing new. **Waits on:** S8b, as both change the same files.
+  - S9b the rules, with made-up stories only; the owner sees nothing new: **done** 2026-12-27 (D-264 "S9b as built").
   - S9c the story, from Level 6 in the Ford Reaches' two towns, about two sittings. **Waits on:** S9b.
 - S10 the heist. **Waits on:** S5, MF2.S5 and MF2.S6; those two wait until the owner has played two sittings (D-185).
 - S11 a blind playtest of S6 and S7. **Played** 2026-12-27 (`docs/playtests/2026-12-27-blind-new-stories.md`, D-236 "S11 as played"). Its fixes **wait on:** the owner's answers on round `review-playtest-stories-1`.

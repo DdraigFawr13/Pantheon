@@ -92,7 +92,7 @@ def _form(sim: Simulation, foes: Sequence[Foe], cause: str) -> None:
     """The strongest of the foes left holds it, unless two are open or this one cannot. The one more foe a
     companion brings never does (D-170). With a written story's lead foe among them nobody does: the story
     brings him back already (D-263)."""
-    if lead_foe.among(sim.state, sim.rules.data, foes):
+    if sim.state.in_story_rift or lead_foe.among(sim.state, sim.rules.data, foes):  # Nor there (D-264).
         return
     state, order = sim.state, [threat for threat, _ in _STEPS]
     standing = [f for f in foes if not f.extra]
@@ -230,7 +230,11 @@ def forgotten(sim: Simulation, name: str, deed: str) -> None:
 def hold(sim: Simulation, foe: Beaten, cause: str) -> None:
     """A foe the character used is free again and holds it against them, however many others do (D-208)."""
     state = sim.state
-    if held_by(state, foe.name) is not None or lead_foe.named(state, sim.rules.data, foe.name):
+    if (
+        state.in_story_rift
+        or held_by(state, foe.name) is not None
+        or lead_foe.named(state, sim.rules.data, foe.name)
+    ):
         return
     grudge = Grudge(
         id=state.grudges_made + 1,
