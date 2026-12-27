@@ -2408,3 +2408,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Defaults that stand:** weapon skills pay the same way in stamina; spells outside fights cost the new price; the free offer after a night's sleep stays; characters with a class keep their skill picks; Legendary Talents come only at the start; games in progress keep every level, skill and open choice and get the Talents they would have earned; the extra 250 XP stops at Level 10.
 - **Changes, each when its slice merges:** D-223 (3) (skill picks at levels), D-058 and D-076 (one Talent for each character), D-014 (pace to Tier 2), the part of D-222 that keeps what a level gives, and in `world/power_tiers.md` the XP curve and the 5 % return. Until then the old rule stands.
 - **Why:** in the owner's run and six blind playtests mana almost never ran down (84 of 86 fights ended at 80 % or more), each character held one Talent while 47 to 66 others would have fitted, and Levels 2 and 3 came one turn apart.
+
+## D-257 New Talents, how Talents grow, and Take the Hit turned down
+
+- **Status:** Proposed (2026-12-27, MF18.S3a). Waits for the owner on round `questions-new-talents-1`.
+- **Decision:** as in `docs/specs/new-talents.md`: (1) 24 new Talents; (2) an offer at Levels 3, 6 and 9 has one Talent for fights, one for outside and one that works with a Talent already held; (3) every Talent but the Legendary ones has two ways to grow, and the same Talent may grow twice; (4) no way gives a second use of a Talent that saves a fight; (5) Take the Hit's attack is a success, not a triumph; (6) the best stack may pass the 85 % line, a typical one not; (7) the build is three parts, S3b to S3d.
+- **Changes if accepted:** D-197 (7 c) on Take the Hit; D-251's 85 % line gets the reading in (6) for stacks.
+- **Why:** measured in `docs/playtests/new-talents-2026-12-27.md`: four Talents picked with some care win 68 to 71 % of Level 9's hard fights, the best four 95 % with Take the Hit as it is and 89 % turned down.

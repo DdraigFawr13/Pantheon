@@ -123,6 +123,6 @@ S1, S2 and S4 touch different rules, but all raise the rules version, so they me
 
 ## Not known
 
-- How several Talents stack.
+- How several Talents stack: measured for S3a, `docs/playtests/new-talents-2026-12-27.md`. S3b measures it again in the engine.
 - Whether 10 % back in a quiet turn makes waiting the best play. S1 checks it with the plan finder of `scripts/skill_lab.py`.
 - How the owner fights on a long day: `MainG` holds one finished fight.
