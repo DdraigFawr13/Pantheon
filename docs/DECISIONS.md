@@ -2431,6 +2431,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - Spells in a Row: each power now makes attack spells 4 in 100 surer (was 2), and still costs 2 more mana. Doubled like the rest, its kits fell to 70 to 75 % against one elite.
   - Bark Shell is 15 % of full HP (was 10) and Healing Seed opens after 2 turns (was 3), because their kits fell under 75 % against one elite.
 
+## D-257 New Talents, how Talents grow, and Take the Hit turned down
+
+- **Status:** Accepted (owner, 2026-12-27). The form round `questions-new-talents-1` saved no answers, so the owner chose "Take every recommendation" on a card in the project (all 24 Talents, matched offers, growth the player picks, Take the Hit turned down, strong sets allowed, nothing vetoed) and wrote "Go with all as recommended" in the project chat. Not built.
+- **Decision:** as in `docs/specs/new-talents.md`: (1) 24 new Talents; (2) an offer at Levels 3, 6 and 9 has one Talent for fights, one for outside and one that works with a Talent already held; (3) every Talent but the Legendary ones has two ways to grow, and the same Talent may grow twice; (4) no way gives a second use of a Talent that saves a fight; (5) Take the Hit's attack is a success, not a triumph; (6) the best stack may pass the 85 % line, a typical one not; (7) the build is three parts, S3b to S3d.
+- **Defaults that stand:** Legendary Talents don't grow yet; what a Talent gains at Tier 2 and later stays for now; a Talent turned down may be offered again; an offer or a growth choice waits until it is answered; both ways are shown before the pick; a new Talent that wins too much in the final tests is turned down without asking.
+- **Changes, when S3b merges:** D-197 (7 c) on Take the Hit; D-251's 85 % line gets the reading in (6) for stacks.
+- **Why:** measured in `docs/playtests/new-talents-2026-12-27.md`: four Talents picked with some care win 68 to 71 % of Level 9's hard fights, the best four 95 % with Take the Hit as it is and 89 % turned down.
+
 ## D-258 Skills grow the way you use them
 
 - **Status:** Accepted (owner, 2026-12-27, round `questions-skill-growth-1`: every recommendation picked, no default vetoed, one thing added). S7b built. D-257 is MF18.S3a's (PR 458).
