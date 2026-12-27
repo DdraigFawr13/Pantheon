@@ -1,8 +1,8 @@
 # Element signatures (docs/specs/skills-rework.md, Data and Effect kinds; D-099, D-102): 3 per element, 57 rows.
 # kind: an engine rule (engine/effects.py; S3 builds condition, extra_hit, ignore_guard, slip, retaliate, bonus,
 # spread, chain, extra_move and story, S4 the other 7). params: the numbers for a Common skill; each rarity row
-# above Common and each insight level adds `grows` once. exchanges "fight" lasts the fight. A skill uses a
-# signature through `effects` in skills.yaml, and then loses its affinity's `applied_by` condition.
+# above Common and each step of Stronger (D-258) adds `grows` once. exchanges "fight" lasts the fight. A skill
+# uses a signature through `effects` in skills.yaml, and then loses its affinity's `applied_by` condition.
 # All numbers are first guesses, tuned by the S8 balance report and the owner's play.
 - {id: flame_burn, affinity: flame, name: Burn, kind: condition, params: {condition: burning, exchanges: 1}, grows: {exchanges: 1}}
 - {id: flame_melt, affinity: flame, name: Melt, kind: ignore_guard, params: {}, grows: {}}

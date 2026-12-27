@@ -64,7 +64,11 @@ From `docs/playtests/affinity-growth-2026-12-27.md`; noise is about 3 points.
 
 ## What the build (S7e) must know
 
-- **The offer** is S7b's. It needs the third place from the first growth on, and the affinity a joined skill draws.
+- **On S7b as built** (D-258 "S7b as built"): a way is a row with `affinity` in `world/data/skill_growth.yaml` and a rule in `engine/skill_growth.py`; what the player says with a move goes in `fight_move`'s `grown` (`GrownUse`). Three things differ from this design and change in S7e once the owner agrees:
+  - `own_way_at: 2` gives the way the last place at the second growth. Here it has that place from the first growth on, until the skill has it.
+  - A joined skill fits the ways of both its affinities. Here only the one the character is stronger in; the dice settle a tie.
+  - A row has one `text`. A way here has two, one for fights and one for outside, and the card shows those that fit the skill.
+- **What the player says:** Leave Ice, Tallest First, Gather Weight, Choose Your Prey, Take Its Shadow, On the Beat, Grain by Grain, Learn Its Blood, Tie Two Skills and Rewrite It need no word during a fight. The other 17 do; one shared field in `GrownUse`, a choice and a foe, is cheaper than one for each.
 - **New kinds of rule** the shared ways don't bring: something that happens when a skill fails (Find a Way, Until It Breaks on a block), a choice before the roll (Hard or Soft), a chance that depends on the foe's kind (Learn Its Blood), and a pick at each full rest (Rewrite It).
 - **Kept in the state:** for a fight, the prey, the shadow, the beat, the count of uses, the turns waited, who has fallen, and the ghosts. Longer than a fight: fruit, the tied skill, the kinds of blood, the way rewritten, and what was used today.
 - **Choices** a way asks for go into the move the player makes, not into a screen of their own. A turn that waits for one changes the screen's `version`.

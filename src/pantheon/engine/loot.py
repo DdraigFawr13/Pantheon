@@ -108,7 +108,7 @@ def pay_kills(sim: Simulation) -> None:
             if not amount:
                 continue
             sim.xp_this_turn += amount
-            how = "settled" if foe.settled else "brought down"
+            how = "settled" if foe.settled else "beat and spared" if foe.spared else "brought down"
             once = f", {PAID_AS[foe.was]} before your plan" if foe.was else ""  # So the player sees why.
             gain_xp(sim, amount, "foes", f"{how} {foe.name}{once}", foe=foe.id)
 

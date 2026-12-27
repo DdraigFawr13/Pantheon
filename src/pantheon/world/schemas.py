@@ -182,19 +182,41 @@ class Sizes(_Strict):
         return self
 
 
-class Insight(_Strict):
-    """Clean uses a skill needs for each insight level, and the highest level a tier allows (skills rework S5)."""
+class Way(_Strict):
+    """One way a skill can grow (D-258). What it does is in `engine/skill_growth.py` and where the fight asks."""
 
-    first: int = Field(ge=1)
-    step: int = Field(ge=0)
-    cap_per_tier: int = Field(ge=0)
+    id: str
+    name: str
+    text: str  # On the card: `{percent}`, `{more}` and `{affinity}` are filled in.
+    fits: tuple[str, ...]  # Any one of `skill_growth.FITS`.
+    did: str = ""  # What the player did with the skill that offers it first; none: it is only ever drawn.
+    percent: int = Field(default=100, ge=1)
+    affinity: str | None = None  # Only for skills of this affinity.
+    again: bool = False  # It may be taken more than once, and fills a place when too few others fit.
 
-    def uses_for(self, level: int) -> int:
-        """Total clean uses that reach `level`."""
-        return level * self.first + self.step * level * (level - 1) // 2
 
-    def cap(self, tier: int) -> int:
-        return tier + self.cap_per_tier
+class SkillGrowth(_Strict):
+    """When a skill grows, and the ways it can (docs/specs/skill-growth.md, D-258)."""
+
+    uses: tuple[int, ...]
+    last_from_tier: int = Field(ge=1)
+    a_day: int = Field(ge=1)
+    ways: int = Field(ge=1)
+    least: int = Field(ge=1)
+    name_after: int = Field(ge=1)
+    own_way_at: int = Field(ge=1)
+    rows: tuple[Way, ...]
+
+    def way(self, way_id: str) -> Way:
+        return next(w for w in self.rows if w.id == way_id)
+
+    @model_validator(mode="after")
+    def _in_order(self) -> SkillGrowth:
+        if list(self.uses) != sorted(set(self.uses)):
+            raise ValueError("skill_growth: uses must rise")
+        if len({w.id for w in self.rows}) != len(self.rows):
+            raise ValueError("skill_growth: two ways with one id")
+        return self
 
 
 class Condition(_Strict):
@@ -2414,7 +2436,7 @@ class GameData(_Strict):
     forms: tuple[FormRule, ...] = ()
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
-    insight: Insight | None = None
+    skill_growth: SkillGrowth | None = None
     conditions: tuple[Condition, ...] = ()
     effects: tuple[Effect, ...] = ()
     counts: dict[str, Count] = Field(default_factory=dict)  # MP.S1.

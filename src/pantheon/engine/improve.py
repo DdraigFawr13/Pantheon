@@ -68,11 +68,11 @@ def with_salvage(data: GameData, made: Recipe) -> Recipe:
     return made.model_copy(update={"inputs": {**made.inputs, terms.salvage: terms.fine_salvage}})
 
 
-def checked_name(said: str, name: str) -> str:
+def checked_name(said: str, name: str, whose: str = "a piece's") -> str:
     """A new name for the piece: only one the player typed this turn."""
     name = " ".join(name.split())
     if not 2 <= len(name) <= 40 or not _NAME.match(name):
-        raise Rejected("a piece's name is 2 to 40 letters, with spaces, apostrophes or hyphens")
+        raise Rejected(f"{whose} name is 2 to 40 letters, with spaces, apostrophes or hyphens")
     if f" {offers.plain(name)} " not in f" {offers.plain(said)} ":
         raise Rejected("only the player names a piece, in their own typed words; leave name out")
     return name

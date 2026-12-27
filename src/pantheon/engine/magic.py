@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import affinity, bestiary, foe_hp, own_paths, rare_story, talents
+from pantheon.engine import affinity, bestiary, foe_hp, own_paths, rare_story, skill_growth, talents
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
@@ -27,7 +27,9 @@ _CAPS = {"mend_percent": 50, "move_bonus": 30, "sense_bonus": 30}
 MEND_CAP = _CAPS["mend_percent"]
 _CAST_FORMS = ("sense", "mend", "bind")
 HELD = "held"
-INSIGHT_CAST = 5  # Check bonus per insight level for a skill with no fight effect (S5).
+INSIGHT_CAST = (
+    5  # Check bonus for each step of Stronger (`GameState.insight`), for a skill with no fight effect (S5).
+)
 
 WEAK = "weak:"  # On a foe (`Foe.own`), before an affinity that a Talent made it weak to (D-216).
 
@@ -138,34 +140,29 @@ def _ground_bonuses(
 def _insight_cast(
     state: GameState, data: GameData, skill: str | None, move: str | None
 ) -> list[tuple[str, int]]:
-    """+5 per insight level on a cast outside fights, for a skill with no fight effect: a Sense or Shape skill
+    """+5 for each step of Stronger on a cast outside fights, for a skill with no fight effect: a Sense or
+    Shape skill
     or one with `effects: []` (S5, D-104). A skill with a fight effect grows through its numbers instead."""
     used = skill_data(state, data, skill)
     level = state.insight.get(used.id, 0) if used is not None else 0
     purpose = data.purpose_of(move) if move else None
     if used is None or not level or purpose is None or not purpose.serves(used) or not _insight_casts(used):
         return []
-    return [("Insight", INSIGHT_CAST * level)]
+    return [("Stronger", INSIGHT_CAST * level)]
 
 
 def _insight_casts(skill: Skill) -> bool:
-    """Whether insight helps this skill's casts outside fights, not the numbers of its effects."""
+    """Whether Stronger helps this skill's casts outside fights, not the numbers of its effects."""
     return not skill.effects or skill.form in ("sense", "shape")
 
 
 def insight_counts(data: GameData, skill: Skill) -> bool:
-    """Whether a level of insight changes anything for a skill: its casts outside fights, or a number of an
-    effect that `grows`. For the rest the count is kept, but the player is told nothing (D-223)."""
+    """Whether Stronger changes anything for a skill: its casts outside fights, or a number of an effect that
+    `grows`. The rest are never offered it (D-223, D-258)."""
     if _insight_casts(skill) and any(p.serves(skill) for p in data.purposes):
         return True
     rows = [e for e in map(data.effect_of, skill.effects or ()) if e is not None]
     return any(isinstance(e.params.get(key), int) and step for e in rows for key, step in e.grows.items())
-
-
-def shown_insight(state: GameState, data: GameData, skill_id: str) -> int:
-    """A skill's insight as the player sees it: 0 where it changes nothing."""
-    skill = skill_data(state, data, skill_id)
-    return state.insight.get(skill_id, 0) if skill is not None and insight_counts(data, skill) else 0
 
 
 def _talent_bonuses(
@@ -691,10 +688,12 @@ def weave_backlash(sim: Simulation, skill: str, pool: str | None, stat: str, ris
 DECLINE = "decline"
 
 
-def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome) -> None:
+def count_use(
+    sim: Simulation, skill: Skill | None, move: str, outcome: Outcome, outside: bool = False
+) -> None:
     """Record a skill's check as `skill_resolved`, then see whether it brings a discovery (magic S6, J8).
 
-    `move` is the fight move, or the purpose outside fights. Skills whose data cost is 0 never count, so
+    `move` is the fight move, or the purpose `outside` fights. Skills whose data cost is 0 never count, so
     only skills with a pool are recorded; a Surge-paid skill still counts (Build rules, Fights).
     """
     if skill is None or skill.pool is None or skill.form is None:
@@ -709,28 +708,12 @@ def count_use(sim: Simulation, skill: Skill | None, move: str, outcome: Outcome)
             "form": skill.form,
             "move": move,
             "clean": outcome in CLEAN,
+            **(skill_growth.outside(sim, skill) if outside else {}),
         },
     )
     if outcome in CLEAN:
-        grant_insight(sim, skill)
         affinity.grow(sim, skill)  # The affinity ruleset only (MA.S5, J7).
     maybe_offer_discovery(sim)
-
-
-def grant_insight(sim: Simulation, skill: Skill) -> None:
-    """Emit `insight_gained` for each level the skill's clean uses have reached, up to the tier's cap.
-
-    Clean uses keep counting at the cap, so the first clean use after a tier rise grants every level
-    already reached (S5, D-104).
-    """
-    state, table = sim.state, sim.rules.data.insight
-    if table is None:
-        return
-    uses, level = state.skill_clean_uses.get(skill.id, 0), state.insight.get(skill.id, 0)
-    quiet = {} if insight_counts(sim.rules.data, skill) else {"quiet": True}  # It changes nothing (D-223).
-    while level < table.cap(state.tier) and uses >= table.uses_for(level + 1):
-        level += 1
-        sim.emit("insight_gained", {"skill": skill.id, "level": level, **quiet})
 
 
 def maybe_offer_discovery(sim: Simulation) -> None:

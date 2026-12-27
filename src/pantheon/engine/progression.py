@@ -18,6 +18,7 @@ from pantheon.engine import (
     own_paths,
     prices,
     rare,
+    skill_growth,
     talents,
     usable,
 )
@@ -188,6 +189,7 @@ def offer_missed_picks(sim: Simulation) -> None:
     the character missed, while the class has skills its affinities allow (D-080 (13))."""
     prices.tell(sim)
     level_pace.tell(sim)
+    skill_growth.offer(sim)
     changes.tell(sim)  # In a fight too: the new rule already runs there.
     if sim.state.fight is not None:
         return

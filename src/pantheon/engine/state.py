@@ -460,6 +460,7 @@ class Foe(BaseModel):
     sore: int | None = None  # The grudge it took as the character left a fight they are back in (MF16.S10c).
     before: bool = False  # It was down already when the character left that fight, and has been counted.
     settled: bool = False  # It gave in to a settle roll: at 0 hits, but not brought down (MF2.S2, D-189).
+    spared: bool = False  # Brought down and left alive (Stop Short, D-258): beaten all the same.
     swept: bool = False  # A wave carried it off alive: settled, but it pays nothing (D-208).
     was: str | None = None  # Its threat before the character's plan weakened it (D-232).
     own: dict[str, int] = Field(default_factory=dict)  # What an affinity's path left on it (MP3.S2, D-199).
@@ -770,6 +771,42 @@ class TalentInFight(BaseModel):
     gleaned: bool = False  # A tied `windfall`: one of its affinities' skills felled a foe.
 
 
+class GrownSkill(BaseModel):
+    """How one skill has grown (MF18.S7b, D-258, `engine/skill_growth.py`)."""
+
+    ways: list[str] = Field(default_factory=list)  # Way ids, in the order taken; Stronger may repeat.
+    mix: str | None = None  # The affinity a Mix In added.
+    name: str | None = None  # The player's own name for the skill.
+    trades: int = 0  # Insight levels from before D-258 that may still be traded for a way, once each.
+
+
+class GrowthOffer(BaseModel):
+    """The one open choice of how a skill grows."""
+
+    skill: str
+    growth: int  # Which growth it is, from 1.
+    options: list[str]  # Way ids; Mix In is `mix:<affinity>`, one for each it could be.
+    did: dict[str, int] = Field(default_factory=dict)  # The deeds that put a way on offer, and how often.
+    trade: bool = False  # It is for a level of Insight that may also stay as it is.
+
+
+class WayUse(BaseModel):
+    """What the player said about how a grown skill is used in the move under way (D-258)."""
+
+    skill: str
+    split: str | None = None  # The second foe it is aimed at.
+    small: bool = False  # Half the price, for the small version.
+    spare: bool = False  # A foe it would bring to 0 HP stays alive.
+    counts_as: str | None = None  # The affinity it counts as, for what a foe is weak to or resists.
+
+
+class Spared(BaseModel):
+    """A foe left beaten and alive, who still owes one true answer (Stop Short, D-258)."""
+
+    name: str
+    day: int
+
+
 class Fight(BaseModel):
     foes: list[Foe]
     trial: bool = False  # The fight way of a Trial (D-233): it pays nothing, and its end ends the Trial.
@@ -836,10 +873,21 @@ class Fight(BaseModel):
     cover: int = 0  # The exchange whose rolls have the bonus of a cover.
     held_once: list[str] = Field(default_factory=list)  # Elites that a trick's ground has held.
     back: int = 0  # The exchange the character came back into it in (Back Way, MF16.S10c).
+    # Skills that grow (MF18.S7b, D-258, `engine/skill_growth.py`).
+    way_use: WayUse | None = None  # How the grown skill of the move under way is used.
+    blocked: bool = False  # The turn before was spent on a block.
+    rested: list[str] = Field(default_factory=list)  # Skills whose wait ended with the turn before.
+    talked: bool = False  # The character has tried to talk to a foe in it.
+    clean_skills: dict[str, list[str]] = Field(default_factory=dict)  # Used with success: their affinities.
+    small_block: dict[str, int] = Field(default_factory=dict)  # Foe to the percent a small block takes off.
 
     def of_talent(self, talent_id: str) -> TalentInFight:
         """What this fight keeps for one Talent, to read."""
         return self.talents.get(talent_id) or TalentInFight()
+
+    def used_small(self, skill: str) -> bool:
+        """Whether this skill is being used in its small version now (Half Price, D-258)."""
+        return self.way_use is not None and self.way_use.small and self.way_use.skill == skill
 
     @property
     def standing(self) -> list[Foe]:
@@ -884,6 +932,8 @@ _PASSED = {
     *("extra_move", "free_move", "first_act", "weave_skill", "weave", "held_wall", "held_block"),  # The move.
     *("held_last", "harm", "harm_by", "lost_now", "lost_last", "ambush", "back"),  # The turns before.
     *("shell", "tie", "body", "friend", "friend_blows", "ally"),  # What was around them.
+    *("way_use", "blocked", "rested", "small_block"),  # How a grown skill was used, and the turn before.
+    *("clean_skills", "talked"),  # Counted as they left (`_fight_deeds`).
 }
 _PLACED = {
     FAR,
@@ -970,6 +1020,7 @@ class Hunt(BaseModel):
     lost: bool = False  # The step ended badly before, and comes again.
 
 
+STRONGER = "stronger"  # The way that is a step of `GameState.insight` (D-258).
 VIOLENCE_LEVELS = ("low", "moderate", "graphic")
 # What the player may change between turns. A fork and Take It Back keep these as last chosen.
 PLAYER_SETTINGS = {"violence": VIOLENCE_LEVELS}
@@ -1343,7 +1394,15 @@ class GameState(BaseModel):
     exhausted: bool = False  # Backlash: no pool regen in fight exchanges until a full rest (magic S4).
     skill_uses: dict[str, int] = Field(default_factory=dict)  # "affinity:form" to clean uses (magic S6).
     skill_clean_uses: dict[str, int] = Field(default_factory=dict)  # Skill id to its own clean uses (S5).
-    insight: dict[str, int] = Field(default_factory=dict)  # Skill id to its insight level (S5, D-104).
+    # Skill id to the steps its numbers have gone up: Insight (S5, D-104), and Stronger since D-258.
+    insight: dict[str, int] = Field(default_factory=dict)
+    skill_growth: dict[str, GrownSkill] = Field(default_factory=dict)  # By skill id (MF18.S7b, D-258).
+    skill_deeds: dict[str, dict[str, int]] = Field(default_factory=dict)  # Skill to way to times done.
+    growth_offer: GrowthOffer | None = None
+    old_growth: bool = False  # Begun before skills grew this way, and not told of it yet.
+    counted_day: int = 0  # The day of `counted_today`: a skill's uses outside fights that counted.
+    counted_today: dict[str, int] = Field(default_factory=dict)
+    spared: list[Spared] = Field(default_factory=list)  # Who still owes an answer (Stop Short).
     specialities: dict[str, int] = Field(
         default_factory=dict
     )  # Everyday speciality id to its rank (S6, D-105).
@@ -1623,6 +1682,37 @@ def _in_fight(state: GameState, payload: dict[str, Any]) -> TalentInFight:
     return state.fight.talents.setdefault(_held(state, payload).id, TalentInFight())
 
 
+def _grow(state: GameState, payload: dict[str, Any]) -> None:
+    """A skill has grown the way the player chose, or keeps the Insight it had (D-258)."""
+    skill, way = payload["skill"], payload["way"]
+    grown = state.skill_growth.setdefault(skill, GrownSkill())
+    state.growth_offer = None
+    if payload.get("trade"):
+        grown.trades -= 1
+        if way == STRONGER:  # Kept.
+            return
+        grown.ways[grown.ways.index(STRONGER)] = way
+        state.insight[skill] -= 1
+        if not state.insight[skill]:
+            del state.insight[skill]
+    else:
+        grown.ways.append(way)
+        if way == STRONGER:
+            state.insight[skill] = state.insight.get(skill, 0) + 1
+    grown.mix = payload.get("affinity", grown.mix)
+
+
+def _fight_deeds(state: GameState, fight: Fight) -> None:
+    """What a skill did in the fight as a whole, now that it is over (D-258): it was used where a foe was
+    talked to as well, and beside a skill of another affinity."""
+    for skill, mine in fight.clean_skills.items():
+        others = {a for s, of in fight.clean_skills.items() if s != skill for a in of}
+        for way, done in (("spare", fight.talked), ("mix", bool(mine) and not others <= set(mine))):
+            if done:
+                deeds = state.skill_deeds.setdefault(skill, {})
+                deeds[way] = deeds.get(way, 0) + 1
+
+
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
     """Apply one resolved event in place. An unknown event is an error, never a silent skip (GAME-05)."""
     match type_:
@@ -1643,6 +1733,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.quick = payload.get("quick", False)
             state.old_prices = "prices" not in payload
             state.old_bars = "bars" not in payload
+            state.old_growth = "growth" not in payload
         case "settings_set":  # Any key may be missing (ENG-14). A `voice` in an older save does nothing.
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
@@ -1791,6 +1882,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.skills.pop(payload["skill"])
             state.cooldowns.pop(payload["skill"], None)
             state.forgotten.append(payload["skill"])
+            if state.growth_offer is not None and state.growth_offer.skill == payload["skill"]:
+                state.growth_offer = None
         case "sworn_off":
             state.sworn_off = payload["to"]
         case "luck_called":
@@ -1814,6 +1907,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "truth_told":
             if payload["answer"]:
                 state.truths.append(Truth(**{k: payload[k] for k in ("npc", "name", "question", "answer")}))
+            if payload.get("spared"):
+                state.spared = [s for s in state.spared if s.name != payload["name"]]
             if payload["asks"]:
                 state.truth_owed = TruthOwed(
                     name=payload["name"], question=payload["asks"], turn=payload["turn"]
@@ -1886,12 +1981,46 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
                 state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
                 skill = payload.get("skill")
-                if skill:
+                if skill and not payload.get("uncounted"):
                     state.skill_clean_uses[skill] = state.skill_clean_uses.get(skill, 0) + 1
+                    if payload.get("outside"):  # At most so many a day (D-258).
+                        if state.counted_day != state.day:
+                            state.counted_day, state.counted_today = state.day, {}
+                        state.counted_today[skill] = state.counted_today.get(skill, 0) + 1
         case "speciality_gained":
             state.specialities[payload["speciality"]] = payload["rank"]
         case "insight_gained":
             state.insight[payload["skill"]] = payload["level"]
+        case "growth_told":  # Insight becomes growth (D-258): a level that changed nothing is none.
+            state.old_growth = False
+            for skill in payload["quiet"]:
+                state.insight.pop(skill, None)
+            for skill, levels in payload["kept"].items():
+                state.skill_growth[skill] = GrownSkill(ways=[STRONGER] * levels, trades=levels)
+        case "growth_offered":
+            state.growth_offer = GrowthOffer(**payload)
+        case "growth_chosen":
+            _grow(state, payload)
+        case "skill_named":
+            state.skill_growth[payload["skill"]].name = payload["name"]
+        case "skill_deeds_noted":
+            done = state.skill_deeds.setdefault(payload["skill"], {})
+            for way, times in payload["did"].items():
+                done[way] = done.get(way, 0) + times
+            if state.fight is not None and "of" in payload:
+                state.fight.clean_skills[payload["skill"]] = list(payload["of"])
+        case "way_used":
+            assert state.fight is not None
+            state.fight.way_use = WayUse(**payload) if payload else None
+        case "foe_talked_to":
+            assert state.fight is not None
+            state.fight.talked = True
+        case "small_block":
+            assert state.fight is not None
+            state.fight.small_block = {payload["foe"]: payload["percent"]}
+        case "foe_spared":
+            assert state.fight is not None
+            next(f for f in state.fight.foes if f.id == payload["foe"]).spared = True
         case "skill_invented":
             made = Skill(**payload["skill"])
             if "prices" not in payload:  # Made before every price doubled (D-256).
@@ -2312,8 +2441,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.wounds -= oath_regen.get("hp", 0)
             state.mana_spent -= oath_regen.get("mana", 0)
             state.stamina_spent -= oath_regen.get("stamina", 0)
+            free_now = [k for k, v in state.cooldowns.items() if v == 1]
             state.cooldowns = {k: v - 1 for k, v in state.cooldowns.items() if v > 1}
             if state.fight is not None:
+                state.fight.rested, state.fight.blocked = free_now, bool(payload.get("blocked"))
+                state.fight.way_use, state.fight.small_block = None, {}
                 state.fight.exchange += 1
                 state.fight.paid = {}
                 state.fight.lost_last, state.fight.lost_now = state.fight.lost_now, 0
@@ -2356,6 +2488,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for foe in state.fight.foes if state.fight is not None and not state.fight.trial else []:
                 if foe.settled and not foe.swept and not foe.before and foe.creature is None:
                     _settled_with(state, foe.name)
+            if state.fight is not None:
+                _fight_deeds(state, state.fight)
+                owing = [f.name for f in state.fight.foes if f.spared and not f.before]
+                state.spared = [Spared(name=n, day=state.day) for n in owing] or state.spared
             if state.fight is not None and payload["result"] in WON:
                 rare_story_state.note_beaten(state)
             state.fight = None

@@ -12,9 +12,8 @@ from pantheon.engine.loot import foe_xp
 from pantheon.engine.state import Foe, GameState, xp_to_next
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import cards, glossary, tier_cards
-from pantheon.ui.cli.app import ledger_lines
 from tests.engine.test_affinity_rite import made
-from tests.engine.test_rest_skills_regions import DATA, make
+from tests.engine.test_rest_skills_regions import DATA
 from tests.test_rules_cards import check_text, somebody
 from tests.test_session import Game, _screen, ready_for_trial
 
@@ -72,7 +71,7 @@ def test_d223_every_tiers_words_are_plain(tier: int, ruleset: str) -> None:
     state = somebody(level=10 * tier - 5, ruleset=ruleset)
     for text in ([f"{tier_cards.skills_help(state, DATA)}"], tier_cards.changes(state, DATA, tier)):
         check_text(cards.card("Now.", text), state)
-    check_text({"lead": "Now.", "does": [f"[[{w}|x]]." for w in ("next_tier", "insight")]}, state)
+    check_text({"lead": "Now.", "does": [f"[[{w}|x]]." for w in ("next_tier", "growth")]}, state)
 
 
 def test_d223_what_tier_2_changes_is_what_the_engine_does() -> None:
@@ -109,22 +108,6 @@ def test_d223_insight_counts_only_where_a_level_changes_something() -> None:
         assert magic.insight_counts(DATA, skill) == (plain != better or casts), skill.id
 
 
-def test_d223_insight_that_does_nothing_is_counted_and_not_told() -> None:
-    idle, useful = (
-        next(s for s in DATA.skills if s.pool and s.effects and magic.insight_counts(DATA, s) is counts)
-        for counts in (False, True)
-    )
-    lines = {}
-    for skill in (idle, useful):
-        sim = make()
-        sim.state.skill_clean_uses[skill.id] = 10
-        magic.grant_insight(sim, skill)
-        assert sim.state.insight == {skill.id: 1}
-        lines[skill.id] = ledger_lines(sim.events[-1:], DATA)
-        assert magic.shown_insight(sim.state, DATA, skill.id) == (1 if skill is useful else 0)
-    assert not lines[idle.id] and "reached insight 1" in lines[useful.id][0]
-
-
 def commit(game: Game, *events: EventRecord) -> None:
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
@@ -140,7 +123,7 @@ def test_d223_the_level_10_card_says_one_last_bar(game: Game, tmp_path: Path) ->
     shown = _screen(game, tmp_path)
     assert shown["moment"] == "level" and "last bar at Tier 1" in shown["moment_more"]["say"]
     assert "Tier 2 starts at Level 11." in shown["moment_more"]["say"]
-    assert {"tier", "trial", "next_tier", "insight"} <= set(shown["words"])
+    assert {"tier", "trial", "next_tier", "growth"} <= set(shown["words"])
 
 
 def test_d223_a_level_with_a_skill_to_pick_says_so() -> None:
@@ -186,7 +169,7 @@ def test_d223_the_page_draws_the_road() -> None:
     for part in (
         'replaceWith(rich("dd", null, s.tier_row))',
         "s.skills_help ||",
-        "[[insight|Insight ${k.insight}]]",
+        "[[growth|${k.grown}]]",
         "if (more.about) card.push(about(more.about));",
     ):
         assert part in html, part
