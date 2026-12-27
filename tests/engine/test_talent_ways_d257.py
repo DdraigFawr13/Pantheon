@@ -1049,11 +1049,12 @@ def test_d257_a_second_flaws_gift_without_the_flaw() -> None:
 
 
 def test_d257_every_built_way_is_tried_here() -> None:
-    """A way that is offered and does nothing would cheat the player. This file names each Talent it tries."""
+    """A way that is offered and does nothing would cheat the player. They name each Talent tried."""
     from pathlib import Path
 
     assert DATA.talent_growth is not None
-    text = Path(__file__).read_text(encoding="utf-8")
+    files = [Path(__file__), Path(__file__).with_name("test_new_talents_d257.py")]
+    text = "".join(f.read_text(encoding="utf-8") for f in files)
     for key, pair in DATA.talent_growth.ways.items():
         if any(w.built for w in pair):
             assert any(t.id in text for t in TALENTS.values() if t.rule_key == key), key

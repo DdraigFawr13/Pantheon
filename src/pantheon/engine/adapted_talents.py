@@ -24,6 +24,7 @@ from pantheon.engine import (
     talent_limits,
     talent_ways,
     talents,
+    talents_on_talents,
     trust,
 )
 from pantheon.engine.checks import Outcome
@@ -254,6 +255,9 @@ def check_sneak(state: GameState, data: GameData, category: str | None = "stealt
 def command(sim: Simulation, what: str) -> None:
     """Know the Outcome looks at the next roll, A Useful Curse is chosen, Small Companion is given a skill."""
     state, data, wanted = sim.state, sim.rules.data, what.strip().lower()
+    if (builds := talents_on_talents.takes(state, data, wanted)) is not None:
+        talents_on_talents.command(sim, builds, wanted)
+        return
     held = _commanded(state, data, wanted)
     if held is None:
         raise Rejected("the character's Talent asks for no such choice")
@@ -291,15 +295,21 @@ def command(sim: Simulation, what: str) -> None:
 def _commanded(state: GameState, data: GameData, wanted: str) -> Held | None:
     """Which Talent the player's words are for: the only one that takes any, or the one they fit."""
     able = {t.kind: t for t in working(state, data, "know_outcome", "useful_curse", "small_companion")}
-    able |= {t.kind: t for t in working(state, data, *_CHOICES) if t.way(_CHOICE_WAY[t.kind])}
+    able |= {t.kind: t for t in working(state, data, *_CHOICES) if _asks(t)}
     if len(able) > 1:
         kind = "know_outcome" if wanted in ("look", "swap") else "useful_curse" if wanted in CURSES else ""
         kind = "wild" if wanted == "magic" else kind
+        kind = "magic_weapon" if wanted.startswith("weapon ") else kind  # With another that takes one too.
         if not kind and (named := _affinities(state, data, wanted)):
-            row = ("two_rivers",) if len(named) > 1 else ("moving_spark", "own_start")
+            row = ("two_rivers",) if len(named) > 1 else ("moving_spark", "own_start", "magic_weapon")
             kind = next((k for k in row if k in able), "")
         return able.get(kind) or able.get("small_companion") or next(iter(able.values()))
     return next(iter(able.values()), None)
+
+
+def _asks(held: Held) -> bool:
+    way = _CHOICE_WAY[held.kind]
+    return not way or held.way(way)
 
 
 def _affinities(state: GameState, data: GameData, wanted: str) -> list[str]:
@@ -351,6 +361,19 @@ def _place_spark(sim: Simulation, held: Held, wanted: str) -> None:
     _keep(sim, held.kind, {"at": found}, f"{held.label}: the spark is in {data.affinities.label(found)} now")
 
 
+def _set_weapon(sim: Simulation, held: Held, wanted: str) -> None:
+    """Magic Weapon, way 1 (D-257): what plain attacks count as, once between full rests."""
+    state, data = sim.state, sim.rules.data
+    _quiet(state, held.label)
+    found = next(iter(_affinities(state, data, wanted.removeprefix("weapon "))), None)
+    if found is None:
+        raise Rejected(f"name one of the character's own affinities: {', '.join(affinity.awake(state))}")
+    if state.skill_notes.get(held.kind, {}).get("chosen"):
+        raise Rejected(f"{held.label} has been set since the last full rest")
+    said = f"{held.label}: plain attacks are {data.affinities.label(found)} now"
+    sim.emit("skill_noted", {"skill": held.kind, "set": {"at": found, "chosen": 1}, "tag": said})
+
+
 def _look_wild(sim: Simulation, held: Held, wanted: str) -> None:
     from pantheon.engine import talent_moves  # It imports this module.
 
@@ -360,12 +383,21 @@ def _look_wild(sim: Simulation, held: Held, wanted: str) -> None:
 
 
 # Talents that ask for a choice between turns once they have grown in one way: that way, and the choice.
-_CHOICE_WAY = {"two_rivers": 1, "own_start": 2, "moving_spark": 1, "wild": 2}
+_CHOICE_WAY = {
+    "magic_weapon": 1,
+    "borrowed_talent": 0,
+    "two_rivers": 1,
+    "own_start": 2,
+    "moving_spark": 1,
+    "wild": 2,
+}
 _CHOICES: dict[str, Callable[[Simulation, Held, str], None]] = {
     "two_rivers": _pick_pair,
     "own_start": _pick_start,
     "moving_spark": _place_spark,
     "wild": _look_wild,
+    "magic_weapon": _set_weapon,
+    "borrowed_talent": talents_on_talents.borrow,
 }
 
 
@@ -392,9 +424,10 @@ def _look(sim: Simulation, held: Held) -> None:
     name, fight = held.label, sim.state.fight
     if fight is None or sim.state.downed:
         raise Rejected(f"{name} works in a fight")
-    if not talents.fight_left(sim.state, held):
+    if not talents.fight_left(sim.state, held, sim.rules.data):
         raise Rejected(f"{name} is spent for this fight")
     sim.emit("talent_used", {"talent": held.id, "name": name, "act": "look"})
+    talents_on_talents.called(sim)
     see_roll(sim, name)
     ally = fight.ally
     if held.way(2) and ally is not None and ally.hits_left:  # D-257.

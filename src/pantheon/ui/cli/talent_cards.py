@@ -121,9 +121,10 @@ def _writers() -> Mapping[str, Callable[[Held], Card]]:
     """What writes the card of each kind of Talent."""
     from pantheon.ui.cli.adapted_cards_s11 import TALENTS
     from pantheon.ui.cli.talent_cards_more import MORE
+    from pantheon.ui.cli.talent_cards_s3c import S3C
     from pantheon.ui.cli.talent_cards_s5 import S5
 
-    return {**KINDS, **MORE, **S5, **TALENTS}
+    return {**KINDS, **MORE, **S5, **TALENTS, **S3C}
 
 
 def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:

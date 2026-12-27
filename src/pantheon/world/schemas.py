@@ -725,6 +725,24 @@ TalentKind = Literal[
     "small_companion",
     "moving_spark",
     "three_in_row",
+    "pay_double",
+    "all_mana",
+    "keep_guarding",
+    "skip_wait",
+    "reclaim_power",
+    "mix_magic",
+    "mana_from_pain",
+    "magic_weapon",
+    "one_for_all",
+    "parting_sting",
+    "set_up_first",
+    "learn_blow",
+    "follow_trick",
+    "talk_fight",
+    "quick_drink",
+    "talent_and_spell",
+    "save_talent",
+    "borrowed_talent",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -815,10 +833,31 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     # MF7.S11: plays for a mix of affinities (`engine/mix_talents.py`), which need so many of them awake.
     "moving_spark": frozenset({"uses", "mix"}),
     "three_in_row": frozenset({"uses", "mix"}),
+    # MF18.S3c (docs/specs/new-talents.md, D-257; `engine/new_talents.py`, `engine/talents_on_talents.py`).
+    "pay_double": frozenset({"uses"}),
+    "all_mana": frozenset({"uses", "percent"}),  # Of the full mana, which must be left.
+    "keep_guarding": frozenset({"uses"}),
+    "skip_wait": frozenset({"uses"}),
+    "reclaim_power": frozenset(),
+    "mix_magic": frozenset({"percent"}),
+    "mana_from_pain": frozenset({"percent"}),
+    "magic_weapon": frozenset(),
+    "one_for_all": frozenset({"uses"}),
+    "parting_sting": frozenset({"percent"}),  # Of a plain attack's damage.
+    "set_up_first": frozenset({"uses"}),
+    "learn_blow": frozenset(),
+    "follow_trick": frozenset(),
+    "talk_fight": frozenset({"uses"}),
+    "quick_drink": frozenset({"uses"}),
+    "talent_and_spell": frozenset({"uses"}),
+    "save_talent": frozenset(),
+    "borrowed_talent": frozenset(),
 }
+# Those of MF18.S3c: they grow in their two ways alone, never by a tier.
+S3C_KINDS = ("pay_double", "all_mana", "keep_guarding", "skip_wait", "reclaim_power", "mix_magic", "mana_from_pain", "magic_weapon", "one_for_all", "parting_sting", "set_up_first", "learn_blow", "follow_trick", "talk_fight", "quick_drink", "talent_and_spell", "save_talent", "borrowed_talent")
 # The kinds that may have no growth yet, besides every Legendary's (D-207, D-216).
 UNGROWN = frozenset(
-    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion", "moving_spark", "three_in_row"}
+    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion", "moving_spark", "three_in_row", *S3C_KINDS}
 )
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.

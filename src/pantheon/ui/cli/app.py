@@ -1326,6 +1326,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"+{p['amount']} profession XP ({p['reason']})")
             case "profession_levelled":
                 lines.append(f"[bold]Profession level {p['level']}[/bold]")
+            case "pools_restored" if not p["stamina"]:
+                lines.append(f"Restored {p['mana']} mana ({p['reason']})")
             case "pools_restored":
                 lines.append(f"Restored {p['mana']} mana, {p['stamina']} stamina ({p['reason']})")
             case "title_earned":
@@ -1548,6 +1550,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] {skill(p['skill'])} is held for a fight")
             case "talent_used" if p["act"] == "release":
                 lines.append(f"[bold]{escape(p['name'])}:[/bold] the held spell goes")
+            case "block_held" | "talent_borrowed":  # D-257.
+                lines.append(escape(p["tag"]))
             case "talent_used" if p["act"] in ("push", "look", "spark"):
                 pass  # What it did has a line of its own (D-216).
             case "talent_used" if p["act"] == "row":  # MF7.S11.

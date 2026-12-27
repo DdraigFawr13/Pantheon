@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import combat, effects, magic
+from pantheon.engine import combat, effects, magic, usable
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import downed_exchange
 from pantheon.engine.progression import pick_skill
@@ -769,7 +769,9 @@ def test_an_older_character_gets_the_second_offer_once_the_first_is_answered() -
     rest(sim)
     ((second, beside),) = offers(sim, start)  # The other is for life outside fights (D-242).
     assert (
-        second == "soak_the_ground" and beside not in ROWS["tide"] and sim.state.style_offered[-1] == "tide:2"
+        second == "soak_the_ground"
+        and usable.outside(DATA, next(s for s in DATA.skills if s.id == beside))
+        and sim.state.style_offered[-1] == "tide:2"
     )
     pick_skill(sim, "soak_the_ground")
     start = len(sim.events)

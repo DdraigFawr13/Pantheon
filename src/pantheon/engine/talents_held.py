@@ -58,10 +58,10 @@ def grown(data: GameData, row: Talent, facets: Sequence[int]) -> dict[str, Any]:
 
 
 def every(state: GameState, data: GameData) -> list[Held]:
-    """Every Talent held, a silent one too, in the order they came."""
+    """Every Talent held, a silent one too, in the order they came, then a borrowed one (D-257)."""
     return [
         Held(own, row, grown(data, row, own.facets))
-        for own in state.talents
+        for own in state.held_talents
         if (row := data.talent_of(own.id)) is not None
     ]
 
@@ -75,7 +75,7 @@ def working(state: GameState, data: GameData, *kinds: str) -> list[Held]:
     """The Talents at work, of these kinds if any are named: a silent one is left out."""
     return [
         Held(own, row, grown(data, row, own.facets))
-        for own in state.talents
+        for own in state.held_talents
         if (row := data.talent_of(own.id)) is not None
         and (not kinds or row.kind in kinds)
         and not silent_left(state, own)

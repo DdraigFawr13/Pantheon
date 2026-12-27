@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from pantheon.engine import talent_draw, talents
+from pantheon.engine import talent_draw, talents, talents_on_talents
 from pantheon.engine.state import GameState
 from pantheon.engine.talents_held import every, of_id
 from pantheon.engine.timeline import Rejected, Simulation
@@ -90,7 +90,11 @@ def partner(state: GameState, data: GameData, chosen: Talent) -> tuple[str, str]
     if data.talent_growth is None:
         return None
     known = _by_kind(data.talent_growth.pairs).get(chosen.rule_key, {})
-    return next(((t.label, known[k]) for t in every(state, data) if (k := t.row.rule_key) in known), None)
+    found = next(((t.label, known[k]) for t in every(state, data) if (k := t.row.rule_key) in known), None)
+    if found is None and chosen.kind in talents_on_talents.KINDS:
+        goes = talents_on_talents.goes_with(state, data, chosen)
+        return (goes.label, talents_on_talents.WHY[chosen.kind]) if goes is not None else None
+    return found
 
 
 def draw(sim: Simulation) -> list[str]:
@@ -144,7 +148,8 @@ def growths(state: GameState, data: GameData) -> list[Growth]:
     held, then of those on the open offer for one more. Nothing is open in a fight."""
     if state.fight is not None or not growths_owed(state, data):
         return []
-    found = [g for t in every(state, data) for g in _open(data, t.row, t.own.ways, True)]
+    mine = {t.id for t in state.talents}  # Never one that is only borrowed.
+    found = [g for t in every(state, data) if t.id in mine for g in _open(data, t.row, t.own.ways, True)]
     if state.talent_adds:
         offered = [t for o in state.talent_offers if (t := data.talent_of(o)) is not None]
         found += [g for t in offered for g in _open(data, t, (), False)]

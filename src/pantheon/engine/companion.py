@@ -16,7 +16,18 @@ import math
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import effects, foe_hp, grudges, own_story, past, talent_ways, talents, trust, written
+from pantheon.engine import (
+    effects,
+    foe_hp,
+    grudges,
+    new_talents,
+    own_story,
+    past,
+    talent_ways,
+    talents,
+    trust,
+    written,
+)
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.magic import apply_condition
@@ -491,7 +502,8 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     bonus = ally.hit_bonus + (ally.steady if ally.steady_left else 0)
     chance = hit_chance(sim.rules.data, ally.tier, ally.trusted, rule, foe, bonus)
     seen = fight.talent_marks.get(adapted_talents.ALLY_NEXT)  # Looked at already (D-257).
-    hit = (seen or sim.rng.roll("companion", 100)) <= chance
+    sure = new_talents.ally_sure(sim, foe)  # Follow the Trick (D-257).
+    hit = sure or (seen or sim.rng.roll("companion", 100)) <= chance
     if seen:
         sim.emit("talent_marked", {"set": {adapted_talents.ALLY_NEXT: 0}})
     bonded = not hit and ally.bond
