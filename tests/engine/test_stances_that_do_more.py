@@ -266,10 +266,12 @@ def test_a_march_climbs_and_turning_keeps_the_climb(force: Any) -> None:
         rest_turn(sim)
     assert climbed == [([("March", n)], []) for n in (10, 15, 15)]  # +5 was its own turn.
     turn = {"move": "guard", "skill": "strike_up"}
-    assert "to +20, now +20) on you when cast" in move_rule(sim.state, DATA, turn)
+    assert "up to +20 defence, now +20 defence) on you when cast" in move_rule(sim.state, DATA, turn)
     ward(sim, "strike_up")
     assert terms(sim, "defence") == [("Refrain", 20)] and terms(sim, "attack") == []
-    assert _panel(sim.state)["effects"] == ["Refrain: defence +5, and 5 more each turn, to +20, now +20"]
+    assert _panel(sim.state)["effects"] == [
+        "Refrain: +5 defence, and as much again each turn, up to +20 defence, now +20 defence"
+    ]
     assert replay(sim.events).fight.self_effects == sim.state.fight.self_effects  # type: ignore[union-attr]
     ward(sim, "let_the_thief_in")
     ward(sim, "strike_up")  # Another stance ended it, so it starts again.
@@ -280,7 +282,7 @@ def test_turning_early_gives_the_other_side_what_was_climbed(force: Any) -> None
     sim = stood("strike_up")
     force(Outcome.SUCCESS)
     ward(sim, "strike_up")
-    turned = "now +10) on you when cast"
+    turned = "now +10 defence) on you when cast"
     assert turned in move_rule(sim.state, DATA, {"move": "guard", "skill": "strike_up"})
     ward(sim, "strike_up")
     assert terms(sim, "defence") == [("Refrain", 15)]  # The turn's own end has counted one more.
@@ -320,7 +322,7 @@ def test_light_is_a_sure_escape(force: Any) -> None:
 
 def test_a_stance_reads_the_same_everywhere(force: Any) -> None:
     sim = stood("wickskin")
-    says = "attack +10, whoever strikes you is burning (1), you lose 3 % HP each turn"
+    says = "+2 to hit, whoever strikes you is burning (1), you lose 3 % HP each turn"
     cast = {"move": "guard", "skill": "wickskin"}
     assert f"Lit ({says}) on you when cast" in move_rule(sim.state, DATA, cast)
     assert f"Lit ({says})" in skill_words(character("wickskin", rules=CANON).state, DATA, "wickskin")

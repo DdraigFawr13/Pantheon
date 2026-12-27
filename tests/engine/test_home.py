@@ -469,7 +469,7 @@ def test_eng01_offer_housemate() -> None:
     assert sim.state.home is not None and sim.state.home.housemates == []
     assert [c for c, _ in offer_choices(sim.state, WORLD)] == ["housemate:yes", "housemate:no"]
     terms = offer_terms(sim.state, WORLD)["housemate:yes"]
-    assert "workshop" in terms and "+10" in terms and "+5 without Tam" in terms
+    assert "workshop" in terms and "+2" in terms and "+1 without Tam" in terms
     assert "never answer" in "\n".join(home.lines(sim.state, DATA))
     commit(sim)
     assert sim.state.housemate_offer is not None  # It waits past the commit of its own turn.
@@ -828,7 +828,7 @@ def test_eng10_s8a_homes_load_with_nobody_and_nothing_shut() -> None:
 
 def test_nar01_home_line_names_the_housemate_and_the_shut_room() -> None:
     line = home.lines(kept("workshop").state, DATA)[0]
-    assert "Tam lives there" in line and "+10" in line
+    assert "Tam lives there" in line and "+2" in line
     line = home.lines(shut(kept("workshop"), "workshop").state, DATA)[0]
     assert "Workshop [workshop] (shut" in line and "+10" not in line
     assert len(home.lines(housed("workshop").state, DATA)) == 1  # No word of harm with no trouble.
@@ -840,7 +840,7 @@ def test_mf_s8b_home_screen_shows_who_runs_a_room_and_what_is_shut() -> None:
     card = home.screen(shut(sim, "yard").state, DATA)
     assert card is not None and "Tam lives with you" in card["sub"]
     rooms = {r["name"]: r for r in card["rooms"]}
-    assert rooms["Workshop"]["pill"] == "Tam runs it" and "+5 without Tam" in rooms["Workshop"]["gives"]
+    assert rooms["Workshop"]["pill"] == "Tam runs it" and "+1 without Tam" in rooms["Workshop"]["gives"]
     yard = rooms["Practice yard"]
     assert yard["pill"] == "shut" and yard["repair"] == "Repair · 2 lsp 2 sp 5 lcp" and yard["off"] == ""
     assert yard["gives"].startswith("Gives nothing until repaired. Then: 1 extra")

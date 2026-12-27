@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pantheon.engine.checks import adds
 from pantheon.engine.state import AllDay, GameState, Lasting
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData
@@ -142,24 +143,24 @@ def _the(target: str) -> str:
 
 def offers(data: GameData, purpose: str) -> str:
     """What a purpose leaves behind, for a skill's words at a pick; empty if it leaves nothing."""
-    bonus = data.affinity_rules.lasting.check_bonus
+    bonus = adds(data.affinity_rules.lasting.check_bonus)
     return {
-        "speak": f"ask, and one later roll that uses the answer gets +{bonus}",
-        "scout": f"look ahead, and one roll there gets +{bonus}, or the next fight shows each foe's "
+        "speak": f"ask, and one later roll that uses the answer gets {bonus}",
+        "scout": f"look ahead, and one roll there gets {bonus}, or the next fight shows each foe's "
         f"{_moves(data)}",
         "endure": "one harm, such as the cold or a fever, can't hurt you until you rest",
-        "pass": f"go by unseen, as someone else or with a thing hidden, and one roll to do it gets +{bonus}",
+        "pass": f"go by unseen, as someone else or with a thing hidden, and one roll to do it gets {bonus}",
     }.get(purpose, "")
 
 
 def rows(state: GameState, data: GameData) -> list[dict[str, str]]:
     """For the Character tab and the terminal sheet: each spell still there, and what it does."""
-    bonus = data.affinity_rules.lasting.check_bonus
+    bonus = adds(data.affinity_rules.lasting.check_bonus)
     does = {
-        "speak": "You asked {target}. One roll that uses the answer gets +" + f"{bonus}.",
-        "scout": "You scouted {target}. One roll there gets +"
+        "speak": "You asked {target}. One roll that uses the answer gets " + f"{bonus}.",
+        "scout": "You scouted {target}. One roll there gets "
         + f"{bonus}, or the next fight shows each foe's {_moves(data)}.",
-        "pass": "You can get past {target}. One roll to do it gets +" + f"{bonus}.",
+        "pass": "You can get past {target}. One roll to do it gets " + f"{bonus}.",
     }
     return [
         {
@@ -187,14 +188,14 @@ def _told_all_day(state: GameState) -> list[AllDay]:
 
 def lines(state: GameState, data: GameData) -> list[str]:
     """The narrator's brief: one line for each lasting spell, and the exact words that use it."""
-    bonus = data.affinity_rules.lasting.check_bonus
+    bonus = adds(data.affinity_rules.lasting.check_bonus)
     found = []
     for purpose, spell in state.lasting.items():
         does = {
-            "speak": f"one check that uses it gets +{bonus} (`uses: speak`)",
-            "scout": f"one check there gets +{bonus} (`uses: scout`), or the next fight shows each foe's "
+            "speak": f"one check that uses it gets {bonus} (`uses: speak`)",
+            "scout": f"one check there gets {bonus} (`uses: scout`), or the next fight shows each foe's "
             f"{_moves(data)} (`scouted: true`)",
-            "pass": f"one check to get past gets +{bonus} (`uses: pass`)",
+            "pass": f"one check to get past gets {bonus} (`uses: pass`)",
         }.get(purpose, f"`{HAZARD}{spell.target}` can't hurt the character; name that harm exactly so")
         found.append(f"Lasting: {_name(data, spell.skill)}, {spell.target}: {does}.")
     for held in _told_all_day(state):

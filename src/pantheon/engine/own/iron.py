@@ -6,7 +6,7 @@ Magnet: a clean Iron hit magnetises a foe, which can then be pulled in or pushed
 
 from __future__ import annotations
 
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.own.parts import (
     Blow,
@@ -33,6 +33,12 @@ from pantheon.world.schemas import GameData, OwnThing, Skill
 LANDED = "landed"  # Marked by a clean hit of any kind: it hammers the metal at the exchange's end.
 EDGE, PLATE = "edge", "plate"  # What is forged, in `Fight.own`: attack, and defence.
 FORGED = {EDGE: "Forged edge", PLATE: "Forged armour"}
+
+
+def _worth(what: str, amount: int) -> str:
+    """An edge adds to the roll, armour takes that many percent off a blow (D-259)."""
+    return adds(amount) if what == EDGE else f"+{amount}"
+
 
 MAGNET = "magnet"  # On a foe, in its `own`, for the fight.
 HAMMERED = "hammered"  # Marked by Iron Mountain: this turn adds 2.
@@ -68,7 +74,7 @@ class Metal(Path):
 
     def _add(self, sim: Simulation, row: OwnThing, what: str, more: int) -> str:
         to = min(row.params["most"], fight_of(sim.state).own.get(what, 0) + more)
-        said = f"{FORGED[what]}: +{to}"
+        said = f"{FORGED[what]}: {_worth(what, to)}"
         note(sim, what, to, tag=said)
         return f"{said}."
 
@@ -116,7 +122,7 @@ class Metal(Path):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         held = fight_of(state).own
-        return [f"{name} +{held[what]}" for what, name in FORGED.items() if held.get(what)]
+        return [f"{name} {_worth(what, held[what])}" for what, name in FORGED.items() if held.get(what)]
 
 
 class Magnet(Path):

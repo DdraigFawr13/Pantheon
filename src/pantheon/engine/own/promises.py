@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from math import ceil
 
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import size_of
 from pantheon.engine.own.joined import CONFUSED, SUNDERED, Joined
@@ -607,8 +607,8 @@ class BeastShape(Joined):
             return ""
         return (
             "You are an animal until your next full rest, or until you turn back. Athletics, Stealth, "
-            f"Survival and Perception rolls have {row.params['bonus']} more chances in 100 to succeed, and "
-            f"attacks with your claws and teeth {row.params['attack']} more. You can't speak or cast any "
+            f"Survival and Perception rolls get {adds(row.params['bonus'])}, and attacks with your "
+            f"claws and teeth get {adds(row.params['attack'])} to hit. You can't speak or cast any "
             "spell but those of Beast."
         )
 

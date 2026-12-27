@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from pantheon.engine import companion, effects, rare_story, skill_growth
+from pantheon.engine.checks import adds
 from pantheon.engine.effects import Active, Spend
 from pantheon.engine.magic import CLEAN
 from pantheon.engine.own import song
@@ -443,8 +444,8 @@ class HostATeacher(Joined):
         seen = state.skill_notes[row.id].get("seen")
         asks = "It has seen its work done." if seen else f"It asks for at least one {kind} roll before then."
         return (
-            f"A dead {who} sits with you until your next full rest: {kind} rolls have {row.params['bonus']} "
-            f"more chances in 100 to succeed. {asks}"
+            f"A dead {who} sits with you until your next full rest: {kind} rolls get "
+            f"{adds(row.params['bonus'])}. {asks}"
         )
 
 

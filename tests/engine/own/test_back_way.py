@@ -137,7 +137,7 @@ def test_eng01_player_and_narrator_are_told_while_it_is_open(force: Any) -> None
     assert "no foes" in no(sim, "start_fight", back=True, foes=[WOLF], reason="x")
     back(sim)
     assert not own.lasting(sim.state, DATA) and "back: true" not in due_material(sim.state, WORLD, 2)
-    assert "10 more chances in 100" in card(facing(BACK), move="flee", skill=BACK)
+    assert "gets +2" in card(facing(BACK), move="flee", skill=BACK)
 
 
 def test_eng01_each_foe_pays_once_and_the_won_fight_is_searched(force: Any) -> None:

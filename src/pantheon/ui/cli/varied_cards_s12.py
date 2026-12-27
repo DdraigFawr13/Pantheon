@@ -13,7 +13,7 @@ from pantheon.engine.own import varied_s12 as rules
 from pantheon.engine.own.joined import BLEEDING, WITHERED, row_of
 from pantheon.engine.state import GameState
 from pantheon.ui.cli.adapted_cards_s6 import no_hit, numbers
-from pantheon.ui.cli.cards import Card, chances
+from pantheon.ui.cli.cards import Card, adds
 from pantheon.ui.cli.skill_cards import (
     Use,
     attack_card,
@@ -251,7 +251,7 @@ def _sanctuary(use: Use) -> Card:
     return block_card(use, "Block, and let nobody be brought down for some turns.", [
         f"{_long(p['turns'])}, nobody can be brought to 0 HP by damage: not you, not your companion, and no "
         "foe. Each is left with 1 HP.",
-        f"In that time, talking a foe with 1 HP into giving in gets {chances(p['bonus'])}. It can still give "
+        f"In that time, talking a foe with 1 HP into giving in gets {adds(p['bonus'])}. It can still give "
         "in.",
     ])  # fmt: skip
 
@@ -329,7 +329,7 @@ def _judgement(use: Use) -> Card:
         f"which attacks cost you HP, it made a {HEAVY}, or its [[affinity|affinity]] is Shadow or Death.",
         f"If it is [[blocking|blocking]], it loses {one} less.",
         "If none of these is true, it loses no HP, and talking it into giving in gets "
-        f"{chances(p['bonus'])} {FIGHT}.",
+        f"{adds(p['bonus'])} {FIGHT}.",
     ])  # fmt: skip
 
 
@@ -339,7 +339,7 @@ def _accusation(use: Use) -> Card:
         "You need to know something about the foe: a Sense skill of yours worked on it in this "
         "fight, or its [[path_weak_spot|weak spot]] shows.",
         f"If you do, it is {condition_word(use.data, rules.SHAKEN)} {span(use.longer(p['turns']))}, so it "
-        f"can't block. Talking it into giving in gets {chances(p['bonus'])} {FIGHT}.",
+        f"can't block. Talking it into giving in gets {adds(p['bonus'])} {FIGHT}.",
         HP_ON_A_TRIUMPH,
     ])  # fmt: skip
 
@@ -351,7 +351,7 @@ def _conviction(use: Use) -> Card:
         f"Attack: if it works, the foe loses {use.more(p['hits'])}.",
         "Block: your block can't fail, and each foe that attacks you is "
         f"{condition_word(use.data, rules.BLINDED)} on the turn after, so its attacks do half damage.",
-        f"Talk: getting a foe to give in gets {chances(p['bonus'])}.",
+        f"Talk: getting a foe to give in gets {adds(p['bonus'])}.",
         "If you do anything else next turn, you can't use this skill again in this fight.",
     ])  # fmt: skip
 

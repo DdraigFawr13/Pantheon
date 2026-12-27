@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from pantheon.engine.checks import MINUS
 from pantheon.engine.oaths import god_of
 from pantheon.engine.state import GameState, Injury
 from pantheon.engine.tools import use_item
@@ -36,7 +37,7 @@ def test_d211_every_item_has_a_card_in_plain_words() -> None:
         check_text(card, state)
         said = cards.as_text(card)
         for number in (item.attack_bonus, item.check_bonus if item.check else 0):
-            assert not number or cards.chances(number) in said, item.id
+            assert not number or cards.adds(number) in said, item.id
 
 
 def test_d211_an_item_that_is_used_up_gives_what_its_card_says() -> None:
@@ -67,7 +68,11 @@ def test_d211_every_title_has_a_card_in_plain_words() -> None:
         # The deed is canon, so only the rest is held to the standard; `fine` keeps a failure's text short.
         fine = not BANNED.search(" ".join(card["does"])) and card["lead"].endswith(".")
         gives = title.stat_bonus if title.stat else title.check_bonus if title.check_kind else 0
-        fine = fine and (str(gives) in card["does"][0] if gives else "no bonus" in card["does"][0])
+        fine = fine and (
+            (str(gives) if title.stat else cards.adds(gives)) in card["does"][0]
+            if gives
+            else "no bonus" in card["does"][0]
+        )
         if not fine:
             pytest.fail(f"title number {n}")
 
@@ -97,7 +102,8 @@ def test_d211_a_class_card_has_the_numbers_the_engine_uses(cls: BaseClass | Evol
     base = of(cls, fight(of_class("warden")).state)
     row = trait_of(base, DATA)
     assert row is not None and base.fight is not None
-    given = {row.category_bonus[k] for k in row.category_bonus} | {row.attack_bonus_per_success}
+    given = {row.category_bonus[k] for k in row.category_bonus}
+    given |= {row.attack_bonus_per_success, row.attack_bonus_cap}
     now = base.fight.model_copy(update={"exchange": 1})
     for change in ({}, {"exchange": 2}, {"ambush": True}, {"cursed": "f1"}, {"form": True}, {"hurt": True}):
         state = base.model_copy(update={"fight": now.model_copy(update=change)}, deep=True)
@@ -112,11 +118,8 @@ def test_d211_a_class_card_has_the_numbers_the_engine_uses(cls: BaseClass | Evol
     card = class_cards.class_card(base, DATA, cls)
     alone = [line for line in card["does"] if "companion" not in line]  # A companion's rolls are not these.
     told = " ".join(alone)
-    said = {
-        int(n) * (1 if way == "more" else -1)
-        for n, way in re.findall(r"(\d+) (more|fewer) chances in 100", told)
-    }
-    assert said == given - {0}, told
+    said = {n for n in re.findall(rf"[+{MINUS}]\d+", told)}
+    assert said == {cards.adds(n) for n in given if n}, told
     for skill, pool in ((STORM_BOLT, "mana"), (KICK, "stamina")):
         percent = row.pool_discount_percent.get(pool, 0)
         assert (f"{pool} cost {percent} % less" in cards.plain(told).replace("\u00a0", " ")) == bool(

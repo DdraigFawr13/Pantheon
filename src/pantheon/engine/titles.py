@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pantheon.engine.checks import adds
 from pantheon.engine.progression import grant_title
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import GameData
@@ -23,7 +24,7 @@ def settle(sim: Simulation, award: bool = True) -> None:
 
 
 def label(data: GameData | None, title_id: str) -> str:
-    """The title, its bonus and the deed that earned it: "Name (+5 on Stealth checks), for <deed>"."""
+    """The title, its bonus and the deed that earned it: "Name (+1 on Stealth checks), for <deed>"."""
     title = next((t for t in data.titles if t.id == title_id), None) if data is not None else None
     if data is None or title is None:
         return title_id
@@ -32,5 +33,5 @@ def label(data: GameData | None, title_id: str) -> str:
         bonus = f" (+{title.stat_bonus} {title.stat.capitalize()})"
     elif title.check_kind is not None:
         kind = next(s.name for s in data.everyday_skills if s.id == title.check_kind)
-        bonus = f" (+{title.check_bonus} on {kind} checks)"
+        bonus = f" ({adds(title.check_bonus)} on {kind} checks)"
     return f"{title.name}{bonus}" + (f", for {title.deed}" if title.deed else "")

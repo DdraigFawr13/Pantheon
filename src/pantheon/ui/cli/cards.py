@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine import foe_hp
+from pantheon.engine.checks import adds as adds  # The cards say a bonus with it (D-259).
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import GameData
 
@@ -27,7 +28,10 @@ LINK = re.compile(r"\[\[([a-z0-9_]+)\|([^\[\]|]+)\]\]")
 BANNED = re.compile(
     r"\b(blows?|strikes?|struck|guards?|guarded|wards?|exchanges?|held|clean|lands?|triumphs?|checks?|"
     r"tide|foe's guard|felled|Downed|overspend\w*|backlash)\b|\bmax HP\b|"
-    r"(?<!Vigor )(?<!Agility )(?<!Intellect )(?<!Resolve )(?<!Presence )\+\d"
+    # A bonus to a roll is "+2" (D-259). Hundredths, shorthand for something else and chances are not.
+    r"(?<!Vigor )(?<!Agility )(?<!Intellect )(?<!Resolve )(?<!Presence )"
+    r"\+(?:\d\d\b(?! to hit)|\d+ (?:defence|damage|HP|mana))|"
+    r"\b(?:more|fewer) chances?\b"
 )
 _HOLDERS = (dict, list, tuple)  # What screen data may keep more data in; it is what becomes JSON.
 OUTCOME_NAMES = {  # Best to worst.
@@ -44,9 +48,19 @@ def plain(text: str) -> str:
     return LINK.sub(r"\2", text)
 
 
-def chances(n: int) -> str:
-    """A bonus or a penalty to a roll, as players read it."""
-    return f"{abs(n)} {'more' if n >= 0 else 'fewer'} chances in 100 to succeed"
+def adds_with(each: int, most: int, name: str) -> str:
+    """What 1, 2 and more of something add to an attack: "+2 to hit with 1 poison, +3 with 2 and +5 with 3".
+    Said one by one, because each total is rounded, not each part (D-259)."""
+    counts: dict[str, list[str]] = {}
+    for n in range(1, most + 1):
+        counts.setdefault(adds(each * n), []).append(str(n))
+    first, *more = [(bonus, listed(held, "or")) for bonus, held in counts.items()]
+    return listed([f"{first[0]} to hit with {first[1]} {name}", *(f"{b} with {n}" for b, n in more)])
+
+
+def levels_add(data: GameData) -> str:
+    """What a profession's levels add. One level is no whole step on the d20, so it says what five do."""
+    return f"Every 5 levels give you {adds(5 * data.rewards.profession.check_bonus_per_level)}"
 
 
 def hp(state: GameState, percent: int) -> int:

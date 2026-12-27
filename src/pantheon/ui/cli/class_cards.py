@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import trait_of
-from pantheon.ui.cli.cards import Card, card, chances, count, listed
+from pantheon.ui.cli.cards import Card, adds, card, count, listed
 from pantheon.ui.cli.glossary import blow_hp
 from pantheon.ui.cli.item_cards import when
 from pantheon.world.schemas import BaseClass, Evolution, GameData, Trait
@@ -128,7 +128,7 @@ def _with_a_companion(data: GameData, base: BaseClass) -> list[str]:
             f"with your move. It costs {helps.mana} [[mana|mana]], and you can do it once each [[turn|turn]]."
         ],
         "rally": [
-            f"{beside} each of their attacks gets {chances(helps.hit)}.",
+            f"{beside} each of their attacks gets {adds(helps.hit)} to hit.",
             "Once in each fight, you can make them act one more time along with your move.",
         ],
     }[helps.kind]
@@ -141,8 +141,9 @@ def _in_a_row(state: GameState, data: GameData, row: Trait) -> list[str]:
     if not row.attack_bonus_per_success:
         return []
     return [
-        f"Each time your [[attack|attack]] is a Triumph or a Success, your next attacks in this fight get "
-        f"{chances(row.attack_bonus_per_success)}. This adds up to {row.attack_bonus_cap} at most.",
+        f"Each time your [[attack|attack]] is a Triumph or a Success, your next attacks in this fight "
+        f"get {adds(row.attack_bonus_per_success)} to hit. This adds up, to "
+        f"{adds(row.attack_bonus_cap)} at most.",
         "When your attack is a Success at a cost or a Failure, this bonus goes back to 0. Other moves don't "
         "change it.",
     ]
@@ -154,10 +155,10 @@ def _when_hurt(state: GameState, data: GameData, row: Trait) -> list[str]:
         return []
     says = []
     if attack:
-        says.append(f"your attacks, and your skills that don't attack, get {chances(attack)}")
+        says.append(f"your attacks, and your skills that don't attack, get {adds(attack)}")
     if other:  # `traits.bonuses`: a skill counts with the attacks, and every other move here.
         moves = "all your other moves" if attack else "all your moves except attacks and skills"
-        says.append(f"{moves}, such as to [[block|block]] or [[get_away|run away]], get {chances(other)}")
+        says.append(f"{moves}, such as to [[block|block]] or [[get_away|run away]], get {adds(other)}")
     return [f"In a fight, while you have less than half of your [[full_hp|full HP]], {', and '.join(says)}."]
 
 
@@ -185,7 +186,7 @@ def _surprise(state: GameState, data: GameData, row: Trait) -> list[str]:
     times = {2: "twice", 3: "three times"}[row.ambush_hit_multiplier]
     return [
         "When you start a fight with a [[surprise|surprise attack]], your first [[attack|attack]] gets "
-        f"{chances(row.ambush_attack_bonus)}, and if it takes [[hits|HP]] from the "
+        f"{adds(row.ambush_attack_bonus)} to hit, and if it takes [[hits|HP]] from the "
         f"foe, it takes {times} as much. Your later attacks are normal."
     ]
 
@@ -195,7 +196,7 @@ def _watched(state: GameState, data: GameData, row: Trait) -> list[str]:
         return []
     start = row.studied_from_exchange
     since = "In a fight" if start <= 1 else f"From [[turn|turn]] {start} of each fight"
-    return [f"{since}, all your [[attack|attacks]] get {chances(row.studied_attack_bonus)}."]
+    return [f"{since}, all your [[attack|attacks]] get {adds(row.studied_attack_bonus)} to hit."]
 
 
 def _one_affinity(state: GameState, data: GameData, row: Trait) -> list[str]:
@@ -205,7 +206,7 @@ def _one_affinity(state: GameState, data: GameData, row: Trait) -> list[str]:
     return [
         f"You choose one [[affinity|affinity]]: {kinds}. You can't change it later.",
         f"Skills of that affinity cost {row.attuned_discount_percent} % less [[mana|mana]] and get "
-        f"{chances(row.attuned_bonus)}, in a fight and outside.",
+        f"{adds(row.attuned_bonus)}, in a fight and outside.",
     ]
 
 
@@ -227,8 +228,8 @@ def _curse(state: GameState, data: GameData, row: Trait) -> list[str]:
     )
     return [
         f"Once in each fight, when you [[attack|attack]] a foe, you can say that you use {row.name} on it.",
-        f"This attack and all your later attacks on that foe get {chances(row.curse_attack_bonus)}.{weaker} "
-        "This lasts until the fight ends.",
+        f"This attack and all your later attacks on that foe get {adds(row.curse_attack_bonus)} to hit."
+        f"{weaker} This lasts until the fight ends.",
     ]
 
 
@@ -239,13 +240,13 @@ def _beast_form(state: GameState, data: GameData, row: Trait) -> list[str]:
     return [
         "Once in each fight, when you [[attack|attack]], [[block|block]] or [[get_away|run away]], you can "
         f"say that you use {row.name}. You turn into a beast until the fight ends.",
-        f"As a beast, your rolls that use {stats} get {chances(row.form_bonus)}, but you can't use "
+        f"As a beast, your rolls that use {stats} get {adds(row.form_bonus)}, but you can't use "
         "any skills or spells.",
     ]
 
 
 def _checks(state: GameState, data: GameData, row: Trait) -> list[str]:
-    return [f"You get {chances(bonus)} {when(check)}." for check, bonus in row.category_bonus.items()]
+    return [f"You get {adds(bonus)} {when(check)}." for check, bonus in row.category_bonus.items()]
 
 
 _Says = Callable[[GameState, GameData, Trait], list[str]]
@@ -389,7 +390,7 @@ def attunement_line(state: GameState, data: GameData, element: str) -> str:
     assert row is not None
     return (
         f"Your {data.affinities.label(element)} skills cost {row.attuned_discount_percent} % less mana and "
-        f"get {chances(row.attuned_bonus)}."
+        f"get {adds(row.attuned_bonus)}."
     )
 
 

@@ -215,10 +215,10 @@ def test_locked_joints_freezes_only_a_chilled_foe_and_hairline_breaks_it(force: 
 
 # Stances (MP.S2, J2) ----------------------------------------------------------------------------------------
 
-LOW = "Low Water: defence +10, attack \u221210, gathers water"
-HIGH = "High Water: attack +5, each clean hit spends 1 gathered water for 1 more hit"
-BEAR = "Bear: defence +15, attack +5, no skill that costs mana"
-THIEF = "Thief: attack +10, a flight that cannot fail, no guarding"
+LOW = "Low Water: +10 defence, \u22122 to hit, gathers water"
+HIGH = "High Water: +1 to hit, each clean hit spends 1 gathered water for 1 more hit"
+BEAR = "Bear: +15 defence, +1 to hit, no skill that costs mana"
+THIEF = "Thief: +2 to hit, a flight that cannot fail, no guarding"
 TITAN = {"name": "Titan", "tier": 1, "threat": "elite", "person": True}
 
 
@@ -394,7 +394,7 @@ def test_one_stance_at_a_time(force: Any) -> None:
     ward(sim, "turn_the_tide")
     bear = {"move": "guard", "skill": "let_the_bear_in"}
     shown = move_rule(sim.state, DATA, bear)
-    assert "Bear (defence +15, attack +5, no skill that costs mana) on you when cast; Low Water ends" in shown
+    assert "Bear (+15 defence, +1 to hit, no skill that costs mana) on you when cast; Low Water ends" in shown
     done = ward(sim, "let_the_bear_in")
     assert _panel(sim.state)["effects"] == [BEAR, "Gathered water 1 of 3"]  # What was gathered stays.
     said = ledger_lines(done["events"], DATA)

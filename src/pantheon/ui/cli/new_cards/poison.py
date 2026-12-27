@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine.own import poison as rules
-from pantheon.ui.cli.cards import Card, also, card, chances, count
+from pantheon.ui.cli.cards import Card, adds, adds_with, also, card, count
 from pantheon.ui.cli.new_cards.parts import Words
 
 if TYPE_CHECKING:
@@ -72,9 +72,9 @@ def _doses(p: Of) -> list[str]:
 def _venom(p: Of) -> list[str]:
     return [
         f"You can carry {p.most} poison at most. {p.skill('drink_poison')} gives you 2.",
-        f"For each poison you carry, your attacks get {chances(p['attack'])}, and you lose "
-        f"{p.hp(p['pay'])} HP "
-        "at the end of each turn. This never takes your last HP.",
+        f"Your attacks get {adds_with(p['attack'], p.most, 'poison')}.",
+        f"For each poison you carry, you lose {p.hp(p['pay'])} HP at the end of each turn. This never takes "
+        "your last HP.",
         f"{p.skill('pass_it_on')} uses up all of it to hurt a foe. {p.skill('bitter_medicine')} uses up "
         "all of "
         "it to heal you.",
@@ -159,7 +159,7 @@ def _acid(use: Use) -> Card:
 def _antidote(use: Use) -> Card:
     from pantheon.ui.cli.skill_cards import block_card
 
-    bonus = chances(_p(use)["bonus"])
+    bonus = adds(_p(use)["bonus"])
     made = block_card(use, "Block, and offer a poisoned foe the cure.", [
         f"Choose a foe that is {_word(use, rules.POISONED)} or has {DOSES} in it.",
         f"On a later turn, your next roll to [[calm|talk that foe]] into giving up gets {bonus}.",

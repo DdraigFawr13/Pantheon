@@ -554,9 +554,7 @@ def test_session_gear_commands_and_the_gear_on_screen_D_045(game: Game, tmp_path
             "bound": False,
         }
     ]
-    assert "gets 5 more chances in 100" in about["does"][0] and about["facts"] == [
-        ["Worth", "3 [[copper|silver]]"]
-    ]
+    assert "gets +1 to hit" in about["does"][0] and about["facts"] == [["Worth", "3 [[copper|silver]]"]]
     assert "Dagger (in use)" in game("sheet")[1]
     assert game("unequip", "weapon")[0] == 0
 
@@ -1252,7 +1250,7 @@ def test_d199_session_early_adds_to_a_roll_that_waits(game: Game) -> None:
     code, before = game("tool", "request_check", json.dumps(long_shot))
     assert code == 0, before
     code, out = game("early")
-    assert code == 0 and "+10 on the next roll" in out, out
+    assert code == 0 and "+2 on the next roll" in out, out
     assert game("early")[0] != 0  # Once.
     code, out = game("go")
     assert code == 0 and "Salt Luck" in out, out  # The player's own name for it, beside the roll.

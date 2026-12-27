@@ -19,7 +19,7 @@ from pantheon.engine.own.parts import CAP
 from pantheon.engine.own_paths import CARRIED
 from pantheon.engine.state import GameState
 from pantheon.ui.cli import path_cards, tier_cards
-from pantheon.ui.cli.cards import Card, Fighter, chances, count, marked
+from pantheon.ui.cli.cards import Card, Fighter, adds, count, levels_add, marked
 from pantheon.ui.cli.cards import blow_hp as blow_hp
 from pantheon.ui.cli.cards import hp as hp  # Its first home: others import it from here.
 from pantheon.world.schemas import Condition, GameData, GroundMark, OwnThing
@@ -140,7 +140,7 @@ def _condition(row: Condition) -> Says:
 
     def says(state: GameState, data: GameData) -> list[str]:
         cut = f"Each of its attacks does about {blow_hp(state, data, row.blow_cut)} HP less damage to you."
-        surer = f"Your moves against it get {chances(row.check_bonus)}."
+        surer = f"Your moves against it get {adds(row.check_bonus)}."
         lines = {
             "no_blow": ["The foe can't attack or block."],
             "lose_hit": [
@@ -155,7 +155,7 @@ def _condition(row: Condition) -> Says:
         if row.check_bonus and surer not in lines:  # Held, blinded and prone (D-240).
             lines.append(surer)
         if row.settle_bonus:  # Pinned and disarmed (MF16.S18).
-            lines.append(f"Your rolls to get it to give up get {chances(row.settle_bonus)}.")
+            lines.append(f"Your rolls to get it to give up get {adds(row.settle_bonus)}.")
         if row.id == "away":
             lines = ["The foe is gone from the fight for now. It can't attack, and nothing can hurt it."]
         if row.then is not None:
@@ -206,7 +206,7 @@ def _growth(state: GameState, data: GameData) -> list[str]:
         f"A Triumph or a Success counts. Outside fights, at most {table.a_day} uses of one skill count each "
         "day.",
         "One way is called Stronger: the numbers on the skill's card go up one step. If the skill is only "
-        f"for use outside fights, you get {chances(INSIGHT_CAST)} instead.",
+        f"for use outside fights, you get {adds(INSIGHT_CAST)} instead.",
     ]
 
 
@@ -223,9 +223,9 @@ def _ground(kind: str) -> Says:
         if row.miss_one_in:
             found.append(f"Each attack on you misses 1 time in {row.miss_one_in}.")
         if row.flee:
-            found.append(f"When you run away, your roll gets {chances(row.flee)}.")
+            found.append(f"When you run away, your roll gets {adds(row.flee)}.")
         if row.skills:
-            found.append(f"Your {label(row.skills.affinity)} skills get {chances(row.skills.bonus)}.")
+            found.append(f"Your {label(row.skills.affinity)} skills get {adds(row.skills.bonus)}.")
         if row.feeds:
             found.append(
                 f"Your {label(row.feeds.affinity)} attacks take {Fighter(state, data).more(row.feeds.hits)} "
@@ -295,7 +295,7 @@ WORDS: dict[str, tuple[str, Says]] = {
         lambda state, data: [
             f"The strongest sort of foe. At your Tier, it has {_foe_hp(data, max(1, state.tier))['elite']} "
             "[[hits|HP]], its "
-            "attacks do more damage, and your moves against it have fewer chances to succeed."
+            "attacks do more damage, and your moves against it have to reach a higher number."
         ],
     ),
     "shell": (
@@ -459,7 +459,7 @@ WORDS: dict[str, tuple[str, Says]] = {
     "strained": (
         "Strained",
         _always(
-            "Rolls with one of your stats get 5 to 15 fewer chances in 100 to succeed until you take a "
+            f"Rolls with one of your stats get {adds(-5)} to {adds(-15)} until you take a "
             "[[full_rest|full rest]]. This can happen when you spend more mana or stamina than you have.",
         ),
     ),
@@ -479,7 +479,7 @@ WORDS: dict[str, tuple[str, Says]] = {
         "Profession level",
         lambda state, data: [
             "How good you are at your profession. It starts at 1 and rises as you work at it.",
-            f"Each level gives you {chances(data.rewards.profession.check_bonus_per_level)} at its work.",
+            f"{levels_add(data)} at its work.",
         ],
     ),
     "fine": (

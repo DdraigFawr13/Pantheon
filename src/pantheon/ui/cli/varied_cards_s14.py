@@ -12,7 +12,7 @@ from pantheon.engine.own import varied_s14 as rules
 from pantheon.engine.own.joined import SUNDERED
 from pantheon.engine.own.parts import share_of
 from pantheon.ui.cli.adapted_cards_s6 import no_hit, numbers
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card
 from pantheon.ui.cli.skill_cards import Use, attack_card, block_card, condition_word, facts_of, span
 from pantheon.ui.cli.varied_cards_s13 import ELITE, FIGHT, HEAVY, LATER, SOON, SURE
 
@@ -77,10 +77,10 @@ def _lunge(use: Use) -> Card:
 
 def _flurry(use: Use) -> Card:
     p = numbers(use)
-    return attack_card(use, "Attack one foe, and choose between more damage and better odds.", [
+    return attack_card(use, "Attack one foe, and choose between more damage and a better roll.", [
         "Choose before you roll how many times you attack this foe. The HP above is for attacking it twice.",
-        f"Three times: the foe loses {use.more(1)}, but you have {chances(-p['three'])}.",
-        f"Four times: the foe loses {use.more(2)}, but you have {chances(-p['four'])}.",
+        f"Three times: the foe loses {use.more(1)}, but you get {adds(-p['three'])} to hit.",
+        f"Four times: the foe loses {use.more(2)}, but you get {adds(-p['four'])} to hit.",
     ])  # fmt: skip
 
 

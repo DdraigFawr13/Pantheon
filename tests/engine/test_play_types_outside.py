@@ -278,7 +278,7 @@ def test_a_pick_says_what_the_spell_leaves() -> None:
     sim = holder()
     said = skill_words(sim.state, DATA, "leave_the_chair")
     assert (
-        "scout (look ahead, and one roll there gets +15, or the next fight shows each foe's next two" in said
+        "scout (look ahead, and one roll there gets +3, or the next fight shows each foe's next two" in said
     )
     assert "can't hurt you until you rest" in skill_words(sim.state, DATA, "hold_the_hour")
 
@@ -420,19 +420,19 @@ def test_lasting_line(force: Any) -> None:
     do(sim, "cast", skill="hold_the_hour", **ENDURE)
     brief = due_material(sim.state, WORLD).splitlines()
     assert [line for line in brief if line.startswith("Lasting:")] == [
-        "Lasting: Ask the Water, the river about the ferry: one check that uses it gets +15 (`uses: speak`).",
-        "Lasting: Spirit Walk, the mill: one check there gets +15 (`uses: scout`), or the next fight "
+        "Lasting: Ask the Water, the river about the ferry: one check that uses it gets +3 (`uses: speak`).",
+        "Lasting: Spirit Walk, the mill: one check there gets +3 (`uses: scout`), or the next fight "
         "shows each foe's next two moves (`scouted: true`).",
         "Lasting: Hold Off Harm, cold: `hazard:cold` can't hurt the character; name that harm exactly so.",
     ]
     assert lasting.rows(sim.state, DATA) == [
         {
             "name": "Ask the Water",
-            "does": "You asked the river about the ferry. One roll that uses the answer gets +15.",
+            "does": "You asked the river about the ferry. One roll that uses the answer gets +3.",
         },
         {
             "name": "Spirit Walk",
-            "does": "You scouted the mill. One roll there gets +15, or the next fight shows each foe's next "
+            "does": "You scouted the mill. One roll there gets +3, or the next fight shows each foe's next "
             "two moves.",
         },
         {"name": "Hold Off Harm", "does": "The cold can't hurt you."},

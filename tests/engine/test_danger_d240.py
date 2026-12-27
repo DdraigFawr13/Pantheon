@@ -73,7 +73,7 @@ def test_eng05_a_helpless_foe_is_easier_to_act_against(condition: str) -> None:
         assert [n for _, n in bonuses(state, DATA, None, move, "f1")] == [10]
         assert not bonuses(state, DATA, None, move, "f2")
     told = "\n".join(glossary.words(DATA)[condition][1](state, DATA))
-    assert told.count("Your moves against it get 10 more chances in 100 to succeed.") == 1
+    assert told.count("Your moves against it get +2.") == 1
 
 
 # Small rifts.

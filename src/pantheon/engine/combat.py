@@ -48,7 +48,7 @@ from pantheon.engine import (
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.fight_tricks import FightTrick
 from pantheon.engine.loot import pay_kills, victory_loot
 from pantheon.engine.magic import (
@@ -1261,7 +1261,9 @@ def _cast(
     if skill.form == "sense":
         reads = {"foe": foe.id, "name": foe.name, "sense_bonus": size["sense_bonus"]}
         sim.emit("form_applied", {**applied, **reads})
-        return [f"{skill.name} reads {foe.name}: +{foe.sense_bonus} on every check against it this fight."]
+        return [
+            f"{skill.name} reads {foe.name}: {adds(foe.sense_bonus)} on every check against it this fight."
+        ]
     more = extra_count(state, data, skill)  # An extra_target Talent.
     extra = state.fight.others(foe.id) if every else bolt_targets(state.fight, foe.id, more, sim.also)
     use = skill_growth.use_of(state, skill)

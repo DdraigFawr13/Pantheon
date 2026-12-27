@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from pantheon.engine import grudges, jobs, past, trust
+from pantheon.engine.checks import adds
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState, Hook, Housemate, Npc
 from pantheon.engine.timeline import Rejected, Simulation
@@ -390,7 +391,7 @@ def cure_cost(state: GameState, data: GameData) -> int | None:
 
 def _bed_text(rules: HomeRules) -> str:
     return (
-        f"The first full rest here each day gives +{rules.rested_bonus} on your next plain check. "
+        f"The first full rest here each day gives {adds(rules.rested_bonus)} on your next plain check. "
         "Fights, spells, crafting, gathering and Trials don't count."
     )
 
@@ -406,7 +407,7 @@ def _room_text(room: HomeRoom, data: GameData, keeper: str | None = None) -> str
         case "housemate":
             return "Someone Friendly or Trusted can live here and run another room, which then gives more."
         case "work_bonus":
-            return f"+{size} on crafting and gathering here{less(f'+{room.value}')}."
+            return f"{adds(size)} on crafting and gathering here{less(adds(room.value))}."
         case "tonics":
             item = data.item_of(_rules(data).tonic_item)
             assert item is not None  # The loader checks it.
@@ -504,7 +505,7 @@ def screen(state: GameState, data: GameData) -> dict[str, Any] | None:
         }
     here, town_name = at_home(state, data), _town_name(data, state.home.town)
     where = "" if here else f"You build when you are in {town_name}."
-    bed = f"+{rules.rested_bonus} ready" if state.rested else ""
+    bed = f"{adds(rules.rested_bonus)} ready" if state.rested else ""
     rooms = [{"name": "Your bed", "pill": bed, "gives": _bed_text(rules), "repair": "", "off": ""}]
     for room in (r for r in rules.rooms if r.id in state.home.rooms):
         pill, gives = _shown(state, data, room)

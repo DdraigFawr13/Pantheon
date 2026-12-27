@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from pantheon.engine import adapted_talents, talents
-from pantheon.ui.cli.cards import MOVE_COST, Card, card, chances, count
+from pantheon.ui.cli.cards import MOVE_COST, Card, adds, card, count
 from pantheon.ui.cli.glossary import hp
 from pantheon.ui.cli.talent_cards import LIMIT, Held
 from pantheon.ui.cli.talent_cards_more import _every
@@ -168,7 +168,7 @@ def _useful_curse(t: Held) -> Card:
     return card(
         "Choose one of three flaws. You keep it for good, with what is good about it.",
         [
-            f"Limp: your rolls to [[get_away|run away]] get {chances(-int(t.p['flee']))}. In return, the "
+            f"Limp: your rolls to [[get_away|run away]] get {adds(-int(t.p['flee']))}. In return, the "
             "ground can never make you fall or hold you, such as ice, mud or a trap.",
             "Pale eyes: you can't read in daylight. In return, nothing can hide from you in the dark.",
             "Loud blood: you can't sneak, and you can't make a [[surprise|surprise attack]]. In return, "

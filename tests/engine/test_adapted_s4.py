@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import own, own_paths
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import MINUS, Outcome, adds
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.magic import apply_condition
 from pantheon.engine.own import adapted_s4
@@ -168,18 +168,18 @@ def test_in_a_fight_the_choice_says_who_still_attacks_and_counts_the_hits() -> N
 def test_the_numbers_on_the_cards_are_the_rules_own() -> None:
     def numbers(skill: str) -> list[str]:
         words = cards.as_text(skill_cards.skill_card(somebody(), DATA, skill) or {})
-        return re.findall(r"\d+(?=\D%| (?:more|fewer) (?:chances|HP))", words)
+        return re.findall(rf"[+{MINUS}]\d+|\d+(?=\D%| (?:more|fewer) HP)", words)
 
     p = {e.name: e.params for e in DATA.effects if e.id.startswith("own_mf7_")}
-    assert numbers("heavy_cut") == [str(p["Heavy Cut"]["less"])]
+    assert numbers("heavy_cut") == [adds(-p["Heavy Cut"]["less"])]
     assert numbers("shield_bash") == [str(100 - p["Shield Bash"]["percent"])]
     assert numbers("wild_swing") == [str(p["Wild Swing"]["percent"] - 100)]
-    assert numbers("side_by_side") == [str(p["Side by Side"]["bonus"])]
+    assert numbers("side_by_side") == [adds(p["Side by Side"]["bonus"])]
     ground, back = p["Give Ground"], p["Headlong Rush"]
     assert numbers("give_ground") == [str(100 - ground["percent"]), str(ground["hits"] * ONE)]
     assert numbers("headlong_rush") == [str(back["hits"] * ONE), str(back["percent"] - 100)]
     assert numbers("rolling_fall") == [str(100 - p["Rolling Fall"]["percent"])]
-    assert numbers("take_the_high_ground") == [str(p["High Ground"]["amount"])]
+    assert numbers("take_the_high_ground") == [adds(p["High Ground"]["amount"])]
 
 
 # The strikes ------------------------------------------------------------------------------------------------

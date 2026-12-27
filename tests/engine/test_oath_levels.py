@@ -327,15 +327,15 @@ def test_d059_s4_ledger_journal_and_sheet() -> None:
         "Petition granted (kept)",
         "[bold]Favoured:[/bold] Kaul raises your Held Line",
         "Gift: A skill line of Kaul's",
-        "Gift: Kaul's Blade grows: +10 on attacks",
+        "Gift: Kaul's Blade grows: +2 on attacks",
     ]
     held = oath_list(grant.state, WORLD)[0]
     assert held["level"] == "Favoured"
     assert held["gifts"] == [
-        "Kaul's Blade: +10 on attacks, bound to your Oath, never sold or dropped",
+        "Kaul's Blade: +2 on attacks, bound to your Oath, never sold or dropped",
         "A skill line of Kaul's",
     ]
-    assert "Kaul's Blade: +10 on attacks" in str(sheet(grant.state, WORLD).renderable)
+    assert "Kaul's Blade: +2 on attacks" in str(sheet(grant.state, WORLD).renderable)
     chosen = _at("held_line", "chosen", "shield")
     assert oath_list(chosen, WORLD)[0]["gifts"][0].startswith("Kaul's Shield: blows 20 points softer")
     texts = [g for o in state_view(chosen, WORLD.data)["oaths"] for g in o["gifts"]]
