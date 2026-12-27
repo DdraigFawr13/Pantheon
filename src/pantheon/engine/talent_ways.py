@@ -11,9 +11,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import skill_growth
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Foe, GameState, apply_event, own_copy
-from pantheon.engine.talents_held import Held, every, working
-from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.talents_held import Held, every, one, working
+from pantheon.engine.timeline import Rejected, Rules, Simulation
+from pantheon.engine.unique import kept as unique_kept
 from pantheon.world.schemas import GameData, TalentWay
 
 if TYPE_CHECKING:
@@ -45,6 +47,10 @@ def _friend_near(state: GameState, held: Held) -> bool:
 def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
     """The words that can be said about it now, each with what it does."""
     fight = state.fight
+    if held.kind == unique_kept.KIND:  # D-261.
+        from pantheon.engine.unique import fights  # It reads rules that read this module.
+
+        return fights.options(state, data, held)
     found: dict[str, str] = {}
     for number, way in _ways(data, held).items():
         for word, does in way.says.items():
@@ -78,6 +84,7 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
     if asked == state.fight.says:  # It stands already: the move has begun.
         return asked
     from pantheon.engine import new_talents  # It reads this module.
+    from pantheon.engine.unique import fights
 
     known = {t.id: t for t in working(state, data)}
     found = {}
@@ -87,6 +94,8 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
             raise Rejected(f"talent_says is for a Talent at work: {', '.join(known) or 'there is none'}")
         able = options(state, data, held)
         if not able:
+            if held.kind == unique_kept.KIND:
+                raise Rejected(f"{held.label} has nothing to choose now")
             raise Rejected(f"{held.label} has grown in no way that takes a choice")
         if not words or not set(words) <= set(able):
             raise Rejected(f"talent_says for {talent_id} takes: {', '.join(able)}")
@@ -94,6 +103,8 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
             raise Rejected(f"{held.label} has no bonus ready to give")
         if held.kind == "follow_trick" and new_talents.trick_given(state, args.target) is None:
             raise Rejected(f"{held.label} has no foe that was tricked")
+        if held.kind == unique_kept.KIND:
+            fights.check(held, words)
         found[talent_id] = words
     ally = state.fight.ally if state.fight is not None else None
     if any("companion" in words for words in found.values()) and (ally is None or not ally.hits_left):
@@ -146,28 +157,46 @@ def using(state: GameState, data: GameData, args: FightMove) -> GameState:
     """The state as this move finds it: how its skill and its Talents are used stand on the fight. A copy, for
     a preview; the move itself has put it there already (`used`)."""
     state = skill_growth.using(state, data, args)
-    if state.fight is None or not (args.talent_says or state.fight.says):
+    waits = unique_kept.ready(state)
+    if state.fight is None or not (args.talent_says or state.fight.says or waits):
         return state
     says = check(state, data, args)
-    if says == state.fight.says:
+    if says == state.fight.says and not waits:
         return state
-    begun = _follows(state, data, says, args.target)
-    state = own_copy(state)
-    for type_, payload in begun:
-        apply_event(state, type_, payload)
-    return state
+    if not waits and one(state, data, unique_kept.KIND) is None:
+        begun = _follows(state, data, says, args.target)
+        state = own_copy(state)
+        for type_, payload in begun:
+            apply_event(state, type_, payload)
+        return state
+    sim = Simulation(state, RngStreams.from_seed(0), Rules(data, {}), 0)
+    _begin(sim, args, says)
+    return sim.state
+
+
+def _begin(sim: Simulation, args: FightMove, says: dict[str, list[str]]) -> None:
+    """What is said stands, and does what it does before the move itself does anything."""
+    from pantheon.engine.unique import fights
+
+    assert sim.state.fight is not None
+    before = sim.state.fight.says
+    if says != before:
+        for type_, payload in _follows(sim.state, sim.rules.data, says, args.target):
+            sim.emit(type_, payload)
+    held = one(sim.state, sim.rules.data, unique_kept.KIND)
+    if held is not None:
+        fresh = [w for w in says.get(held.id, []) if w not in before.get(held.id, ())]
+        fights.begins(sim, args, fresh)
 
 
 def used(sim: Simulation, args: FightMove) -> None:
     """The move begins: what the player said holds until the turn ends."""
     skill_growth.used(sim, args)
     fight = sim.state.fight
-    if fight is None or not (args.talent_says or fight.says):
-        return
-    says = check(sim.state, sim.rules.data, args)
-    if says != fight.says:
-        for type_, payload in _follows(sim.state, sim.rules.data, says, args.target):
-            sim.emit(type_, payload)
+    ours = unique_kept.of(sim.state) is not None and (args.trick is None or args.confirmed)
+    if fight is None or not (args.talent_says or fight.says or ours):
+        return  # A trick whose odds the player has not seen spends nothing yet.
+    _begin(sim, args, check(sim.state, sim.rules.data, args))
 
 
 def said(state: GameState, held: Held | None, word: str) -> bool:
@@ -238,7 +267,9 @@ def fight_begins(sim: Simulation) -> None:
     weakness of a kind of foe."""
     from pantheon.engine import new_talents, talents_on_talents
     from pantheon.engine.magic import WEAK, apply_condition
+    from pantheon.engine.unique import fights
 
+    fights.starts(sim)
     new_talents.fight_begins(sim)
     talents_on_talents.fight_begins(sim)
 
@@ -268,7 +299,9 @@ def fight_ends(sim: Simulation, won: bool = False) -> None:
     if state.fight is None:
         return
     from pantheon.engine import outside_feats, talents_on_talents  # They read this module.
+    from pantheon.engine.unique import fights
 
+    fights.over(sim)
     talents_on_talents.fight_ends(sim, won)
     outside_feats.fight_over(sim)
     remember(sim, state.fight.standing)
@@ -281,8 +314,16 @@ def fight_ends(sim: Simulation, won: bool = False) -> None:
 
 def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     """For the narrator: how each held Talent has grown, and in a fight the words a choice of it takes."""
+    from pantheon.engine.unique import fights, parts
+
     found: dict[str, dict[str, Any]] = {}
     for held in every(state, data):
+        if held.kind == unique_kept.KIND:
+            row: dict[str, Any] = {"gift": parts.gift_text(data, held)}
+            row["gift_ready"] = parts.gift_ready(state, held)
+            able = fights.told(state, data, options(state, data, held)) if state.fight is not None else {}
+            found[held.id] = row | ({"talent_says": able} if able else {})
+            continue
         ways = _ways(data, held)
         if not ways:
             continue

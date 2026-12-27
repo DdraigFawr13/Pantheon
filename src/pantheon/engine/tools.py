@@ -170,6 +170,9 @@ from pantheon.engine.state import (
 from pantheon.engine.talents_held import Held, working
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, rolled_stat, skill_cost, skill_data, trait_of
+from pantheon.engine.unique import fights as unique_fights
+from pantheon.engine.unique import kept as unique_kept
+from pantheon.engine.unique import parts as unique_parts
 from pantheon.engine.wayback import way_back
 from pantheon.sealed import trace
 from pantheon.world.gates import GateError
@@ -1377,8 +1380,8 @@ class FightMove(_Args):
     talent_says: dict[str, str] = Field(
         default_factory=dict,
         description="Only for a Talent that `grown_talents` on the sheet lists with `talent_says`: its id, "
-        "and one of the words listed there (two with a space between, if both apply), when the player makes "
-        "that choice.",
+        "and one of the words listed there (more than one with a space between, if they apply), when the "
+        "player makes that choice.",
     )
 
 
@@ -1482,8 +1485,10 @@ class Cast(_Warned, _Paid):
 
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
-        "roll, no cost, its own purpose only, and only where its words fit), or way for the character's "
-        "Always Another Way Talent when a way is shut and nothing was rolled (purpose open or cross)."
+        "roll, no cost, its own purpose only, and only where its words fit) or, with purpose other, for the "
+        "gift their unique Talent has (no roll, no cost, once a day, exactly what its words say), or way "
+        "for the character's Always Another Way Talent when a way is shut and nothing was rolled (purpose "
+        "open or cross)."
     )
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
@@ -1848,9 +1853,12 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             if rare_field.still(state):
                 return _never_rolls(Outcome.TRIUMPH, args, "nobody moves to stop you")
         if move.trick is not None:  # What makes a skill's own move sure is no part of it (D-254).
+            if unique_kept.tooled(state):  # D-261.
+                return _never_rolls(Outcome.SUCCESS, args, "the thing you made is just right for it")
             extra, at = fight_tricks.extra(move.trick, data, state), args_target(data, move)
             return _rolled_terms(state, data, args, move.move, at, extra=extra, in_fight=True)
-        if by := own.sure(state, data, move.move, move.skill, move.target):  # MF7.
+        by = own.sure(state, data, move.move, move.skill, move.target)  # MF7.
+        if by := by or unique_kept.sure(state, move.move):  # D-261.
             return _never_rolls(SURE.get(move.move, Outcome.SUCCESS), args, f"{by} always works")
         called = talents.called(state, data, move)
         act = talents.act_of(called) if called is not None else None
@@ -1867,6 +1875,9 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
         more = (*more, *settle.offer_bonus(data, move.offer))
         return _rolled_terms(state, data, args, move.move, move.target, activating, more, in_fight=True)
+    if "purpose" in check and _is_unique_gift(state, data, check.get("skill"), check["purpose"]):
+        unique_parts.check_gift(state, data)
+        return _never_rolls(Outcome.SUCCESS, None, "your gift never fails")
     if "purpose" in check and str(check.get("skill", "")).lower() == GIFT:
         _gift_terms(state, data, Cast.model_validate(check))
         return _never_rolls(Outcome.SUCCESS, None, "your Odd Gift never fails")
@@ -1918,7 +1929,7 @@ def _rolled_terms(
     request = _check_request(state, data, args, move, target, activating, extra, in_fight)
     found = tuple(_named_bonuses(state, data, args, move, target, activating, extra))
     odds = check_odds(request)
-    lucky, paid = _luck(state, data, args, move, target), _twice(args)
+    lucky, paid = _luck(state, data, args, move, target), _twice(args) or unique_kept.twice(state)
     second = None
     if (paid or lucky) and odds.chance is not None and legend_rolls.roll_to_use(state) is None:
         second = (own.TWICE, paid) if paid or lucky is None else (lucky[0], lucky[2].name)
@@ -1958,7 +1969,8 @@ def _roll(
     failure (MF7). One kept roll or a check the tier gap decides takes no second. A roll the
     player has `seen` (Know the Outcome) is the first. The words for `check_resolved` name the skill."""
     result = resolve_check(sim.rng, request) if seen is None else resolve_check(sim.rng, request, seen)
-    lucky, paid = _luck(sim.state, sim.rules.data, args, move, target), _twice(args)
+    lucky, bought = _luck(sim.state, sim.rules.data, args, move, target), _twice(args)
+    paid = bought or unique_kept.twice(sim.state)  # D-261.
     if (lucky is None and not paid) or result.automatic:
         return result, {}
     kind, name = (own.TWICE, paid) if paid or lucky is None else (lucky[0], lucky[2].name)
@@ -1969,7 +1981,7 @@ def _roll(
         lucky[1].lucky(sim, lucky[2], own.Check(move, args.skill, target, _category(sim.rules.data, args)))
     order = [*Outcome]  # Worst first.
     best = max(result, other, key=lambda r: (order.index(r.outcome), -(r.roll or 0)))
-    both = {"both": True} if paid and {result.outcome, other.outcome} <= set(magic.CLEAN) else {}
+    both = {"both": True} if bought and {result.outcome, other.outcome} <= set(magic.CLEAN) else {}
     return best, {"second": {"name": name, "kind": kind}, **both}
 
 
@@ -1983,12 +1995,19 @@ def _saved(
     if not failed or result.roll is None or result.chance is None:
         return result, {}
     if (found := own.near(state, data, check)) is None:
-        return result, {}
+        return _by_favour(sim, result)
     rule, row, near = found
     if outcome_for(result.chance + near, result.roll) is Outcome.FAILURE:
-        return result, {}
+        return _by_favour(sim, result)
     rule.lucky(sim, row, check)
     return replace(result, outcome=Outcome.SUCCESS_AT_COST), {"saved_by": row.name}
+
+
+def _by_favour(sim: Simulation, result: CheckResult) -> tuple[CheckResult, dict[str, Any]]:
+    """Favour (D-261): a failure in the fight becomes a success at a cost, once."""
+    if not unique_kept.favour(sim.state):
+        return result, {}
+    return replace(result, outcome=Outcome.SUCCESS_AT_COST), {"saved_by": "Favour", "favour": True}
 
 
 def check_preview(state: GameState, data: GameData, check: dict[str, Any]) -> CheckOdds:
@@ -2191,9 +2210,10 @@ def roll_check(
     skill_rank = request.skill_rank
     kept = legend_rolls.roll_to_use(state)
     seen = adapted_talents.next_roll(state) if kept is None else None  # Know the Outcome (D-216).
+    again = unique_kept.next_roll(state) if kept is None and seen is None else None  # Refrain (D-261).
     second: dict[str, Any] = {}
     if kept is None:
-        result, second = _roll(sim, request, args, move, target, seen)
+        result, second = _roll(sim, request, args, move, target, again if seen is None else seen)
     else:
         result = resolve_check(sim.rng, request, kept)
     check_id = f"c{state.checks_made + 1}"
@@ -2241,6 +2261,9 @@ def roll_check(
     sim.emit("check_resolved", event)
     if seen is not None and not result.automatic:
         adapted_talents.roll_used(sim)
+    doubled = second.get("second", {}).get("name") == unique_kept.DOUBLE
+    repeated = again is not None and not result.automatic
+    unique_fights.rolled(sim, result.roll, doubled=doubled, again=repeated, saved="favour" in saved)
     own.rolled(sim, own.Check(move, args.skill, target, category))
     finds = args.search or args.wilds or args.study is not None
     asks = args.asks is not None or move == "persuade"
@@ -3519,6 +3542,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     if args.move in _NO_ROLL_MOVES:
         raise Rejected("an item, a rarer ability or a Talent that is the whole move does not roll")
     state = talent_ways.using(state, data, args)
+    unique_fights.refuses(state, args)
     args = _on_own_stat(state, data, args)
     if args.trick is not None or args.move == fight_tricks.MOVE:
         return _trick_terms(state, data, args)
@@ -3669,7 +3693,10 @@ def _trick_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
     assert fight is not None
     if args.move != fight_tricks.MOVE or trick is None:
         raise Rejected("move trick and the field trick go together, and with no other move")
-    if extras := [name for name in _NOT_WITH_TRICKS if getattr(args, name)]:
+    extras = [name for name in _NOT_WITH_TRICKS if getattr(args, name)]
+    if unique_parts.says_only(state, data, args.talent_says):  # D-261.
+        extras = [name for name in extras if name != "talent_says"]
+    if extras:
         raise Rejected(f"a trick takes no {' or '.join(extras)}")
     skill_growth.check(state, data, args)  # Quick Trick, and no other way (D-258).
     row = fight_tricks.fit_of(trick, data)
@@ -3707,7 +3734,10 @@ def graded_trick(sim: Simulation, args: FightMove) -> FightMove:
     plain = trick.model_copy(update={"graded": fight_tricks.Graded(fit="fair")})
     _fight_terms(state, data, args.model_copy(update={"trick": plain}))  # What can't be is refused first.
     foe = foe_of(state.fight, args.target) if fight_tricks.needs_target(data, trick) else None
-    fit = fight_tricks.grade(sim.told, state, data, trick, foe, skill_data(state, data, args.skill))
+    if unique_kept.tooled(talent_ways.using(state, data, args)):  # No scene has told of it yet (D-261).
+        fit = fight_tricks.Graded(fit="good")
+    else:
+        fit = fight_tricks.grade(sim.told, state, data, trick, foe, skill_data(state, data, args.skill))
     kept = trick.model_copy(update={"graded": fit})
     return args.model_copy(update={"trick": kept, "target": foe.id if foe is not None else None})
 
@@ -3739,7 +3769,9 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
     backlash = _spend_skill(sim, args, price) if args.skill is not None else None
     fight_tricks.use_up(sim, trick)
     extra = fight_tricks.extra(trick, data, state)
-    checked = roll_check(sim, request, args.move, target, extra=extra, in_fight=True)
+    checked: dict[str, Any] = {"check_id": None, "outcome": Outcome.SUCCESS.value}
+    if not unique_kept.tooled(state):  # D-261.
+        checked = roll_check(sim, request, args.move, target, extra=extra, in_fight=True)
     outcome = Outcome(checked["outcome"])
     legend_fights.note_used(sim, args)
     skill = (args.skill or "").lower() or None
@@ -3884,6 +3916,8 @@ def _pool_cost(
         return skill.pool, 0, 0  # A Small Wish (D-208): once, for free.
     if skill is not None and act != new_talents.ALL_MANA and own.covers(state, data, skill, args.choice):
         return skill.pool, 0, 0  # A bottled spell was paid for when it was bottled (MF15.S3).
+    if skill is not None and act != new_talents.ALL_MANA and unique_kept.free(state, skill):
+        return skill.pool, 0, 0  # Kept on ice, or never learned: once, with no wait (D-261).
     if skill is not None:
         limits.check(state, skill, args.target)
     skipped = act in WAIT_SKIPPED
@@ -3906,6 +3940,10 @@ def _pool_cost(
         if spared:  # Clot takes the price away (MF16).
             return "hp", 0, 0
         if state.hp <= cost:  # Bloodprice (Blood): the cost is paid in HP, and HP must stay above it (D-103).
+            raise Rejected(f"paying {cost} HP would drop the character")
+        return "hp", cost, 0
+    if unique_fights.bargains(state):  # D-261.
+        if state.hp <= cost:
             raise Rejected(f"paying {cost} HP would drop the character")
         return "hp", cost, 0
     if swapped := _price_swap(state, data, args, skill, cost):
@@ -4019,6 +4057,7 @@ def _spend_skill(
     spared = False  # A price in HP that is not taken (Clot, MF16).
     name = (args.skill or "").lower()
     skill = skill_data(sim.state, sim.rules.data, name)
+    unasked = skill is not None and unique_kept.free(sim.state, skill)  # D-261.
     # A long spell that is only begun starts its wait when it lands (D-210).
     cooldown = 0 if args.long == "begin" and not casting.unseen(sim.state) else _wait(skill)
     if pool == "coin" or (
@@ -4059,7 +4098,15 @@ def _spend_skill(
     if act == new_talents.SKIP and _grew_act(sim.state, sim.rules.data, act, 2):
         cooldown = max(0, cooldown - 1)
     whole = act == new_talents.ALL_MANA
-    if skill is not None and free is None and not paid and pool == skill.pool and not (swapped or whole):
+    cooldown = 0 if unasked else cooldown
+    if (
+        skill is not None
+        and free is None
+        and not paid
+        and not unasked
+        and pool == skill.pool
+        and not (swapped or whole)
+    ):
         other, rest = _split_rest(sim.state, sim.rules.data, args, skill)
         if rest:
             sim.emit("pool_paid", {"pool": other, "amount": rest, "reason": f"{skill.name}, the rest"})
@@ -4079,6 +4126,7 @@ def _spend_skill(
     if skill is not None:
         limits.use(sim, skill, args.target)
     new_talents.spent(sim, skill)
+    unique_fights.spent(sim, name, *price[:2])
     if not overspent:
         return None
     if swapped and talents.safe_swap(sim.state, sim.rules.data):
@@ -4417,7 +4465,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         return answers.answer(sim, args)
     args = _on_own_stat(sim.state, sim.rules.data, args)
     args, begun = _to_hardest(sim.state, sim.rules.data, args), len(sim.events)
-    says = args.grown is not None or args.talent_says
+    says = args.grown is not None or args.talent_says or unique_kept.of(sim.state) is not None
     if not says or sim.state.fight is None or asks_price(sim.state, args):
         done = _made_move(sim, args)
         talents_on_talents.went_off(sim, begun)
@@ -4520,7 +4568,9 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # It always works (MF.S7).
     elif args.move == "flee" and rare_field.still(state):
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}  # Nobody moves to stop it (D-208).
-    elif own.sure(state, sim.rules.data, args.move, args.skill, args.target):  # MF7.
+    elif own.sure(state, sim.rules.data, args.move, args.skill, args.target) or unique_kept.sure(
+        state, args.move
+    ):  # MF7, D-261.
         checked = {"check_id": None, "outcome": SURE.get(args.move, Outcome.SUCCESS).value}
     elif act in talent_moves.NO_ROLL:
         checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
@@ -4539,6 +4589,7 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     mix_talents.noted(sim, plain, args.move)
     _first_failed(sim, plain, outcome)
     refunded = _refund(sim, used, price[0], price[1], outcome) if used is not None else None
+    refunded = unique_fights.gives_back(sim, used, *price[:2], outcome) or refunded  # Gust (D-261).
     doubled = talents.with_act(state, sim.rules.data, act) if act == new_talents.DOUBLE else None
     if doubled is not None and plain is not None:
         refunded = new_talents.paid_back(sim, doubled, plain, price) or refunded
@@ -4659,6 +4710,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
             # If an order felled the one it was aimed at, it lands on the next (MF16).
             at = args.target if _stands(state, args.target) or not fell else state.fight.standing[0].id
             done = land_long(sim, skill, at, outcome, waits)
+        done |= {"acted": casting.finish_move(data, skill), "outcome": outcome.value, "skill": skill.id}
     else:
         with sim.done_by(skill.id if affinity.on(state) else None):
             done = casting.begin(sim, skill, price[0], price[1])
@@ -4845,6 +4897,14 @@ TIME = "time"  # What pays for a skill in an hour (Take Your Time, D-257).
 GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 
 
+def _is_unique_gift(state: GameState, data: GameData, skill: object, purpose: object) -> bool:
+    """Whether a cast of `gift` is for the unique Talent's (D-261): it is unless the character has an Odd Gift
+    too, which is asked for by a purpose of its own."""
+    if str(skill or "").lower() != GIFT or unique_parts.held(state, data) is None:
+        return False
+    return str(purpose).lower() == offers.OTHER or not working(state, data, "innate")
+
+
 def _gift_terms(state: GameState, data: GameData, args: Cast) -> tuple[Held, Purpose]:
     """An Odd Gift (`innate` Talent): its own purpose, outside fights, within its uses today (D-079). Of
     several, one that is for this purpose alone goes before one that is for any (D-256)."""
@@ -4981,6 +5041,8 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     alone = (GIFT, legend_rolls.WAY, talent_days.HOLD, USE)
     if args.lasts and (args.skill.lower() in alone or args.purpose.lower() in alone):
         raise Rejected("lasts goes with a skill cast for a purpose of its own, or for other; leave it out")
+    if _is_unique_gift(sim.state, sim.rules.data, args.skill, args.purpose):
+        return unique_parts.use_gift(sim)
     if args.skill.lower() == GIFT:
         return _gift(sim, args)
     if args.skill.lower() == legend_rolls.WAY:

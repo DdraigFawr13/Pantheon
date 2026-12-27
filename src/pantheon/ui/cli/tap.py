@@ -26,6 +26,7 @@ ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
 SMALL = r"(?:(?:point|skill|ready|talent|swap) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
+TALENT = re.compile(r"; talent: (\w+(?::\w+)*(?: \w+(?::\w+)*)*)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
 OPTION = re.compile(r"(\d+)\. (.+)", re.S)
 REMAKE = re.compile(r"(\d+) of (\S+?)(?:; talents (\d+))?(?:; choose (.+))?")
@@ -197,6 +198,9 @@ def move(session: Session, said: str) -> list[str]:
     """A move with what the page put behind it. It is an option only while the page's label is that option's:
     a player's own words may begin with a number too."""
     flags = []
+    if words := TALENT.search(said):
+        flags += ["--talent", words[1]]
+        said = said[: words.start()]
     if trait := TRAIT.search(said):
         flags += ["--ally-trait", trait[1]]
         said = said[: trait.start()]
