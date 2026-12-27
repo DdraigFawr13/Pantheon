@@ -38,7 +38,7 @@ def test_eng_03_a_rerolled_talent_is_taken_and_nothing_else_changes(game: Game, 
     code, out = game("choose", "talent", wanted)
     assert code == 0, out
     after = game.state()[0]
-    assert after.talent == wanted
+    assert after.talent_ids == [wanted]
     assert (after.affinity_values, after.stats) == (before.affinity_values, before.stats)
     assert after.skill_offers == before.skill_offers[1:]
     assert _screen(game, tmp_path)["talent_hands"]["hands"] == [hands[number]]  # What it was chosen from.

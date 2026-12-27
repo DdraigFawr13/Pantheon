@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 ASKED = "asked"  # On the fight: the skill, target, result, the Talent called on with it and the stat.
 # What an answer may not bring along: it is the end of a move that is already made.
-EXTRAS = ("rare", "trait", "talent", "weave", "order", "long", "item", "ally_trait", "also")
+EXTRAS = ("rare", "trait", "talent", "which_talent", "weave", "order", "long", "item", "ally_trait", "also")
 PRICES = ("overspend", "pay_with_hp", "pay_with_stamina", "pay_with_coin")
 
 

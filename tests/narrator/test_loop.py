@@ -19,6 +19,7 @@ from pantheon.narrator.notices import CHECK_MARKER, check_notice
 from pantheon.narrator.validators import prose_problems, strip_action_list
 from pantheon.storage.db import Database, TurnRecord
 from tests.conftest import WORLD as SHARED_WORLD
+from tests.engine import one_talent
 
 WORLD = SHARED_WORLD
 assert WORLD.data is not None
@@ -632,7 +633,8 @@ def test_d197_play_asks_for_the_toll_before_the_prose() -> None:
     )
     for answer in (True, False):
         state, rng = sworn_state()
-        state.oaths, state.talent = [], "pay_the_toll"  # No Oath reroll comes first.
+        one_talent.hold(state, "pay_the_toll")
+        state.oaths = []  # No Oath reroll comes first.
         hp, price = state.hp, -(-state.max_hp // 4)
         client = MockClient(
             [long_shot, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST]
@@ -655,7 +657,8 @@ def test_d207_play_asks_which_skill_to_give_up_to_stay_standing() -> None:
     skills = ["quiet_word", "cinder_shot"]
     for says, gives in (([False], None), ([True, False, True], "cinder_shot"), ([True, False, False], None)):
         state, _ = sworn_state()
-        state.talent, answers, asked = "a_skill_for_a_life", list(says), list[str]()
+        one_talent.hold(state, "a_skill_for_a_life")
+        answers, asked = list(says), list[str]()
 
         def ask(text: str, answers: list[bool] = answers, asked: list[str] = asked) -> bool:
             asked.append(text)
@@ -676,7 +679,8 @@ def test_d207_play_puts_a_good_roll_away_before_the_prose() -> None:
     for answer in (True, False):
         state, _ = sworn_state()
         rng = RngStreams.from_seed(LUCKY).state()
-        state.oaths, state.talent = [], "saved_luck"
+        one_talent.hold(state, "saved_luck")
+        state.oaths = []
         client = MockClient([easy, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST])
         asked: list[str] = []
         outcome = take_turn(
@@ -695,7 +699,8 @@ def test_d207_play_asks_for_another_way_before_the_prose() -> None:
     )
     for answer in (True, False):
         state, rng = sworn_state()
-        state.oaths, state.talent = [], "always_another_way"
+        one_talent.hold(state, "always_another_way")
+        state.oaths = []
         client = MockClient(
             [long_shot, LLMReply(text=f"The dice fell.\n{CHECK_MARKER}\nShe stood."), SUGGEST]
         )

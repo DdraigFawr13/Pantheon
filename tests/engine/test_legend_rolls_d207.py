@@ -6,13 +6,15 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import checks, legend_rolls, oaths, talent_draw, talent_limits, talents, tools, weeks
+from pantheon.engine import checks, legend_rolls, oaths, talent_draw, talent_limits, tools, weeks
 from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.state import GameState, replay
+from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import check_preview
 from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines
+from tests.engine import one_talent
 from tests.engine.test_legendary_d207 import DATA, LEGENDS, SKILLS, days, fight, held
 from tests.engine.test_magic import force, move, of
 from tests.engine.test_professions import FIXTURE
@@ -54,7 +56,7 @@ def test_d207_saved_luck_fails_now_and_decides_a_later_check(monkeypatch: pytest
     tier = sim.state.tier
     first = put_away(sim, "request_check", challenge_tier=tier, **EASY)
     assert first.data["outcome"] == "failure" and sim.state.kept_roll == 20
-    rule = talents.summary(sim.state, DATA)["rule"]  # type: ignore[index]
+    rule = one_talent.summary(sim.state, DATA)["rule"]  # type: ignore[index]
     assert "Put away now: it passes any check that is possible or better." in rule
     assert state_view(sim.state, DATA)["talent"]["roll_put_away"] is True
     assert "the roll put away with Mine" in " ".join(ledger_lines(sim.events, DATA))
@@ -314,7 +316,7 @@ def test_d207_a_masters_day_is_never_wasted(force: Any) -> None:
     skilled.state.profession_level = 5
     assert "as well without" in no(skilled, "craft", recipe="test_draught", reason="x", talent=True)
     for one in (sim, skilled):
-        assert one.state.talent_spent_on is None
+        assert one_talent.held(one.state).spent_on is None
     other = worker("alchemist", "far_eye")
     assert "no Talent" in no(other, "craft", recipe="test_draught", reason="x", talent=True)
 
@@ -371,7 +373,7 @@ def test_d207_a_foe_that_hurt_you_teaches_one_of_three(force: Any) -> None:
     legend_rolls.choose_lesson(sim, offer[0])
     assert sim.state.skills[offer[0]] == 1 and not sim.state.lesson_offer
     assert not sim.state.affinities.get(name)  # It is still asleep.
-    assert talent_limits.wait(sim.state, {"every_days": 7}) == 7
+    assert talent_limits.wait(sim.state, every(sim.state, DATA)[0]) == 7
     assert any("can teach you a skill" in line for line in ledger_lines(sim.events, DATA))
 
 
@@ -413,8 +415,8 @@ def test_d207_declining_a_lesson_keeps_the_week(force: Any) -> None:
         win(sim)
         assert sim.state.lesson_offer
         legend_rolls.choose_lesson(sim, "decline")
-        assert not sim.state.lesson_offer and sim.state.talent_spent_on is None
-    talent_limits.spend(sim)
+        assert not sim.state.lesson_offer and one_talent.held(sim.state).spent_on is None
+    talent_limits.spend(sim, every(sim.state, DATA)[0])
     force(Outcome.FAILURE)
     sim = hurt_by(sim, "iron")
     force(Outcome.TRIUMPH)

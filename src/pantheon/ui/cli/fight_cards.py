@@ -203,11 +203,19 @@ def option_card(state: GameState, rules: Rules, action: Action) -> Card | None:
     return fight_card(state, rules, action.check)
 
 
+def _on_top(state: GameState, data: GameData, check: dict[str, Any]) -> bool:
+    """Whether the Talent this move calls on lets a skill go on top of it."""
+    named, able = check.get("which_talent"), talents.callable_now(state, data)
+    if named is None and len(able) > 1:
+        able = [t for t in able if check["move"] in talent_moves.RIDES[str(talents.act_of(t))]]
+    return any(talents.act_of(t) in talent_moves.ON_TOP for t in able if named in (None, t.id))
+
+
 def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Card | None:
     """What a suggested fight move does now, or None when its old line must stand."""
     if state.fight is None or not check or "move" not in check:
         return None
-    if check.get("talent") and talents.act_of(state, rules.data) in talent_moves.ON_TOP:
+    if check.get("talent") and _on_top(state, rules.data, check):
         return _let_go(state, rules, check)
     if any(check.get(c) for c in CALLS):
         return None

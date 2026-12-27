@@ -18,6 +18,7 @@ from pantheon.ui.cli.app import ledger_lines, sheet
 from pantheon.ui.cli.item_cards import item_card
 from pantheon.world.loader import _craft_problems
 from tests.conftest import WORLD
+from tests.engine import one_talent
 from tests.engine.test_craft_in_town_d238 import away, worker
 from tests.engine.test_gear_d230 import (
     A1,
@@ -390,11 +391,13 @@ def test_sure_hands_keeps_the_salvage_and_a_master_adds_nothing(
     assert improves(sim)["spent"] == {}
     cook = at("cook", 2, game_meat=1, salvage=2)
     assert call(cook, "craft", recipe="trail_rations", salvage=True, reason="x")["spent"] == {}
-    monkeypatch.setattr("pantheon.engine.talents.refusal", lambda state, data, kind: "")
     master = at("smith", 2, hand_axe=1, rare_part=1, salvage=3)
+    one_talent.hold(master.state, "master_for_a_day")
     said = refused(master, "craft", recipe="improve_weapon", talent=True, reason="x")
     assert said == "the character can do that as well without it"
-    both = refused(at("alchemist", 2), "craft", recipe="healing_tonic", talent=True, salvage=True, reason="x")
+    tonic = at("alchemist", 2)
+    one_talent.hold(tonic.state, "master_for_a_day")
+    both = refused(tonic, "craft", recipe="healing_tonic", talent=True, salvage=True, reason="x")
     assert "leave salvage out" in both
 
 

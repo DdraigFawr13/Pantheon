@@ -12,6 +12,7 @@ from pantheon.engine.magic import bonuses
 from pantheon.engine.progression import level_up
 from pantheon.engine.state import replay
 from pantheon.engine.tools import apply_tool
+from tests.engine import one_talent
 from tests.engine.test_magic import DATA, fight, force, move, of
 from tests.engine.test_talents import character, given
 
@@ -60,7 +61,7 @@ def test_d084_last_stand_waits_for_a_blow_that_would_down(force: Any) -> None:
     fight(sim, "heavy", foes=(OGRE,))
     done = move(sim, move="guard")
     assert done["result"]["damage"] and not of(done["events"], "last_stand")
-    assert sim.state.fight is not None and sim.state.fight.stands_used == 0
+    assert sim.state.fight is not None and one_talent.mark(sim.state).stands == 0
     plain = character("warden")
     _hurt_to(plain, 3)
     fight(plain, "heavy", foes=(OGRE,))
@@ -77,7 +78,7 @@ def test_d084_last_stand_grows_guard_and_flee_checks_then_twice_a_fight() -> Non
     assert ("Stubborn Heart", 5) not in bonuses(sim.state, sim.rules.data, None, "attack", "f1")
     sim.state.fight = None
     _to_level(sim, 31)
-    p = talents.params(sim.state, sim.rules.data)
+    p = one_talent.params(sim.state, sim.rules.data)
     assert p["saves"] == 2
     assert talents.rule("last_stand", p).startswith("Twice a fight")
 
@@ -145,7 +146,7 @@ def test_d084_pool_swap_overspends_stamina_with_backlash_until_tier_three(force:
     assert of(events, "backlash_rolled")[0]["pool"] == "stamina"
     sim.state.fight = None
     _to_level(sim, 21)
-    assert talents.params(sim.state, sim.rules.data)["no_backlash"] == 1
+    assert one_talent.params(sim.state, sim.rules.data)["no_backlash"] == 1
     sim.state.stamina_spent = sim.state.max_stamina - 2
     fight(sim, "strike")
     events = move(sim, move="attack", target="f1", skill="spark_bolt", pay_with_stamina=True, overspend=True)[

@@ -44,6 +44,7 @@ from pantheon.engine import (
     rare,
     talent_days,
     talents,
+    talents_held,
 )
 from pantheon.engine.timeline import Rules, Simulation
 
@@ -258,11 +259,31 @@ def _with_rare(ability: str, policy: Policy) -> Policy:
     return lambda sim, stat, mode: rare_moves(ability, sim, policy(sim, stat, mode))
 
 
+def _held(sim: Simulation) -> talents_held.Held | None:
+    """The Talent on test: a kit holds one at most."""
+    return talents_held.one(sim.state, sim.rules.data)
+
+
+def _kind(sim: Simulation) -> str | None:
+    held = _held(sim)
+    return held.kind if held is not None else None
+
+
+def _act(sim: Simulation) -> str | None:
+    held = _held(sim)
+    return talents.act_of(held) if held is not None else None
+
+
+def _uses_left(sim: Simulation) -> int:
+    held = _held(sim)
+    return talents.uses_left(sim.state, held) if held is not None else 0
+
+
 def _with_lent(sim: Simulation, stat: str, usual: list[Move]) -> list[Move]:
     """The kit's moves with the lent skill tried first, where its form makes the same move."""
     if answer := answer_asked(sim, stat):
         return answer
-    lent = [s for s in sim.rules.data.skills_on(affinity.on(sim.state)) if s.id in sim.state.guest_skills]
+    lent = [s for s in sim.rules.data.skills_on(affinity.on(sim.state)) if s.id in sim.state.lent_skills]
     found = []
     for move in usual:
         for skill in lent:
@@ -287,9 +308,9 @@ def policy_of(row: Row) -> Policy:
 
     def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
         assert sim.state.fight is not None
-        data, standing = sim.rules.data, sim.state.fight.standing
+        standing = sim.state.fight.standing
         target = standing[0].id
-        if talents.kind(sim.state, data) == "late_wounds":
+        if _kind(sim) == "late_wounds":
             target = min(standing, key=lambda f: (not legend_fights.owes(sim.state, f), f.hits_left)).id
         heavy = next((f.id for f in standing if f.intent == "heavy"), None)
         attack: Move = {"move": "attack", "stat": stat, "target": target, "skill": skills[0]}
@@ -298,14 +319,14 @@ def policy_of(row: Row) -> Policy:
         usual = [guard, attack, plain] if heavy else [attack, plain]
         if sim.state.fight.free_move:  # Second Wind's move comes before any blow: never spend it guarding.
             usual = [attack, plain]
-        if talents.kind(sim.state, data) == "morning_gift":
+        if _kind(sim) == "morning_gift":
             return _with_lent(sim, stat, usual)
         if row.kit == "Wide":
             usual = [
                 *(m | {"skill": s} for m in usual for s in WIDE[str(m["move"])] if "skill" in m),
                 *(m for m in usual if "skill" not in m),
             ]
-        if talents.kind(sim.state, data) == "never_twice":
+        if _kind(sim) == "never_twice":
             new = [m for m in usual if not legend_fights.is_used(sim.state, str(m["move"]), m.get("skill"))]
             usual = [
                 m for kind in ("guard", "attack") for part in (new, usual) for m in part if m["move"] == kind
@@ -318,8 +339,8 @@ def policy_of(row: Row) -> Policy:
             usual = [{"move": "cast", "stat": stat, "target": heavy, "skill": skills[2]}, *usual]
         if row.talent == "know_the_outcome":
             return _knowing(sim, usual)
-        act = talents.act_of(sim.state, data)
-        if act is None or not talents.uses_left(sim.state, data):
+        act = _act(sim)
+        if act is None or not _uses_left(sim):
             return usual
         called: Move = {"talent": True}
         if act in (legend_fights.ALL, legend_fights.TWO):
@@ -387,7 +408,7 @@ def _whole_room(sim: Simulation, stat: str, mode: str) -> list[Move]:
     fight = sim.state.fight
     assert fight is not None
     waits, at = sim.state.cooldowns, mix_talents.sits(sim.state, sim.rules.data)
-    spark = at is not None and talents.uses_left(sim.state, sim.rules.data) > 0
+    spark = at is not None and _uses_left(sim) > 0
     blow: Move = {"move": "attack", "stat": stat, "target": fight.standing[0].id}
     found: list[Move] = []
     of = {"shadow": ("lights_going_out", "frightened"), "light": ("harsh_noon", "blinded")}
@@ -410,7 +431,7 @@ def _paying_off(sim: Simulation, stat: str, mode: str) -> list[Move]:
     assert fight is not None
     target, waits = fight.standing[0], sim.state.cooldowns
     at = mix_talents.sits(sim.state, sim.rules.data)
-    spark = at is not None and talents.uses_left(sim.state, sim.rules.data) > 0
+    spark = at is not None and _uses_left(sim) > 0
     guards = any(f.intent == "heavy" for f in fight.standing)
     found: list[Move] = [{"move": "guard", "stat": stat, "skill": "ember_mantle"}] if guards else []
     blow: Move = {"move": "attack", "stat": stat, "target": target.id}
@@ -426,14 +447,14 @@ def _paying_off(sim: Simulation, stat: str, mode: str) -> list[Move]:
                 found.append(blow | {"skill": big, "talent": True})
     usable = [n for n in of if not waits.get(of[n][1]) or (spark and at == n)]
     order = dict.fromkeys((*usable, *of))
-    return [*found, *(blow | {"skill": of[n][0]} for n in order)]
+    return [*found, *(blow | {"skill": of[n][0]} for n in order), blow]  # A plain one when no mana is left.
 
 
 def _knowing(sim: Simulation, usual: list[Move]) -> list[Move]:
     """Know the Outcome: a good roll goes on an attack, even when a heavy blow is shown."""
     fight = sim.state.fight
     assert fight is not None
-    if not fight.talent_uses:
+    if not fight.of_talent("know_the_outcome").uses:
         adapted_talents.command(sim, "look")
     roll = adapted_talents.next_roll(sim.state)
     if roll is None or roll > GOOD:
@@ -459,12 +480,12 @@ def own_policy(kit: kits.Kit, other: str) -> Policy:
         if other:
             found = [m | {"skill": other} if m.get("skill") == usual else m for m in found]
         state, data = sim.state, sim.rules.data
-        act, joined = talents.act_of(state, data), {s.id for s in own_paths.joined_skills(data)}
+        act, joined = _act(sim), {s.id for s in own_paths.joined_skills(data)}
 
         def rides(m: Move) -> bool:
             if act == "heal":
                 return m["move"] == "attack" and state.wounds * 4 >= state.max_hp
-            return act == "again" and m.get("skill") in joined and talents.uses_left(state, data) > 0
+            return act == "again" and m.get("skill") in joined and _uses_left(sim) > 0
 
         return [n for m in found for n in ([m | {"talent": True}, m] if rides(m) else [m])]
 
@@ -510,7 +531,7 @@ def _a_night(sim: Simulation, pick: str) -> None:
     """What a full rest lends; with `attack`, night after night until it is an attack skill."""
     forms = {s.id: s.form for s in sim.rules.data.skills_on(affinity.on(sim.state))}
     talent_days.after_rest(sim)
-    while pick == "attack" and forms[sim.state.guest_skills[0]] not in ATTACKS:
+    while pick == "attack" and forms[sim.state.lent_skills[0]] not in ATTACKS:
         talent_days.after_rest(sim)
 
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, own_paths, talents
+from pantheon.engine import affinity, effects, lessons, own_paths, talents_held
 from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
@@ -189,8 +189,8 @@ class Use(Sized):
 
     def longer(self, n: Any) -> int:
         """The turns a condition lasts on a foe, with what a Talent adds (`magic.apply_condition`)."""
-        lingers = talents.kind(self.state, self.data) == "lingering"
-        return int(n) + (int(talents.params(self.state, self.data)["exchanges"]) if lingers else 0)
+        longer = talents_held.working(self.state, self.data, "lingering")
+        return int(n) + sum(int(t.params["exchanges"]) for t in longer)
 
     def hp(self, percent: Any) -> int:
         return hp(self.state, int(percent))

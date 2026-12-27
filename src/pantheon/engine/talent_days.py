@@ -15,6 +15,7 @@ from pantheon.engine import affinity, limits, own_paths, talents
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
+from pantheon.engine.talents_held import Held, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.world.schemas import HOLDABLE, GameData, Skill
@@ -25,13 +26,13 @@ HOLD = "hold"  # A `cast` with this purpose holds the spell for the next fight.
 def after_rest(sim: Simulation) -> None:
     """A full rest is over: another guest comes, and a spell can be held again."""
     state, data = sim.state, sim.rules.data
-    kind = talents.kind(state, data)
     limits.after_rest(sim)
-    if kind == "held_spell" and state.spells_held:
+    if state.spells_held and one(state, data, "held_spell") is not None:
         sim.emit("hold_ready", {})
-    if kind == "morning_gift":
-        _lend(sim)
-    if kind != "guest":
+    if (gift := one(state, data, "morning_gift")) is not None:
+        _lend(sim, gift)
+    host = one(state, data, "guest")
+    if host is None:
         return
     later = () if affinity.on(state) else data.affinities.later  # MF15's are for the affinity rules alone.
     away = [
@@ -44,8 +45,7 @@ def after_rest(sim: Simulation) -> None:
         return
     guest = others[sim.rng.roll("world", len(others)) - 1]
     skills = [s for s in data.affinity_kits[guest] if s not in state.skills]
-    name = talents.label(state, data)
-    sim.emit("guest_arrived", {"affinity": guest, "skills": skills, "name": name})
+    sim.emit("guest_arrived", {"affinity": guest, "skills": skills, "name": host.label})
 
 
 def lendable(state: GameState, data: GameData) -> list[Skill]:
@@ -69,22 +69,25 @@ def lendable(state: GameState, data: GameData) -> list[Skill]:
     ]
 
 
-def _lend(sim: Simulation) -> None:
+def _lend(sim: Simulation, held: Held) -> None:
     """The night's gift takes the place of the last one, and is not the same one twice running."""
     state, data = sim.state, sim.rules.data
-    pool = sorted((s for s in lendable(state, data) if s.id not in state.guest_skills), key=lambda s: s.id)
+    pool = sorted((s for s in lendable(state, data) if s.id != state.morning_skill), key=lambda s: s.id)
     if not pool:
         return
     lent = pool[sim.rng.roll("world", len(pool)) - 1]
-    name = talents.label(state, data)
-    sim.emit("skill_lent", {"skill": lent.id, "affinity": lent.affinity, "name": name})
+    sim.emit("skill_lent", {"skill": lent.id, "affinity": lent.affinity, "name": held.label})
 
 
 # Pay the Toll -----------------------------------------------------------------------------------------------
 
 
-def toll_price(state: GameState, data: GameData) -> int:
-    return math.ceil(state.max_hp * int(talents.params(state, data)["hp_percent"]) / 100)
+def toll_held(state: GameState, data: GameData) -> Held | None:
+    return one(state, data, "toll")
+
+
+def toll_price(state: GameState, held: Held) -> int:
+    return math.ceil(state.max_hp * int(held.params["hp_percent"]) / 100)
 
 
 def tollable(sim: Simulation) -> str | None:
@@ -94,7 +97,8 @@ def tollable(sim: Simulation) -> str | None:
     check_id = sim.last_check
     if check_id is None or state.fight is not None or sim.checks.get(check_id) is not Outcome.FAILURE:
         return None
-    if not talents.tolls_left(state, data) or state.hp <= toll_price(state, data):
+    held = toll_held(state, data)
+    if held is None or not talents.day_left(state, held) or state.hp <= toll_price(state, held):
         return None
     if check_odds(sim.check_requests[check_id]).outcome is not None:
         return None  # The tier gap decided it, as for a reroll.
@@ -105,15 +109,16 @@ def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
     """Pay HP, and the failed check is a success. It rides `check_rerolled`, so every reader of a check's
     last word sees it; `toll` keeps it off the Oath's reroll count."""
     state, data = sim.state, sim.rules.data
+    held = toll_held(state, data)
+    if held is None:
+        raise Rejected("no Talent of the character's pays for a failed check")
+    price, name = toll_price(state, held), held.label
     if tollable(sim) != check_id:
-        if talents.kind(state, data) != "toll":
-            raise Rejected("no Talent of the character's pays for a failed check")
-        if not talents.tolls_left(state, data):
-            raise Rejected(f"{talents.label(state, data)} has been used today")
-        if state.hp <= toll_price(state, data):
-            raise Rejected(f"it costs {toll_price(state, data)} HP, which would drop the character")
+        if not talents.day_left(state, held):
+            raise Rejected(f"{name} has been used today")
+        if state.hp <= price:
+            raise Rejected(f"it costs {price} HP, which would drop the character")
         raise Rejected("it needs a check that just failed by the dice, out of a fight")
-    price, name = toll_price(state, data), talents.label(state, data)
     outcome = Outcome.SUCCESS
     sim.checks[check_id] = outcome
     sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
@@ -126,6 +131,7 @@ def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
             "chance": None,
             "complication": False,
             "toll": name,
+            "talent": held.id,
         },
     )
     words = settled_words(sim, check_id, outcome)
@@ -141,11 +147,11 @@ def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
 # Spell in Hand ----------------------------------------------------------------------------------------------
 
 
-def hold_terms(state: GameState, data: GameData, skill_id: str) -> tuple[Skill, int]:
-    """The spell to hold and its cost, or Rejected."""
+def hold_terms(state: GameState, data: GameData, skill_id: str) -> tuple[Held, Skill, int]:
+    """The Talent that holds it, the spell to hold and its cost, or Rejected."""
     name = skill_id.lower()
-    skill = skill_data(state, data, name)
-    if talents.kind(state, data) != "held_spell":
+    skill, held = skill_data(state, data, name), one(state, data, "held_spell")
+    if held is None:
         raise Rejected("only a Spell in Hand Talent holds a spell")
     if state.fight is not None:
         raise Rejected("a spell is held ahead of a fight, not in one")
@@ -164,15 +170,14 @@ def hold_terms(state: GameState, data: GameData, skill_id: str) -> tuple[Skill, 
         raise Rejected(
             f"{skill.name} costs more {skill.pool} than is left, and nobody overspends to hold one"
         )
-    return skill, cost
+    return held, skill, cost
 
 
 def hold(sim: Simulation, skill_id: str) -> dict[str, Any]:
     """Cast it now, with no roll; it waits for the next fight. It gives no `outcome`, so the turn's check is
     still open (D-240)."""
-    skill, cost = hold_terms(sim.state, sim.rules.data, skill_id)
+    held, skill, cost = hold_terms(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_spent", {"skill": skill.id, "pool": skill.pool, "cost": cost, "cooldown": 0})
-    name = talents.label(sim.state, sim.rules.data)
-    sim.emit("spell_held", {"skill": skill.id, "name": name})
+    sim.emit("spell_held", {"skill": skill.id, "name": held.label})
     said = f"{skill.name} is cast and held, ready to let go in the next fight. Nothing else happens yet."
     return {"held": skill.name, "summary": said}

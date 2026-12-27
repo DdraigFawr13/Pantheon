@@ -13,6 +13,7 @@ from pantheon.engine.branches import BRANCH_LEVEL
 from pantheon.engine.checks import Difficulty, base_chance, par
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.state import STATS, GameState, renown_cost, xp_to_next
+from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rules
 from pantheon.ui.cli.cards import Card, card, chances
 from pantheon.world.schemas import GameData
@@ -336,8 +337,15 @@ def changes(state: GameState, data: GameData, tier: int) -> list[str]:
             lines.append(f"Your affinities can reach rank {rank_now}, not {rank_was}.")
     if now.level == BRANCH_LEVEL:
         lines.append("You choose a branch of your main affinity. It makes one kind of its skills stronger.")
-    if tier in state.talent_facets or (talents.next_facet(state, data) or "").startswith(f"At Tier {tier}:"):
-        lines.append("Your Talent gets stronger.")
+    held = every(state, data)
+    grows = [
+        t
+        for t in held
+        if tier in t.own.facets or (talents.next_facet(state, data, t) or "").startswith(f"At Tier {tier}:")
+    ]
+    if grows:
+        names = " and ".join(t.label for t in grows) if len(held) > 1 else "Your Talent"
+        lines.append(f"{names} {'gets' if len(grows) == 1 else 'get'} stronger.")
     return lines
 
 

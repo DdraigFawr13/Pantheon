@@ -26,6 +26,7 @@ from pantheon.engine.own.parts import (
     Later,
     Path,
     Turn,
+    aimed,
     burn,
     chosen,
     doing,
@@ -302,7 +303,8 @@ class OfferTheAntidote(Joined):
         return None if sick else f"{row.name} needs a poisoned foe; {foe.name} isn't"
 
     def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
-        foe = next(f for f in fight_of(sim.state).reachable if f.id == target)
+        if (foe := aimed(sim.state, target)) is None:
+            return []
         note(sim, row.id, fight_of(sim.state).exchange, foe)
         return [f"{foe.name} is offered the cure. If it gives up, the character cures it."]
 

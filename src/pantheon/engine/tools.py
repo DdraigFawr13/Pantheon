@@ -156,6 +156,7 @@ from pantheon.engine.state import (
     Shard,
     TrialFoe,
 )
+from pantheon.engine.talents_held import Held, working
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.engine.traits import bonuses, defence_stat, skill_cost, skill_data, trait_of
 from pantheon.engine.wayback import way_back
@@ -1199,6 +1200,11 @@ class FightMove(_Args):
         description="With talent, for one aimed at a foe: that foe's id, if it is not the move's target. For "
         "one that heals: self or companion.",
     )
+    which_talent: str | None = Field(
+        default=None,
+        description="With talent, only for a character with several that could go with this move: the id of "
+        "the Talent called on.",
+    )
     talent_affinity: str | None = Field(
         default=None,
         description="With talent, one of the character's affinities: what a foe is made weak to, or for "
@@ -1682,16 +1688,14 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
             return _rolled_terms(state, data, args, move.move, at, extra=extra, in_fight=True)
         if by := own.sure(state, data, move.move, move.skill, move.target):  # MF7.
             return _never_rolls(SURE.get(move.move, Outcome.SUCCESS), args, f"{by} always works")
-        act = talents.act_of(state, data) if move.talent else None
-        if act in talent_moves.NO_ROLL:
-            why = (
-                f"{talents.label(state, data)} never misses"
-                if move.move == "attack"
-                else "your Talent sees to it"
-            )
+        called = talents.called(state, data, move)
+        act = talents.act_of(called) if called is not None else None
+        if called is not None and act in talent_moves.NO_ROLL:
+            why = f"{called.label} never misses" if move.move == "attack" else "your Talent sees to it"
             return _never_rolls(talent_moves.NO_ROLL[act], args, why)
-        if move.long != "begin" and mix_talents.third(state, data, skill_data(state, data, move.skill)):
-            said = f"{talents.label(state, data)}: the third affinity in three turns"
+        third = mix_talents.third(state, data, skill_data(state, data, move.skill))
+        if move.long != "begin" and third is not None:
+            said = f"{third.label}: the third affinity in three turns"
             return _never_rolls(Outcome.TRIUMPH, args, said)
         activating = move.trait and state.fight is not None and not state.fight.trait_used
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
@@ -2521,7 +2525,7 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
 
 def _call_contact(sim: Simulation, args: CallContact) -> dict[str, Any]:
     """Knows Someone (D-216): someone new is a friend from now on; someone known is asked as they are."""
-    adapted_talents.contact_name(sim)
+    adapted_talents.contact_held(sim)
 
     def act() -> dict[str, Any]:
         if trust.find(sim.state, args.name) is None:
@@ -2960,7 +2964,7 @@ def work_check(
         stakes=stakes,
     )
     extra = [professions.level_bonus(sim.state, sim.rules.data, reach)]
-    extra += [b for b in [talents.work_bonus(sim.state, sim.rules.data, work)] if b]
+    extra += talents.work_bonuses(sim.state, sim.rules.data, work)
     extra += home.work_bonus(sim.state, sim.rules.data)
     result = roll_check(sim, args, extra=tuple(extra), rolls=True)
     return Outcome(result["outcome"]), result
@@ -3403,6 +3407,7 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
 _NOT_WITH_TRICKS = (
     "trait",
     "talent",
+    "which_talent",
     "talent_target",
     "talent_affinity",
     "weave",
@@ -3549,13 +3554,19 @@ def _check_long(state: GameState, skill: Skill | None, args: FightMove, long: st
         raise Rejected("a spell cast over two turns takes no trait, Talent, weave or other price")
 
 
+def _act(state: GameState, data: GameData, args: FightMove) -> str | None:
+    """What the Talent this move calls on does, or None when it calls on none."""
+    held = talents.called(state, data, args)
+    return talents.act_of(held) if held is not None else None
+
+
 def _skill_cost(state: GameState, data: GameData, args: FightMove) -> tuple[str | None, int, int]:
     """(pool, cost, overspent percent) of the move's skill, or Rejected if it cannot be used now.
 
     The pool is "hp" when Surge pays a mana cost in HP (D-045). An `overdrive` skill also costs HP (D-128),
     and HP must stay above all it costs.
     """
-    if args.talent and talents.act_of(state, data) in talent_moves.ON_TOP:
+    if _act(state, data, args) in talent_moves.ON_TOP:
         return (
             None,
             0,
@@ -3595,13 +3606,13 @@ def _pool_cost(
         return skill.pool, 0, 0  # A bottled spell was paid for when it was bottled (MF15.S3).
     if skill is not None:
         limits.check(state, skill, args.target)
-    skipped = args.talent and talents.act_of(state, data) in WAIT_SKIPPED
+    skipped = _act(state, data, args) in WAIT_SKIPPED
     if state.cooldowns.get(name) and not (skipped or (skill is not None and own.ready(state, data, skill))):
         raise Rejected(f"{args.skill} is cooling down")
     if skill is None or skill.pool is None:
         return None, 0, 0  # A skill with no data, such as an origin's, costs nothing yet.
     cost = skill_cost(state, data, skill)
-    if talents.free_cast(state, data, skill):
+    if talents.free_by(state, data, skill) is not None:
         return skill.pool, 0, 0  # A free use cannot overspend, and Surge has nothing to pay (magic S2).
     cost += affinity.weave_extra(data.affinity_rules, cost, len(args.weave))  # A weave's price (MA.S4).
     spared = effects.hp_spared(state)
@@ -3658,17 +3669,17 @@ def _price_swap(
     call pays another way, or Rejected. A Surge pays in HP too, and is left to its own rule."""
     if args.pay_with_hp + args.pay_with_stamina + args.pay_with_coin > 1:
         raise Rejected("pay a cost one way: HP, stamina or coin")
-    pays = talents.pays_in(state, data)
-    if args.pay_with_coin and pays != "coin":
+    coin, hp = talents.pays_in(state, data, "coin"), talents.pays_in(state, data, "hp")
+    if args.pay_with_coin and coin is None:
         raise Rejected("only a Paid in Silver Talent pays a mana cost in coin")
-    if not isinstance(args, FightMove) and args.pay_with_hp and pays != "hp":
+    if not isinstance(args, FightMove) and args.pay_with_hp and hp is None:
         raise Rejected("only a Red Ink Talent pays for a cast in HP")
-    if not (args.pay_with_coin or (args.pay_with_hp and pays == "hp")):
+    held = coin if args.pay_with_coin else hp if args.pay_with_hp else None
+    if held is None:
         return None
     if skill.pool != "mana":
         raise Rejected(f"{skill.name} has no mana cost to pay another way")
-    assert pays is not None
-    price = cost * int(talents.params(state, data)["rate"])
+    pays, price = str(held.params["pays"]), cost * int(held.params["rate"])
     if pays == "coin" and state.purse_cp < price:
         raise Rejected(f"it costs {format_cp(price)} and the character has {format_cp(state.purse_cp)}")
     if pays == "hp" and state.hp <= price:
@@ -3711,7 +3722,7 @@ def _spend_skill(
     # A long spell that is only begun starts its wait when it lands (D-210).
     cooldown = 0 if args.long == "begin" and not casting.unseen(sim.state) else _wait(skill)
     if pool == "coin" or (
-        pool == "hp" and talents.pays_in(sim.state, sim.rules.data) == "hp" and args.pay_with_hp
+        pool == "hp" and args.pay_with_hp and talents.pays_in(sim.state, sim.rules.data, "hp") is not None
     ):
         assert skill is not None and pool is not None
         _pay_price(sim, skill, pool, cost)
@@ -3736,8 +3747,8 @@ def _spend_skill(
     if drive:  # Overdrive (D-128): HP paid on top of the pool.
         drive = min(drive, sim.state.hp - 1)
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
-    free = skill is not None and not paid and talents.free_cast(sim.state, sim.rules.data, skill)
-    swapped = args.pay_with_stamina and not free
+    free = talents.free_by(sim.state, sim.rules.data, skill) if skill is not None and not paid else None
+    swapped = args.pay_with_stamina and free is None
     waits = own.shared_wait(sim.state, sim.rules.data, skill) if cooldown else []
     sim.emit(
         "skill_spent",
@@ -3747,7 +3758,7 @@ def _spend_skill(
             "cost": cost,
             "cooldown": cooldown,
             **({"shared": waits} if waits else {}),
-            **({"free": True} if free else {}),
+            **({"free": True, "talent": free.id} if free is not None else {}),
             **({"swapped": True} if swapped else {}),
         },
     )
@@ -3755,7 +3766,7 @@ def _spend_skill(
         limits.use(sim, skill, args.target)
     if not overspent:
         return None
-    if swapped and talents.params(sim.state, sim.rules.data).get("no_backlash"):
+    if swapped and talents.safe_swap(sim.state, sim.rules.data):
         return None  # Iron Breath's Tier 3 facet: overspending the pool it pays from brings no backlash.
     row = magic.roll_backlash(sim, name, pool, args.stat, overspent)
     if row == "injury":
@@ -3768,9 +3779,10 @@ def _refund(sim: Simulation, skill: Skill, pool: str | None, cost: int, outcome:
     state, data = sim.state, sim.rules.data
     if outcome is not Outcome.FAILURE or not cost or pool not in ("mana", "stamina"):
         return None
-    if not talents.refund(state, data, skill):
+    held = talents.refund(state, data, skill)
+    if held is None:
         return None
-    name = talents.label(state, data)
+    name = held.label
     sim.emit("skill_refunded", {"skill": skill.id, "pool": pool, "amount": cost, "name": name})
     return f"{name}: the {cost} {pool} spent on {skill.name} comes back."
 
@@ -4110,7 +4122,7 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         sim.emit(
             "trait_used", {"trait": trait.name, "kind": kind, "foe": args.target if kind == "curse" else None}
         )
-    act = talents.act_of(state, sim.rules.data) if args.talent else None
+    act = _act(state, sim.rules.data, args)
     spends = (
         args.skill is not None and act not in talent_moves.ON_TOP
     )  # A held spell was paid for when it was cast.
@@ -4139,8 +4151,8 @@ def _fight_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         checked = {"check_id": None, "outcome": SURE.get(args.move, Outcome.SUCCESS).value}
     elif act in talent_moves.NO_ROLL:
         checked = {"check_id": None, "outcome": talent_moves.NO_ROLL[act].value}
-    elif mix_talents.third(state, sim.rules.data, plain):  # MF7.S11.
-        mix_talents.lands(sim)
+    elif (third := mix_talents.third(state, sim.rules.data, plain)) is not None:  # MF7.S11.
+        mix_talents.lands(sim, third)
         checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
     else:
         more = own.choice_bonus(state, sim.rules.data, plain, args.choice)  # MF16.
@@ -4219,8 +4231,9 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     if state.fight is None or not state.fight.standing:  # An order felled the last of them (MF16).
         done = {"summary": ""}
     elif lands:
-        if mix_talents.third(state, data, skill):  # MF7.S11: it counts in the turn it is finished.
-            mix_talents.lands(sim)
+        # MF7.S11: it counts in the turn it is finished.
+        if (third := mix_talents.third(state, data, skill)) is not None:
+            mix_talents.lands(sim, third)
             checked = {"check_id": None, "outcome": Outcome.TRIUMPH.value}
         else:
             checked = roll_check(sim, request, args.move, args.target, in_fight=True)
@@ -4284,7 +4297,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     if purpose.id == "mend":
         if args.target.lower() != "self":
             raise Rejected("a Mend outside a fight heals the caster: target self")
-        if not state.wounds and not talents.cure_ready(state, data):
+        if not state.wounds and talents.cure_ready(state, data) is None:
             raise Rejected("HP is full; there is nothing to mend")
         if state.mends_on.get(name) == state.day:
             raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
@@ -4366,52 +4379,62 @@ def _woven(data: GameData, args: Cast) -> tuple[tuple[str, int], ...]:
 
 def _talent_cure(sim: Simulation, skill: Skill, outcome: Outcome) -> dict[str, Any]:
     """A `cure` Talent (D-197): a clean Mend outside a fight also lifts the oldest Injury, once in a while."""
-    if outcome not in magic.CLEAN or not talents.cure_ready(sim.state, sim.rules.data):
+    held = talents.cure_ready(sim.state, sim.rules.data)
+    if outcome not in magic.CLEAN or held is None:
         return {}
-    name = talents.label(sim.state, sim.rules.data)
-    cured = _emit_cure(sim, CureInjury(skill=skill.id, reason=name), {"skill": skill.id, "talent": name})
+    said = {"skill": skill.id, "talent": held.label, "talent_id": held.id}
+    cured = _emit_cure(sim, CureInjury(skill=skill.id, reason=held.label), said)
     return {"injury_cured": cured}
 
 
 GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 
 
-def _gift_terms(state: GameState, data: GameData, args: Cast) -> Purpose:
-    """An Odd Gift (`innate` Talent): its own purpose, outside fights, within its uses today (D-079)."""
+def _gift_terms(state: GameState, data: GameData, args: Cast) -> tuple[Held, Purpose]:
+    """An Odd Gift (`innate` Talent): its own purpose, outside fights, within its uses today (D-079). Of
+    several, one that is for this purpose alone goes before one that is for any (D-256)."""
     if state.fight is not None:
         raise Rejected("an Odd Gift works outside a fight")
-    if talents.kind(state, data) != "innate":
+    gifts = working(state, data, "innate")
+    if not gifts:
         raise Rejected("the character has no Odd Gift Talent")
-    p = talents.params(state, data)
     purpose = data.purpose_of(args.purpose.lower())
-    if purpose is None or not talents.gift_serves(p, purpose.id):
-        serves = "open, find or cross" if p["purpose"] == ANY_PURPOSE else p["purpose"]
-        raise Rejected(f"the Odd Gift serves {serves} only: {p['words']}")
-    if not talents.gift_left(state, data):
+    fit = [t for t in gifts if purpose is not None and talents.gift_serves(t.params, purpose.id)]
+    if purpose is None or not fit:
+        raise Rejected("; ".join(_serves_only(t.params) for t in gifts))
+    left = [t for t in fit if talents.day_left(state, t)]
+    if not left:
         raise Rejected("the Odd Gift has been used today")
     if purpose.id == "mend" and not state.wounds:
         raise Rejected("HP is full; there is nothing to mend")
     if purpose.id == "persuade":
         npc = trust.known(state, args.target)
         trust.check_persuade(state, npc)
-    return purpose
+    return min(left, key=lambda t: t.params["purpose"] == ANY_PURPOSE), purpose
+
+
+def _serves_only(p: dict[str, Any]) -> str:
+    serves = "open, find or cross" if p["purpose"] == ANY_PURPOSE else p["purpose"]
+    return f"the Odd Gift serves {serves} only: {p['words']}"
 
 
 def _gift(sim: Simulation, args: Cast) -> dict[str, Any]:
     """The Odd Gift works as a Success with no roll and no cost, and records what that purpose records."""
     state, data = sim.state, sim.rules.data
-    purpose = _gift_terms(state, data, args)
+    held, purpose = _gift_terms(state, data, args)
     npc = trust.known(state, args.target) if purpose.id == "persuade" else None
     sim.emit(
         "gift_used",
         {
             "purpose": purpose.id,
             "target": args.target,
-            "talent": state.talent,
+            "talent": held.id,
             **({"npc": npc.id} if npc else {}),
         },
     )
     result = {"outcome": Outcome.SUCCESS.value, "gift": True}
+    if len(working(state, data, "innate")) > 1:
+        result["talent"] = held.label  # Which one it was.
     if npc is not None:
         after = trust.persuade(sim, npc)
         return {**result, "summary": f"{npc.name} turns {after}."}

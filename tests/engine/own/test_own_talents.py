@@ -14,10 +14,12 @@ from pantheon.engine.combat import blow_percent
 from pantheon.engine.own import binding
 from pantheon.engine.own.parts import note
 from pantheon.engine.state import replay
+from pantheon.engine.talents_held import every
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.tools import apply_tool, check_terms
 from pantheon.narrator.assemble import state_view
 from pantheon.ui.cli.app import ledger_lines
+from tests.engine import one_talent
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, fight, force, move, of
 from tests.engine.test_own import attack, awake, struck
@@ -500,10 +502,10 @@ def test_the_nine_in_words() -> None:
 @pytest.mark.parametrize("talent", sorted(NINE))
 def test_each_grows_at_every_tier(talent: str) -> None:
     sim = give(awake("heat_burst"), talent)
-    seen = {talents.rule(NINE[talent].kind, talents.params(sim.state, DATA))}
+    seen = {talents.rule(NINE[talent].kind, one_talent.params(sim.state, DATA))}
     for tier in range(2, 8):
         sim.state.level = tier * 10
-        assert talents.next_facet(sim.state, DATA) or tier == 7
+        assert talents.next_facet(sim.state, DATA, every(sim.state, DATA)[0]) or tier == 7
         talents.gain_facets(sim, tier - 1)
-        seen.add(talents.rule(NINE[talent].kind, talents.params(sim.state, DATA)))
+        seen.add(talents.rule(NINE[talent].kind, one_talent.params(sim.state, DATA)))
     assert len(seen) == 7

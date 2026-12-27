@@ -223,7 +223,7 @@ def _strings(value: object) -> list[str]:
 
 def _can_hold(state: GameState, data: GameData) -> list[Talent]:
     """Every Talent that is on and would do something for this character now, in id order. A Talent its class
-    trait duplicates (`excludes_trait`), the one already held and one not `offered` are left out."""
+    trait duplicates (`excludes_trait`), those already held and one not `offered` are left out."""
     assert data.talents is not None
     from pantheon.engine import mix_talents, own_talents  # They read rules that read the Talents.
 
@@ -234,7 +234,7 @@ def _can_hold(state: GameState, data: GameData) -> list[Talent]:
         t
         for t, suits in zip(offered, _suits(state, data, offered), strict=True)
         if (suits or t.kind in _OWN_RULE)
-        and t.id != state.talent
+        and t.id not in state.talent_ids
         and t.id not in closed
         and (t.excludes_trait is None or t.excludes_trait != base)
         and (t.kind not in _OWN_RULE or _fits_by_rule(state, data, t))
@@ -266,7 +266,7 @@ def legends(state: GameState, data: GameData) -> list[Talent]:
 def from_before(state: GameState) -> bool:
     """A fated character whose Talents were offered before there were Legendaries: they are owed one offer
     that holds one for sure (D-206 (2), D-207 (4))."""
-    return state.fated and bool(state.talent or state.talent_offers) and state.talent_draw < WITH_LEGENDS
+    return state.fated and bool(state.talents or state.talent_offers) and state.talent_draw < WITH_LEGENDS
 
 
 def legend_due(state: GameState, data: GameData, rng: RngStreams) -> bool:

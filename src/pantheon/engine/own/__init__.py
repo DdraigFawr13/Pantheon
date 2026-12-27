@@ -198,7 +198,7 @@ def _running_rows(state: GameState, data: GameData) -> _Rows:
     asks about thirty times an exchange, and the answer hangs on nothing but the skills held, those lent and
     the paths chosen, so the last answers are kept."""
     seen = _seen(data.skills, data.adapted.changed, data.effects, data.own_things)
-    held = (tuple(state.skills), tuple(state.guest_skills), tuple(state.own_carried))
+    held = (tuple(state.skills), tuple(state.lent_skills), tuple(state.own_carried))
     known = seen.get(held)
     if known is None:
         if len(seen) >= _MOST:

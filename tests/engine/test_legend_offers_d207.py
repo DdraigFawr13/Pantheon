@@ -9,6 +9,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import replay
 from pantheon.engine.timeline import Simulation
 from pantheon.world.schemas import OUTSIDE_KINDS
+from tests.engine import one_talent
 from tests.engine.test_affinity_rite import DATA, made
 from tests.engine.test_fated_start import fated
 from tests.engine.test_legendary_d207 import LEGENDS, with_talent
@@ -71,7 +72,7 @@ def test_d207_one_switched_off_or_held_is_never_drawn() -> None:
     assert row in talent_draw.legends(state, DATA)
     off = with_talent(DATA, row.model_copy(update={"offered": False}))
     assert "saved_luck" not in {t.id for t in talent_draw.legends(state, off)}
-    state.talent = "saved_luck"
+    one_talent.hold(state, "saved_luck")
     assert row not in talent_draw.legends(state, DATA)
 
 
@@ -113,7 +114,7 @@ def test_d207_a_fated_character_who_chose_gets_one_swap_offer(answer: str) -> No
     others = [o for o in offer["options"] if o != mine]
     pick = {"keep": "keep", "legend": mine, "other": others[0]}[answer]
     talents.choose_talent(sim, pick)
-    assert sim.state.talent == ("far_eye" if answer == "keep" else pick)
+    assert sim.state.talent_ids == ["far_eye" if answer == "keep" else pick]
     talents.name_talent(sim, "Mine")
     talents.ensure_talent_offer(sim)
     assert len(of(sim.events[start:], "talent_offered")) == 1
