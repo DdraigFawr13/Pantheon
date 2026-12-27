@@ -11,7 +11,7 @@ from tests.test_past_games import created_with, listed, retired_save
 from tests.test_session import Game
 from tests.test_table_page import TABLE_PAGE, _create, _page_function, _screen
 
-FATED = ("--ruleset", "affinity", "--rite", "twin", "--fate", "fated", "--violence", "low", "--voice", "new")
+FATED = ("--ruleset", "affinity", "--rite", "twin", "--fate", "fated", "--violence", "low")
 
 
 @pytest.fixture
@@ -32,9 +32,9 @@ def test_eng_03_the_reroll_taken_is_the_one_the_page_showed(game: Game, tmp_path
     for key in ("mix", "affinities", "grows"):
         assert after["rolled"][key] == shown[key]
     assert after["rolled"]["stats"] == first["rolled"]["stats"]
-    for key in ("name", "people", "origin", "age", "flaw", "debt", "stats", "fated", "voice", "violence"):
+    for key in ("name", "people", "origin", "age", "flaw", "debt", "stats", "fated", "violence"):
         assert getattr(now, key) == getattr(before, key)
-    assert now.permadeath == before.permadeath and now.voice == "new" and now.violence == "low"
+    assert now.permadeath == before.permadeath and now.violence == "low"
     assert after["rerolls"] and after["rerolls"] != first["rerolls"]  # The next batch is a new one.
 
 

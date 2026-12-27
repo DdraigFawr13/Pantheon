@@ -258,8 +258,6 @@ def move_run(what: str, name: str, db_path: Path, world: World, config: Config, 
             session = Session(db, db_path, world, config, console)
             session.page_doc = f"game/{loaded_run(db_path)}"
             session.refresh_offer()
-            if db.latest_timeline():
-                console.print(session.voice_line(session.state()))
             link = db_path.with_name("page.url")
             where = link.read_text(encoding="utf-8").strip() if link.exists() else "none yet"
             console.print(f"Page link of this run: {where}", markup=False, highlight=False, soft_wrap=True)

@@ -19,7 +19,6 @@ import sqlite3
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -210,7 +209,6 @@ from pantheon.narrator.loop import (
 from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
 from pantheon.narrator.sitting import RULES, Kept, Sitting, left_line
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
-from pantheon.narrator.voice import Voice, VoiceError, load_voice
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
@@ -479,21 +477,6 @@ class Session:
         self.config = config
         self.console = console
         self.rules = rules_for(world, config.permadeath)
-
-    @cached_property
-    def voice(self) -> Voice | None:
-        """The narration skill's voice when this run, or else the config, has it on (D-235). Read when a step
-        first needs it, so a broken file stops the steps that narrate and no other."""
-        tid = self.db.latest_timeline()
-        try:
-            return load_voice() if self.new_voice(self.db.load_state(tid) if tid else None) else None
-        except VoiceError as exc:
-            raise SessionError(str(exc)) from exc
-
-    def new_voice(self, state: GameState | None) -> bool:
-        """Whether the run is told in the new voice: its own choice, or the config's when it made none."""
-        chosen = state.voice if state else None
-        return self.config.adventure_voice if chosen is None else chosen == "new"
 
     # Files beside the database.
 
@@ -886,7 +869,6 @@ class Session:
         self, player_input: str, option: int | None, order: str | None = None, trait: str | None = None
     ) -> None:
         self.no_pending()
-        _ = self.voice  # A voice that cannot be read stops the turn before anything is saved or rolled.
         if order is not None:  # The page sends an order with the player's next move (MF.S6).
             self.companion_step(order)
         tid = self.timeline()
@@ -1051,16 +1033,12 @@ class Session:
         out(escape(violence_line(state, self.config.violence)))
         if offered := offers_line(state, pending.player_input):
             out(escape(offered))
-        if talk := gods_talk(self.voice, due, pending.player_input, fitted.recent):
+        if talk := gods_talk(due, pending.player_input, fitted.recent):
             out(escape(talk))
         assert self.world.data is not None
-        if people := people_talk(
-            self.voice, state, self.world.data, pending.player_input, fitted.recent, pending.turn
-        ):
+        if people := people_talk(state, self.world.data, pending.player_input, fitted.recent, pending.turn):
             out(escape(people))
-        end = reminder(
-            fitted.recent, self.voice, state=state, turn=pending.turn, scenes=self.last_scenes(pending)
-        )
+        end = reminder(fitted.recent, scenes=self.last_scenes(pending))
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(end)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -1069,7 +1047,7 @@ class Session:
         self.next_step(pending, run, scribe=True)
 
     def last_scenes(self, pending: Pending) -> list[str]:
-        """The last scenes that stand, for the habits check: the brief itself shows fewer (MV.S2)."""
+        """The last scenes that stand, to say how they closed: the brief itself shows fewer (D-235)."""
         return [prose for _, _, prose in self.db.recent_turn_rows(pending.timeline, HABIT_SCENES)]
 
     def fit(self, pending: Pending, state: GameState) -> budget.Fit:
@@ -1087,7 +1065,6 @@ class Session:
             self.config.violence,
             recent,
             turn=pending.turn,
-            voice=self.voice,
             scenes=self.last_scenes(pending),
         )
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
@@ -1159,7 +1136,7 @@ class Session:
             out("Step: `session tool set_trial --file data/tool.json`, then the prose.")
             return
         if pending.narration is None:
-            if notes := trial_notes(run.sim, self.voice):
+            if notes := trial_notes(run.sim):
                 out(escape(notes))
             if names:
                 referee = referee_prompt(run.sim.state, pending.player_input, moved=bool(run.moves))
@@ -1454,11 +1431,10 @@ class Session:
                 f"Nothing was committed. Fix {calls_file.name} (keep the calls that were not named) and run "
                 "the same `session finish` again."
             )
-        fight = self.db.load_state(pending.timeline).fight is not None
         self.commit(pending)
         self.mark_used(calls_file)
         words = scene_words(self.db.last_scene(pending.timeline))
-        self.console.print(length_line(words, fight=fight, voiced=self.voice is not None))
+        self.console.print(length_line(words))
 
     def commit(self, pending: Pending | None = None) -> None:
         pending = pending or self.need_pending()
@@ -1947,7 +1923,6 @@ class Session:
         pending = self.need_pending()
         if not pending.waiting:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
-        _ = self.voice  # As in `begin`.
         if pending.trial_out:
             self.trial_way_out(pending.trial_out)
             return
@@ -2256,7 +2231,6 @@ class Session:
         if tid is None or not self.db.load_state(tid).created:
             self.console.print("No character yet. See `session setup`, then `session create`.")
             return
-        self.console.print(self.voice_line(self.db.load_state(tid)))
         pending = self.load_pending()
         last = self.db.last_scene(tid)
         if last:
@@ -2340,26 +2314,7 @@ class Session:
         """`session set <setting> <value>`: one of the player's own settings, between turns."""
         if value not in (known := PLAYER_SETTINGS[setting]):
             raise SessionError(f"{setting} takes one of {', '.join(known)}.")
-        self.set_violence(value) if setting == "violence" else self.set_voice(value)
-
-    def set_voice(self, voice: str) -> None:
-        """`session set voice new|today`: this run's narrator, from the next turn on (D-235)."""
-        self.no_pending()
-        sim = self.command_sim()
-        if voice == "new":
-            try:
-                load_voice()  # A voice that cannot be read is never switched on.
-            except VoiceError as exc:
-                raise SessionError(str(exc)) from exc
-        if sim.state.voice != voice:
-            sim.emit("settings_set", {"voice": voice})
-            self.commit_commands(sim)
-        self.console.print(self.voice_line(sim.state))
-
-    def voice_line(self, state: GameState) -> str:
-        """Which voice tells this run. One thread may play runs in either, so it says when to read again."""
-        name = "the new one" if self.new_voice(state) else "today's"
-        return f"The narrator's voice here is {name}. Run `session prompt` if you last read it for the other."
+        self.set_violence(value)
 
     def set_violence(self, level: str) -> None:
         """`session set violence <level>`: the narrator is told from the next turn on (ENG-14)."""
@@ -2600,7 +2555,6 @@ class Session:
     def open_trial(self, pending: Pending, state: GameState) -> None:
         """A turn that waits for the player's go on its card, and is then told as any other."""
         self.ready_state(pending.timeline, state)
-        _ = self.voice  # As in `begin`.
         pending.turn = self.db.last_turn(pending.timeline) + 1
         run = self.replay(pending)
         self.save_pending(pending)
@@ -3351,7 +3305,6 @@ class Session:
                 f"{left.name} is retired in this save, and `session retire undo` reaches only its newest "
                 "character, so they could not be picked up again. Tell the player, then add --leave-retired."
             )
-        voice = args.voice or (self.db.load_state(tid).voice if tid else None)  # A reroll keeps the voice.
         came = None
         if args.past:
             came = self.past_found().ended.get(args.past)
@@ -3374,11 +3327,9 @@ class Session:
         chosen = {"permadeath": permadeath, "violence": args.violence or self.config.violence}
         if args.quick:
             chosen = dict(quick_start.SETTINGS)
-        self.make(tid, choices, chosen | ({"voice": voice} if voice else {}), came, settle=bool(args.quick))
+        self.make(tid, choices, chosen, came, settle=bool(args.quick))
         if args.unwritten:
             self.console.print(UNWRITTEN_WARNING)
-        if voice:
-            self.console.print(self.voice_line(self.state()))
         self.console.print("Next: `session begin` with no text plays the opening.")
 
     def make(
@@ -3453,7 +3404,7 @@ class Session:
         if hand is not None and not 0 <= hand < len(hands):
             raise SessionError(f"There are Talent offers 0 to {len(hands) - 1}.")
         state = self.db.load_state(tid)
-        kept = {"permadeath": state.permadeath, "violence": state.violence, "voice": state.voice}
+        kept = {"permadeath": state.permadeath, "violence": state.violence}
         met = (e["payload"] for e in self.db.events(tid) if e["type"] == "past_character_set")
         came = next((PastRecord(**p) for p in met), None)
         seed = reroll_seeds(self.db.seed(tid), number)[-1]
@@ -3466,7 +3417,7 @@ class Session:
     def prompt(self) -> None:
         """The fixed rules, and then all that lasts in this run. It starts the narrator's sitting: the
         briefs after it tell only what is new (MF17.S3)."""
-        system, _ = assemble(self.state(), self.world, [], "", voice=self.voice)
+        system, _ = assemble(self.state(), self.world, [], "")
         for block in system:
             self.console.print(escape(block["text"]), soft_wrap=True)
         sitting = self.sitting(self.timeline())
@@ -3619,7 +3570,6 @@ def add_parser(sub: Any) -> None:
     )
     create.add_argument("--permadeath", choices=("on", "off"), help="on: the first death is final (ENG-14)")
     create.add_argument("--violence", choices=VIOLENCE_LEVELS, help="how wounds are told (ENG-14)")
-    create.add_argument("--voice", choices=PLAYER_SETTINGS["voice"], help="the narrator's voice (D-235)")
     create.add_argument("--past", help="an ended character from another game, as `session setup` lists them")
     create.add_argument(
         "--leave-retired", action="store_true", help="with --fresh: the retired character here stays retired"
@@ -3630,7 +3580,7 @@ def add_parser(sub: Any) -> None:
     again.add_argument("number", type=int)
     again.add_argument("of", help="the character it rerolls, as the page's message names it")
     again.add_argument("--talents", type=int, help="keep this Talent offer, by its number (D-246)")
-    settings = steps.add_parser("set", help="change violence or the narrator's voice between turns")
+    settings = steps.add_parser("set", help="change how wounds are told between turns")
     settings.add_argument("setting", choices=tuple(PLAYER_SETTINGS))
     settings.add_argument("value", choices=[v for known in PLAYER_SETTINGS.values() for v in known])
     tap = steps.add_parser("tap", help="play a message from the page, whole, in one step (MF17.S1)")
