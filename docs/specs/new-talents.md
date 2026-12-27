@@ -21,6 +21,7 @@
 2. The same Talent may grow at both levels, the second time in its other way.
 3. A way gives a new use or takes away a limit. **No way gives a second use of a Talent that saves a fight** (Take the Hit, Cornered Wolf, Stubborn Heart): measured alone at Level 9, a second use added 10 to 13 points of wins.
 4. Legendary Talents do not grow yet. What a Talent gains at Tiers 2 to 7 stays as it is until the Tier 2 round.
+5. When one turn brings Levels 3 and 4 together, the engine takes both picks in one move, the Talent first, so the Talent just chosen can be the one that grows (asked for by S6a's page, D-256 "S6a, for the build").
 
 ## Turned down: Take the Hit
 
