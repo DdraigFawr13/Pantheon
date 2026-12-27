@@ -25,7 +25,7 @@ from pantheon.engine import (
 from pantheon.engine.branches import sized_rarity
 from pantheon.engine.checks import Outcome
 from pantheon.engine.oaths import strongest
-from pantheon.engine.state import AWAY, Fight, Foe, GameState
+from pantheon.engine.state import AWAY, UNIQUE_OPEN, Fight, Foe, GameState
 from pantheon.engine.talents_held import Held, one, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
@@ -301,7 +301,12 @@ def strike_plus(state: GameState, data: GameData, skill: Skill | None) -> int:
 def guarding(data: GameData, foe: Foe) -> bool:
     """A foe's guard intent takes a hit off attacks, unless it is held or shaken, or it was foreseen (MP3)."""
     guards = next(i for i in data.combat.intents if i.id == foe.intent).guards
-    return bool(guards) and not foe.foiled and not has_effect(data, foe, "no_blow", "no_guard")
+    return (
+        bool(guards)
+        and not foe.foiled
+        and not foe.own.get(UNIQUE_OPEN)
+        and not has_effect(data, foe, "no_blow", "no_guard")
+    )
 
 
 def blow_cut(data: GameData, foe: Foe) -> int:

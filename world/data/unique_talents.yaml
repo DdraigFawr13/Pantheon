@@ -1,0 +1,467 @@
+# The parts of a unique Talent, one Talent for each character (docs/specs/unique-talents.md, D-261, MF18.S11d).
+# A Talent is a moment (after "When", in a fight), a change (after "then"), and a gift (after "Once a day you can",
+# outside fights), each from the character's own affinities. Its name is the moment's and the change's.
+# `often`: the moment comes often. `strong`: the change does a lot. Both together work once a fight.
+# What a part does is code: engine/unique/moments.py and engine/unique/changes.py, by its id.
+dealt: false  # Until MF18.S11e, no player is dealt one: a new character starts with an ordinary Talent.
+# Pairs, as "moment change". `taken`: the game uses the name already. The other two are from the fights played
+# (docs/playtests/unique-talents-build-2026-12-27.md): `once` works once a fight, as it brought over 10 more wins
+# in 100, and `never` is not dealt: over 10 even so, or under 3 at every Level.
+taken: [still mountain, grave step, grave bond, last spark, radiant edge, vengeful shield]
+once: [
+  awaited dawn, awaited double, awaited ember, awaited impact, awaited mountain, awaited pocket,
+  awaited rewind, awaited seed, awaited shadow, awaited vision, awaited visitor, called ember,
+  called mountain, called pocket, called visitor, costly ember, costly glare, costly shadow,
+  costly vision, distant cure, distant double, distant ember, distant mountain, distant visitor,
+  fading cure, feigned bond, feigned double, feigned ember, feigned return, feigned shield, feigned spark,
+  firm double, firm impact, firm mountain, firm pocket, firm step, firm throw, firm vision, firm visitor,
+  flowing mountain, foreseen bond, foreseen double, foreseen dune, foreseen echo, foreseen mountain,
+  foreseen return, foreseen shade, foreseen wall, foreseen wonder, hunting mountain, inventive dune,
+  inventive dust, inventive echo, inventive throw, inventive wall, last impact, last visitor, loud double,
+  loud dune, loud ember, loud mountain, loud pocket, loud rewind, loud shadow, loud vision,
+  outnumbered double, outnumbered dune, outnumbered ember, outnumbered gust, outnumbered mountain,
+  outnumbered return, outnumbered shield, outnumbered wall, patient mountain, practised dawn,
+  practised ember, practised favour, practised glare, practised howl, practised impact, practised roots,
+  practised shield, practised throw, practised weight, practised wonder, prepared arrival, prepared echo,
+  prepared wall, promised mountain, radiant mask, radiant mountain, radiant vision, radiant visitor,
+  rebounding dawn, rebounding double, rebounding dune, rebounding ember, rebounding glare,
+  rebounding mountain, rebounding roots, rebounding shadow, rebounding shield, rebounding spark,
+  rebounding throw, rebounding wonder, renewed mountain, sinking arrival, sinking glare, sinking howl,
+  sinking impact, sinking roots, sinking shadow, sinking throw, sinking wall, sly cure, sly mask,
+  sly mountain, steadfast dune, steadfast mountain, still arrival, still dune, still vision,
+  surprising glare, surprising wonder, unbroken cure, unbroken dawn, unbroken double, unbroken dune,
+  unbroken echo, unbroken ember, unbroken favour, unbroken glare, unbroken hourglass, unbroken impact,
+  unbroken lullaby, unbroken pocket, unbroken rewind, unbroken roots, unbroken shade, unbroken shadow,
+  unbroken shield, unbroken step, unbroken throw, unbroken wall, unbroken weight, unbroken wonder,
+  untouched visitor, wayward arrival, wayward dune, wayward mountain, wearing rewind, wearing visitor,
+]
+never: [
+  awaited bargain, awaited cure, awaited current, awaited keepsake, awaited mask, awaited memory,
+  awaited shade, awaited step, awaited thorns, awaited whirl, bitter bargain, bitter blaze, bitter bond,
+  bitter current, bitter door, bitter edge, bitter fangs, bitter ghost, bitter howl, bitter keepsake,
+  bitter leash, bitter memory, bitter refrain, bitter seed, bitter thirst, bitter thorns, bitter venom,
+  bitter whirl, bristling bargain, bristling chain, bristling cure, bristling current, bristling ember,
+  bristling keepsake, bristling mask, bristling memory, bristling mountain, bristling pocket,
+  bristling shadow, bristling thorns, bristling vision, bristling visitor, called bargain, called current,
+  called fangs, called keepsake, called mask, called memory, called thorns, coiled bargain, coiled bond,
+  coiled current, coiled hourglass, coiled keepsake, coiled memory, coiled refrain, coiled thorns,
+  coiled venom, coiled whirl, costly bargain, costly current, costly keepsake, costly mask, costly memory,
+  costly mountain, costly thorns, costly visitor, daring bargain, daring blaze, daring bond, daring chain,
+  daring current, daring door, daring dust, daring edge, daring fangs, daring ghost, daring hourglass,
+  daring keepsake, daring leash, daring memory, daring reflection, daring return, daring roots,
+  daring spark, daring thirst, daring thorns, daring thought, daring tool, daring venom, daring wall,
+  daring whirl, daring wonder, distant bargain, distant current, distant door, distant hourglass,
+  distant keepsake, distant leash, distant memory, distant spark, distant thorns, distant whirl,
+  eager arrival, eager bargain, eager blaze, eager bond, eager chain, eager current, eager dawn,
+  eager door, eager dune, eager echo, eager edge, eager fangs, eager formula, eager ghost, eager gust,
+  eager hourglass, eager howl, eager keepsake, eager leash, eager lullaby, eager memory, eager pocket,
+  eager reflection, eager refrain, eager return, eager roots, eager shield, eager spark, eager thirst,
+  eager thorns, eager thought, eager throw, eager tool, eager venom, eager wall, eager weight,
+  eager whirl, eager wonder, empty arrival, empty bargain, empty blaze, empty bond, empty chain,
+  empty current, empty dawn, empty door, empty dune, empty dust, empty echo, empty edge, empty ember,
+  empty fangs, empty favour, empty formula, empty ghost, empty glare, empty gust, empty hourglass,
+  empty howl, empty keepsake, empty leash, empty lullaby, empty mask, empty memory, empty mountain,
+  empty reflection, empty refrain, empty return, empty rewind, empty roots, empty seed, empty shade,
+  empty shadow, empty shield, empty spark, empty step, empty thirst, empty thorns, empty thought,
+  empty throw, empty tool, empty venom, empty wall, empty weight, empty whirl, empty wonder,
+  fading bargain, fading bond, fading chain, fading current, fading door, fading fangs, fading hourglass,
+  fading keepsake, fading leash, fading memory, fading reflection, fading return, fading shield,
+  fading spark, fading thirst, fading thorns, fading venom, fading whirl, feigned bargain, feigned chain,
+  feigned current, feigned fangs, feigned glare, feigned impact, feigned keepsake, feigned mask,
+  feigned memory, feigned mountain, feigned pocket, feigned vision, feigned visitor, festering bargain,
+  festering blaze, festering current, festering dawn, festering door, festering fangs, festering ghost,
+  festering hourglass, festering howl, festering keepsake, festering leash, festering memory,
+  festering reflection, festering refrain, festering return, festering shield, festering spark,
+  festering thirst, festering thorns, festering thought, festering tool, festering venom, festering whirl,
+  fierce bargain, fierce current, fierce door, fierce fangs, fierce hourglass, fierce keepsake,
+  fierce leash, fierce mask, fierce memory, fierce refrain, fierce thorns, fierce venom, fierce whirl,
+  firm bargain, firm current, firm keepsake, firm leash, firm mask, firm memory, firm shield, firm thorns,
+  flowing bargain, flowing cure, flowing current, flowing impact, flowing keepsake, flowing mask,
+  flowing memory, flowing pocket, flowing thorns, flowing vision, flowing whirl, focused bargain,
+  focused blaze, focused bond, focused current, focused door, focused fangs, focused formula,
+  focused hourglass, focused howl, focused keepsake, focused leash, focused lullaby, focused memory,
+  focused reflection, focused return, focused rewind, focused shield, focused spark, focused thirst,
+  focused thorns, focused thought, focused tool, focused venom, focused wall, focused whirl,
+  focused wonder, foreseen arrival, foreseen bargain, foreseen current, foreseen ember, foreseen impact,
+  foreseen keepsake, foreseen mask, foreseen memory, foreseen pocket, foreseen visitor, grave bargain,
+  grave blaze, grave chain, grave current, grave door, grave dune, grave echo, grave edge, grave fangs,
+  grave favour, grave formula, grave ghost, grave gust, grave hourglass, grave howl, grave keepsake,
+  grave leash, grave memory, grave reflection, grave refrain, grave return, grave roots, grave seed,
+  grave shield, grave spark, grave thirst, grave thorns, grave thought, grave throw, grave venom,
+  grave weight, grave whirl, grave wonder, headlong bargain, headlong current, headlong formula,
+  headlong keepsake, headlong memory, headlong reflection, headlong thorns, headlong whirl,
+  hunting bargain, hunting blaze, hunting current, hunting door, hunting keepsake, hunting leash,
+  hunting memory, hunting return, hunting thorns, hunting venom, hunting whirl, inventive arrival,
+  inventive bargain, inventive chain, inventive cure, inventive current, inventive ember,
+  inventive favour, inventive glare, inventive impact, inventive keepsake, inventive mask,
+  inventive memory, inventive mountain, inventive pocket, inventive rewind, inventive shade,
+  inventive shadow, inventive step, inventive thorns, inventive vision, inventive visitor,
+  inventive weight, kind bargain, kind current, kind fangs, kind howl, kind keepsake, kind leash,
+  kind mask, kind memory, kind refrain, kind thorns, kind tool, kind venom, kind whirl, last bargain,
+  last current, last door, last fangs, last keepsake, last leash, last mask, last memory, last thirst,
+  last thorns, last thought, last venom, last whirl, late bargain, late chain, late current, late door,
+  late edge, late fangs, late formula, late ghost, late hourglass, late keepsake, late leash, late memory,
+  late reflection, late return, late roots, late shield, late spark, late thorns, late thought, late tool,
+  late venom, late whirl, layered bargain, layered blaze, layered current, layered edge, layered fangs,
+  layered formula, layered keepsake, layered leash, layered memory, layered reflection, layered refrain,
+  layered thorns, layered venom, layered whirl, loud bargain, loud current, loud door, loud keepsake,
+  loud mask, loud memory, loud thorns, loud venom, loud visitor, lying arrival, lying bargain,
+  lying blaze, lying bond, lying chain, lying cure, lying current, lying dawn, lying door, lying double,
+  lying dune, lying dust, lying echo, lying edge, lying ember, lying fangs, lying favour, lying formula,
+  lying ghost, lying glare, lying gust, lying hourglass, lying howl, lying impact, lying keepsake,
+  lying leash, lying lullaby, lying mask, lying memory, lying mountain, lying pocket, lying reflection,
+  lying refrain, lying return, lying rewind, lying roots, lying seed, lying shade, lying shadow,
+  lying shield, lying spark, lying step, lying thirst, lying thorns, lying thought, lying throw,
+  lying tool, lying venom, lying vision, lying visitor, lying wall, lying weight, lying whirl,
+  lying wonder, measured bargain, measured blaze, measured bond, measured current, measured door,
+  measured echo, measured edge, measured fangs, measured ghost, measured gust, measured hourglass,
+  measured keepsake, measured leash, measured memory, measured refrain, measured return, measured roots,
+  measured seed, measured shield, measured thirst, measured thorns, measured venom, measured visitor,
+  measured whirl, merciful arrival, merciful bargain, merciful blaze, merciful bond, merciful chain,
+  merciful cure, merciful current, merciful dawn, merciful door, merciful double, merciful dune,
+  merciful dust, merciful echo, merciful edge, merciful ember, merciful fangs, merciful favour,
+  merciful formula, merciful ghost, merciful glare, merciful gust, merciful hourglass, merciful howl,
+  merciful impact, merciful keepsake, merciful leash, merciful lullaby, merciful mask, merciful memory,
+  merciful mountain, merciful pocket, merciful reflection, merciful refrain, merciful return,
+  merciful rewind, merciful roots, merciful seed, merciful shade, merciful shadow, merciful shield,
+  merciful spark, merciful step, merciful thirst, merciful thorns, merciful thought, merciful throw,
+  merciful tool, merciful venom, merciful vision, merciful visitor, merciful wall, merciful weight,
+  merciful whirl, merciful wonder, outnumbered bargain, outnumbered chain, outnumbered current,
+  outnumbered impact, outnumbered keepsake, outnumbered mask, outnumbered memory, outnumbered visitor,
+  patient bargain, patient blaze, patient bond, patient current, patient door, patient edge,
+  patient fangs, patient gust, patient hourglass, patient keepsake, patient leash, patient memory,
+  patient reflection, patient refrain, patient return, patient roots, patient spark, patient thirst,
+  patient thorns, patient thought, patient throw, patient tool, patient venom, patient wall,
+  patient whirl, plain arrival, plain bargain, plain blaze, plain bond, plain chain, plain cure,
+  plain current, plain dawn, plain door, plain dune, plain dust, plain echo, plain edge, plain ember,
+  plain fangs, plain favour, plain formula, plain ghost, plain glare, plain gust, plain hourglass,
+  plain howl, plain impact, plain keepsake, plain leash, plain lullaby, plain memory, plain mountain,
+  plain pocket, plain reflection, plain refrain, plain return, plain rewind, plain roots, plain seed,
+  plain shade, plain shadow, plain shield, plain spark, plain step, plain thirst, plain thorns,
+  plain thought, plain throw, plain tool, plain venom, plain visitor, plain wall, plain weight,
+  plain whirl, plain wonder, practised arrival, practised bargain, practised chain, practised cure,
+  practised current, practised double, practised keepsake, practised lullaby, practised mask,
+  practised memory, practised mountain, practised pocket, practised rewind, practised seed,
+  practised shade, practised shadow, practised step, practised thorns, practised vision,
+  practised visitor, prepared bargain, prepared chain, prepared cure, prepared current, prepared fangs,
+  prepared glare, prepared keepsake, prepared lullaby, prepared memory, prepared thorns, prepared vision,
+  prepared visitor, prepared whirl, promised bargain, promised bond, promised current, promised door,
+  promised dune, promised fangs, promised formula, promised hourglass, promised keepsake, promised leash,
+  promised memory, promised reflection, promised return, promised thirst, promised thorns, promised venom,
+  promised whirl, promised wonder, radiant bargain, radiant current, radiant keepsake, radiant memory,
+  radiant thorns, radiant venom, rebounding arrival, rebounding bargain, rebounding cure,
+  rebounding current, rebounding impact, rebounding keepsake, rebounding mask, rebounding memory,
+  rebounding pocket, rebounding refrain, rebounding rewind, rebounding vision, rebounding visitor,
+  renewed bargain, renewed current, renewed door, renewed fangs, renewed hourglass, renewed keepsake,
+  renewed leash, renewed mask, renewed memory, renewed thirst, renewed thorns, renewed thought,
+  renewed tool, renewed whirl, restless bargain, restless current, restless formula, restless keepsake,
+  restless memory, restless reflection, restless thorns, restless whirl, sinking bargain, sinking current,
+  sinking keepsake, sinking mask, sinking memory, sinking mountain, sinking pocket, sinking rewind,
+  sinking step, sinking vision, sinking visitor, sly bargain, sly current, sly door, sly fangs,
+  sly keepsake, sly leash, sly memory, sly refrain, sly thorns, sly whirl, spotless bargain,
+  spotless bond, spotless current, spotless dawn, spotless door, spotless edge, spotless fangs,
+  spotless formula, spotless ghost, spotless keepsake, spotless leash, spotless memory,
+  spotless reflection, spotless return, spotless roots, spotless spark, spotless thirst, spotless thorns,
+  spotless venom, spotless whirl, steadfast bargain, steadfast current, steadfast echo, steadfast ember,
+  steadfast impact, steadfast keepsake, steadfast leash, steadfast mask, steadfast memory,
+  steadfast thorns, steadfast visitor, steadfast whirl, still bargain, still blaze, still bond,
+  still current, still dawn, still door, still edge, still fangs, still keepsake, still leash,
+  still memory, still refrain, still thirst, still thorns, still thought, still venom, still whirl,
+  sudden bargain, sudden blaze, sudden bond, sudden current, sudden dawn, sudden door, sudden dune,
+  sudden dust, sudden echo, sudden edge, sudden fangs, sudden formula, sudden ghost, sudden gust,
+  sudden hourglass, sudden howl, sudden keepsake, sudden leash, sudden lullaby, sudden memory,
+  sudden reflection, sudden refrain, sudden return, sudden roots, sudden shade, sudden shield,
+  sudden spark, sudden thirst, sudden thorns, sudden thought, sudden tool, sudden venom, sudden wall,
+  sudden weight, sudden whirl, sudden wonder, surprising bargain, surprising chain, surprising cure,
+  surprising current, surprising double, surprising echo, surprising ember, surprising favour,
+  surprising keepsake, surprising lullaby, surprising mask, surprising memory, surprising mountain,
+  surprising pocket, surprising rewind, surprising seed, surprising shade, surprising shadow,
+  surprising step, surprising thorns, surprising vision, surprising visitor, surprising wall,
+  unbroken arrival, unbroken bargain, unbroken current, unbroken mask, unbroken memory, unbroken mountain,
+  unbroken vision, unbroken visitor, unmoved bargain, unmoved current, unmoved door, unmoved fangs,
+  unmoved hourglass, unmoved keepsake, unmoved leash, unmoved memory, unmoved return, unmoved shield,
+  unmoved thirst, unmoved thorns, unmoved venom, unmoved whirl, untouched bargain, untouched current,
+  untouched door, untouched fangs, untouched hourglass, untouched keepsake, untouched leash,
+  untouched memory, untouched roots, untouched thorns, untouched venom, untouched whirl, varied bargain,
+  varied current, varied door, varied edge, varied fangs, varied ghost, varied keepsake, varied leash,
+  varied memory, varied refrain, varied roots, varied seed, varied thirst, varied thorns, varied venom,
+  varied whirl, vengeful bargain, vengeful blaze, vengeful current, vengeful door, vengeful edge,
+  vengeful fangs, vengeful ghost, vengeful gust, vengeful hourglass, vengeful keepsake, vengeful leash,
+  vengeful memory, vengeful shade, vengeful thirst, vengeful thorns, vengeful thought, vengeful venom,
+  vengeful whirl, wayward bargain, wayward cure, wayward current, wayward double, wayward ember,
+  wayward impact, wayward keepsake, wayward mask, wayward memory, wayward rewind, wayward seed,
+  wayward thorns, wayward vision, wayward visitor, wearing bargain, wearing cure, wearing current,
+  wearing echo, wearing ember, wearing keepsake, wearing memory, wearing pocket, wearing thorns,
+  wearing vision,
+]
+affinities:
+  growth:
+    moments:
+      - {id: patient, name: Patient, text: "you end a turn without using a skill", often: true}
+      - {id: practised, name: Practised, text: "you use a skill for the second time in a fight"}
+    changes:
+      - {id: seed, name: Seed, text: "you plant a copy of the last skill you used. Two turns later it goes off by itself, and it costs nothing.", strong: true}
+      - {id: roots, name: Roots, text: "roots hold a foe you choose. It can't attack, block or run next turn. An elite still attacks, for half damage.", strong: true}
+    gifts:
+      - "touch something made of wood, and it grows into the shape you need, such as a step, a handle or a peg"
+      - "ask a plant who came past it last"
+  life:
+    moments:
+      - {id: kind, name: Kind, text: "you heal yourself or somebody else", often: true}
+      - {id: merciful, name: Merciful, text: "a foe gives up or runs away"}
+    changes:
+      - {id: return, name: Return, text: "all the HP you lose next turn comes back one turn later, if you are still standing."}
+      - {id: thorns, name: Thorns, text: "your next healing also hurts a foe you choose, for twice the amount."}
+    gifts:
+      - "put a hand on somebody and know what ails them, in body or heart"
+      - "wake a sleeping animal or person, and they are glad to see you"
+  storm:
+    moments:
+      - {id: coiled, name: Coiled, text: "you attack right after a turn in which you blocked", often: true}
+      - {id: sudden, name: Sudden, text: "your attack succeeds on the first turn of a fight"}
+    changes:
+      - {id: step, name: Step, text: "you get a second move next turn.", strong: true}
+      - {id: spark, name: Spark, text: "your next attack also hits every other foe, for full damage."}
+    gifts:
+      - "call one clap of thunder out of a clear sky, anywhere you can see"
+      - "know who in the room is most afraid"
+  tide:
+    moments:
+      - {id: untouched, name: Untouched, text: "a foe attacks you and you lose no HP", often: true}
+      - {id: empty, name: Empty, text: "your mana falls below a quarter for the first time in a fight"}
+    changes:
+      - {id: current, name: Current, text: "you may move every mark on you, or on one foe, to a foe you choose."}
+      - {id: reflection, name: Reflection, text: "your next skill counts as any affinity you name, and leaves that affinity's mark."}
+    gifts:
+      - "look into a cup of water and see the place it was drawn from"
+      - "slip through a gap as narrow as your hand"
+  frost:
+    moments:
+      - {id: still, name: Still, text: "you block two turns in a row", often: true}
+      - {id: layered, name: Layered, text: "you put a second mark on the same foe"}
+    changes:
+      - {id: echo, name: Echo, text: "next turn repeats this one. Every foe does exactly what it did this turn, and your move of this turn comes back at half strength, on top of the new one you make.", strong: true}
+      - {id: keepsake, name: Keepsake, text: "the last skill you used is kept on ice. You may use it once more in this fight, with no price and no wait.", strong: true}
+    gifts:
+      - "stop one small thing where it is, such as a falling cup, until you let it go"
+      - "keep the last words said in a room, and hear them again when you like"
+  shadow:
+    moments:
+      - {id: sly, name: Sly, text: "you attack a foe that isn't attacking anybody that turn", often: true}
+      - {id: lying, name: Lying, text: "one of your tricks works on a foe"}
+    changes:
+      - {id: shadow, name: Shadow, text: "the foes lose sight of you. None of them attacks you next turn. A foe on its own still attacks, but does half damage for two turns.", strong: true}
+      - {id: mask, name: Mask, text: "a foe you choose takes another foe for you, and its next attack hits that one. If there is no other foe, its next attack does half damage."}
+    gifts:
+      - "leave your shadow standing where you were. From behind, people take it for you"
+      - "listen through any shadow you can see, for one minute"
+  death:
+    moments:
+      - {id: grave, name: Grave, text: "a foe falls"}
+      - {id: last, name: Last, text: "you fall below half HP for the first time in a fight"}
+    changes:
+      - {id: shade, name: Shade, text: "a shade stands in front of you and takes the next attack meant for you.", strong: true}
+      - {id: bargain, name: Bargain, text: "next turn you may pay for a skill with HP instead of mana. A foe you hit with it also loses twice the HP you paid."}
+    gifts:
+      - "ask something dead one question that it can answer with yes or no"
+      - "touch a thing and know if somebody died holding it"
+  iron:
+    moments:
+      - {id: unbroken, name: Unbroken, text: "you block a heavy attack"}
+      - {id: plain, name: Plain, text: "you hit with a plain attack", often: true}
+    changes:
+      - {id: edge, name: Edge, text: "the damage of the last attack made on you, blocked or not, is added to your next attack, up to twice its usual damage."}
+      - {id: shield, name: Shield, text: "your next block can't fail."}
+    gifts:
+      - "hold a lock or a blade and learn whose hand was on it last"
+      - "bend cold metal like wax, for as long as you hold your breath"
+  flame:
+    moments:
+      - {id: fierce, name: Fierce, text: "you hit a foe and lose HP on the same turn", often: true}
+      - {id: eager, name: Eager, text: "you attack on both of the first two turns of a fight"}
+    changes:
+      - {id: blaze, name: Blaze, text: "you may burn away one of your skills until the fight is over. If you do, your next attack does twice its usual damage.", strong: true}
+      - {id: ember, name: Ember, text: "you get an ember. On any later turn, in this fight or another one, you may throw it on top of your move: the foe loses three quarters of what a plain attack does. You can hold three."}
+    gifts:
+      - "light or put out every candle, lamp and fire in sight with one breath"
+      - "stand close to somebody and warm their anger up, or cool it down"
+  wind:
+    moments:
+      - {id: restless, name: Restless, text: "you attack a different foe from the one you attacked last", often: true}
+      - {id: wayward, name: Wayward, text: "your attack fails", often: true}
+    changes:
+      - {id: gust, name: Gust, text: "your next turn gets a second chance. If your move fails, you may make a different one at once, and the first one costs nothing."}
+      - {id: whirl, name: Whirl, text: "next turn, if your attack succeeds, you may attack another foe as well, and go on until you miss or have attacked each foe once. If there is only one foe, you may attack it twice."}
+    gifts:
+      - "open or shut every door and window of a house at once"
+      - "whisper something, and the wind takes it to one person you know, wherever they are"
+  stone:
+    moments:
+      - {id: steadfast, name: Steadfast, text: "a heavy attack hurts you and you are still standing", often: true}
+      - {id: unmoved, name: Unmoved, text: "you do exactly what you did last turn, and it succeeds", often: true}
+    changes:
+      - {id: mountain, name: Mountain, text: "you are as hard to hurt as a mountain. For the next two turns, no attack can take more than a tenth of your HP."}
+      - {id: weight, name: Weight, text: "a foe you choose becomes too heavy to move. It does nothing next turn. What it was about to do, it does the turn after.", strong: true}
+    gifts:
+      - "lay your hand on a wall and know who built it, and if they hid something in it"
+      - "stand still, and nobody can move you from that place until you take a step"
+  beast:
+    moments:
+      - {id: hunting, name: Hunting, text: "you hit a foe and leave it with less than half its HP", often: true}
+      - {id: bristling, name: Bristling, text: "you lose HP for the first time in a fight"}
+    changes:
+      - {id: howl, name: Howl, text: "every foe hears you howl. Next turn, a foe with less than half its HP is too afraid to attack, and any other attacks for half damage.", strong: true}
+      - {id: fangs, name: Fangs, text: "your next attack can't miss. If you roll too low, it still does three quarters of its damage.", strong: true}
+    gifts:
+      - "smell a person and know where they have been since yesterday"
+      - "see through the eyes of an animal nearby, for one minute"
+  light:
+    moments:
+      - {id: radiant, name: Radiant, text: "one of your rolls in a fight is a triumph", often: true}
+      - {id: spotless, name: Spotless, text: "you hit a foe while you have all your HP", often: true}
+    changes:
+      - {id: dawn, name: Dawn, text: "it is a new day for you. All your skills are ready again, every harmful effect on you ends, and you heal a sixth of your HP.", strong: true}
+      - {id: glare, name: Glare, text: "you are too bright to look at. Attacks on you next turn do half damage, and each foe that attacks you then can't attack on the turn after. A foe on its own still can, for half damage.", strong: true}
+    gifts:
+      - "read any writing, however old, burned or foreign it is"
+      - "see for one minute whether the person in front of you is telling the truth"
+  mind:
+    moments:
+      - {id: foreseen, name: Foreseen, text: "a foe does exactly what you said last turn it would do", often: true}
+      - {id: focused, name: Focused, text: "you hit the same foe with two attacks in a row", often: true}
+    changes:
+      - {id: thought, name: Thought, text: "you choose what a foe does next turn: a normal attack, a block, or no move at all while it answers one question of yours truthfully. A foe on its own can still attack, for half damage.", strong: true}
+      - {id: memory, name: Memory, text: "you may use one skill you never learned, once in this fight, with no price. It can be any Common skill of your affinities.", strong: true}
+    gifts:
+      - "hear the one word that somebody is trying hardest not to say"
+      - "call back one thing you saw, heard or read, as clearly as if it were in front of you"
+  song:
+    moments:
+      - {id: varied, name: Varied, text: "you do three different things on three turns in a row", often: true}
+      - {id: loud, name: Loud, text: "you dared a foe last turn, and now it attacks you, for a quarter more damage", often: true}
+    changes:
+      - {id: lullaby, name: Lullaby, text: "a foe you choose falls asleep for two turns. It wakes up if anything hurts it. A foe on its own only gets sleepy: its next attack does half damage.", strong: true}
+      - {id: refrain, name: Refrain, text: "once this fight, you may use the number you just rolled again for your next roll.", strong: true}
+    gifts:
+      - "make a room go silent for one minute, so that no sound gets in or out"
+      - "start a tune, and everybody who hears it hums it until evening"
+  binding:
+    moments:
+      - {id: promised, name: Promised, text: "you keep a promise: you said what you would do on two turns, and did both", often: true}
+      - {id: firm, name: Firm, text: "you put a mark on a foe", often: true}
+    changes:
+      - {id: chain, name: Chain, text: "you chain two foes together. Until one of them falls, all the HP that one loses, the other loses too. A foe on its own is chained to you: next turn it loses as much HP as it takes from you."}
+      - {id: leash, name: Leash, text: "you put a foe you choose on a leash. Next turn it can only attack if you attack it.", strong: true}
+    gifts:
+      - "tie a knot that nobody but you can undo before morning"
+      - "seal a small promise with somebody, and both of you know at once if it is broken"
+  space:
+    moments:
+      - {id: distant, name: Distant, text: "no foe attacks you for a whole turn", often: true}
+      - {id: measured, name: Measured, text: "you don't attack on the first turn of a fight"}
+    changes:
+      - {id: pocket, name: Pocket, text: "you catch the next attack that would hurt you and put it in your pocket. On any later turn of the fight you may let it out at a foe, on top of your move, for half damage.", strong: true}
+      - {id: door, name: Door, text: "a door stays open beside you. On any later turn of the fight you may stand in it after your move. Attacks on you that turn do only a third of their damage.", strong: true}
+    gifts:
+      - "put away something no bigger than a chair where nobody can find it, and take it back wherever you are"
+      - "walk to a place you have been before in half the time"
+  blood:
+    moments:
+      - {id: daring, name: Daring, text: "you hit a foe while you have less than half your HP", often: true}
+      - {id: vengeful, name: Vengeful, text: "you hit a foe that hurt you last turn", often: true}
+    changes:
+      - {id: bond, name: Bond, text: "you share your blood with a foe you choose. Next turn, for each HP you lose, it loses two."}
+      - {id: thirst, name: Thirst, text: "your next attack gives you back all the HP it takes, up to a quarter of your HP."}
+    gifts:
+      - "listen to somebody's heart and know if they are calm, afraid or in love"
+      - "leave a red thread that only you can see, from where you are to wherever you go before midnight"
+  spirit:
+    moments:
+      - {id: fading, name: Fading, text: "a mark on a foe runs out, or a foe falls with a mark on it"}
+      - {id: called, name: Called, text: "you succeed with the one skill the spirits named when the fight started"}
+    changes:
+      - {id: ghost, name: Ghost, text: "your spirit helps you next turn. If you attack then, it also blocks for you, and if you block, it also attacks for you, each at half strength."}
+      - {id: favour, name: Favour, text: "a spirit owes you a favour. Once later in this fight, when your move fails, it succeeds at a cost instead.", strong: true}
+    gifts:
+      - "ask the spirit of a place if you may stay, and nothing there troubles you until morning"
+      - "send a homeless spirit on one errand that a child could do"
+  force:
+    moments:
+      - {id: headlong, name: Headlong, text: "you hit a foe on the turn it makes a heavy attack"}
+      - {id: rebounding, name: Rebounding, text: "your block fails"}
+    changes:
+      - {id: impact, name: Impact, text: "your next attack goes through a block and does one and a half times its usual damage. If that is more than the foe has left, another foe loses the rest."}
+      - {id: throw, name: Throw, text: "you throw a foe you choose at another one. Both lose some HP, and neither can make a heavy attack next turn. A foe on its own hits the ground instead.", strong: true}
+    gifts:
+      - "push one thing as hard as ten people could"
+      - "make one thing as light as an egg or as heavy as an anvil, until you look away"
+  arcane:
+    moments:
+      - {id: costly, name: Costly, text: "you succeed with the skill that costs you the most mana", often: true}
+      - {id: flowing, name: Flowing, text: "you use a skill for the third turn in a row", often: true}
+    changes:
+      - {id: wonder, name: Wonder, text: "something happens that isn't yours. The game shows you two changes from any affinity in the world, and you choose one.", strong: true}
+      - {id: formula, name: Formula, text: "next turn you may use two skills as one move. You pay for both, roll once, and both do what they do.", strong: true}
+    gifts:
+      - "make one small impossible thing happen for a minute, such as rain that falls up or a teapot that sings"
+      - "tell an ordinary tool, such as a broom, an oar or a pen, to work by itself for an hour"
+  poison:
+    moments:
+      - {id: festering, name: Festering, text: "you hit a foe that already has a mark on it", often: true}
+      - {id: bitter, name: Bitter, text: "one of your moves in a fight succeeds at a cost", often: true}
+    changes:
+      - {id: venom, name: Venom, text: "a foe you choose is poisoned. It loses a little HP at the end of every turn, until it spends a whole turn on stopping the poison.", strong: true}
+      - {id: cure, name: Cure, text: "the next attack that would hurt you heals you instead, for a quarter as much.", strong: true}
+    gifts:
+      - "eat or drink anything without harm, and know everything that is in it"
+      - "take a headache, a craving or a bad habit away from somebody until morning"
+  sand:
+    moments:
+      - {id: sinking, name: Sinking, text: "the same foe attacks you for the third time in a fight"}
+      - {id: wearing, name: Wearing, text: "a foe drops below half its HP"}
+    changes:
+      - {id: dust, name: Dust, text: "you turn one thing on a foe you choose to dust until the fight is over: its weapon, so that its attacks do a third less damage, its shield, so that it can't block, or its boots, so that it can't run.", strong: true}
+      - {id: dune, name: Dune, text: "sand piles up in front of you and takes damage for you until it is used up. It holds an eighth of your HP each time, and new sand adds to the old."}
+    gifts:
+      - "close your hand around something small, and it crumbles to dust"
+      - "walk through dust, snow or sand and leave somebody else's footprints"
+  illusion:
+    moments:
+      - {id: feigned, name: Feigned, text: "you pretend to use a skill and pay its price for nothing, on top of your move", often: true}
+      - {id: surprising, name: Surprising, text: "you hit a foe for the first time in a fight"}
+    changes:
+      - {id: vision, name: Vision, text: "you show the foes something that isn't there. You say what it is. For two turns they watch it as well as you: their attacks do half damage, and their blocks don't stop yours.", strong: true}
+      - {id: double, name: Double, text: "a double of you moves when you do. The next two times you roll in this fight, you roll twice and keep the better one.", strong: true}
+    gifts:
+      - "make one thing you hold look like another, until somebody touches it"
+      - "show somebody, for a moment, the face they most want to see"
+  conjuring:
+    moments:
+      - {id: inventive, name: Inventive, text: "you succeed with a skill you haven't used yet in this fight", often: true}
+      - {id: prepared, name: Prepared, text: "you block an attack for the first time in a fight"}
+    changes:
+      - {id: wall, name: Wall, text: "a wall splits the fight for two turns. You choose which foes are on your side of it. The others can't reach you, and you can't reach them. A foe on its own breaks through, for half damage.", strong: true}
+      - {id: tool, name: Tool, text: "you make one thing you can name, no bigger than a door, and it stays until the fight is over. The first trick you try with it works without a roll.", strong: true}
+    gifts:
+      - "make a copy of something that fits in your hand. It falls apart at midnight"
+      - "put a broken thing back together as if it had never broken, if you have all the pieces"
+  summoning:
+    moments:
+      - {id: awaited, name: Awaited, text: "every fourth turn of a fight ends"}
+      - {id: outnumbered, name: Outnumbered, text: "two or more foes attack you on the same turn", often: true}
+    changes:
+      - {id: visitor, name: Visitor, text: "something small and strange comes to help you. Each turn it bites a foe you choose. It takes one attack for you, which you choose, and then goes home.", strong: true}
+      - {id: arrival, name: Arrival, text: "something big is on its way. It lands on a foe you choose, one, two or three turns from now, as you like. The longer it falls, the harder it lands.", strong: true}
+    gifts:
+      - "think of somebody you know, and they feel that you want them to come"
+      - "knock on something, and a polite voice tells you one thing about what is inside"
+  time:
+    moments:
+      - {id: renewed, name: Renewed, text: "a skill you had to wait for is ready again", often: true}
+      - {id: late, name: Late, text: "only one foe is left standing"}
+    changes:
+      - {id: rewind, name: Rewind, text: "your HP goes back to what it was two turns ago, if that was more.", strong: true}
+      - {id: hourglass, name: Hourglass, text: "you hand a wait to a foe. One of your skills is ready at once, and a foe you choose has to wait instead: it can't attack next turn. A foe on its own still attacks, for half damage.", strong: true}
+    gifts:
+      - "know to the minute how long something will take, or when somebody will come"
+      - "take back the last thing you said, as if you had never said it"

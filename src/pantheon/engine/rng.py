@@ -24,6 +24,7 @@ STREAMS: tuple[str, ...] = (
     "rare",
     "rival",
     "tasks",
+    "unique",  # The unique Talents that a new character is dealt (D-261).
     "world",
 )
 

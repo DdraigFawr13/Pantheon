@@ -124,8 +124,9 @@ def _writers() -> Mapping[str, Callable[[Held], Card]]:
     from pantheon.ui.cli.talent_cards_s3c import S3C
     from pantheon.ui.cli.talent_cards_s3d import S3D
     from pantheon.ui.cli.talent_cards_s5 import S5
+    from pantheon.ui.cli.unique_cards import UNIQUE
 
-    return {**KINDS, **MORE, **S5, **TALENTS, **S3C, **S3D}
+    return {**KINDS, **MORE, **S5, **TALENTS, **S3C, **S3D, **UNIQUE}
 
 
 def talent_card(state: GameState, data: GameData, talent: Talent) -> Card:

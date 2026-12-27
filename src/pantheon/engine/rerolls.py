@@ -7,26 +7,34 @@ the new affinities.
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from pantheon.engine import talent_draw
 from pantheon.engine.rng import RngStreams, reroll_seeds
 from pantheon.engine.state import GameState
-from pantheon.engine.talents import stale
+from pantheon.engine.talents import first_offer, stale
 from pantheon.engine.timeline import Simulation
+from pantheon.engine.unique import parts
 from pantheon.world.schemas import GameData
 
 
-def talent_hands(sheet: GameState, data: GameData, seed: int, count: int) -> list[list[str]]:
+def talent_hands(
+    sheet: GameState, data: GameData, seed: int, count: int, had: Collection[str] = ()
+) -> list[list[str]]:
     """The offers "Reroll Talents" goes through after the character's own. `sheet` is the character as
     creation left it, so a pick made since then changes none of them."""
     if data.talents is None or sheet.talents or not sheet.talent_offers or stale(sheet):
         return []
     seeds = reroll_seeds(seed, count, "talents")
-    return [talent_draw.draw(sheet, data, RngStreams.from_seed(s), False) for s in seeds]
+    return [first_offer(sheet, data, RngStreams.from_seed(s), had) for s in seeds]
 
 
 def keep_talents(sheet: GameState, data: GameData, hands: list[list[str]]) -> list[list[str]]:
     """These offers as the character on `sheet` can have them. A Talent that would do nothing for it gives way
     to one of its own offer: a Rare one for a Rare one, and one of another kind of rule, if it can."""
+    if parts.dealt(sheet, data):  # Made of the affinities: with others, the character's own offer (D-261).
+        whole = [all(parts.fits(sheet, data, t) for t in hand) for hand in hands]
+        return [hand if ok else [*sheet.talent_offers] for hand, ok in zip(hands, whole, strict=True)]
     fits = talent_draw.workable(sheet, data)
     kind = {t.id: t.kind for t in (data.talents.talents if data.talents is not None else ())}
     found = []

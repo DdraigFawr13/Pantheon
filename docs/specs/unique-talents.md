@@ -62,7 +62,7 @@ One PR each, each in a fresh session.
 | S11a | This design | approved |
 | S11b | Feats: the word on every page, the new rhythm, S3c's 18 as feats (PR 476), owed choices kept | nothing |
 | S11c | The parts of the other 19 affinities, as a list to veto from. Texts only, so it runs beside S11b. Written: `unique-talent-parts.md` | approved |
-| S11d | The Talent in the engine: moments, changes, gifts, the deal, the page; every pair of a moment and a change measured; switched off | S11b, S11c |
+| S11d | The Talent in the engine: moments, changes, gifts, the deal, the page; every pair of a moment and a change measured; switched off. Built: D-261 "S11d as built" | S11b, S11c |
 | S11e | Fated and Legendary, characters in play, and switched on for everyone | S11d |
 
 S3d follows S11b. S7e is not touched.
@@ -72,6 +72,6 @@ S3d follows S11b. S7e is not touched.
 ## Not known
 
 - Whether it feels unique in play. Two characters may share a moment or a change, though never both with the same gift.
-- How a player says a guess, a promise, a dare or a pretended skill (Foreseen, Promised, Loud, Feigned). Settled 2026-12-27: a small extra button beside the moves, only for who has that Talent, and it takes no turn. S11d draws it.
+- How a player says a guess, a promise, a dare or a pretended skill (Foreseen, Promised, Loud, Feigned). Settled 2026-12-27: a small extra button beside the moves, only for who has that Talent, and it takes no turn. Built in S11d.
 - Gifts are told by the narrator from their text, and are not measured.
-- The changes that move marks or give a second move were only roughly copied in the test fights.
+- The changes that move marks or give a second move were only roughly copied in the first test fights; `docs/playtests/unique-talents-build-2026-12-27.md` plays the built ones.

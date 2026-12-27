@@ -23,6 +23,9 @@
 # retired, which the new-character form offers (D-179). It reads text copies of their saves and changes none.
 # Every `pull` drops the old list first, so a stale one is never offered.
 #
+# Every `pull` writes data/had-talents.txt too: the unique Talents that any run's character picked, deleted runs
+# included, so none of them is dealt to a new character (D-261).
+#
 # `pull` records the run in data/.run, and `push` refuses another run's name, so one game never
 # overwrites another. An existing local save is moved aside as a .bak first, never overwritten (GAME-05).
 # Never touches the working branch.
@@ -47,6 +50,7 @@ BRANCH=data/.branch
 PAGE=data/page.url
 RUNS_JSON=data/runs.json
 PAST=data/past.json
+HAD=data/had-talents.txt
 mkdir -p data
 
 usage() {
@@ -206,6 +210,12 @@ ended_characters() {
   rm -rf "$copies"
 }
 
+# List every unique Talent a character of any run picked, deleted runs too: none is dealt again (D-261).
+had_talents() {
+  git grep -hoE "'talent_chosen'[^}]*" refs/remotes/origin/saves -- '*.sql' 2>/dev/null |
+    grep -oE '\bunique_[a-z0-9_]+' | sort -u > "$HAD" || true
+}
+
 # The save here as text, hashed; fails when it cannot be read.
 local_hash() {
   uv run -q pantheon session export "$DUMP.check" >/dev/null 2>&1 || { rm -f "$DUMP.check"; return 1; }
@@ -273,6 +283,7 @@ case "$step" in
       exit 1
     fi
     rm -f "$PAST"
+    had_talents
     if [ "$status" = 0 ] && show "$(path_of "$run" sql)" > "$DUMP.new"; then
       mv "$DUMP.new" "$DUMP"
       uv run -q pantheon session import "$DUMP"

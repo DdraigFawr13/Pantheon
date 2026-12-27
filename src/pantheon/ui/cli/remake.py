@@ -7,7 +7,7 @@ have hands of their own; only what the player takes is saved.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from pantheon.engine import rerolls
@@ -35,7 +35,9 @@ def asked(events: list[dict[str, Any]]) -> CharacterChoices | None:
     return CharacterChoices(**found) if found is not None else None
 
 
-def talent_hands(events: list[dict[str, Any]], data: GameData, seed: int) -> list[list[str]]:
+def talent_hands(
+    events: list[dict[str, Any]], data: GameData, seed: int, had: Collection[str] = ()
+) -> list[list[str]]:
     """The Talents on offer, then each reroll of them (D-246). They are drawn for the character as creation
     left it, so what the page shows stays the same while other picks are made. Only the one offer once a
     Talent is chosen, and none for a character from before the settings were saved at creation."""
@@ -45,7 +47,7 @@ def talent_hands(events: list[dict[str, Any]], data: GameData, seed: int) -> lis
         return []
     chosen = any(e["type"] == "talent_chosen" for e in events)
     sheet = replay([(e["type"], e["payload"]) for e in events[:made]])
-    return [offers[-1], *([] if chosen else rerolls.talent_hands(sheet, data, seed, BATCH))]
+    return [offers[-1], *([] if chosen else rerolls.talent_hands(sheet, data, seed, BATCH, had))]
 
 
 def talents_shown(state: GameState, data: GameData, hands: list[list[str]]) -> dict[str, Any]:

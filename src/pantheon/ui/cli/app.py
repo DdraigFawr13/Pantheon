@@ -9,6 +9,7 @@ import re
 import secrets
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from functools import cache, partial
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -136,6 +137,7 @@ from pantheon.ui.cli import (
     foe_lines,
     growth_cards,
     improve_words,
+    past_games,
     standing_text,
     story_cards,
     talent_growth_cards,
@@ -1669,6 +1671,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "talent_grown":
                 rule = f": {escape(p['text'].rstrip('.'))}" if p.get("text") else ""
                 lines.append(f"[bold]{escape(p['name'])} grows[/bold]{rule}")
+            case "unique_changed" if p.get("tag"):  # D-261.
+                lines.append(escape(p["tag"]))
+            case "unique_came":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] {escape(p['text'])} comes")
+            case "unique_gift_used":
+                lines.append(f"[bold]{escape(p['name'])}:[/bold] you {escape(p['text'])}")
             case "talent_way_used" | "talent_cured" if p.get("tag"):
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "talent_offered":
@@ -3008,7 +3016,8 @@ def _play(args: argparse.Namespace, console: Console, ask: Ask, client: LLMClien
             state = db.load_state(tid)
             if not state.created:
                 rng = RngStreams.from_state(db.rng_state(tid), db.seed(tid))
-                sim = Simulation(state, rng, rules, 0)
+                had = past_games.had_talents(db, config.db_path.with_name(past_games.HAD))
+                sim = Simulation(state, rng, replace(rules, had_talents=had), 0)
                 _create_character(sim, ask, console)
                 sim.emit("settings_set", {"permadeath": config.permadeath, "violence": config.violence})
                 db.commit_events(tid, 0, sim.events, rng.state())

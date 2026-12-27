@@ -33,6 +33,7 @@ class Rules:
     permadeath: bool = False
     flag_roles: dict[str, str] = field(default_factory=dict)  # Flag key to the NPC role that opens it.
     secret_gates: tuple[tuple[str, Node], ...] = ()  # `world/secret/` ids and gates, by id (M3 S4).
+    had_talents: frozenset[str] = frozenset()  # Unique Talents of the owner's other characters (D-261).
 
 
 @dataclass(frozen=True)

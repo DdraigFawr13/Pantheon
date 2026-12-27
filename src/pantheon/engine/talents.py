@@ -9,10 +9,11 @@ in prose. This module holds no fight rules: `traits.skill_cost`, `magic.bonuses`
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import new_talents, talent_draw, talent_limits, talent_ways, talents_on_talents
+from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, HeldTalent, TalentInFight
 from pantheon.engine.talents_held import Held, every, grown, is_feat, one, silent_left, working
 from pantheon.engine.timeline import Rejected, Simulation
@@ -222,6 +223,23 @@ def ready(state: GameState, data: GameData, wanted: str) -> Held:
     return next(t for t in working(state, data, wanted) if talent_limits.refusal(state, t) is None)
 
 
+def first_offer(
+    state: GameState,
+    data: GameData,
+    rng: RngStreams,
+    had: Collection[str],
+    swap: bool = False,
+    legend: bool | None = None,
+) -> list[str]:
+    """The Talents a new character chooses from: unique ones, that nobody `had` before, once they are dealt
+    (D-261), and else ordinary ones."""
+    from pantheon.engine.unique import parts  # It reads rules that read this module.
+
+    if not swap and parts.dealt(state, data):
+        return parts.offer(state, data, rng, had)
+    return talent_draw.draw(state, data, rng, swap, legend)
+
+
 def offer_talents(
     sim: Simulation, swap: bool = False, legend: bool | None = None, adds: bool = False
 ) -> None:
@@ -237,7 +255,7 @@ def offer_talents(
 
         picks = talent_growth.draw(sim)
     else:
-        picks = talent_draw.draw(state, data, sim.rng, swap, legend)
+        picks = first_offer(state, data, sim.rng, sim.rules.had_talents, swap, legend)
     if picks:
         extra: dict[str, Any] = {"swap": True} if swap else {"adds": True} if adds else {}
         if owed or not swap:
@@ -387,6 +405,8 @@ def grow(sim: Simulation, talent_id: str, way: int) -> None:
 # Words for each kind's rule, filled from the current params. The page, the sheet and the Ledger use these.
 def rule(kind_: str, p: dict[str, Any]) -> str:
     match kind_:
+        case "unique":
+            return str(p["text"])
         case "discount":
             target = str(p["target"])
             noun = "skills" if target in _FORM_WORDS else "spells"
@@ -1036,6 +1056,7 @@ def _doing(state: GameState, data: GameData, held: Held) -> str:
         spell = row_of(data.skills, state.held_spell)
         return f" Held now: {state.held_spell if spell is None else spell.name}."
     from pantheon.engine import adapted_talents, legend_fights, legend_rolls, mix_talents  # They import us.
+    from pantheon.engine.unique import parts
 
     return (
         adapted_talents.now(state, data, held)
@@ -1044,6 +1065,7 @@ def _doing(state: GameState, data: GameData, held: Held) -> str:
         or talents_on_talents.now(state, data, held)
         or legend_fights.now(state, data, held)
         or legend_rolls.now(state, data, held)
+        or parts.now(state, data, held)
         or talent_limits.now(state, held)
     )
 
