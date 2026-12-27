@@ -1,7 +1,7 @@
 # Levels, spells and Talents that feel like a LitRPG (milestone MF18)
 
-- **Status:** Draft, 2026-12-27. Waits for the owner's answers on round `questions-litrpg-1` (form inbox). Nothing is built before them (WS-02). The owner's reading page: https://claude.ai/artifact/PhZqxWKpuE3XEBy4v5mpS8.
-- **Read with it:** D-256 (Proposed), D-014 (pace), D-058 and D-076 (one Talent), D-199 and D-214 (rest offers, lessons), D-222 (what a level gives), D-223 (3) (skill picks at levels), D-251 (varied skills, the 85 % line), `world/power_tiers.md`, `world/data/combat.yaml`.
+- **Status:** Approved 2026-12-27 (D-256, round `questions-litrpg-1`: every recommendation picked, nothing vetoed, nothing added). S3a, S6a, S7a and S8a still come back to the owner with a form or a mock-up. The owner's reading page: https://claude.ai/artifact/PhZqxWKpuE3XEBy4v5mpS8.
+- **Read with it:** D-256, D-014 (pace), D-058 and D-076 (one Talent), D-199 and D-214 (rest offers, lessons), D-222 (what a level gives), D-223 (3) (skill picks at levels), D-251 (varied skills, the 85 % line), `world/power_tiers.md`, `world/data/combat.yaml`.
 - **Asked for** (owner, 2026-12-27): "I just want it to feel more like a litrpg. It also feels like I can really just spam spells with little cost. Also there aren't enough talents to make this interesting and I don't think spells should be rewarded on level up. Also make level ups a little slower".
 
 ## Answer
@@ -55,9 +55,9 @@ From save copies, 2026-12-27. The owner's run is `MainG` (12 turns, Level 3). Th
 
 ## 3. Spells come from the world
 
-- The skill pick at Levels 3, 5, 7 and 9 goes for characters who use affinities. Class characters keep theirs (default, can be vetoed).
+- The skill pick at Levels 3, 5, 7 and 9 goes for characters who use affinities. Class characters keep theirs (default, not vetoed).
 - Instead a deed pays a skill to choose, one of three: an elite, a cleared rift or a big job. The chance grows with each deed that didn't pay, tuned to about four by Level 9, as many as the picks it replaces.
-- Lessons, teachers, shards and the offers after a night's sleep stay. The last is a default the owner can veto.
+- Lessons, teachers, shards and the offers after a night's sleep stay. The last is a default the owner did not veto.
 
 ## 4. Slower levels
 
@@ -102,19 +102,19 @@ Gear steps are today's (D-222). Stats, the free point, HP, pools and damage at e
 
 ## Slices
 
-One PR each. Each waits for the round's answers.
+One PR each, each in a fresh session from an up to date `main`.
 
 | Slice | What | Waits on |
 |---|---|---|
-| S1 | Costs and what comes back; every kit measured again | the round |
-| S2 | The engine holds several Talents; no change in play | the round |
-| S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | S2 |
-| S3b | Its build, with the check at Levels 6 and 9 | S1, S3a's form |
-| S4 | Slower levels | the round |
+| S1 | Costs and what comes back; every kit measured again | nothing |
+| S2 | The engine holds several Talents; no change in play | nothing |
+| S3a | Levels give Talents; design of the growth choices and new Talents, with a content form | nothing |
+| S3b | Its build, with the check at Levels 6 and 9 | S1, S2, S3a's form |
+| S4 | Slower levels | nothing |
 | S5 | No skill picks from levels; skills from deeds | S3b |
 | S6a, S6b | The level moment: mock-up, then build | S3b for the build |
-| S7a, S7b | Skills grow with use: design with its own round, then build | S1 |
-| S8a, S8b | Ledger tasks: mock-up, then build | S6b |
+| S7a, S7b | Skills grow with use: design with its own round, then build | S7b on S1 |
+| S8a, S8b | Ledger tasks: mock-up, then build | S8b on S6b |
 | S9 | A fresh blind player to Level 6, and the report | the rest |
 
 S1, S2 and S4 touch different rules, but all raise the rules version, so they merge one after another. S5 waits for S3b so no level is ever empty.
