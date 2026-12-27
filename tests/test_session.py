@@ -1090,6 +1090,86 @@ def _gets(game: Game, *events: EventRecord) -> None:
         db.commit_events(tid, db.last_turn(tid) + 1, list(events), db.rng_state(tid))
 
 
+THROWS = (  # Each its own words, as a scene may not repeat an earlier one.
+    "Bone rattled over wet planks.\n<<CHECK>>\nThe ferryman grunted and pushed the cup back.",
+    "A gull screamed above the jetty.\n<<CHECK>>\nTwo sailors swore and dug in their pockets.",
+    "Rain came through the roof.\n<<CHECK>>\nSomeone laughed, and the lamp went low.",
+    "Her thumb found the chipped edge.\n<<CHECK>>\nThe old woman spat and marked the slate.",
+    "Smoke hung over the table.\n<<CHECK>>\nA dog crept out from under the bench.",
+    "The bell rang for the late boat.\n<<CHECK>>\nNobody at the table looked up.",
+    "Mud dried on the boards.\n<<CHECK>>\nThe tall one leaned in with a new stake.",
+    "Cold air came in with a stranger.\n<<CHECK>>\nThe cups were filled again.",
+)
+
+
+def _throws_until(game: Game, needs: str) -> str:
+    """Turns until a check's step says these words; each one before it is played out."""
+    throw = {"stat": "presence", "difficulty": "hard", "challenge_tier": 1, "stakes": "the purse"}
+    for scene in THROWS:
+        assert game("begin", "I bet the purse on one more throw.")[0] == 0
+        code, out = game("tool", "request_check", json.dumps(throw))
+        assert code == 0, out
+        if "Engine check:" not in out:  # A hard one waits for the player's yes.
+            code, out = game("go")
+            assert code == 0, out
+        if needs in (said := " ".join(out.split())):  # The console breaks its lines.
+            return said
+        assert game.narrate(scene)[0] == 0
+        assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+        assert game("commit")[0] == 0
+    raise AssertionError(f"never: {needs}")  # pragma: no cover
+
+
+def test_d257_session_toll_takes_mana_once_grown_so(game: Game) -> None:
+    game.started()
+    pick = {"talent": "pay_the_toll", "name": "Salt Luck", "rarity": "rare", "settled": True}
+    _gets(
+        game,
+        ("talent_chosen", pick),
+        ("talent_grown", {"talent": "pay_the_toll", "way": 1, "name": "Salt Luck"}),
+    )
+    out = _throws_until(game, "session toll mana")
+    assert "HP or" in out
+    before = game.state()[0]
+    code, out = game("toll", "mana")
+    assert code == 0 and '"outcome": "success"' in out, out
+    assert game.narrate("She threw again.\n<<CHECK>>\nThe dice settled.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0, out
+    state, _ = game.state()
+    assert state.hp == before.hp and state.mana == before.mana - -(-state.max_mana // 4)
+
+
+def test_d257_session_early_after_the_roll_or_for_the_companion(game: Game) -> None:
+    who = ("--name", "Wren", "--people", "saltborn", "--origin", "toll_ferry_orphan", "--seed", "3")
+    assert game("create", *who, "--ruleset", "affinity")[0] == 0  # A path's first step is what it spends.
+    assert game("choose", "profession", "hunter")[0] == 0
+    while offers := game.state()[0].skill_offers:
+        assert game("choose", "skill", offers[0][0])[0] == 0
+    game.settle_talent()
+    game.opening(create=False)
+    pick = {"talent": "spend_early", "name": "Salt Luck", "rarity": "rare", "settled": True}
+    skill = {"skill": "recall_the_tide", "rank": 1, "rarity": "common"}
+    _gets(
+        game,
+        ("skill_gained", skill),
+        ("talent_chosen", pick),
+        ("talent_grown", {"talent": "spend_early", "way": 2, "name": "Salt Luck"}),
+    )
+    assert game("early", "companion")[0] != 0  # That is its other way.
+    _throws_until(game, "spends Salt Luck on this roll")
+    code, out = game("early")
+    assert code == 0 and "Engine reroll:" in out, out
+    assert game("early")[0] != 0  # Nothing is left to spend.
+    assert game.narrate("She threw again.\n<<CHECK>>\nThe dice settled.")[0] == 0
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    code, out = game("commit")
+    assert code == 0 and "Salt Luck: " in out, out
+    state, _ = game.state()
+    assert state.own_early == "spent" and state.rerolls_on == {}
+
+
 def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_path: Path) -> None:
     """A Skill for a Life: the step that brings the character down asks; `session forget` plays it again."""
     _start_a_fight(game, tmp_path)

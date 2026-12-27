@@ -457,6 +457,27 @@ def _get_hurt(sim: Simulation, who: dict[str, Any]) -> None:
     sim.emit("companion_hurt", {**who, "until": until})
 
 
+def steadied(sim: Simulation, by_id: str, by: str, double: bool = False) -> None:
+    """The companion's attack this turn hits as surely as one can, for twice as much with `double` (Free
+    Combination, Spend Early; D-257)."""
+    ally = sim.state.fight.ally if sim.state.fight is not None else None
+    if ally is None or not ally.hits_left:
+        return
+    words = f"{by}: {ally.name}'s next attack almost always hits"
+    part = {"skill": by_id, "by": by, "name": ally.name, "part": "steady", "words": words}
+    sim.emit("ally_part", {**part, "amount": 100, "exchanges": 1})
+    if double:
+        words = f"{by}: {ally.name}'s next hit does twice as much"
+        sim.emit("ally_part", {**part, "part": "sharpen", "words": words, "exchanges": 1})
+
+
+def _toll(sim: Simulation) -> bool:
+    """Pay the Toll, way 2 (D-257): the player has said they pay for the companion's miss this turn."""
+    from pantheon.engine import talent_days  # It imports what imports this module.
+
+    return talent_days.ally_toll(sim)
+
+
 def hit_chance(data: GameData, tier: int, trusted: bool, act: CompanionAct, foe: Foe, bonus: int = 0) -> int:
     rules = _rules(data)
     chance = act.hit + (tier - foe.tier) * rules.tier_step + (rules.trusted_bonus if trusted else 0) + bonus
@@ -509,9 +530,11 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     bonded = not hit and ally.bond
     if bonded:  # Once a fight, their first miss hits instead (MF.S6b), or a beast's (Sure Bite).
         sim.emit("companion_bond", _tag(ally))
+    hit = hit or (not bonded and _toll(sim))
     if hit or bonded:
         said: dict[str, Any] = {"source": SOURCE, "tag": ally.name, **({"bond": True} if bonded else {})}
         size = foe_hp.companion_hit(sim.state, sim.rules.data, ally.tier)
+        size = adapted_talents.ally_uses_weakness(sim, foe, size)
         foe_hp.land(sim, foe, 2 if ally.sharpen_left else 1, size, **said)
         if ally.prone and foe.hp:  # One more than the trick says: this exchange's own end counts one.
             apply_condition(sim, foe, "prone", ally.prone + 1, tag="Bring Down")

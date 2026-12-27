@@ -1181,6 +1181,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                     why = f" They {'care about' if p['size'] > 0 else 'cannot stand'} {p['touches']}."
                 full = trust.already_warm(p)
                 lines.append(f"{p['npc']} {felt if p['delta'] else 'will remember'}: {told}{why}{now}{full}")
+            case "spell_worked" if p["purpose"] == "left":
+                pass  # Leave a Spell's own line says it (D-257).
             case "spell_worked":
                 lines.append(f"{p['purpose'].capitalize()}: {p['target']} ({p['outcome'].replace('_', ' ')})")
             case "lasting_set":
@@ -1430,8 +1432,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "time_advanced":
                 lines.append(f"[dim]Time passes ({p['reason']}).[/dim]")
             case "short_rested":
+                lead = "Right after the fight" if p.get("quick") else "Short rest"
                 lines.append(
-                    f"Short rest: +{p['hp']} HP, +{p['mana']} mana, +{p['stamina']} stamina ({p['reason']})"
+                    f"{lead}: +{p['hp']} HP, +{p['mana']} mana, +{p['stamina']} stamina ({p['reason']})"
                 )
             case "arrived":
                 lines.append(f"[bold]Arrived:[/bold] {p['name']} ({p['region_name']})")
@@ -1662,7 +1665,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "talent_grown":
                 rule = f": {escape(p['text'].rstrip('.'))}" if p.get("text") else ""
                 lines.append(f"[bold]{escape(p['name'])} grows[/bold]{rule}")
-            case "talent_way_used" if p.get("tag"):
+            case "talent_way_used" | "talent_cured" if p.get("tag"):
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "talent_offered":
                 lines.append("[bold]The Ledger offers a Talent.[/bold] Pick one: it is yours for good")

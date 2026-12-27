@@ -54,6 +54,7 @@ from pantheon.engine import (
     mix_talents,
     new_talents,
     offers,
+    outside_feats,
     own,
     own_story,
     own_talents,
@@ -311,6 +312,10 @@ class _Paid(_Args):
     )
     pay_with_coin: bool = Field(
         default=False, description="Paid in Silver Talent only: pay the skill's mana cost in coin."
+    )
+    pay_with_time: bool = Field(
+        default=False,
+        description="Take Your Time feat only: the skill costs an hour, which passes now, and no price.",
     )
 
 
@@ -653,9 +658,20 @@ class WinTheRoom(_Args):
     the room and listening take it the same way. Never when the player did not call on it."""
 
     listeners: list[str] = Field(
-        min_length=1,
+        default_factory=list,
         max_length=8,
         description="The names of the known people who were listening, without the one who was persuaded.",
+    )
+    crowd: str = Field(
+        default="",
+        max_length=80,
+        description="Only when the Talent has grown to win over an angry crowd: who they are. No digits.",
+    )
+    what: str = Field(
+        default="",
+        max_length=140,
+        description="Only when it has grown so that others hear of it: what everyone agrees to now. No "
+        "digits.",
     )
 
 
@@ -684,9 +700,55 @@ class SendAnimal(_Args):
     """The player sent their small animal on its one errand of the day: with a message, or to look at a place.
     It is not seen, needs no roll and comes back safe."""
 
-    errand: Literal["message", "look"]
-    where: str = Field(max_length=80, description="Who it goes to, or the place it looks at. No digits.")
-    what: str = Field(max_length=200, description="The message, or what it saw, which is true. No digits.")
+    errand: Literal["message", "look", "fetch", "hide"] = Field(
+        description="fetch (bring back a small thing) and hide (hide one) only when the Talent has grown so."
+    )
+    where: str = Field(max_length=80, description="Who it goes to, or the place it goes to. No digits.")
+    what: str = Field(
+        max_length=200,
+        description="The message, what it saw, which is true, or the small thing. No digits.",
+    )
+
+
+class UseFeat(_Args):
+    """The player called on a feat, or a way one has grown, that works outside fights. Only the ones the due
+    material names, and only when the player asked for it. No roll; tell it in the scene, then record it."""
+
+    use: Literal[
+        "rumour",
+        "want",
+        "friend",
+        "leave_spell",
+        "spell_goes_off",
+        "plan",
+        "shade",
+        "backs_down",
+        "holds",
+    ] = Field(
+        description="rumour: start one here. want: what a person wants most. friend: someone turns up to "
+        "help. leave_spell: leave a skill with what sets it off. spell_goes_off: one that was left goes off. "
+        "plan: what a person plans next. shade: what a shade answers. backs_down: one person gives way. "
+        "holds: an everyday spell holds someone or something for a minute."
+    )
+    who: str = Field(
+        default="",
+        max_length=80,
+        description="The person, foe or shade it is about. rumour: only the person named as its source. "
+        "leave_spell: the door, object or place. spell_goes_off: who or what set it off.",
+    )
+    what: str = Field(
+        max_length=200,
+        description="What the rumour says, what they want or plan or answer, how they help or back down, "
+        "what sets the skill off, or what it does as it goes off. One plain clause, true, with no digits.",
+    )
+    more: str = Field(
+        default="", max_length=140, description="want, once it has grown so: what they fear to lose."
+    )
+    skill: str = Field(
+        default="",
+        description="leave_spell, spell_goes_off and holds: the skill from the sheet. With "
+        "spell_goes_off, what it was left on names it too.",
+    )
 
 
 class OfferHousemate(_Args):
@@ -1430,9 +1492,10 @@ class Cast(_Warned, _Paid):
         "effect."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
-        description="What it works on: a known person's name for persuade, self for mend, who is asked and "
-        "about what for speak (the river about the ferry), the place for scout (the mill), the one harm for "
-        "endure (cold), who or what to get past for pass (the gate guards), else the thing."
+        description="What it works on: a known person's name for persuade, self for mend (or, only "
+        "with a Talent that cures and has grown so, a known person, or the poison or illness it cures), who "
+        "is asked and about what for speak (the river about the ferry), the place for scout (the mill), the "
+        "one harm for endure (cold), who or what to get past for pass (the gate guards), else the thing."
     )
     stat: Literal["vigor", "agility", "intellect", "resolve", "presence"] = Field(description=_STAT)
     challenge_tier: int = Field(ge=0, le=8, description=_CHALLENGE)
@@ -1602,6 +1665,7 @@ def _named_bonuses(
         *own.attack_bonuses(state, data, move),
         *own.check_bonuses(state, data, own.Check(move, args.skill, target, category)),
         *own_talents.check_bonus(state, data, move),
+        *outside_feats.hour_bonus(state, data, args.pay_with_time),
         *legend_fights.check_bonus(state, data, move, args.skill),
         *_speciality_bonus(state, data, args, category),
         *trust.ask_bonus(state, args.asks, args.turned_on),
@@ -1984,7 +2048,7 @@ def _named_price(
         return None
     skill = skill_data(state, data, args.skill)
     if skill is None or skill.pool is None:
-        if args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin:
+        if args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin or args.pay_with_time:
             raise Rejected("this check names no skill with a cost to pay")
         return None
     if skill.id not in state.usable_skills:
@@ -2177,7 +2241,8 @@ def roll_check(
         adapted_talents.roll_used(sim)
     own.rolled(sim, own.Check(move, args.skill, target, category))
     finds = args.search or args.wilds or args.study is not None
-    learns = adapted_talents.half_right(sim, result.outcome, category, move, finds)
+    asks = args.asks is not None or move == "persuade"
+    learns = adapted_talents.half_right(sim, result.outcome, category, move, finds, asks)
     return {
         "check_id": check_id,
         "outcome": result.outcome.value,
@@ -2203,7 +2268,10 @@ def _rest_helps(state: GameState) -> bool:
 def _sleep(sim: Simulation, reason: str) -> None:
     """A full rest, to the next morning (D-223), and what sleeping at home leaves (D-176)."""
     sim.rested = True
+    keeps = own_talents.keeps_sleeping(sim.state, sim.rules.data)
     pass_time(sim, night_minutes(sim.state.minutes), "rest", reason)
+    if keeps is not None:  # Carry Over, way 1 (D-257).
+        sim.emit("own_kept", {"path": keeps})
     lasting.clear(sim, "rest")
     home.after_rest(sim)
     talent_days.after_rest(sim)
@@ -2257,6 +2325,8 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             raise Rejected("source must be a check_id from this turn or hazard:<name>")
         whole = math.ceil(state.max_hp * percent / 100)
         amount = min(rare_story.share_harm(sim, whole), state.hp)  # Blood Kin, from any distance (D-208).
+        if amount >= state.hp and outside_feats.stands(sim):  # A last stand outside fights (D-257).
+            amount = state.hp - 1
     else:
         if state.wounds == 0 and not (args.source == "rest" and _rest_helps(state)):
             raise Rejected("the character has no wounds to heal")
@@ -2349,27 +2419,7 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
     if args.span == "short_rest":
         pass_time(sim, SHORT_REST_MINUTES, args.span, args.reason)
-        more_of = own.short_rest(state, sim.rules.data)  # D-218.
-        hp, mana, stamina = (
-            math.ceil(full * (percent + more_of[pool]) / 100)
-            for pool, full, percent in (
-                ("hp", state.max_hp, short.hp_percent),
-                ("mana", state.max_mana, short.mana_percent),
-                ("stamina", state.max_stamina, short.stamina_percent),
-            )
-        )
-        sim.emit(
-            "short_rested",
-            {
-                "hp": min(state.wounds, hp),
-                "mana": min(max(state.mana_spent, 0), mana),
-                "stamina": min(max(state.stamina_spent, 0), stamina),
-                "reason": args.reason,
-            },
-        )
-        own.short_rested(sim)
-        if talent_ways.grew(state, sim.rules.data, "push_luck", 1) is not None:  # D-257.
-            limits.after_rest(sim)
+        outside_feats.short_rest(sim, args.reason)
     elif args.span == "rest":
         full_rest(sim, args.reason)
         more = rested(sim)
@@ -2639,7 +2689,7 @@ def _advance_clock(sim: Simulation, args: AdvanceClock) -> dict[str, Any]:
 
 def _call_contact(sim: Simulation, args: CallContact) -> dict[str, Any]:
     """Knows Someone (D-216): someone new is a friend from now on; someone known is asked as they are."""
-    adapted_talents.contact_held(sim)
+    adapted_talents.contact_held(sim, args.name)
 
     def act() -> dict[str, Any]:
         if trust.find(sim.state, args.name) is None:
@@ -3095,15 +3145,12 @@ def craft_once(
     improves = recipe.id in improve.KINDS
     work = professions.doing(sim.state, sim.rules.data, recipe)
     bought = professions.buy_lacking(sim, recipe)
-    outcome, check = work_check(
-        sim,
-        trade,
-        recipe.difficulty,
-        professions.challenge_tier(sim, recipe.output),
-        work if improves else f"crafting {recipe.id}",
-        "craft",
-        reach,
-    )
+    stakes = work if improves else f"crafting {recipe.id}"
+    tier = professions.challenge_tier(sim, recipe.output)
+    outcome, check = work_check(sim, trade, recipe.difficulty, tier, stakes, "craft", reach)
+    again = talent_ways.grew(sim.state, sim.rules.data, "no_waste", 2)
+    if outcome is Outcome.FAILURE and again is not None:  # A second try, on the spot (D-257).
+        outcome, check = work_check(sim, trade, recipe.difficulty, tier, stakes, "craft", reach)
     if improves:
         paid = professions.finish_improve(sim, recipe, outcome, reason, name)
     else:
@@ -3949,6 +3996,8 @@ def _pay_price(sim: Simulation, skill: Skill, pays: str, price: int) -> None:
 def _price_words(pool: str | None, cost: int) -> str:
     if not pool or not cost:
         return "no cost"
+    if pool == TIME:
+        return "an hour"
     return format_cp(cost) if pool == "coin" else f"{cost} {'HP' if pool == 'hp' else pool}"
 
 
@@ -3997,6 +4046,8 @@ def _spend_skill(
         sim.emit("effect_applied", {"kind": "damage", "amount": drive, "source": "overdrive", "reason": name})
     free = _free_by(sim.state, sim.rules.data, args, skill) if skill is not None and not paid else None
     swapped = args.pay_with_stamina and free is None
+    if free is not None and free.kind == "join_free" and free.way(1):  # The companion helps (D-257).
+        companion.steadied(sim, free.id, free.label)
     if free is not None and free.kind == "join_free" and free.way(2):  # It has no wait either (D-257).
         cooldown = 0
     if free is not None and free.kind == talents_on_talents.SPELL and free.way(2):
@@ -4038,6 +4089,8 @@ def _spend_skill(
 def _refund(sim: Simulation, skill: Skill, pool: str | None, cost: int, outcome: Outcome) -> str | None:
     """A `refund` Talent (D-197): a failed skill of its affinity gives back what its pool paid."""
     state, data = sim.state, sim.rules.data
+    if outcome is Outcome.FAILURE and (back := _swap_back(sim, skill)):
+        return back
     if outcome is not Outcome.FAILURE or not cost or pool not in ("mana", "stamina"):
         return None
     held = talents.refund(state, data, skill)
@@ -4051,6 +4104,30 @@ def _refund(sim: Simulation, skill: Skill, pool: str | None, cost: int, outcome:
         return f"{name}: the {cost} {pool} spent on {skill.name} comes back as {heal} HP."
     sim.emit("skill_refunded", {"skill": skill.id, "pool": pool, "amount": cost, "name": name})
     return f"{name}: the {cost} {pool} spent on {skill.name} comes back."
+
+
+def _swap_back(sim: Simulation, skill: Skill) -> str:
+    """Paid in Silver and Red Ink, way 2 (D-257): what the skill that just failed was paid with comes back."""
+    state, data, rolls = sim.state, sim.rules.data, 0
+    for type_, p in reversed(sim.events):
+        rolls += type_ == "check_resolved"
+        if rolls > 1 or type_ == "skill_refunded":
+            break  # What was paid for an earlier try.
+        coin = type_ == "currency_changed" and p["delta_cp"] < 0
+        hp = type_ == "effect_applied" and p["kind"] == "damage" and p["source"] == "talent"
+        if p.get("reason") != skill.name or not (coin or hp):
+            continue
+        held = talents.pays_in(state, data, "coin" if coin else "hp")
+        if held is None or not held.way(2):
+            return ""
+        said = f"{held.label}: {skill.name} fails, and its price comes back"
+        if coin:
+            sim.emit("currency_changed", {"delta_cp": -p["delta_cp"], "reason": said})
+        elif amount := min(p["amount"], state.mendable):
+            back = {"kind": "heal", "amount": amount, "source": "talent", "reason": held.label}
+            sim.emit("effect_applied", back)
+        return f"{said}."
+    return ""
 
 
 def _weave_skill(state: GameState, data: GameData, name: str | None, ids: list[str]) -> Skill:
@@ -4627,7 +4704,8 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     limits.check(state, skill, None)
     if state.cooldowns.get(name):
         raise Rejected(f"{args.skill} is cooling down")
-    if (args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin) and skill.pool is None:
+    others = args.pay_with_stamina or args.pay_with_hp or args.pay_with_coin or args.pay_with_time
+    if others and skill.pool is None:
         raise Rejected(f"{skill.name} costs nothing to pay")
     if args.weave:
         _weave_skill(state, data, name, args.weave)
@@ -4635,10 +4713,11 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
     tier = args.challenge_tier
     legend_fights.check_off(state, data, None, skill, purpose.id)
     if purpose.id == "mend":
-        if args.target.lower() != "self":
-            raise Rejected("a Mend outside a fight heals the caster: target self")
+        other = args.target.lower() != "self"
+        if other:
+            outside_feats.cure_for(state, data, args.target)
         two = ally_parts.for_two(state, data, skill) and companion.hurt_beside(state)
-        if not state.wounds and talents.cure_ready(state, data) is None and not two:
+        if not (other or state.wounds or two) and talents.cure_ready(state, data) is None:
             raise Rejected("HP is full; there is nothing to mend")
         if state.mends_on.get(name) == state.day:
             raise Rejected(f"{skill.name} has mended once today; each Mend works once a day outside fights")
@@ -4655,6 +4734,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         plan=args.plan,
         without_plan=Difficulty(purpose.difficulty) if args.plan else None,
         grave=args.grave,
+        pay_with_time=args.pay_with_time,
     )
     return request, skill, purpose
 
@@ -4677,7 +4757,7 @@ _ANYTHING_ELSE = "request_check with it if the move could fail, or cast with pur
 
 def _cast_cost(state: GameState, data: GameData, skill: Skill, args: _Paid) -> int:
     """A cast's cost outside a fight, with a weave's price on top (MA.S4)."""
-    if rare_field.wished(state, skill.id):
+    if rare_field.wished(state, skill.id) or outside_feats.first_free(state, data, skill) is not None:
         return 0
     cost = skill_cost(state, data, skill) if skill.pool else 0
     changes = len(args.weave) if isinstance(args, Cast) else 0
@@ -4687,6 +4767,15 @@ def _cast_cost(state: GameState, data: GameData, skill: Skill, args: _Paid) -> i
 def _cast_price(state: GameState, data: GameData, skill: Skill, args: _Paid) -> tuple[str | None, int]:
     """What pays for a cast outside a fight, a Talent's other price included, and how much; or Rejected."""
     cost = _cast_cost(state, data, skill, args)
+    if args.pay_with_time:
+        outside_feats.takes_time(state, data)
+        if args.pay_with_hp or args.pay_with_stamina or args.pay_with_coin:
+            raise Rejected("pay a cost one way: an hour, HP, stamina or coin")
+        if isinstance(args, Cast) and args.weave:
+            raise Rejected("an hour pays for the skill as it is, with no weave")
+        if not cost:
+            raise Rejected(f"{skill.name} costs nothing now, so it needs no hour")
+        return TIME, outside_feats.HOUR
     if swapped := _price_swap(state, data, args, skill, cost):
         return swapped
     return (_swap_pool(state, data, skill) if args.pay_with_stamina else skill.pool), cost
@@ -4700,6 +4789,17 @@ def _outside_price(state: GameState, data: GameData, skill: Skill, args: _Paid) 
     return pool, cost
 
 
+def leave_skill(sim: Simulation, skill: Skill) -> None:
+    """Leave a Spell (D-257): the skill is paid for now, as for any use outside a fight."""
+    state, data, args = sim.state, sim.rules.data, _Paid()
+    if why := own.forbidden(state, data, skill):
+        raise Rejected(why)
+    limits.check(state, skill, None)
+    pool, cost = _outside_price(state, data, skill, args)
+    _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
+    limits.use(sim, skill, None)
+
+
 def _pay_outside(
     sim: Simulation, skill: Skill, args: _Paid, pool: str | None, cost: int, purpose: str, **more: Any
 ) -> tuple[str | None, int]:
@@ -4709,6 +4809,11 @@ def _pay_outside(
     if pool in PRICES:
         _pay_price(sim, skill, pool, cost)
         pool, cost = None, 0
+    if pool == TIME:
+        outside_feats.spend_hour(sim, skill)
+        pool, cost = None, 0
+    elif (free := outside_feats.first_free(sim.state, sim.rules.data, skill)) is not None:
+        outside_feats.spend_rested(sim, free, f"{skill.name} is free after a short rest")
     new_talents.paid_hp(sim, begun)  # Mana from Pain (D-257).
     paid = {"skill": skill.id, "pool": pool, "cost": cost, "cooldown": 0, "purpose": purpose, **more}
     sim.emit("skill_spent", paid | ({"swapped": True} if args.pay_with_stamina else {}))
@@ -4733,6 +4838,7 @@ def _talent_cure(sim: Simulation, skill: Skill, outcome: Outcome) -> dict[str, A
     return {"injury_cured": cured}
 
 
+TIME = "time"  # What pays for a skill in an hour (Take Your Time, D-257).
 GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 
 
@@ -4906,6 +5012,11 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     result = {k: v for k, v in checked.items() if k in ("check_id", "outcome", "learns")}
     if refunded := _refund(sim, skill, pool, cost, outcome):
         result["refund"] = refunded
+    if purpose.id == "mend" and args.target.lower() != "self":  # Someone else, or a poison (D-257).
+        if outcome not in magic.CLEAN:
+            return {**result, "summary": "It cures nothing."}
+        cure = outside_feats.cure_for(state, data, args.target)
+        return {**result, "summary": outside_feats.cured(sim, cure)}
     if purpose.id == "mend":
         heal = magic.mend_heal(sim, skill, outcome)
         if heal:
@@ -5630,8 +5741,12 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
         RecordHalfTruth,
         lambda sim, a: adapted_talents.record_half_truth(sim, a.first, a.second),
     ),
-    "win_the_room": (WinTheRoom, lambda sim, a: adapted_talents.win_the_room(sim, a.listeners)),
+    "win_the_room": (
+        WinTheRoom,
+        lambda sim, a: adapted_talents.win_the_room(sim, a.listeners, a.crowd, a.what),
+    ),
     "call_contact": (CallContact, _call_contact),
+    "use_feat": (UseFeat, outside_feats.use),
     "send_animal": (SendAnimal, lambda sim, a: adapted_talents.send_animal(sim, a.errand, a.where, a.what)),
     "meet_past_character": (MeetPastCharacter, lambda sim, a: past.meet(sim, a.reason)),
     "introduce_location": (IntroduceLocation, _introduce_location),

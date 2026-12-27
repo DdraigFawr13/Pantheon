@@ -179,8 +179,8 @@ def _useful_curse(t: Held) -> Card:
 
 
 def _small_companion(t: Held) -> Card:
-    skill = adapted_talents.animal_skill(t.state, t.data)
-    mine = next((s.name for s in t.data.skills if s.id == skill), None)
+    names = {s.id: s.name for s in t.data.skills}
+    mine = " and ".join(names[s] for s in adapted_talents.carried(t.state, t.data))
     return card(
         "A small animal travels with you. It runs errands, and it can use one of your skills.",
         [

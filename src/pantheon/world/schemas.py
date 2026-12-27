@@ -749,6 +749,12 @@ TalentKind = Literal[
     "talent_and_spell",
     "save_talent",
     "borrowed_talent",
+    "take_time",
+    "quick_recovery",
+    "rumour",
+    "want",
+    "friend",
+    "leave_spell",
 ]
 TALENT_PARAMS: dict[str, frozenset[str]] = {
     "discount": frozenset({"target", "percent"}),
@@ -858,19 +864,28 @@ TALENT_PARAMS: dict[str, frozenset[str]] = {
     "talent_and_spell": frozenset({"uses"}),
     "save_talent": frozenset(),
     "borrowed_talent": frozenset(),
+    # MF18.S3d: for outside fights (`engine/outside_feats.py`).
+    "take_time": frozenset(),
+    "quick_recovery": frozenset({"every_days"}),
+    "rumour": frozenset({"every_days"}),
+    "want": frozenset({"every_days"}),
+    "friend": frozenset({"every_days"}),
+    "leave_spell": frozenset({"every_days"}),
 }
 # Those of MF18.S3c: they grow in their two ways alone, never by a tier.
 S3C_KINDS = ("pay_double", "all_mana", "keep_guarding", "skip_wait", "reclaim_power", "mix_magic", "mana_from_pain", "magic_weapon", "one_for_all", "parting_sting", "set_up_first", "learn_blow", "follow_trick", "talk_fight", "quick_drink", "talent_and_spell", "save_talent", "borrowed_talent")
+# Those of MF18.S3d, which do the same.
+S3D_KINDS = ("take_time", "quick_recovery", "rumour", "want", "friend", "leave_spell")
 # The kinds that may have no growth yet, besides every Legendary's (D-207, D-216).
 UNGROWN = frozenset(
-    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion", "moving_spark", "three_in_row", *S3C_KINDS}
+    {"half_right", "win_room", "knows_someone", "battle_medic", "cutting_words", "second_target", "push_luck", "know_outcome", "make_weakness", "distrust_magic", "useful_curse", "small_companion", "moving_spark", "three_in_row", *S3C_KINDS, *S3D_KINDS}
 )
 PRICES = ("hp", "coin")  # What a `price_swap` pays a mana cost in.
 HOLDABLE = ("bolt", "strike", "bind", "sense", "ward", "guard", "wall")  # The forms a `held_spell` holds.
 ACTS = ("clean", "open", "swap", "turn", "change", "cow", "trick", "settle", "flee")  # What a `once` does.
 # The kinds that work outside fights; every other kind works in them. An offer holds one of each (D-197).
 OUTSIDE_KINDS = frozenset(
-    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth", "another_way", "master_day", "half_right", "win_room", "knows_someone"}
+    {"purpose_bonus", "innate", "tradecraft", "cure", "choose_find", "no_waste", "guest", "toll", "own_early", "deal", "truth", "another_way", "master_day", "half_right", "win_room", "knows_someone", *S3D_KINDS}
 )
 ANY_PURPOSE = "any"  # An `innate` gift for whichever of GIFT_PURPOSES the scene needs (Lucky Pockets, D-197).
 GIFT_PURPOSES = ("open", "find", "cross")

@@ -1959,7 +1959,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.half_due = None
             if payload.get("toll"):  # Pay the Toll, not an Oath's reroll (D-197).
                 _held(state, payload).use_today(state.day)
-            elif not payload.get("way"):  # Always Another Way counts by `talent_spent` (D-207).
+            elif not (
+                payload.get("way") or payload.get("late")
+            ):  # Their own events count these (D-207, D-257).
                 state.rerolls_on[state.day] = state.rerolls_on.get(state.day, 0) + 1
         case "guest_arrived":
             state.guest, state.guest_skills = payload["affinity"], list(payload["skills"])
@@ -1969,6 +1971,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             pass
         case "turn_taken_back":  # `legend_back.live` has left the turn out; this counts the use.
             _held(state, payload).spent_on, state.taken_back = payload["day"], payload["turn"]
+        case "talent_cured":  # Someone else, or a poison or an illness (D-257); an Injury is `injury_cured`.
+            _held(state, payload).cured_on = state.day
+            for person in state.npcs:
+                if person.id == payload.get("npc"):
+                    person.ailments = []
+        case "toll_paid":  # For the companion's miss (D-257); one for a check rides `check_rerolled`.
+            _held(state, payload).use_today(state.day)
         case "talent_spent":
             _held(state, payload).spent_on = state.day
         case "talent_marked":  # What a Legendary Talent keeps during a fight (D-207).
@@ -2950,7 +2959,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.wounds -= payload["hp"]
             state.mana_spent -= payload["mana"]
             state.stamina_spent -= payload["stamina"]
-            state.short_rests += 1
+            if not payload.get("quick"):  # Quick Recovery takes the place of none (D-257).
+                state.short_rests += 1
             _streaks_end(state)
             if payload["hp"]:
                 state.downed = False
