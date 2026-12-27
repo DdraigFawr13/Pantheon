@@ -88,7 +88,8 @@ beats:
     when: ""
     proof: happens
     brief: >-
-      The character comes to the feast at the Two Mills and is made welcome. Posy puts an oak peg with a face drawn on
+      The character comes to the feast at the Two Mills and is made welcome. It is evening by then: let the hours pass
+      on the road. Posy puts an oak peg with a face drawn on
       it in their hand and asks them to look after him; tell his name, and nothing odd about him yet. Show the
       dancing floor, new and hung with lanterns, and that the whole feast looks forward to the last dance on it.
   - id: rb_ned
@@ -165,7 +166,7 @@ beats:
     on_failed:
       flags: {story.river_betrothal_stands: true}
   - id: rb_dance
-    when: since.rb_toast >= 3
+    when: since.rb_toast >= 3 or way.rb_humphrey == "show"
     proof: choice
     brief: >-
       The fiddles call the last dance, and both houses go out on the floor over the millrace, whatever else went wrong, to
@@ -173,7 +174,7 @@ beats:
       the pegs gets one plain warning first: the boards crack, the lanterns on the river side dip, and Posy wants her
       peg back because the others are lonely. The floor never falls before the player has had a move after that. A
       character who is leaving gets the warning on the way out; if they go all the same, it falls without them. If
-      everybody knows about it already, ask only what is done with it. Record it failed only when it fell and somebody
+      everybody knows about it already, there may be no dance on it: ask only what is done with the floor. Record it failed only when it fell and somebody
       drowned.
     ways:
       - id: clear

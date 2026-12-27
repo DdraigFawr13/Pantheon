@@ -12,7 +12,7 @@ import pytest
 
 from pantheon.engine import arcs, companion, past, rare_finds, rival, stories
 from pantheon.engine.checks import Outcome
-from pantheon.engine.state import GameState, StoryRun, replay
+from pantheon.engine.state import GameState, Hook, StoryRun, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.engine.wayback import way_back
@@ -386,6 +386,8 @@ def test_d236_a_step_comes_by_itself_some_turns_later() -> None:
     assert record(sim, "eve_a", "failed") == ""
     closed = sim.turn
     stories.settle(sim)
+    owed = Hook(id=99, turn=0, description="a debt", due_condition="soon", due_day=0)
+    sim.state = sim.state.model_copy(update={"hooks": [owed]}, deep=True)
     told: list[str] = []
     while sim.turn < closed + 3:  # Nothing is open, and the story neither ends nor lets anything else in.
         assert sim.state.story is not None and sim.state.story_holds and _leads(sim) == ""
@@ -402,6 +404,18 @@ def test_d236_a_step_comes_by_itself_some_turns_later() -> None:
     ]
     assert [b.id for _, b in arcs.due_beats(sim.state, sim.rules.data)] == ["eve_b"]
     assert _leads(sim) == "story:eve"
+
+
+def test_d236_a_menu_may_still_lead_to_the_story_when_its_only_open_step_closed_this_turn() -> None:
+    sim = running(EVENING)
+    sim.told_way = "story:eve"  # As this turn's brief asked.
+    assert record(sim, "eve_a", "failed") == ""
+    actions = [{"label": "Wait by the gate", "cost": "the cold"}, {"label": "Go home"}, {"label": "Sit"}]
+    stray = [{**actions[0], "leads_to": "story:other"}, *actions[1:]]
+    assert not apply_tool(sim, "suggest_actions", {"actions": stray}).accepted
+    led = [{**actions[0], "leads_to": "story:eve"}, *actions[1:]]
+    result = apply_tool(sim, "suggest_actions", {"actions": led})
+    assert result.accepted, result.reason
 
 
 def test_d236_a_story_that_waits_can_be_let_go() -> None:
@@ -620,7 +634,7 @@ def test_d236_the_card_unlocks_the_page(ferry: Game, tmp_path: Path, leave: bool
         (lambda a: a["beats"][1]["ways"][0].update(needs=["who"]), "test_road"),
         (lambda a: a["beats"][2].update(ways=[{"id": "x", "text": "PLANTED", "after": "x"}]), "test_ashes"),
         (lambda a: a["beats"][1].update(when="since.test_toll >= 0"), "waits for turns"),
-        (lambda a: a["beats"][1].update(when=f"since.test_toll >= {MAX_WAIT + 1}"), "waits for turns"),
+        (lambda a: a["beats"][1].update(when="since.test_toll >= 11"), "waits for turns"),
         (lambda a: a["beats"][1].update(when="since.test_toll <= 2"), "waits for turns"),
         (lambda a: a["beats"][1].update(when="not since.test_toll >= 2"), "waits for turns"),
         (lambda a: a["beats"][1].update(when="since.no_such >= 2"), "since.no_such"),

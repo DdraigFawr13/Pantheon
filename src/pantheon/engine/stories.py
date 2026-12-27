@@ -514,7 +514,7 @@ def _coming_lines(coming: list[tuple[Beat, int]]) -> list[str]:
         return []
     when = {0: "after this scene", 1: "after the next scene"}
     steps = "; ".join(f"{b.id} {when.get(n, f'in {n + 1} scenes')}" for b, n in coming)
-    return [f"  Comes by itself later: {steps}. Don't play it or hint at it before it opens."]
+    return [f"  Comes by itself later: {steps}. Don't play it before it opens."]
 
 
 def _way(way: BeatWay, found: list[str]) -> str:

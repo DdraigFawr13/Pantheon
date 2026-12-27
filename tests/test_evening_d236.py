@@ -111,6 +111,16 @@ def test_d236_the_evening_goes_on_by_itself() -> None:
     assert _open(sim) == {PAIR, DANCE} and sim.state.day == 0
 
 
+def test_d236_the_evenings_floor_can_be_settled_as_soon_as_everybody_knows() -> None:
+    sim = _close(_until(_happens(_begun(), "rb_welcome"), NED), NED, "tell")
+    assert DANCE not in _open(sim)
+    sim = _close(sim, UNCLE, "show")
+    assert DANCE in _open(sim)
+    sim = _close(_close(sim, DANCE, "clear"), PAIR, "part")
+    sim = _next(_happens(_until(sim, "rb_toast"), "rb_toast"))
+    assert sim.state.stories[STORY.id].ending == "parted"
+
+
 PAIRS = {"wed": "wedding", "part": "parted", "ruin": "uproar", "stand": "betrothed", None: "betrothed"}
 
 

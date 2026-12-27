@@ -5327,6 +5327,9 @@ def _check_way_back(sim: Simulation, actions: list[SuggestedAction]) -> None:
     if thread is None:
         if leads and sim.state.fight is not None:
             raise Rejected("a fight is on, so no action takes leads_to until it is over; leave it out")
+        story = sim.state.story
+        if story is not None and leads == [f"story:{story.id}"] == [sim.told_way]:
+            return  # The brief asked for it; then this turn closed the only open step (MF11.S6).
         if leads:
             raise Rejected("nothing is due, so no action takes leads_to")
         return
