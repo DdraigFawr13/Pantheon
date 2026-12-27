@@ -327,7 +327,7 @@ def test_d179_only_a_new_run_lists_the_others_and_every_pull_drops_the_old_list(
     assert not past.exists()
 
 
-def test_d261_a_pull_lists_the_unique_talents_of_every_run_and_of_deleted_ones(setup) -> None:  # type: ignore[no-untyped-def]
+def test_d261_a_pull_lists_the_talents_of_every_run_and_of_deleted_ones(setup) -> None:  # type: ignore[no-untyped-def]
     clone, _ = setup
     a = clone("a")
     row = 'INSERT INTO "events" VALUES(\'t1\',2,\'talent_chosen\',\'{{"talent": "{}", "name": "x"}}\');'
@@ -343,7 +343,7 @@ def test_d261_a_pull_lists_the_unique_talents_of_every_run_and_of_deleted_ones(s
     assert a.run("delete", "--run", "one").returncode == 0
     assert a.run("pull", "--run", "fresh").returncode == 0
     had = a.path / "data" / "had-talents.txt"
-    assert had.read_text().split() == ["unique_kind_seed_flame1", "unique_late_roots_tide2"]
+    assert had.read_text().split() == ["salt_luck", "unique_kind_seed_flame1", "unique_late_roots_tide2"]
 
 
 def two_runs(clone, first: str = "main"):  # type: ignore[no-untyped-def]

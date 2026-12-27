@@ -14,7 +14,9 @@ from pantheon.engine import rerolls
 from pantheon.engine.commands import CharacterChoices, create_character
 from pantheon.engine.rng import RngStreams, reroll_seeds
 from pantheon.engine.state import GameState, replay
+from pantheon.engine.talents import rarity_word
 from pantheon.engine.timeline import Rules, Simulation
+from pantheon.engine.unique import parts
 from pantheon.ui.cli import rolls
 from pantheon.ui.cli.talent_cards import talent_card
 from pantheon.world.schemas import GameData
@@ -54,11 +56,38 @@ def talents_shown(state: GameState, data: GameData, hands: list[list[str]]) -> d
     """Those hands for the page: ids, and each Talent's card once."""
     listed = {t: data.talent_of(t) for hand in hands for t in hand}
     cards = {
-        i: {"id": i, "name": t.name, "detail": t.rarity.capitalize(), "about": talent_card(state, data, t)}
+        i: {"id": i, "name": t.name, "detail": rarity_word(t), "about": talent_card(state, data, t)}
         for i, t in listed.items()
         if t is not None
     }
     return {"hands": hands, "cards": cards}
+
+
+def talent_rolls(
+    made: Sequence[tuple[int, GameState]], data: GameData, had: Collection[str] = ()
+) -> dict[str, Any]:
+    """For each reroll of the affinities, the Talents made of them and the rerolls of those, as the character
+    will have them once the roll is taken (D-261). A row names its cards; a Legendary's card says the gift it
+    brings, so it has one for each gift."""
+    cards: dict[str, dict[str, Any]] = {}
+    rows = []
+    for seed, state in made:
+        named = {}
+        hands = rerolls.hands_of(state, data, seed, BATCH, had)
+        for talent_id in dict.fromkeys(t for hand in hands for t in hand):
+            row = data.talent_of(talent_id)
+            assert row is not None
+            gift = parts.legend_gift(state, data, row)
+            named[talent_id] = key = f"{talent_id}:{gift}" if gift else talent_id
+            if key not in cards:
+                cards[key] = {
+                    "id": talent_id,
+                    "name": row.name,
+                    "detail": rarity_word(row),
+                    "about": talent_card(state, data, row),
+                }
+        rows.append([[named[t] for t in hand] for hand in hands])
+    return {"rows": rows, "cards": cards}
 
 
 def ahead(choices: CharacterChoices, rules: Rules, seed: int) -> list[tuple[int, GameState]]:

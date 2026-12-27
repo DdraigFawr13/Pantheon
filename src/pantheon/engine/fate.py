@@ -26,7 +26,7 @@ def points(state: GameState, data: GameData, extras: tuple[str, ...]) -> int:
         + floor.awake[len(state.affinities)]
         + floor.strong[sum(affinity.is_strong(rules, v) for v in later)]
         + floor.rare_extras[sum(1 for a in extras if a in data.affinities.rare)]
-        + floor.rare_talents[talent_draw.rare_count(data, state.talent_offers)]
+        + floor.legends[sum(talent_draw.is_legend(data, t) for t in state.talent_offers)]
     )
 
 

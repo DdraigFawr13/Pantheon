@@ -1503,9 +1503,9 @@ class Cast(_Warned, _Paid):
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
         "roll, no cost, its own purpose only, and only where its words fit) or, with purpose other, for the "
-        "gift their unique Talent has (no roll, no cost, once a day, exactly what its words say), or way "
-        "for the character's Always Another Way Talent when a way is shut and nothing was rolled (purpose "
-        "open or cross)."
+        "gift their unique or Legendary Talent has (no roll, no cost, once a day, exactly what its words "
+        "say), or way for the character's Always Another Way Talent when a way is shut and nothing was "
+        "rolled (purpose open or cross)."
     )
     purpose: str = Field(
         description="One of: open, mend, find, cross, persuade, speak, scout, endure, pass; or hold, "
@@ -4970,7 +4970,7 @@ GIFT = "gift"  # A `cast` with this skill is the character's Odd Gift (D-079).
 def _is_unique_gift(state: GameState, data: GameData, skill: object, purpose: object) -> bool:
     """Whether a cast of `gift` is for the unique Talent's (D-261): it is unless the character has an Odd Gift
     too, which is asked for by a purpose of its own."""
-    if str(skill or "").lower() != GIFT or unique_parts.held(state, data) is None:
+    if str(skill or "").lower() != GIFT or unique_parts.giver(state, data) is None:
         return False
     return str(purpose).lower() == offers.OTHER or not working(state, data, "innate")
 

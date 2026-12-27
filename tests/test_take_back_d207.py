@@ -152,7 +152,8 @@ def test_d207_a_kept_roll_and_a_deal_go_back_too(db: Database) -> None:
     made = apply_tool(sim, "make_deal", deal)
     assert made.accepted, made.reason
     one_talent.hold(sim.state, "take_it_back")
-    sim.events[:] = [e for e in sim.events if e[0] != "talent_spent"]  # That one was the other Talent's.
+    others = ("talent_spent", "talent_gift_given")  # Those were the other Talent's.
+    sim.events[:] = [e for e in sim.events if e[0] not in others]
     kept = {"check_id": "c", "stat": "vigor", "outcome": "failure", "roll": 9, "complication": False}
     sim.emit("check_resolved", {**kept, "put_away": "x", "difficulty": "hard", "chance": 50})
     record = TurnRecord(sim.turn, "I deal.", "They dealt.")

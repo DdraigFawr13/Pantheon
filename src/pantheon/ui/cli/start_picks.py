@@ -22,6 +22,7 @@ from pantheon.ui.cli.skill_cards import offer_text
 from pantheon.world.schemas import GameData
 
 PAGE_BYTES = 250_000  # Assumed: the page's store takes a document of at most 256 KiB, so this leaves room.
+TALENT_HANDS = (21, 11, 7, 4, 1)  # How many hands of Talents each roll may bring: the most that has room.
 
 
 def one_by_one(state: GameState, begun: bool) -> list[GameState]:
@@ -58,27 +59,40 @@ def cards(made: Sequence[tuple[int, GameState]], data: GameData) -> dict[str, di
 
 
 def with_starts(
-    screen: dict[str, Any], own: tuple[int, GameState], ahead: Sequence[tuple[int, GameState]], data: GameData
+    screen: dict[str, Any],
+    own: tuple[int, GameState],
+    ahead: Sequence[tuple[int, GameState]],
+    data: GameData,
+    talents: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The screen with `starts`: the skill picks of each roll ahead and their cards, packed. Its own rerolled
-    hands past the first pick then name their skills only, as the cards are in there. Where all this has no
-    room, the screen stays as it was, and a roll is taken on its own, with its picks after it."""
+    hands past the first pick then name their skills only, as the cards are in there. `talents` are those of
+    each roll (`remake.talent_rolls`), which go along, with fewer rerolls where all have no room. Where even
+    that has none, the screen stays as it was, and a roll is taken on its own, with its picks after it."""
     listed = cards([own, *ahead], data)
     rows = [
         [{"title": title, "hands": hands} for title, _, hands in _hands(seed, state, data)]
         for seed, state in ahead
     ]
-    marked = glossary.meanings(own[1], data, shown_in(listed))
     groups = [
         {**g, "more": [[o["id"] for o in hand] for hand in g["more"]]} if "slot" in g and "more" in g else g
         for g in screen["choice_groups"]
     ]
-    found = {
-        **screen,
-        "choice_groups": groups,
-        "starts": packed({"cards": listed, "rows": rows, "words": marked}),
-    }
-    return found if len(page_text(found).encode()) <= PAGE_BYTES else screen
+    for count in TALENT_HANDS if talents else (0,):
+        cut = fewer(talents, count) if talents else None
+        marked = glossary.meanings(own[1], data, shown_in([listed, cut or {}]))
+        starts = packed({"cards": listed, "rows": rows, "words": marked, "talents": cut})
+        found = {**screen, "choice_groups": groups, "starts": starts}
+        if len(page_text(found).encode()) <= PAGE_BYTES:
+            return found
+    return screen
+
+
+def fewer(talents: dict[str, Any], count: int) -> dict[str, Any]:
+    """The first `count` hands of Talents of each roll, with their cards."""
+    rows = [hands[:count] for hands in talents["rows"]]
+    named = dict.fromkeys(key for hands in rows for hand in hands for key in hand)
+    return {"rows": rows, "cards": {key: talents["cards"][key] for key in named}}
 
 
 def with_lessons_packed(screen: dict[str, Any], state: GameState, data: GameData) -> dict[str, Any]:

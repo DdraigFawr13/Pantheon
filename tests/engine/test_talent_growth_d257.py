@@ -15,6 +15,7 @@ from tests.engine.test_talent_moves_d197 import held
 
 TABLE = DATA.talent_growth
 assert TABLE is not None
+pytestmark = pytest.mark.usefixtures("before_unique")
 KEEPER = "long_hold"  # A `lingering` one: both its ways are built, and it has pairs in the table.
 
 

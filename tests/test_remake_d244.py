@@ -72,8 +72,8 @@ def test_eng_03_reroll_seeds_are_settled_by_the_first_seed() -> None:
 def test_d244_the_page_looks_through_rerolls_itself_and_sends_the_one_taken() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert (
-        '`Pantheon remake: ${n} of ${s.timeline}${talentHands(s).length ? `; talents ${rollAt.t}` : ""}`'
-        in page
+        "`Pantheon remake: ${n} of ${s.timeline}"
+        '${talentHands(s, n).length ? `; talents ${talentAt(s, n)}` : ""}`' in page
     )
     assert "remakeMsg(s, " in _page_function(page, "rollsFirst")
     assert "send(" not in _page_function(page, "rerollButton") + _page_function(page, "turnRow")

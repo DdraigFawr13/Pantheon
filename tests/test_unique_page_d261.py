@@ -90,6 +90,36 @@ def test_d261_the_words_go_along_with_a_move_of_the_players_own(game: Game) -> N
     assert [p["says"] for t, p in events if t == "talent_said"] == [{HELD: ["mask:f2", "guess:f2:strike"]}]
 
 
+def test_d261_the_narrator_hears_what_the_talent_did_before_the_prose(game: Game) -> None:
+    brings(game, "mask")
+    assert game("begin", "I set my feet and wait", "--talent", "mask:f2")[0] == 0
+    code, out = game("tool", "fight_move", json.dumps({"move": "guard", "stat": "vigor"}))
+    out = " ".join(out.split())
+    assert code == 0 and "[Their Talent, part of that result: Mask: Ash Hound takes another foe" in out, out
+    assert "Prose accepted" in game.narrate(PROSE)[1]
+    assert game("tool", "suggest_actions", SUGGEST)[0] == 0
+    assert game("commit")[0] == 0
+    code, out = game("begin", "I set my feet and wait again")
+    out = " ".join(out.split())
+    assert "[Their Talent, the turn before, so it may still be at work: Mask: Ash Hound takes" in out, out
+
+
+def test_d261_the_gift_shows_no_dice_and_leaves_what_it_finds_to_the_narrator(game: Game) -> None:
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        ended: list[EventRecord] = [("fight_ended", {"result": "fled"})]
+        db.commit_events(tid, db.last_turn(tid), ended, db.rng_state(tid))
+    assert game("begin", "I use my gift")[0] == 0
+    gift = {"skill": "gift", "purpose": "other", "target": "the hearth", "stat": "resolve"}
+    code, out = game("tool", "cast", json.dumps({**gift, "challenge_tier": 1}))
+    out = " ".join(out.split())
+    assert code == 0 and "Engine gift: Salt Luck: the character can" in out, out
+    assert "with no dice: the gift works" in out and "yours to decide" in out and "<<CHECK>>" not in out, out
+    code, out = game.narrate("The hearth took, and the room warmed.")
+    assert "Prose accepted" in out, out
+
+
 def _events(game: Game) -> list[tuple[str, dict[str, Any]]]:
     with Database.open(game.db) as db:
         tid = db.latest_timeline()
@@ -159,9 +189,9 @@ def test_d261_the_ledger_has_a_line_for_what_comes_and_for_the_gift() -> None:
 def test_d261_the_talents_of_this_save_and_of_the_listed_runs_are_gone(game: Game) -> None:
     listed = game.db.with_name(past_games.HAD)
     with Database.open(game.db) as db:
-        assert past_games.had_talents(db, listed) == {HELD}
+        assert past_games.had_talents(db, listed, CANON.data) == {HELD}
         listed.write_text("unique_kind_seed_flame1\nunique_late_roots_tide2\n", encoding="utf-8")
-        assert past_games.had_talents(db, listed) == {
+        assert past_games.had_talents(db, listed, CANON.data) == {
             HELD,
             "unique_kind_seed_flame1",
             "unique_late_roots_tide2",

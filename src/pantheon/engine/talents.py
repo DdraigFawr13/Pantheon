@@ -19,7 +19,7 @@ from pantheon.engine.state import GameState, HeldTalent, TalentInFight
 from pantheon.engine.talents_held import Held, every, grown, is_feat, one, silent_left, working
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.lookup import row_of
-from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill
+from pantheon.world.schemas import ANY_PURPOSE, GIFT_PURPOSES, GameData, Skill, Talent
 
 if TYPE_CHECKING:
     from pantheon.engine.tools import FightMove
@@ -237,8 +237,8 @@ def first_offer(
     from pantheon.engine.unique import parts  # It reads rules that read this module.
 
     if not swap and parts.dealt(state, data):
-        return parts.offer(state, data, rng, had)
-    return talent_draw.draw(state, data, rng, swap, legend)
+        return parts.offer(state, data, rng, had, legend)
+    return talent_draw.draw(state, data, rng, swap, legend, had)
 
 
 def offer_talents(
@@ -262,6 +262,18 @@ def offer_talents(
         if owed or not swap:
             extra["draw"] = talent_draw.DRAW
         sim.emit("talent_offered", {"options": picks, **extra})
+
+
+def offer_own(sim: Simulation) -> None:
+    """The three unique Talents for a character in play, once: the pick becomes their Talent, and the one they
+    had is a feat from then on (D-261)."""
+    from pantheon.engine.unique import parts
+
+    state, data = sim.state, sim.rules.data
+    picks = parts.offer(state, data, sim.rng, sim.rules.had_talents, legend=False)
+    now = every(state, data)[0].label
+    extra = {"adds": True, "first": True, "was": now, "draw": talent_draw.DRAW}
+    sim.emit("talent_offered", {"options": picks, **extra})
 
 
 def stale(state: GameState) -> bool:
@@ -336,8 +348,13 @@ def choose_talent(sim: Simulation, talent_id: str) -> None:
         sim.emit("talent_swapped", {"from": state.talents[0].id, "to": talent_id})
         return
     more = {"adds": True} if state.talents else {}
-    pick = {"talent": talent_id, "name": chosen.name, "rarity": chosen.rarity, "settled": True}
+    if state.talent_first:
+        more["first"] = True
+    pick = {"talent": talent_id, "name": chosen.name, "rarity": rarity_word(chosen).lower(), "settled": True}
     sim.emit("talent_chosen", pick | more)
+    from pantheon.engine.unique import parts
+
+    parts.give(sim)
     gain_facets(sim, 1)  # A save already past Tier 1 gets the facets of the tiers it has reached (A10).
 
 
@@ -1085,6 +1102,18 @@ def summaries(state: GameState, data: GameData) -> list[dict[str, Any]]:
     return [_summary(state, data, t) for t in every(state, data)]
 
 
+def rarity_word(row: Talent) -> str:
+    """What the player reads beside the name. A built Talent has no rarity: nobody else has it (D-261)."""
+    return "Unique" if row.kind == "unique" else row.rarity.capitalize()
+
+
+def _gift_words(data: GameData, held: Held) -> str:
+    """The gift a Legendary brought, after its rule; a unique Talent's rule says its own."""
+    from pantheon.engine.unique import parts
+
+    return f" Once a day, outside a fight, you can {parts.gift_text(data, held)}." if held.own.gift else ""
+
+
 def _summary(state: GameState, data: GameData, held: Held) -> dict[str, Any]:
     now = _now(state, data, held)
     in_play = state.fight is not None and held.kind in ("once", "held_spell", *CALLED)
@@ -1095,8 +1124,8 @@ def _summary(state: GameState, data: GameData, held: Held) -> dict[str, Any]:
         "named": held.own.name is not None,
         "feat": is_feat(state, held.id),
         "base": held.row.name,
-        "rarity": held.row.rarity.capitalize(),
-        "rule": rule(held.kind, held.params) + now,
+        "rarity": rarity_word(held.row),
+        "rule": rule(held.kind, held.params) + _gift_words(data, held) + now,
         "now": now.strip(),
         "next": next_facet(state, data, held),
         **({"fight_uses": left} if in_play else {}),
