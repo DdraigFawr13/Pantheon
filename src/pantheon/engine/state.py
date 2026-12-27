@@ -1249,6 +1249,9 @@ class GameState(BaseModel):
     skill_rarity: dict[str, str] = Field(default_factory=dict)
     skill_offers: list[list[str]] = Field(default_factory=list)
     rest_offers: list[list[str]] = Field(default_factory=list)  # Those of them a full rest made (D-232).
+    deed_offers: list[list[str]] = Field(default_factory=list)  # And those that big deeds paid (D-256).
+    big_deeds: int = 0  # Done toward the next of those (`engine/big_deeds.py`).
+    old_deeds: bool = False  # Begun when levels still gave skills, and not told yet.
     first_declined: list[str] = Field(default_factory=list)  # Affinities whose one starting pick was.
     shards: list[Shard] = Field(default_factory=list)
     shard_offer: ShardOffer | None = None  # Fused skill fragments waiting for a pick (D-123).
@@ -1670,6 +1673,8 @@ def _answered(state: GameState) -> None:
     offer = state.skill_offers.pop(0)
     if offer in state.rest_offers:
         state.rest_offers.remove(offer)
+    if offer in state.deed_offers:
+        state.deed_offers.remove(offer)
 
 
 def _held(state: GameState, payload: dict[str, Any]) -> HeldTalent:
@@ -1747,6 +1752,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.old_prices = "prices" not in payload
             state.old_bars = "bars" not in payload
             state.old_growth = "growth" not in payload
+            state.old_deeds = state.ruleset == "affinity" and "deeds" not in payload
         case "settings_set":  # Any key may be missing (ENG-14). A `voice` in an older save does nothing.
             state.permadeath = payload.get("permadeath", state.permadeath)
             state.violence = payload.get("violence", state.violence)
@@ -1970,8 +1976,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             # An offer saved before D-232 does not say, but at a start no time has passed.
             if payload.get("rest", bool(payload.get("taught")) and state.minutes > 0):
                 state.rest_offers.append(list(payload["options"]))
+            if deeds := payload.get("deeds"):
+                state.deed_offers.append(list(payload["options"]))
+                state.big_deeds -= deeds
+        case "big_deed":
+            state.big_deeds += 1
+        case "deeds_told":
+            state.old_deeds = False
         case "skill_offers_cleared":
-            state.skill_offers, state.rest_offers = [], []
+            state.skill_offers, state.rest_offers, state.deed_offers = [], [], []
         case "skill_offer_declined":
             _answered(state)
             if payload["first"] is not None:

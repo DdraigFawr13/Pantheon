@@ -12,8 +12,7 @@ from pantheon.engine.loot import foe_xp
 from pantheon.engine.state import Foe, GameState, xp_to_next
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import cards, glossary, tier_cards
-from tests.engine.test_affinity_rite import made
-from tests.engine.test_rest_skills_regions import DATA
+from tests.engine.test_rest_skills_regions import DATA, make
 from tests.test_rules_cards import check_text, somebody
 from tests.test_session import Game, _screen, ready_for_trial
 
@@ -127,27 +126,27 @@ def test_d223_the_level_10_card_says_one_last_bar(game: Game, tmp_path: Path) ->
 
 
 def test_d223_a_level_with_a_skill_to_pick_says_so() -> None:
-    sim = made()
-    sim.state.skill_offers.clear()
+    sim = make()  # A class still brings skills at levels; the affinity rules don't (D-256).
     said = {}
-    while sim.state.level < 9:
+    while sim.state.level < 4:
         mark = len(sim.events)
         progression.level_up(sim)
         said[sim.state.level] = tier_cards.moment(sim.state, DATA, sim.events[mark:]).get("say", "")
         if sim.state.skill_offers:
             progression.pick_skill(sim, sim.state.skill_offers[0][0])
             assert set(tier_cards.moment(sim.state, DATA, sim.events[mark:])) == {"grown"}  # Picked.
-    assert [n for n, text in said.items() if text] == [3, 5, 7, 9]
+    assert [n for n, text in said.items() if text] == [3]
     assert said[3] == "This level brings a new skill for you to pick."
 
 
-def test_d223_the_skills_help_names_the_levels_that_bring_one() -> None:
+def test_d256_the_skills_help_tells_of_big_deeds_and_the_count() -> None:
     def said(**more: Any) -> str:
         return cards.plain(tier_cards.skills_help(somebody(**more), DATA))
 
-    assert "a new Common skill at Levels 3, 5, 7 and 9." in said(ruleset="affinity")
-    assert "Levels 13, 15, 17 and 19." in said(level=11, ruleset="affinity")
-    assert "new Common skill" not in said(ruleset="classes")
+    told = said(ruleset="affinity", big_deeds=2)
+    assert "Every 4 big deeds, you pick a new Common skill." in told and "You have done 2 of 4." in told
+    assert "a job of rank D or better" in told and "after 20 turns or more" in told and "[[" not in told
+    assert "big deeds" not in said(ruleset="classes")
 
 
 def test_d223_the_trials_end_lists_what_tier_2_changes(game: Game, tmp_path: Path) -> None:
