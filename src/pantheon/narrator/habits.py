@@ -236,5 +236,19 @@ def habit_line(scenes: Sequence[str], samples: str = "") -> str:
     return ""
 
 
+def endings_line(scenes: Sequence[str]) -> str:
+    """The last scenes' closing sentences side by side: a narrator sees its own habit once it is laid out,
+    and no list of words catches every threat (D-235, "Plain talk"). The newest is not quoted: the narrator
+    has just written it, and a brief never reads it back (D-252)."""
+    if len(scenes) < SCENES:
+        return ""
+    before = [_paragraphs(ODDS_MARK.sub("", _prose(scene))) for scene in scenes[-SCENES:-1]]
+    shown = " / ".join(_SENTENCE_END.split(paragraphs[-1])[-1] for paragraphs in before if paragraphs)
+    return (
+        f"[The two scenes before the last one closed on: {shown} End this one on another kind of thing than "
+        "those and the last.]"
+    )
+
+
 def _scenes(n: int) -> str:
     return {1: "scene", 2: "two scenes", 3: "three scenes"}[n]

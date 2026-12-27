@@ -27,7 +27,12 @@ from tests.trial_scene import FOE
 
 VOICE = load_voice()
 RECENT = [("I run.", "He ran down to the water.")]
-OLD = ("straightforward storyteller", "No italic thoughts", "An example of the voice", "End on a hook")
+OLD = (
+    "straightforward storyteller",
+    "No italic thoughts",
+    "An example of the voice",
+    "End on something that leads on",
+)
 SHARED = (
     "Invent no belongings",
     "Never state the dice",
