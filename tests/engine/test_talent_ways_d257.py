@@ -1053,7 +1053,8 @@ def test_d257_every_built_way_is_tried_here() -> None:
     from pathlib import Path
 
     assert DATA.talent_growth is not None
-    files = [Path(__file__), Path(__file__).with_name("test_new_talents_d257.py")]
+    names = ("test_new_talents_d257.py", "test_outside_feats_d257.py")
+    files = [Path(__file__), *(Path(__file__).with_name(n) for n in names)]
     text = "".join(f.read_text(encoding="utf-8") for f in files)
     for key, pair in DATA.talent_growth.ways.items():
         if any(w.built for w in pair):

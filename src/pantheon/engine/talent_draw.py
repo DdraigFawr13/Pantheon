@@ -213,9 +213,9 @@ def works(data: GameData, chosen: Talent, skills: list[Skill]) -> bool:
             return any(in_fights(data, s) and s.affinity for s in costed)
         case "cure":
             return some(("mend",))
-    from pantheon.engine import new_talents  # Here: it reads this module.
+    from pantheon.engine import new_talents, outside_feats  # Here: they read this module.
 
-    return new_talents.works(data, chosen, skills)
+    return new_talents.works(data, chosen, skills) and outside_feats.works(chosen, skills)
 
 
 def _strings(value: object) -> list[str]:

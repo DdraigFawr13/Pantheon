@@ -160,7 +160,8 @@ def cure_ready(state: GameState, data: GameData) -> Held | None:
 
 def finds_chosen(state: GameState, data: GameData) -> int:
     """`choose_find` (D-197): how many of a gathering's finds the character picks."""
-    return sum(int(t.params["picks"]) for t in working(state, data, "choose_find"))
+    mine = working(state, data, "choose_find")
+    return sum(int(t.params["picks"]) + t.way(2) for t in mine)  # One more, once it has grown so (D-257).
 
 
 def no_waste(state: GameState, data: GameData) -> bool:
@@ -771,7 +772,9 @@ def rule(kind_: str, p: dict[str, Any]) -> str:
                 f"{_often(p)}, when you use a skill of a different affinity on each of three turns in a row, "
                 "the third one gets its best result, with no roll."
             )
-    return new_talents.rule(kind_, p, _often(p) if "uses" in p else "")
+    from pantheon.engine import outside_feats  # It imports this module.
+
+    return outside_feats.rule(kind_, p) or new_talents.rule(kind_, p, _often(p) if "uses" in p else "")
 
 
 def _often(p: dict[str, Any]) -> str:
@@ -893,7 +896,8 @@ def pays_in(state: GameState, data: GameData, what: str) -> Held | None:
 
 def day_left(state: GameState, held: Held) -> int:
     """Uses left today of an `innate` gift (D-079) or a `toll` (D-197)."""
-    return max(0, int(held.params["uses"]) - held.own.used_on(state.day))
+    more = held.kind == "innate" and held.way(1)  # D-257.
+    return max(0, int(held.params["uses"]) + more - held.own.used_on(state.day))
 
 
 def holds_left(state: GameState, data: GameData) -> int:
@@ -1006,6 +1010,13 @@ def fight_left(state: GameState, held: Held, data: GameData | None = None) -> in
 
 def _now(state: GameState, data: GameData, held: Held) -> str:
     """What the Talent is doing at this moment, after its rule on the sheet."""
+    from pantheon.engine import outside_feats  # It imports this module.
+
+    said = _doing(state, data, held)
+    return said if silent_left(state, held.own) else said + outside_feats.now(state, data, held)
+
+
+def _doing(state: GameState, data: GameData, held: Held) -> str:
     if state.guest is not None and held.kind == "guest":
         names = [s.name for s in data.skills if s.id in state.guest_skills]
         spells = f" ({_and(names)})" if names else ""

@@ -121,7 +121,12 @@ def bonus(state: GameState, held: Held, move: str | None, used: Skill | None) ->
         or (kind == "second_wind" and state.hp * 2 < state.max_hp)
         or (kind == "wild" and used is not None and _spell(used))
     )
-    return int(held.params["check_bonus"]) if counts else 0
+    warned = kind == "foresight" and held.way(2) and move == "guard"  # D-257.
+    more = _WARNED if warned and any(f.intent == "heavy" for f in state.fight.standing) else 0
+    return int(held.params["check_bonus"]) * counts + more
+
+
+_WARNED = 10  # Far Eye, way 2: on a guard against a heavy attack.
 
 
 def _spell(skill: Skill) -> bool:

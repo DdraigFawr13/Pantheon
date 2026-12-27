@@ -168,6 +168,7 @@ def test_d031_people_and_places_are_scribe_tools_only() -> None:
         "use_rare_skill",
         "learn_in_town",
         "come_to_light",
+        "use_feat",  # Only with a feat or a grown one for outside fights (D-257).
         *adapted_talents.TOOLS,  # Each only to who holds its Talent (D-216).
     )
     everyday = tuple(n for n in SCRIBE_TOOLS if n not in rare)
@@ -368,6 +369,7 @@ def test_d121_every_engine_tool_is_offered_at_some_step() -> None:
         "come_to_light",  # Offered only while a rare skill hides something (D-208; test_rare_story_d208.py).
         "use_rare_skill",  # Only to who knows a rarer ability (D-208; test_rare_d208.py).
         "learn_in_town",  # Only on the affinity rules (D-214; test_lessons_d214.py).
+        "use_feat",  # Only with a feat for outside fights (D-257; test_outside_feats_d257.py).
         *adapted_talents.TOOLS,  # Each only to who holds its Talent (D-216; test_adapted_s5.py).
     }
     assert {d["name"] for d in tool_definitions()} <= offered

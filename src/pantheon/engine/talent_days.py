@@ -11,7 +11,17 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from pantheon.engine import affinity, limits, new_talents, own_paths, talents, talents_on_talents
+from pantheon.engine import (
+    affinity,
+    limits,
+    new_talents,
+    outside_feats,
+    own_paths,
+    talent_draw,
+    talent_ways,
+    talents,
+    talents_on_talents,
+)
 from pantheon.engine.checks import Outcome, check_odds
 from pantheon.engine.oaths import settled_words
 from pantheon.engine.state import GameState
@@ -28,6 +38,7 @@ def after_rest(sim: Simulation) -> None:
     state, data = sim.state, sim.rules.data
     limits.after_rest(sim)
     talents_on_talents.after_rest(sim)
+    outside_feats.after_rest(sim)
     if sim.state.skill_notes.get("magic_weapon", {}).get("chosen"):
         sim.emit("skill_noted", {"skill": "magic_weapon", "set": {"chosen": None}})
     if sim.state.skill_notes.get("two_rivers", {}).get("chosen"):  # The pair may be chosen again (D-257).
@@ -49,8 +60,24 @@ def after_rest(sim: Simulation) -> None:
     if not others:
         return
     guest = others[sim.rng.roll("world", len(others)) - 1]
+    sim.emit("guest_arrived", {**_guest(sim, host, guest), "name": host.label})
+    if host.way(1):  # A second one waits, and the player may take it instead (D-257).
+        more = [a for a in away if a != guest]
+        other = _guest(sim, host, more[sim.rng.roll("world", len(more)) - 1]) if more else None
+        name = f"{data.affinities.label(other['affinity'])} would visit instead" if other else ""
+        outside_feats.keep(sim, host, {"other": other}, name)
+
+
+def _guest(sim: Simulation, host: Held, guest: str) -> dict[str, Any]:
+    """An affinity that visits, with what it brings: its everyday spells and, for one that has grown so, a
+    Common skill for a fight (D-257)."""
+    state, data = sim.state, sim.rules.data
     skills = [s for s in data.affinity_kits[guest] if s not in state.skills]
-    sim.emit("guest_arrived", {"affinity": guest, "skills": skills, "name": host.label})
+    if host.way(2):
+        able = [s for s in lendable(state, data) if s.affinity == guest and s.rarity == "common"]
+        able = sorted((s for s in able if talent_draw.in_fights(data, s)), key=lambda s: s.id)
+        skills += [able[sim.rng.roll("world", len(able)) - 1].id] if able else []
+    return {"affinity": guest, "skills": skills}
 
 
 def lendable(state: GameState, data: GameData) -> list[Skill]:
@@ -95,6 +122,40 @@ def toll_price(state: GameState, held: Held) -> int:
     return math.ceil(state.max_hp * int(held.params["hp_percent"]) / 100)
 
 
+def toll_mana(state: GameState, held: Held) -> int | None:
+    """What it costs in mana, for one that has grown so (D-257), or None when it can't be paid."""
+    price = math.ceil(state.max_mana * int(held.params["hp_percent"]) / 100)
+    return price if held.way(1) and state.mana >= price else None
+
+
+def toll_words(state: GameState, held: Held) -> str:
+    """What the player may pay now, such as "15 HP or 12 mana"."""
+    price, mana = toll_price(state, held), toll_mana(state, held)
+    ways = [f"{price} HP"] if state.hp > price else []
+    return " or ".join([*ways, *([f"{mana} mana"] if mana is not None else [])])
+
+
+def _payable(state: GameState, held: Held) -> bool:
+    return state.hp > toll_price(state, held) or toll_mana(state, held) is not None
+
+
+def ally_toll(sim: Simulation) -> bool:
+    """Way 2 (D-257): the companion's attack has missed. The character pays, as the player said, and it
+    hits."""
+    state, data = sim.state, sim.rules.data
+    held = talent_ways.grew(state, data, "toll", 2)
+    if held is None or not talent_ways.said(state, held, "companion") or not talents.day_left(state, held):
+        return False
+    price, name = toll_price(state, held), held.label
+    if state.hp <= price:
+        return False
+    begun = len(sim.events)
+    sim.emit("toll_paid", {"talent": held.id})
+    sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
+    new_talents.paid_hp(sim, begun)
+    return True
+
+
 def tollable(sim: Simulation) -> str | None:
     """The check a toll would turn now, or None: the last call rolled it, it failed by the dice, out of a
     fight, a use is left today, and the character would still stand."""
@@ -103,32 +164,41 @@ def tollable(sim: Simulation) -> str | None:
     if check_id is None or state.fight is not None or sim.checks.get(check_id) is not Outcome.FAILURE:
         return None
     held = toll_held(state, data)
-    if held is None or not talents.day_left(state, held) or state.hp <= toll_price(state, held):
+    if held is None or not talents.day_left(state, held) or not _payable(state, held):
         return None
     if check_odds(sim.check_requests[check_id]).outcome is not None:
         return None  # The tier gap decided it, as for a reroll.
     return check_id
 
 
-def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
-    """Pay HP, and the failed check is a success. It rides `check_rerolled`, so every reader of a check's
-    last word sees it; `toll` keeps it off the Oath's reroll count."""
+def toll(sim: Simulation, check_id: str, mana: bool = False) -> dict[str, Any]:
+    """Pay HP, or mana once it has grown so (D-257), and the failed check is a success. It rides
+    `check_rerolled`, so every reader of a check's last word sees it; `toll` keeps it off the
+    Oath's reroll count."""
     state, data = sim.state, sim.rules.data
     held = toll_held(state, data)
     if held is None:
         raise Rejected("no Talent of the character's pays for a failed check")
     price, name = toll_price(state, held), held.label
+    in_mana = toll_mana(state, held) if mana else None
     if tollable(sim) != check_id:
         if not talents.day_left(state, held):
             raise Rejected(f"{name} has been used today")
         if state.hp <= price:
             raise Rejected(f"it costs {price} HP, which would drop the character")
         raise Rejected("it needs a check that just failed by the dice, out of a fight")
+    if mana and in_mana is None:
+        raise Rejected("it can't be paid in mana now")
+    if not mana and state.hp <= price:
+        raise Rejected(f"it costs {price} HP, which would drop the character; mana can pay instead")
     outcome = Outcome.SUCCESS
     sim.checks[check_id] = outcome
     begun = len(sim.events)
-    sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
-    new_talents.paid_hp(sim, begun)
+    if in_mana is not None:
+        sim.emit("pool_paid", {"pool": "mana", "amount": in_mana, "reason": name})
+    else:
+        sim.emit("effect_applied", {"kind": "damage", "amount": price, "source": "talent", "reason": name})
+        new_talents.paid_hp(sim, begun)
     sim.emit(
         "check_rerolled",
         {
@@ -146,7 +216,7 @@ def toll(sim: Simulation, check_id: str) -> dict[str, Any]:
         "check_id": check_id,
         "outcome": outcome.value,
         "complication": False,
-        "hp_paid": price,
+        **({"hp_paid": price} if in_mana is None else {"mana_paid": in_mana}),
         **({"summary": words} if words else {}),
     }
 

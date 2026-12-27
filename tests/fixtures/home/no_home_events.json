@@ -91,8 +91,8 @@
 {
 "options": [
 "pay_double",
-"sure_hands",
-"opening_spark"
+"pay_the_toll",
+"one_for_all"
 ],
 "draw": 2
 }
@@ -486,8 +486,8 @@
 {
 "options": [
 "pay_double",
-"sure_hands",
-"opening_spark"
+"pay_the_toll",
+"one_for_all"
 ],
 "draw": 2
 }

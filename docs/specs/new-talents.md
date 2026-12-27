@@ -151,6 +151,8 @@ By kind, as in `world/data/talents.yaml`. Talents of one kind share their ways.
 
 **S3b is built** (2026-12-27, D-257 "S3b as built"): 78 of the 116 ways of the older Talents. The words the game shows are in `world/data/talent_growth.yaml`; S3c adds a row there for each new kind (two ways, and its pairs), and S3d builds the 38 that are left.
 
+**S3c and S3d are built** (2026-12-27, D-257 "S3c as built" and "S3d as built"), as feats (D-261): all 24 and every way of every kind. Some ways changed as they were built; the tables above keep the design, and `world/data/talent_growth.yaml` has the words the game shows.
+
 **What S2 left ready** (as its thread reported it; D-256 "S2 as built"): `talents.offer_talents(sim, adds=True)` offers one more Talent, `talents.grow(sim, id, way)` records a way but gives it no effect, rules ask `engine/talents_held.py`, and `fight_move` takes `which_talent`.
 
 **S3c is built** (2026-12-27, D-257 "S3c as built"): the 18 new Talents for fights and those that build on another, with all 36 of their ways. Nothing had to be turned down. They came to `main` as feats (D-261, MF18.S11b), and what this spec says about Levels 3, 4, 6, 7 and 9 is replaced by `unique-talents.md`.

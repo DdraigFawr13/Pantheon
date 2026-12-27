@@ -172,6 +172,8 @@ def charged(state: GameState, data: GameData, act: str | None, skill: Skill, cos
     """The skill's price as the Talent called on changes it."""
     if act == DOUBLE:
         return 2 * cost
+    if act == "again" and talent_ways.grew(state, data, "join_again", 1) is not None:  # D-257.
+        return cost - cost // 2
     held = one(state, data, "skip_wait") if act == SKIP else None
     if held is None:
         return cost
