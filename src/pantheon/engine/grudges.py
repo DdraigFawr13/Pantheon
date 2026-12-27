@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from pantheon.engine import bestiary, gear, legend_people, rival, trust
+from pantheon.engine import bestiary, gear, lead_foe, legend_people, rival, trust
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.loot import pay_settled
@@ -90,7 +90,10 @@ def took(sim: Simulation, foes: Sequence[Foe]) -> None:
 
 def _form(sim: Simulation, foes: Sequence[Foe], cause: str) -> None:
     """The strongest of the foes left holds it, unless two are open or this one cannot. The one more foe a
-    companion brings never does (D-170)."""
+    companion brings never does (D-170). With a written story's lead foe among them nobody does: the story
+    brings him back already (D-263)."""
+    if lead_foe.among(sim.state, sim.rules.data, foes):
+        return
     state, order = sim.state, [threat for threat, _ in _STEPS]
     standing = [f for f in foes if not f.extra]
     if len(state.grudges) >= MAX_OPEN or not standing:
@@ -227,7 +230,7 @@ def forgotten(sim: Simulation, name: str, deed: str) -> None:
 def hold(sim: Simulation, foe: Beaten, cause: str) -> None:
     """A foe the character used is free again and holds it against them, however many others do (D-208)."""
     state = sim.state
-    if held_by(state, foe.name) is not None:
+    if held_by(state, foe.name) is not None or lead_foe.named(state, sim.rules.data, foe.name):
         return
     grudge = Grudge(
         id=state.grudges_made + 1,

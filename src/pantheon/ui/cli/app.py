@@ -769,6 +769,10 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             return [f"{p['name']} takes a bad turn"]
         case "story_refused" if p.get("asked") and data is not None and (arc := data.arc_of(p["story"])):
             return [f"[bold]Not now:[/bold] {arc.name}. It may come back later."]  # Talked past (D-242).
+        case "story_parted":
+            return [f"{p['name']} goes on later."]
+        case "story_returned":
+            return [f"[bold]{p['name']} goes on.[/bold]"]
         case "story_ended" if p["left"]:
             return [f"You let {p['name']} go"]
         case "story_paid" if data is not None and (arc := data.arc_of(p["story"])):

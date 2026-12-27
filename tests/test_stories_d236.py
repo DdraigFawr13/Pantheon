@@ -313,13 +313,33 @@ KNOWING = KNOWING.model_copy(
 )
 
 
+def on_to_the_next(sim: Simulation, arc: Arc) -> Simulation:
+    """Half the gap, for what happens meanwhile, then the rest of it in the place of the meeting ahead."""
+    assert PACE is not None and sim.state.story_apart is not None
+    ahead = sim.state.story_apart.meeting
+    sim = later(sim, PACE.apart_turns // 2)
+    stories.settle(sim)
+    sim = later(sim, PACE.apart_turns)
+    for place in DATA.regions.places:
+        there = sim.state.model_copy(
+            update={"place": place.id, "region": place.region, "level": 9}, deep=True
+        )
+        moved = Simulation(there, sim.rng, sim.rules, sim.turn)
+        stories.settle(moved)
+        run = moved.state.story_apart
+        if run is None or run.meeting > ahead:
+            return moved
+    raise AssertionError(f"{arc.id}: meeting {ahead} opens nowhere")
+
+
 def walk(arc: Arc) -> set[str]:
     """Every order of outcomes, driven by `stories.settle` itself; the endings reached. Two states that no
     condition of the story tells apart are walked once. Each clock a condition reads is empty or
     full, each Standing low or high, and each truth not found or found."""
     data = DATA.model_copy(update={"arcs": (arc,)})
     rules = Rules(data, RULES.flag_setters)
-    text = " ".join([b.when for b in arc.beats] + [e.when for e in arc.endings])
+    ways_on = [r.when for m in arc.meetings for r in m.meanwhile]
+    text = " ".join([b.when for b in arc.beats] + [e.when for e in arc.endings] + ways_on)
     worlds: list[dict[str, Any]] = [{}]
     for clock in sorted(set(re.findall(r"clock\.(\w+)", text))):
         full = next(c.segments for c in data.clocks if c.id == clock)
@@ -328,13 +348,18 @@ def walk(arc: Arc) -> set[str]:
         worlds = [{**w, "standing": {**w.get("standing", {}), who: v}} for w in worlds for v in (-100, 100)]
     for truth in sorted(set(re.findall(r"truth\.(\w+)", text))):
         worlds = [{**w, "truths": w.get("truths", []) + v} for w in worlds for v in ([], [truth])]
+    if arc.lead_foe is not None:  # Standing, or fallen from here on (MF11.S8b).
+        worlds = [{**w, "beaten": b} for w in worlds for b in ([], [arc.lead_foe.id])]
     exact = {b.id for b in arc.beats if f"beat.{b.id} ==" in text}
     ways_read = set(re.findall(r"way\.(\w+)", text))
 
     def key_of(state: GameState) -> str:
         closed = {b: o if b in exact else "" for b, o in state.beats.items()}
         taken = {b: w for b, w in state.beat_ways.items() if b in ways_read}
-        return json.dumps([closed, taken], sort_keys=True)
+        run = state.story
+        where = [run.meeting, run.beaten] if run is not None else []
+        flags = {k: v for k, v in state.flags.items() if f"flags.{k}" in text}
+        return json.dumps([closed, taken, where, flags], sort_keys=True)
 
     ended: set[str] = set()
     seen: set[str] = set()
@@ -345,11 +370,14 @@ def walk(arc: Arc) -> set[str]:
     while todo:
         state = todo.pop()
         for world in worlds:
-            fields = {k: v for k, v in world.items() if k != "truths"}
+            fields = {k: v for k, v in world.items() if k not in ("truths", "beaten")}
             sim = Simulation(state.model_copy(update=fields, deep=True), base.rng, rules, 2)
             assert sim.state.story is not None
             sim.state.story.truths = world.get("truths", [])
+            sim.state.story.beaten = sim.state.story.beaten or world.get("beaten", [])
             stories.settle(sim)
+            while sim.state.story_apart is not None:  # Turns pass, and the character goes where it plays.
+                sim = on_to_the_next(sim, arc)
             if sim.state.story is None:
                 ended.add(sim.state.stories[arc.id].ending)
                 continue

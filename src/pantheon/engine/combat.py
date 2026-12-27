@@ -24,6 +24,7 @@ from pantheon.engine import (
     ground,
     grudges,
     jobs,
+    lead_foe,
     legend_fights,
     legend_people,
     legend_rolls,
@@ -632,6 +633,7 @@ def _end_exchange(
         vows.fight_ending(sim, result)
         comeback.keep(sim, result)
         sim.emit("fight_ended", {"result": result})
+        lead_foe.fight_over(sim, fight)
         grudges.fight_over(sim, fight, result)
         rare_foes.fight_over(sim, fight, result)
         rare_story.fight_ending(sim)
@@ -2167,6 +2169,7 @@ def _die(sim: Simulation) -> None:
         legend_people.fight_ending(sim, "reckoning")
         vows.fight_ending(sim, "reckoning")
         sim.emit("fight_ended", {"result": "reckoning"})
+        lead_foe.fight_over(sim, fight)
         grudges.fight_over(sim, fight, "reckoning")
         rare_story.fight_ending(sim)
 
@@ -2184,7 +2187,10 @@ def leave_fight(sim: Simulation, reason: str) -> None:
     legend_people.fight_ending(sim)
     casting.over(sim, "over")
     vows.fight_ending(sim, "story")
+    fight = sim.state.fight
     sim.emit("fight_ended", {"result": "story", "reason": reason})
+    if fight is not None:
+        lead_foe.fight_over(sim, fight)
     rare_story.fight_ending(sim)
     settle_levels(sim)
 

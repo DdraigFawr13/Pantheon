@@ -45,6 +45,7 @@ from pantheon.engine import (
     improve,
     jobs,
     lasting,
+    lead_foe,
     legend_fights,
     legend_people,
     legend_rolls,
@@ -70,6 +71,7 @@ from pantheon.engine import (
     settle,
     skill_growth,
     stories,
+    story_foes,
     talent_days,
     talent_growth,
     talent_moves,
@@ -1156,7 +1158,7 @@ class RecordBeat(_Args):
 
 class OfferStory(_Args):
     """Somebody in the scene has asked the character to take up the story the due material says may start
-    here, or, with leave, the player says they are done with the one under way. The game asks the player."""
+    here, or, with leave, the player says they are done with one under way. The game asks the player."""
 
     story: str = Field(description="The story's id from the due material.")
     leave: bool = Field(default=False, description="True when the player wants to let the story go.")
@@ -1164,7 +1166,7 @@ class OfferStory(_Args):
 
 class FindTruth(_Args):
     """The character has seen, heard or worked out one of the truths that the due material lists for the story
-    under way. Never before a scene has shown it, and never for a roll."""
+    under way or for one that goes on later. Never before a scene has shown it, and never for a roll."""
 
     truth: str = Field(description="The truth's id from the due material.")
     clue: int = Field(ge=0, le=3, description="Which of its clues showed it, 1 to 3, or 0 for another way.")
@@ -3413,6 +3415,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.back:
         if args.foes or args.grudge is not None or args.ambush or args.tracked:
             raise Rejected("back brings the foes that were left; no foes, grudge, ambush or tracked with it")
+        lead_foe.check_back(sim.state, data)
         return come_back(sim)
     if args.ambush:
         adapted_talents.check_sneak(sim.state, data)
@@ -3450,13 +3453,12 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         if not named and not foe.person:
             raise Rejected(f"say what creature {foe.name} is (creature), or person: true for a person")
         creatures.append(named or None)
-    stories.check_foes(
+    story_foes.check(
         sim.state,
         data,
-        [  # A kind of the game's own has a strength of its own.
-            (f.name, c or "", f.tier, f.was or f.threat)
+        [
+            story_foes.Comer(f.name, c or "", f.tier, f.was or f.threat, bool(f.kind))
             for f, c in zip(args.foes, creatures, strict=True)
-            if not f.kind
         ],
     )
     rival.protect(sim.state, data, [f.name for f in args.foes])
@@ -3500,6 +3502,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     legend_people.fight_ending(sim)
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
+    lead_foe.fight_over(sim, fight)
     grudges.fight_over(sim, fight, result)
     rare_story.fight_ending(sim)
     settle_levels(sim)

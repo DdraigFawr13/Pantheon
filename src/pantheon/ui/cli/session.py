@@ -1085,7 +1085,7 @@ class Session:
         assert self.world.data is not None
         if people := people_talk(state, self.world.data, pending.player_input, fitted.recent, pending.turn):
             out(escape(people))
-        end = reminder(state, fitted.recent, scenes=self.last_scenes(pending))
+        end = reminder(state, fitted.recent, scenes=self.last_scenes(pending), turn=pending.turn)
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(end)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -1200,7 +1200,9 @@ class Session:
             if notes := trial_notes(run.sim):
                 out(escape(notes))
             types = [t for t, _ in run.sim.events]
-            if longer := lengths.outcome_note(self.db.load_state(pending.timeline), run.sim.state, types):
+            if longer := lengths.outcome_note(
+                self.db.load_state(pending.timeline), run.sim.state, types, pending.turn
+            ):
                 out(escape(longer))
             if names:
                 referee = referee_prompt(
@@ -1505,7 +1507,7 @@ class Session:
             )
         self.seen_first(pending, run)
         before_turn = self.db.load_state(pending.timeline)
-        asked = lengths.of_turn(before_turn, run.sim.state, [t for t, _ in run.sim.events])
+        asked = lengths.of_turn(before_turn, run.sim.state, [t for t, _ in run.sim.events], pending.turn)
         self.commit(pending)
         self.mark_used(calls_file)
         words = scene_words(self.db.last_scene(pending.timeline))
@@ -3047,6 +3049,7 @@ class Session:
                 if h.shown and not h.resolved
             ],
             "story_now": story_cards.under_way(state, data),
+            "story_apart": story_cards.apart(state, data),
             "stories_done": story_cards.past(state, data),
             "left_off": phone.left_off_card(
                 left_off(state, data, rows[-1][0] if rows else None), rows[-1][1] if rows else ""

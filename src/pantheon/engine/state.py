@@ -274,6 +274,13 @@ class StoryRun(BaseModel):
     closed: dict[str, int] = Field(default_factory=dict)  # The turn each step closed, for `since` (MF11.S6).
     truths: list[str] = Field(default_factory=list)  # Found, in order (MF11.S3).
     reached: bool = False  # The character has come to its place, or moved it on (MF11.S5d).
+    meeting: int = (
+        1  # Of a woven story (MF11.S8, D-263): the one being played or, while apart, the one ahead.
+    )
+    apart: int | None = None  # The turn it stepped aside.
+    meanwhile: bool = False  # What happens on the way to the next meeting is settled.
+    beaten: list[str] = Field(default_factory=list)  # Its lead foe, by id, once he fell.
+    turned: int | None = None  # The turn that brought the lead foe down to half his HP in the last meeting.
 
 
 class StoryPast(BaseModel):
@@ -284,6 +291,7 @@ class StoryPast(BaseModel):
     ending: str = ""
     paid: bool = False  # An ending pays once (MF11.S3), with the scene that tells it (MF11.S5a).
     truths: list[str] = Field(default_factory=list)  # Kept for the Journal until then.
+    beaten: list[str] = Field(default_factory=list)  # Kept as long: the closing scene can hold a fight.
     held: str = ""  # The promised moment its closing scene stopped at, once (MF11.S5d).
 
 
@@ -1378,6 +1386,7 @@ class GameState(BaseModel):
     beats_due: dict[str, int] = Field(default_factory=dict)  # Arc beat id to the day it came due (M4.S2).
     beat_ways: dict[str, str] = Field(default_factory=dict)  # Arc beat id to the way it was done (M4.S6).
     story: StoryRun | None = None  # The written story under way (D-236); all four absent from older saves.
+    story_apart: StoryRun | None = None  # A woven story between two of its meetings (D-263).
     story_near: StoryNear | None = None
     story_offer: StoryOffer | None = None
     story_waited: dict[str, int] = Field(default_factory=dict)  # Story id to turns near before it passed.
@@ -1657,6 +1666,10 @@ class GameState(BaseModel):
         if self.story is None:
             return self.story_closing is not None
         return f"story:{self.story.id}" not in self.way_rests
+
+    def story_run(self, story: str) -> StoryRun | None:
+        """The story of this id, if it is running or between two of its meetings (D-263)."""
+        return next((r for r in (self.story, self.story_apart) if r is not None and r.id == story), None)
 
     @property
     def story_closing(self) -> str | None:
@@ -2904,21 +2917,62 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.story_near = state.story_offer = None
             _wake(state, payload["story"])
         case "story_kept":
-            assert state.story is not None
-            state.story.moved, state.story_offer = payload["turn"], None
+            tale = state.story_run(payload["story"])
+            assert tale is not None
+            tale.moved, state.story_offer = payload["turn"], None
         case "story_ended":
             result: Literal["left", "ended"] = "left" if payload["left"] else "ended"
-            found = state.story.truths if state.story is not None else []
-            past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"], truths=found)
+            past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"])
+            tale = state.story_run(payload["story"])
+            if tale is not None:
+                past.truths, past.beaten = tale.truths, tale.beaten
+                if tale is state.story_apart:
+                    state.story_apart = None
+                else:
+                    state.story = None
             state.stories[payload["story"]] = past
-            state.story = state.story_offer = None
+            if state.story_offer is not None and state.story_offer.id == payload["story"]:
+                state.story_offer = None  # Its card goes with it; another story's stays.
             _wake(state, payload["story"])
         case "truth_found":
-            assert state.story is not None
-            state.story.truths.append(payload["truth"])
-            state.story.reached = True
-            state.story.moved = payload["turn"]
+            tale = state.story_run(payload["story"])
+            assert tale is not None
+            tale.truths.append(payload["truth"])
+            tale.reached = True
+            tale.moved = payload["turn"]
             _wake(state, payload["story"])
+        case "story_parted":  # A meeting is over and a later one is left (D-263).
+            tale = state.story
+            assert tale is not None
+            tale.meeting, tale.apart, tale.meanwhile = payload["meeting"], payload["turn"], False
+            state.story, state.story_apart = None, tale
+            if state.story_offer is not None and state.story_offer.id == tale.id:
+                state.story_offer = None
+            _wake(state, tale.id)
+        case "story_meanwhile":
+            assert state.story_apart is not None
+            state.story_apart.meanwhile = True
+        case "story_meeting_passed":  # Nothing in it could open, so the one after it is ahead.
+            assert state.story_apart is not None
+            state.story_apart.meeting = payload["meeting"]
+        case "story_returned":
+            tale = state.story_apart
+            assert tale is not None
+            tale.meeting, tale.moved = payload["meeting"], payload["turn"]
+            tale.apart, tale.meanwhile, tale.reached = None, False, False
+            state.story, state.story_apart = tale, None
+            _wake(state, tale.id)
+        case "story_foe_beaten":
+            who = state.story_run(payload["story"]) or state.stories[payload["story"]]
+            who.beaten.append(payload["foe"])
+        case "story_steps_dropped":  # They needed the lead foe, who has fallen.
+            assert state.story is not None
+            for beat in payload["steps"]:
+                state.story.opened.pop(beat, None)
+                state.beats_due.pop(beat, None)
+        case "story_turned":
+            assert state.story is not None
+            state.story.turned = payload["turn"]
         case "story_reached":
             assert state.story is not None
             state.story.reached = True
