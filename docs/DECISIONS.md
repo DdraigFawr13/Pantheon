@@ -2522,3 +2522,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **The check.** `docs/playtests/eval-2026-12-27.md`: 25 turns, 0 faults in 18 questions, with a new scene `descent`. A turn took 5.3 s longer on average over ten turns (305 to 426 words). The replays of `MainG` turn 13 and `main` turn 15: https://claude.ai/artifact/HF6MAchjcSjEwBqcZyYQNt
 - **Assumed in S5c:** the two ranges, 250 to 350 and 400 to 550 words. The narrator is told to aim at 280 and 430, because it writes past its aim. The test row on length (E6) now asks that most turns stand inside the length they were asked for.
 - **Known limits:** `pantheon play` (the API loop) still gets a new floor's look one turn late. Talks run long, small ones too.
+
+## D-262 Six fixes from the Codex audit
+
+- **Status:** Accepted (owner, 2026-12-27, card "Build the six small fixes the Codex audit got right?": Build all six). D-261 is MF18.S11's (PR 479). The audit is on branch `docs/pantheon-audit-repair-guide`, which stays unmerged and undeleted.
+- **Decision:** (1) A turn file whose timeline, number and player's words are those of the last saved turn is a commit cut off after its save: any step clears it, says "Turn N was saved. You can continue." and rolls nothing again. Any other file is left with the caution of before. (2) What takes a turn (`move`, `week`) carries `; turn: <n>`, the turn of the scene it was sent from, and `session tap` refuses it once another scene stands. A message without it plays as before. (3) The page says "Not sent" only for errors that promise nothing was posted; for any other, a new one too, "It may have arrived". (4) One timer frees the page after 10 minutes, the last send's. (5) `narrator/validators.py` also refuses "You roll a 12", "zero XP" and "two more points of mana". (6) A change of `docs/play/pantheon-table.html` alone starts CI, and the README leaves the state to HANDOFF.
+- **Assumed:** `week` carries the turn too, as a week played twice is as bad as a move; small choices that take no turn don't. A second copy that comes while its turn is still open is the narrator's to answer, as before. After a turn is taken back, its scene stands again, so a late copy of the move from there would play.
+- **Measured:** the 11 saves on the `saves` branch load unchanged, and the new wording checks refuse nothing in their 49 turns.
+- **Turned down or later:** E1's fact list, receipts and any schema change, A2, E5 and U4.
+- **Why:** each was reproduced on `main` before it was fixed.

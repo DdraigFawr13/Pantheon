@@ -21,6 +21,7 @@ from pantheon.world.loader import World
 
 RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
+FROM_TURN = re.compile(r"; turn: (\d+)$")
 ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
 SMALL = r"(?:(?:point|skill|ready|talent|swap) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
@@ -56,6 +57,9 @@ def play(message: str, db_path: Path, world: World, config: Config, console: Con
     wanted = FOR_RUN.search(body)
     if wanted:
         body = body[: wanted.start()]
+    sent_from = FROM_TURN.search(body)
+    if sent_from:
+        body = body[: sent_from.start()]
     with Database.open(db_path) as db:
         session = Session(db, db_path, world, config, console)
         loaded = loaded_run(db_path)
@@ -67,6 +71,9 @@ def play(message: str, db_path: Path, world: World, config: Config, console: Con
                     f"Your last move was for {wanted[1]} and was not played. Open {wanted[1]} and send it "
                     "again."
                 )
+            session.settle_saved()
+            if sent_from:
+                same_turn(session, int(sent_from[1]))
             take(session, body)
         except Unread:
             raise
@@ -80,6 +87,19 @@ def loaded_run(db_path: Path) -> str:
     """The run `scripts/saves.sh` last loaded here."""
     file = db_path.with_name(".run")
     return (file.read_text(encoding="utf-8").strip() if file.exists() else "") or "main"
+
+
+def same_turn(session: Session, sent_from: int) -> None:
+    """Refuse a move of a turn that is over, so one that arrives twice is played once (D-262). The page counts
+    by the scene it shows. A message with no turn, from a page not yet published again, plays as before."""
+    if (tid := session.db.latest_timeline()) is None:
+        return
+    rows = session.db.recent_turn_rows(tid, 1)
+    if sent_from != (rows[-1][0] if rows else session.db.last_turn(tid)):
+        raise SessionError(
+            f"That was sent from turn {sent_from}, and the story has moved on, so nothing new was played. "
+            "Choose from what the page shows now."
+        )
 
 
 def refuse(session: Session, exc: SessionError) -> None:
@@ -244,7 +264,9 @@ def move_run(what: str, name: str, db_path: Path, world: World, config: Config, 
     try:
         if db_path.exists():
             with Database.open(db_path) as db:
-                if Session(db, db_path, world, config, console).pending_path.exists():
+                session = Session(db, db_path, world, config, console)
+                session.settle_saved()
+                if session.pending_path.exists():
                     raise SessionError("Finish this turn first.")
         if not opens:
             saves(db_path, console, "delete" if what == "delete run" else "restore", "--run", name)

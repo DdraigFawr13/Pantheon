@@ -33,17 +33,19 @@ _NUMBER_WORDS = {
     **{w: n for n, w in enumerate(_SMALL, 1)},
     **{w: n * 10 for n, w in enumerate(_TENS, 2)},
     "hundred": 100,
+    "zero": 0,
 }
 _UNITS = "points?|percent|damage|xp|experience|hit points?|hp|stamina|mana"
 _ONE_WORD = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
 _WORD_WITH_UNIT = re.compile(
-    rf"\b((?:{_ONE_WORD})(?:(?:-|\s+(?:and\s+)?)(?:{_ONE_WORD}))*)\s+(?:{_UNITS})\b", re.I
+    rf"\b((?:{_ONE_WORD})(?:(?:-|\s+(?:and\s+)?)(?:{_ONE_WORD}))*)\s+(?:(?:more|extra|additional)\s+)?(?:{_UNITS})\b",
+    re.I,
 )
 _BANNED = (
     (re.compile(r"\b\d*d(?:4|6|8|10|12|20|100)\b", re.I), "dice notation"),
     (
         re.compile(  # A roll of the dice, not of a shoulder, a barrel or thunder.
-            rf"\b(?:you|they|he|she) rolled? (?:an? |the )?"
+            rf"\b(?:you|they|he|she) roll(?:s|ed)? (?:an? |the )?"
             rf"(?:\d+|(?:{_ONE_WORD})\b(?! \w)|dice\b|die\b|check\b)"
             r"|\broll of (?:\d|the dice\b|a die\b)",
             re.I,
