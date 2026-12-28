@@ -56,6 +56,7 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    pointers,
     prices,
     quick,
     quiet,
@@ -1721,6 +1722,7 @@ class Session:
         titles.settle(run.sim)
         clever_moves.settle(run.sim)
         weapon_history.settle(run.sim)
+        pointers.settle(run.sim, pending.narration or "")  # Unused gear, a town's teachers (D-266).
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
         self.db.commit_turn(

@@ -467,7 +467,7 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 - S3 the fight page: a line for the Talent that depends on this turn, and every bonus named in a roll's line. **Built 2026-12-28** (D-266 "S3 as built").
 - S4 choices wait until the danger is over; an Epic turned down does not come back the next turn (`engine/rare_finds.py`). **Built 2026-12-28** (D-266 "S4 as built").
 - S5 skill cards say which stat they roll; the small word faults; a card for a new affinity. **Built 2026-12-28** (D-266 "S5 as built").
-- S6 the Ledger points once at gear, a part or a charm that can help, and somebody in town mentions the teachers.
+- S6 the Ledger points once at gear, a part or a charm that can help, and somebody in town mentions the teachers. **Built 2026-12-28** (D-266 "S6 as built").
 - S7 after those: the last hour told goes to the narrator, some foes are simply cruel, some people say no and mean it, a page may end quietly (both from MF11.S14), a warning before a night without rest. One narrator eval run.
 - S8 after those: one of three feats fits an affinity.
 

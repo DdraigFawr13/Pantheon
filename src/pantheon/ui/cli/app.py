@@ -149,7 +149,7 @@ from pantheon.ui.cli import (
 )
 from pantheon.ui.cli.cards import adds, count, found_on, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
-from pantheon.ui.cli.item_cards import coins
+from pantheon.ui.cli.item_cards import CHARM_HELPS, coins
 from pantheon.ui.cli.skill_cards import span
 from pantheon.ui.cli.weave_cards import woven_lines
 from pantheon.ui.cli.words import sheet_words
@@ -1012,24 +1012,58 @@ def _tougher(p: dict[str, Any]) -> list[str]:
     return [line]
 
 
+def _gear_does(gives: dict[str, int]) -> str:
+    if "chance" in gives:
+        more = f" and {gives['damage']} more damage" if gives.get("damage") else ""
+        return f"gives your attacks {adds(gives['chance'])} to hit{more}"
+    return f"takes {gives['less_hp']} HP off each attack on you"
+
+
 def _better_gear(p: dict[str, Any], data: GameData | None) -> str:
-    """A weapon or armour that turned up, beside what is in use (D-230)."""
+    """A weapon or armour that turned up, beside what is in use (D-230), or that lies unused (D-266)."""
 
     def name(item_id: str) -> str:
         item = data.item_of(item_id) if data is not None else None
         return item.name if item is not None else item_id.replace("_", " ")
 
-    def does(gives: dict[str, int]) -> str:
-        if "chance" in gives:
-            more = f" and {gives['damage']} more damage" if gives.get("damage") else ""
-            return f"gives your attacks {adds(gives['chance'])} to hit{more}"
-        return f"takes {gives['less_hp']} HP off each attack on you"
-
     weapon, used = "chance" in p["gives"], p["in_use"]
-    now = f"Your {used.get('called') or name(used['item'])} {does(used['gives'])}" if used else ""
+    now = f"Your {used.get('called') or name(used['item'])} {_gear_does(used['gives'])}" if used else ""
     now = now or f"You {'use no weapon' if weapon else 'wear no armour'} now"
+    if "reason" not in p:
+        head = f"[bold]Better gear in your pack:[/bold] {escape(p['called'])}"
+        return f"{head}. It {_gear_does(p['gives'])}. {now}. {_PUT_ON}"
     found = f"[bold]Better gear:[/bold] {name(p['item'])} ({found_on(p['reason'])})"
-    return f"{found}. It {does(p['gives'])}. {now}. It is in your pack: put it on to use it."
+    return f"{found}. It {_gear_does(p['gives'])}. {now}. It is in your pack: put it on to use it."
+
+
+_PUT_ON = "To put it on: the Character tab, under Carried."
+
+
+def _pointed_out(p: dict[str, Any], data: GameData | None) -> str:
+    """What the Ledger says once of something that would help and lies unused (D-266)."""
+    match p["kind"]:
+        case "gear":
+            return _better_gear(p, data)
+        case "charm":
+            swap = f", in place of your {escape(p['in_use'])}" if p["in_use"] else ""
+            return (
+                f"[bold]Not in use:[/bold] your {escape(p['called'])} would have given {adds(p['bonus'])} to "
+                f"this turn's roll. It helps you {CHARM_HELPS[p['check']]}, while you wear it{swap}. {_PUT_ON}"
+            )
+        case "part":
+            buy = f" (you can buy the {p['buy']} you lack in this town, for {coins(p['buy_cp'])})"
+            return (
+                f"[bold]Your rare part can be used now.[/bold] With it you can "
+                f"{escape(improve_words.can(p['improves']))}. It takes {p['salvage']} salvage"
+                f"{buy if p['buy'] else ''} and {p['hours']} hours. To do it, say so in the story."
+            )
+        case _:
+            least, most = format_cp(p["from_cp"]), format_cp(p["to_cp"])
+            price = f"for {least}" if least == most else f"for {least} to {most} each"
+            return (
+                f"[bold]Teachers in this town[/bold] can teach you {count(p['skills'], 'skill')} of your "
+                f"affinities, {price}. No time passes. See Lessons in town, on the Character tab."
+            )
 
 
 def _piece(p: dict[str, Any]) -> str:
@@ -1545,9 +1579,15 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"{found}. With it you can {escape(improve_words.can(p['improves']))}.")
             case "gear_improved":
                 lines.append(_improved(p))
+            case "pointed_out":
+                lines.append(_pointed_out(p, data))
             case "item_changed":
                 sign = "+" if p["quantity"] > 0 else ""
-                lines.append(f"{sign}{p['quantity']} {_piece(p)} ({found_on(p['reason'])})")
+                charm = data.item_of(p["item"]) if data is not None and sign else None
+                line = f"{sign}{p['quantity']} {_piece(p)} ({found_on(p['reason'])})"
+                if charm is not None and charm.check is not None:  # What it is for, when it comes (D-266).
+                    line += f". While you wear it, it helps you {CHARM_HELPS[charm.check]}"
+                lines.append(line)
             case "weapon_remembers":  # D-265.
                 lines.append(f"{escape(p['weapon'])}: {escape(p['foe'])} is now in its history")
             case "move_noted":  # D-265.

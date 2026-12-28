@@ -40,6 +40,7 @@ from pantheon.engine import (
     own_paths,
     own_talents,
     past,
+    pointers,
     professions,
     rare_finds,
     rare_use,
@@ -776,6 +777,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         ]
     lines += home.lines(state, world.data)
     lines += lessons.lines(state, world.data)
+    lines += pointers.lines(state, world.data, turn)
     lines += past.lines(state, world.data)
     lines += jobs.lines(state, world.data)
     lines += small_rifts.lines(state)
