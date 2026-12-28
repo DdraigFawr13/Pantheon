@@ -22,7 +22,7 @@ from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_len
 from pantheon.engine.oaths import strongest
 from pantheon.engine.state import AWAY, GameState
 from pantheon.engine.traits import can_do, rolled_stat, skill_cost, skill_data
-from pantheon.ui.cli import growth_cards, new_cards, own_lines
+from pantheon.ui.cli import growth_cards, move_cards, new_cards, own_lines
 from pantheon.ui.cli.cards import (
     ATTACKER,
     LIMIT,
@@ -1354,7 +1354,9 @@ def offer_text(state: GameState, data: GameData, skill_id: str) -> dict[str, Any
 def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
     """What the list of the character's own skills says of one."""
     made = skill_card(state, data, skill.id)
-    return {"fx": sheet_words(state, data, skill)} if made is None else {"about": made}
+    if made is None:
+        return {"fx": sheet_words(state, data, skill)}
+    return {"about": {**made, **move_cards.noted(state, data, skill.id)}}
 
 
 def lessons_card(state: GameState, data: GameData, begun: bool = True) -> dict[str, Any] | None:

@@ -1,6 +1,6 @@
 # Do fights hurt at Levels 4 to 7? 2026-12-28
 
-MF20.S1 (D-266), rules 2026.12.233 against the rules before it. The growth playtest lost no HP after its first fight, but that was six fights. Here 7 characters from playtest saves, each with a unique Talent and the feats they hold, fight the same groups at every level, 150 seeds a group: 27 characters and levels in all. How each is best played is searched for first, so they play about as a careful player does.
+MF20.S1 (D-266), rules 2026.12.234 against the rules before it. The growth playtest lost no HP after its first fight, but that was six fights. Here 7 characters from playtest saves, each with a unique Talent and the feats they hold, fight the same groups at every level, 150 seeds a group: 27 characters and levels in all. How each is best played is searched for first, so they play about as a careful player does.
 
 `S` is a standard foe, `E` an elite, `M` a minion; `1` is the character's own Tier and `2` one Tier up. `2S1+M1` is two standard foes and a minion. HP lost is in % of max HP. The numbers come from `scripts/balance_lone.py`, `scripts/balance_sim.py --kits` and `scripts/balance_danger.py`.
 

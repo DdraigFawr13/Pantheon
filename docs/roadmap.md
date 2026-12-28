@@ -447,7 +447,7 @@ Approved 2026-12-27 (D-265, round `review-chatgpt-features-1`).
 
 - S1 four faults in today's game, and a home's rooms shown before it is bought. **Built 2026-12-27** (D-265 "S1 as built").
 - S2 your weapon has a history: where you got it, how it was improved, the best foes you beat with it. A mock-up first, then its build. No numbers change. **S2a: the mock-up is made 2026-12-27** (https://claude.ai/artifact/Pf3mi91E6J2KHDpTABQs4G), **approved** the same day (D-265 "S2a and S3a"). **S2b: built 2026-12-27** (D-265 "S2b as built").
-- S3 the game notes the clever things that worked: a skill's card keeps what a trick or a pair of skills did in a fight. Only what has already happened, so no hints. A mock-up first, then its build. **S3a: the mock-up is on the same page, approved with S2a.** S3b builds it. **Waits on:** nothing.
+- S3 the game notes the clever things that worked: a skill's card keeps what a trick or a pair of skills did in a fight. Only what has already happened, so no hints. A mock-up first, then its build. **S3a: the mock-up is on the same page, approved with S2a.** **S3b: built 2026-12-28** (D-265 "S3b as built").
 - **Once the owner has played further, and asked again before each:** word of you gets around, pin a goal, your companion brings up what happened, places by region, orders for crafters, trouble that moves on without you, a rift floor remembers you, townspeople with goals of their own, ranks inside a faction, running a business, a world that carries on for generations.
 
 **Acceptance:** S2 and S3 show only what happened in this game, change no roll or reward, and old saves load.

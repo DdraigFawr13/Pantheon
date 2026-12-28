@@ -435,6 +435,7 @@ class TrickResult(_Strict):
 
     name: str
     now: str  # After the foe's name, once it is done: "is knocked down".
+    was: str  # The same later, on a card; a whole sentence for one that acts on no foe (D-265).
     used: str  # What works once a fight: "knocking down".
     says: str  # What it means; empty for the ground, whose own row says it.
     card: str = ""  # What the card says of one that acts on no foe.

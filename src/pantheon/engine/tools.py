@@ -34,6 +34,7 @@ from pantheon.engine import (
     bestiary,
     big_deeds,
     casting,
+    clever_moves,
     companion,
     deeds,
     effects,
@@ -4804,7 +4805,7 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
         with sim.done_by(skill.id if affinity.on(state) else None), sim.rolling(request.stat):
             # If an order felled the one it was aimed at, it lands on the next (MF16).
             at = args.target if _stands(state, args.target) or not fell else state.fight.standing[0].id
-            done = land_long(sim, skill, at, outcome, waits)
+            done = clever_moves.watch(sim, skill.id, at, lambda s: land_long(s, skill, at, outcome, waits))
         done |= {"acted": casting.finish_move(data, skill), "outcome": outcome.value, "skill": skill.id}
     else:
         with sim.done_by(skill.id if affinity.on(state) else None):

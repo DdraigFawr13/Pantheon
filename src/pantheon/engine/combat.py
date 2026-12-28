@@ -15,6 +15,7 @@ from pantheon.engine import (
     ally_parts,
     bestiary,
     casting,
+    clever_moves,
     comeback,
     companion,
     effects,
@@ -1481,11 +1482,18 @@ def resolve_exchange(
     if move == "attack":
         assert outcome is not None  # An attack always rolls.
         target = own.led_astray(sim, target)  # MF7.
-        said, hits, left, felled, struck, acting = _attack_move(sim, target, outcome, skill, act, acting)
+        first_target, strikers, rolled = target, acting, outcome
+        said, hits, left, felled, struck, acting = clever_moves.watch(
+            sim,
+            skill.id if skill is not None else None,
+            target,
+            lambda s: _attack_move(s, first_target, rolled, skill, act, strikers),
+        )
         words, dropped = [*words, *said], dropped + felled
     elif move == "cast" and outcome is not None and skill is not None:
         tricks = talents.with_act(state, sim.rules.data, act) if act == "trick" else None
-        words += _cast(sim, target, outcome, skill, tricks is not None and tricks.way(1))
+        every = tricks is not None and tricks.way(1)
+        words += clever_moves.watch(sim, skill.id, target, lambda s: _cast(s, target, outcome, skill, every))
     elif move == "study" and outcome is not None:  # The move goes to watching; the foes still strike (MF.S3).
         foe = foe_of(state.fight, target)
         words.append(bestiary.study(sim, state.creatures[foe.creature or ""].name, foe.tier, outcome))
@@ -1613,7 +1621,9 @@ def resolve_exchange(
     if skill is not None and outcome is not None and move != "attack" and ended is None:  # MP3.
         mine = effects.active(state, sim.rules.data, skill)
         stood = len(state.fight.standing)
-        words += own.after_cast(sim, skill, outcome, mine, target, choice)
+        words += clever_moves.watch(
+            sim, skill.id, target, lambda s: own.after_cast(s, skill, outcome, mine, target, choice)
+        )
         dropped += stood - len(state.fight.standing)
         words += own_talents.shared_cast(sim, skill) if outcome in CLEAN else []
         hitters = [

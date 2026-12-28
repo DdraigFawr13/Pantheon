@@ -38,6 +38,7 @@ from pantheon.engine import (
     big_deeds,
     casting,
     changes,
+    clever_moves,
     companion,
     fight_tricks,
     first_names,
@@ -227,6 +228,7 @@ from pantheon.ui.cli import (
     glossary,
     growth_cards,
     level_page,
+    move_cards,
     past_games,
     path_cards,
     phone,
@@ -1714,6 +1716,7 @@ class Session:
         rare_finds.settle(run.sim)
         tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
         titles.settle(run.sim)
+        clever_moves.settle(run.sim)
         weapon_history.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
@@ -2974,6 +2977,7 @@ class Session:
                 }
                 for k, rank in state.usable_skills.items()
             ],
+            "loose_tricks": move_cards.loose(state, data),
             "speciality_list": [
                 {
                     "category": c.name,
