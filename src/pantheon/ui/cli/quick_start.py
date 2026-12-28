@@ -12,7 +12,7 @@ KINDS = (
     ("presence", "A talker", "Wins people over. Presence first."),
     ("vigor", "A fighter", "Strong and hard to stop. Vigor first."),
     ("agility", "A nimble one", "Speed and careful hands. Agility first."),
-    ("intellect", "A thinker", "Learning and spellcraft. Intellect first."),
+    ("intellect", "A thinker", "Knows things and works them out. Intellect first."),
     ("resolve", "A steady one", "Nerve against fear and pain. Resolve first."),
 )
 SAY = (

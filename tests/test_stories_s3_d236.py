@@ -393,7 +393,8 @@ def test_d236_the_screen_tells_the_story(ferry: Game, tmp_path: Path) -> None:
     [
         "renderStoryEnd(s.story_end);",
         'holdHeader(box); box.after($("waits"));',
-        '[...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"])',
+        "[...(screen.trial_end || screen.story_end || screen.moment || (screen.awoke || []).length ? [] : "
+        '["waits"])',
         'keep(hooks, rows, "Threads", "")',  # The card shows when only a story is in it.
         '"trialend", "storyend"',
     ],

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
@@ -63,7 +63,7 @@ def whole_cards() -> Mapping[str, Callable[[Use], Card]]:
     from pantheon.ui.cli import adapted_cards_s11 as s11
     from pantheon.ui.cli import adapted_cards_s12 as s12
     from pantheon.ui.cli import joined_new_cards as mf15
-    from pantheon.ui.cli import promise_cards
+    from pantheon.ui.cli import promise_cards, tide_cards
     from pantheon.ui.cli import varied_cards_s6 as v6  # MF16.
     from pantheon.ui.cli import varied_cards_s7 as v7
     from pantheon.ui.cli import varied_cards_s8 as v8
@@ -86,6 +86,7 @@ def whole_cards() -> Mapping[str, Callable[[Use], Card]]:
         s11,
         s12,
         promise_cards,
+        tide_cards,
         mf15,
         v6,
         v7,
@@ -849,9 +850,39 @@ def _ungrown_card(state: GameState, data: GameData, skill_id: str) -> Card | Non
     use, own = in_use(state, data, skill), written(state, skill) is not None
     can = can_do(state, data, skill_id)
     if skill.form in ("sense", "shape") and not own:
-        return _with_can(can, _story_card(use))
+        return _with_can(can, _with_stat(use, _story_card(use)))
     made = rule_card(state, data, skill)
-    return _with_can(can, _with_story(use, made) if skill.id in SAYS and not own else made)
+    made = _with_story(use, made) if skill.id in SAYS and not own else made
+    return _with_can(can, _with_stat(use, made))
+
+
+ROLLS = "You roll"
+
+
+def _with_stat(use: Use, made: Card) -> Card:
+    """The card with the stat that a roll with the skill uses, after its price (MF20.S5): the affinity sets
+    it, not the character's best (`traits.rolled_stat`). A fight's choice names it among the parts of its
+    modifier. The class rules let the narrator pick, so their cards say nothing."""
+    outside = bool(_outside(use)) and use.skill.form != "mend"  # A Mend outside one never rolls.
+    if not affinity.on(use.state) or not ("rolls" in made or outside):
+        return made
+    said = f"{'' if 'rolls' in made else 'Outside a fight, '}{_stat_words(use)}"
+    facts = list(made.get("facts", []))
+    after = next((i for i, (name, _) in enumerate(facts, 1) if name == "Cost"), 0)
+    return {**made, "facts": [*facts[:after], [ROLLS, said], *facts[after:]]}
+
+
+def _stat_words(use: Use) -> str:
+    of = use.data.affinity_rules.stat_of
+    mine = {a: of[a] for a in use.skill.affinities if a in of}
+    if not mine or use.stat is None:
+        return "the stat that fits how you use it, such as Vigor for force or Agility for speed."
+    now = f"{use.stat.capitalize()}. Yours is {use.state.stats[use.stat]}."
+    names = {a: use.data.affinities.label(a) for a in mine}
+    if len(set(mine.values())) > 1:
+        each = listed([f"{stat.capitalize()} for {names[a]}" for a, stat in mine.items()])
+        return f"{now} This skill uses the higher of two stats: {each}."
+    return f"{now} All {listed(list(names.values()))} skills use it."
 
 
 CAN = "What it can do"
@@ -947,9 +978,24 @@ def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = No
     return Use(state, data, skill, acts, stat)
 
 
+def _added_up(acts: Sequence[Active]) -> list[Active]:
+    """The effects with two equal bonuses as one of twice the size: both work at once (`effects.bonus_of`),
+    and two lines with the same words read as one said twice (MF20.S5)."""
+    found: list[Active] = []
+    for a in acts:
+        same = [i for i, b in enumerate(found) if a.kind == b.kind == "bonus" and a.params == b.params]
+        twin = next(iter(same), None)
+        if twin is None:
+            found.append(a)
+        else:
+            more = {**a.params, "amount": int(a.params["amount"]) + int(found[twin].params["amount"])}
+            found[twin] = replace(a, params=more)
+    return found
+
+
 def lines(use: Use) -> list[str]:
     """What the skill's effects do, in the order they are written."""
-    said = [line for a in use.acts for line in LINES[a.kind](use, a)]
+    said = [line for a in _added_up(use.acts) for line in LINES[a.kind](use, a)]
     return said + own_lines.BY_SKILL.get(use.skill.id, [])
 
 
@@ -1000,7 +1046,8 @@ def attack_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
         a.kind in ("detonate", "release", "shed", "pass_debt", "spend_body", "extra_hit") for a in use.acts
     )
     if through:
-        more.insert(0, "If the foe is [[blocking|blocking]], that doesn't protect it.")
+        past = "If the foe is [[blocking|blocking]], that doesn't protect it."
+        more = [past, *(line for line in more if plain(line) != plain(past))]  # Its own lines may say it too.
     elif any(own_lines.needs_a_hit(a) for a in use.acts):
         more.append(
             "If the foe is [[blocking|blocking]], it loses HP, and the rest happens, only on a Triumph."

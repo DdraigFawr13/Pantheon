@@ -512,7 +512,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .tale-now .tname, .tale-done .tname { font: 700 1.05rem var(--display); }
 .tale-now .offerline { font: 1rem/1.5 var(--prose); margin: 0; }
 .tale-now .known { font: 700 .95rem var(--display); letter-spacing: .04em; color: var(--muted); margin-top: 4px; }
-.tale-now ul, .storyend ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; font: 1rem/1.5 var(--prose); }
+.tale-now ul, .storyend ul, #awoke ul { margin: 0; padding-left: 1.15em; display: grid; gap: 5px; font: 1rem/1.5 var(--prose); }
 .tale-now ul li { border: 0; padding: 0; list-style: disc; }
 .tale-done summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; color: var(--brass); font: 600 .95rem var(--prose); }
 .tale-done summary::after { content: "Show"; }
@@ -720,6 +720,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
+  <section class="moment" id="awoke" hidden aria-label="A new affinity"></section>
   <section class="moment" id="levelup" hidden aria-label="The Ledger records it"></section>
   <section class="moment taskdone" id="taskdone" hidden aria-label="Task done"></section>
   <section class="blows" id="blows" hidden aria-live="polite" aria-label="What happened"></section>
@@ -911,7 +912,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     turnToOpen = false;
     // After a break it opens at the card, at the top of the page, or at its line over a waiting odds card (MF14.S8).
     const back = !$("leftoff").hidden;
-    const first = back ? screen.preview && $("leftoff") : screen.who_you_are ? $("whoyou") : screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment ? [] : ["waits"]), "newturn", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
+    const first = back ? screen.preview && $("leftoff") : screen.who_you_are ? $("whoyou") : screen.created && screen.turn ? [...(screen.trial_end || screen.story_end || screen.moment || (screen.awoke || []).length ? [] : ["waits"]), "newturn", ...(screen.roll && screen.roll.in_fight ? ["roll"] : []), "story"].map($).find((n) => !n.hidden) : null;
     fitBar(); // The first screen comes before the top has been measured.
     if (first) first.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   }
@@ -1007,6 +1008,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (e.after.length) { const ul = el("ul"); e.after.forEach((t) => ul.append(el("li", null, t))); box.append(ul); }
     box.append(el("p", "came", e.shown), about({ does: [], facts: e.facts }));
   }
+  // MF20.S5: an affinity that wakes in the story gets a card, above the one a level brings. What still waits stands
+  // below both: the level's place holds it, also when that card is not shown.
+  function renderAwoke(list) {
+    const box = $("awoke"); box.replaceChildren(); box.hidden = !list.length;
+    if (!list.length) return;
+    holdHeader(box); $("levelup").after($("waits"));
+    list.forEach((a) => {
+      const ul = el("ul"); a.lines.forEach((line) => ul.append(el("li", null, line)));
+      box.append(el("div", "mlabel", "A new affinity"), el("div", "mtitle", `${a.name} wakes in you`), el("div", "msub", a.about), ul);
+    });
+  }
   // D-240: the story first. The card a level, a Tier, a class or an Oath brings stands below the scene, and below
   // a Trial's or a story's end, with the free point under it. The header waits for it, as after a Trial.
   function renderLevelUp(s) {
@@ -1090,7 +1102,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     document.querySelector("header.bar").classList.remove("held");
     // The Codex is built once and refilled on every screen, so it is only out of sight here.
     ["tab-character", "tab-journal", "story", "choices"].forEach((id) => $(id).replaceChildren());
-    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "levelup", "taskdone", "tasksline", "blows", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "along", "ledgerbox"].forEach((id) => {
+    ["leftoff", "newturn", "whoyou", "earlier", "waits", "roll", "trialend", "storyend", "awoke", "levelup", "taskdone", "tasksline", "blows", "fight", "due", "preview", "offer", "clash", "week", "pathbox", "along", "ledgerbox"].forEach((id) => {
       const box = $(id); box.hidden = true;
       if (id === "ledgerbox") $("ledger").replaceChildren(); else box.replaceChildren();
     });
@@ -1171,16 +1183,19 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderLeftOff(s); renderWho(s.who_you_are);
     story.classList.toggle("waiting", revealing);
 
-    const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, l)));
+    if (rollAt.of !== s.timeline) openStart(s);
+    // MF20.S5: with a reroll in view, the rite's line gives that roll's numbers, not those it replaces.
+    const other = rollAt.n ? (s.rerolls || [])[rollAt.n - 1] : null;
+    const riteLine = (l) => other ? l.replace(/(The Ledger reads: )[^.]*/, (_, a) => a + shorts(other)) : l;
+    const ledger = $("ledger"); ledger.replaceChildren(...(s.ledger || []).map((l) => el("li", null, riteLine(l))));
     $("ledgerbox").hidden = !!s.blows || !(s.ledger || []).length; // The last turn's, under this turn's result.
 
     const due = $("due"); due.replaceChildren();
-    if (rollAt.of !== s.timeline) openStart(s);
     const all = s.retired ? [] : groupsAt(s, rollAt.n).map((g) => handOf(s, g)); // MF.S11: nothing is played until it is picked up again.
     const waits = pointWaits(s);
     const paged = [...lpKinds(s), ...tkKinds(s)]; // What has a page of its own has no line or card here.
     if (!waits.some((g) => g.kind === pointOpen) || paged.includes(pointOpen)) pointOpen = null;
-    const going = alongItems(s).map((x) => x.kind); renderWaits(waits.filter((g) => !paged.includes(g.kind) && (!going.includes(g.kind) || pointOpen === g.kind))); renderAlong(s); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s); renderTasks(s);
+    const going = alongItems(s).map((x) => x.kind); renderWaits(waits.filter((g) => !paged.includes(g.kind) && (!going.includes(g.kind) || pointOpen === g.kind))); renderAlong(s); renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderAwoke(s.awoke || []); renderLevelUp(s); renderTasks(s);
     const groups = all.filter((g) => !g.waits || g.kind === pointOpen);
     // A pick stands only while its own option is on offer, in view or not: the next offer may be of the same kind (D-223).
     // A roll taken here needs its skills unpacked first (`startsOf`), a moment after a reload.
@@ -3118,7 +3133,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       return row;
     }));
     draw();
-    f.append(el("legend", null, "Stats, strongest first"), el("p", "hint", "Move your main stat to the top. The number is the points that place gives. Tap a name to read what the stat does."), list);
+    f.append(el("legend", null, "Stats, strongest first"), el("p", "hint", "Move your main stat to the top. The number is the points that place gives. Tap a name to read what the stat does and which affinities use it for their skills."), list);
     return f;
   }
   function settingsCard(s) {

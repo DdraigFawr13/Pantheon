@@ -15,7 +15,8 @@ MAX_SAID_WORDS = 12  # For `plan` and `added`, as for a suggested action.
 _ORDER = [*Difficulty]  # Easiest first.
 _FIXED = ("trial_hook", "trial", "vow", "job", "grudge", "find_companion")  # These set how hard it is.
 SEEN = "seen"  # On a check that waits because the modifier fell: the parts the scene showed (D-240, D-259).
-CHANGED = "changed"  # On one that is harder than the scene offered, after what the player added (D-259).
+CHANGED = "changed"  # On one that is harder than the scene offered, after what the player added (D-259):
+# the `sign` the scene showed for the easier one, or True.
 WEAK = "weak"  # On one that waits because the character is bad at it (D-259).
 _SAME_TRY = "same_try"  # On a check whose difficulty the turn's first preview fixed (D-050).
 _AS_SHOWN = "as_shown"  # On one that kept the difficulty the last scene showed for it (D-242).
@@ -239,7 +240,7 @@ def card_words(check: dict[str, Any]) -> str:
     if check.get(SEEN):
         said.append(check[SEEN])
     if check.get(CHANGED):
-        said.append("What you added makes this something else than the scene offered.")
+        said.append("What you added makes this harder than what the scene offered: you need a higher total.")
     if check.get(WEAK):
         said.append("You are not good at this.")
     return " ".join(said)

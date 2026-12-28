@@ -18,8 +18,10 @@ from pantheon.engine.checks import (
     NO_ROLL,
     ODDS_BANDS,
     TIER_STEPS,
+    CheckRequest,
     Outcome,
     in_steps,
+    par,
     plan_steps,
     signed,
 )
@@ -84,7 +86,7 @@ def ask_first(
         if odds.modifier < TIER_STEPS * state.tier:
             check, waits = {**check, offers.WEAK: True}, True
         if idea is not None and _harder(state, data, check, idea):
-            check, waits = {**check, offers.CHANGED: True}, True
+            check, waits = {**check, offers.CHANGED: idea.check.get("sign") or True}, True
         waits = waits or (check.get("difficulty") != "routine" and not sign_shown(check, scene))
     return check if waits or check.get("trial") else None
 
@@ -314,7 +316,10 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any], *, ask
         sign = plain_sign(str(check.get("sign") or ""))  # A waiting move holds the narrator's own spelling.
         unseen = not check.get("trial") and check.get("difficulty") not in (None, "routine")
         stop = "" if sign.endswith(("!", "?", "\u2026")) else "."
-        said.append(f"{sign[0].upper()}{sign[1:]}{stop}" if sign else NOT_SEEN if unseen else "")
+        was = check.get(offers.CHANGED)
+        # What the scene showed is why the easier thing was easy, so it is no reason for the harder (MF20.S5).
+        if not was or (sign and sign != plain_sign(str(was))):
+            said.append(f"{sign[0].upper()}{sign[1:]}{stop}" if sign else NOT_SEEN * unseen)
     said.append(offers.same_try(check))
     if check.get("weave"):  # Its price and the backlash risk, as words (MA.S4).
         said.append(weave_text(state, data, check))
@@ -392,7 +397,7 @@ def modifier(state: GameState, data: GameData, check: dict[str, Any]) -> Modifie
     if (steps := plan_steps(request, odds)) and args.plan:
         found.append((offers.plan_part(args.plan), steps))
     found += in_steps(parts(state, data, terms))
-    says = []
+    says = _low_stat(stat, request) if dict(found).get(f"{stat} {request.stat}", 0) < 0 else []
     if odds.overcome_applied:
         says.append(f"{_OVERCOMES[str(args.overcome)]} makes this possible at all.")
     if terms.second is not None:
@@ -402,6 +407,14 @@ def modifier(state: GameState, data: GameData, check: dict[str, Any]) -> Modifie
         )
         says.append(f"{how} ({name}).")
     return Modifier(stat, odds.modifier, [(label, n) for label, n in found if n], says)
+
+
+def _low_stat(stat: str, request: CheckRequest) -> list[str]:
+    """Why a stat takes away: 19 looks like a good number (MF20.S5)."""
+    tier = request.actor_tier
+    return [
+        f"{stat} takes some away because {request.stat} is under {par(tier)}, which is usual at Tier {tier}."
+    ]
 
 
 def strip_markers(narration: str) -> str:

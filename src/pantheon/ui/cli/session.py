@@ -245,6 +245,7 @@ from pantheon.ui.cli import (
     tier_cards,
     tool_list,
     unique_cards,
+    woke_cards,
 )
 from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
@@ -3176,6 +3177,7 @@ class Session:
             "trial_end": ended,
             "story_end": story_end,
             "moment": phone.big_moment(events, trial=bool(ended)),
+            "awoke": woke_cards.cards(state, data, events),
             "moment_more": {} if ended else tier_cards.moment(state, data, events),
             "options": options,
             "offers": offers,
@@ -3525,7 +3527,11 @@ class Session:
             "stat_array": list(data.origins.stat_array),
             "flaws": list(data.origins.flaws),
             "affinity_words": {
-                a: [data.affinities.label(a), said] for a, said in affinity_words(data).items()
+                a: [
+                    data.affinities.label(a),
+                    f"{said} Its skills use {data.affinity_rules.stat_of[a].capitalize()}.",
+                ]
+                for a, said in affinity_words(data).items()
             },
             "second_affinities": [
                 ["", "Rolled"],
