@@ -9,7 +9,7 @@
 
 **Played on commit d359904, RULES_VERSION 2026.12.230**, with MF11.S12 and S13 built. `main` has since gained MF19.S2b, which touches none of this.
 
-**What to fix waits on the owner:** round `review-playtest-stories-2`. Nothing is built.
+**The owner approved every recommendation on 2026-12-28** (D-263 "S14's fixes"). The fixes are MF11.S15 to S18 in `docs/roadmap.md`.
 
 **Read with care**
 
