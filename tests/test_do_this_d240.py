@@ -4,8 +4,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from pantheon.engine.preview import stamp_odds
+from pantheon.engine.preview import shown_event, stamp_odds
 from pantheon.engine.state import Action
+from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli import phone, tier_cards
 from tests.engine.test_rest_skills_regions import make
 from tests.test_rules_cards import DATA
@@ -51,10 +52,34 @@ def test_d240_an_idea_is_done_as_it_was_offered_with_a_roll_or_without(game: Gam
 
 
 def _rows(prose: str, *checks: dict[str, Any] | None) -> list[dict[str, Any]]:
-    sim = make()
-    sim.state.suggested = [Action(label=f"Idea {n}", check=c) for n, c in enumerate(checks, 1)]
-    text, sim.state.odds_shown, _ = stamp_odds(prose, sim.state, DATA)
+    sim, text = _offered(prose, *checks)
     return phone.shown_odds(text, sim.state, DATA)
+
+
+def _offered(prose: str, *checks: dict[str, Any] | None) -> tuple[Simulation, str]:
+    sim = make()
+    sim.state.stats["presence"] = 60
+    sim.state.suggested = [Action(label=f"Idea {n}", check=c) for n, c in enumerate(checks, 1)]
+    text, shown, _ = stamp_odds(prose, sim.state, DATA)
+    sim.emit("odds_shown", shown_event(sim.state, DATA, shown, text))
+    return sim, text
+
+
+SURE = {"stat": "presence", "difficulty": "routine", "challenge_tier": 0}  # No roll, for who is good at it.
+
+
+def test_d263_an_idea_that_cannot_fail_leaves_every_other_one_its_button() -> None:
+    scene = "She could climb <<ODDS 1>>, talk them round <<ODDS 2>>, or wait <<ODDS 3>>."
+    rows = _rows(scene, CLIMB, SURE, None)
+    assert [r["n"] for r in rows] == [1, 2, 3]
+    assert [r["mark"] for r in rows][1:] == ["no roll", "no roll"] and rows[0]["mark"].startswith("Agility ")
+
+
+def test_d263_a_mark_of_the_narrators_own_still_costs_only_the_unrolled_ones_theirs() -> None:
+    sim, text = _offered("She could climb <<ODDS 1>> or talk <<ODDS 2>>.", CLIMB, SURE)
+    assert [r["n"] for r in phone.shown_odds(text, sim.state, DATA)] == [1, 2]
+    [row] = phone.shown_odds(f"Sit (no roll). {text}", sim.state, DATA)  # A scene from before D-242.
+    assert row["n"] == 1
 
 
 def test_d240_an_idea_that_is_no_longer_open_has_no_number() -> None:
