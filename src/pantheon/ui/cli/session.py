@@ -76,6 +76,7 @@ from pantheon.engine import (
     trust,
     vows,
     wayback,
+    weapon_history,
     weeks,
     written,
 )
@@ -1713,6 +1714,7 @@ class Session:
         rare_finds.settle(run.sim)
         tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
         titles.settle(run.sim)
+        weapon_history.settle(run.sim)
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
         self.db.commit_turn(

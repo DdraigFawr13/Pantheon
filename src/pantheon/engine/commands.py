@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from pantheon.engine import affinity, fate, rival, talents
+from pantheon.engine import affinity, fate, rival, talents, weapon_history
 from pantheon.engine.progression import (
     offer_missed_picks,
     offer_skills,
@@ -147,7 +147,7 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
     elif on_affinity:
         _hold_rite(sim, innate, second, choices.rite)
     for item_id, count in origin.kit.items():  # The Origin kit (G-25); its first weapon is in hand (D-065).
-        sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": "Origin kit"})
+        sim.emit("item_changed", {"item": item_id, "quantity": count, "reason": weapon_history.START})
         item = data.item_of(item_id)
         if item is not None and item.equippable and item.kind not in sim.state.equipped:
             sim.emit("item_equipped", {"slot": item.kind, "item": item.id})

@@ -10,8 +10,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pantheon.engine import rare_story_state
+from pantheon.engine import rare_story_state, weapon_history
 from pantheon.engine.rare_story_state import Wonders
+from pantheon.engine.weapon_history import Came, WeaponHistory
 from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
 
 STATS = ("vigor", "agility", "intellect", "resolve", "presence")
@@ -1497,6 +1498,8 @@ class GameState(BaseModel):
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
     gear_came: dict[int, str] = Field(default_factory=dict)  # Level to `find` or `part`, as it came (D-265).
+    came: dict[str, list[Came]] = Field(default_factory=dict)  # Item id to how the first and last came.
+    weapons: dict[str, WeaponHistory] = Field(default_factory=dict)  # Item id to its history (D-265).
     wounds: int = 0
     downed: bool = False
     opening_gods: list[str] = Field(default_factory=list)
@@ -2618,6 +2621,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.inventory.pop(payload["item"], None)
                 state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
+            weapon_history.item_changed(state, payload)
             state.gear_step = payload.get("step", state.gear_step)
             if "improves" in payload or "gives" in payload:  # A step that was found, not bought or made.
                 state.gear_came[payload["step"]] = "part" if "improves" in payload else "find"
@@ -2633,12 +2637,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.equipped[payload["slot"]] = new
             if payload["own_name"] is not None:
                 state.own_names[new] = payload["own_name"]
+            weapon_history.improved(state, payload)
         case "gear_improved":
             pass  # A failed try: what it cost follows as its own events.
         case "item_equipped":
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":
             state.equipped.pop(payload["slot"], None)
+        case "weapon_remembers":
+            pass  # A line for the Ledger; the foe's fall has put it in the history.
         case "loot_granted":
             pass  # A heading for the Ledger; the coin, items and shards follow as their own events.
         case "attuned":
@@ -2654,6 +2661,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             assert state.fight is not None
             foe = next(f for f in state.fight.foes if f.id == payload["foe"])
             foe.hp -= payload.get("damage", payload["hits"])  # Before foes had HP, a hit was all there was.
+            if foe.hp <= 0:
+                weapon_history.foe_fell(state, foe, payload.get("source"))
             if payload.get("source") == "tie" and state.fight.tie is not None:
                 state.fight.tie.passed = state.fight.exchange
         case "foe_healed":  # A rule of the character's gave it back (MF16).
