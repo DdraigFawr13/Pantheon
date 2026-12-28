@@ -60,6 +60,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
 - A test that needs just any skill of some kind takes one that `docs/specs/varied-skills/` says stays as it is, never one due a new rule (LESSONS tests ×2).
 - A test that compares fights, or holds one to a line, first measures the gap over many seeds and plays enough of them to show it (LESSONS spec ×2).
+- Fixed text that the page shows about a story names only what the rules settled, never how the player usually gets there: test each line against every way that can show it (LESSONS story ×2).
 - After each milestone, report requirements satisfied, deferred and known defects, and save a playtest transcript to `docs/playtests/` if it touched the narrator loop.
 
 ## Overrides

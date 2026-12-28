@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import arcs, gear, story_foes, story_loop
+from pantheon.engine import arcs, gear, story_foes, story_loop, story_where
 from pantheon.engine.due import own_paths, precondition_view
 from pantheon.engine.loot import scaled_xp
 from pantheon.engine.progression import gain_xp
@@ -33,6 +33,8 @@ from pantheon.world.schemas import Arc, Beat, BeatWay, GameData, StoryEnding, Tr
 
 _RESTS = " (resting)"
 _TRUTHS_A_TURN = 2  # R19.
+_NIGHTS = ("rest", "day", "days")
+_SCENE_TURNS = 3  # After so many turns the scene in which a meeting ended is over, whatever happened.
 _CHANGES_TOLD = 3  # R15: the newest a place is described with.
 
 
@@ -356,10 +358,11 @@ def settle(sim: Simulation, story: bool = True) -> None:
         assert state.story is not None
         if state.story.meeting < running.last_meeting and not state.story.beaten:
             ahead = {"meeting": state.story.meeting + 1, "turn": sim.turn}
-            sim.emit("story_parted", {"story": running.id, "name": running.name, **ahead})
+            sim.emit("story_parted", {"story": running.id, "name": running.name, **ahead, "quiet": True})
         else:
             _close(sim, running, view)
     _ask_heard(sim)
+    _set_aside(sim)
     _meanwhile(sim)
     _come_back(sim)
     _look_near(sim, view)
@@ -414,6 +417,28 @@ def _apart(state: GameState, data: GameData) -> tuple[StoryRun, Arc, int] | None
     return run, arc, run.apart
 
 
+def _set_aside(sim: Simulation) -> None:
+    """The Ledger's word that the story goes on later, once the scene its last step closed in is over: the
+    character has gone somewhere else or slept, or a few more scenes have passed (MF11.S16)."""
+    found = _apart(sim.state, sim.rules.data)
+    if found is None or found[0].aside or sim.turn <= found[2]:
+        return
+    run, arc, since = found
+    over = any(t == "arrived" or (t == "time_advanced" and p["span"] in _NIGHTS) for t, p in sim.events)
+    if over or sim.turn - since >= _SCENE_TURNS:
+        where = story_where.name(sim.rules.data, arc, run)
+        sim.emit("story_set_aside", {"story": arc.id, "name": arc.name, "where": where, "turn": sim.turn})
+
+
+def _call(sim: Simulation, arc: Arc, run: StoryRun) -> None:
+    """The wait is over and only the character is missing: said once, with the place (MF11.S16)."""
+    where = story_where.name(sim.rules.data, arc, run)
+    there = {sim.state.place or START_SHRINE, precondition_view(sim.state, sim.rules.data)["town"]}
+    if run.called or not where or there & set(story_where.places(arc, run)):
+        return
+    sim.emit("story_called", {"story": arc.id, "name": arc.name, "where": where, "turn": sim.turn})
+
+
 def _meanwhile(sim: Simulation) -> None:
     """Halfway to the next meeting, the first thing written for it whose condition holds takes place, unseen
     by the character (W8). Each gap has one, or none."""
@@ -451,6 +476,7 @@ def _come_back(sim: Simulation) -> None:
     while run.meeting <= arc.last_meeting:
         view = _view(sim, run)
         if not evaluate(parse(arc.meetings[run.meeting - 2].when), view):
+            _call(sim, arc, run)
             return
         if _ready(state, arc, view):
             _step_back(sim)
@@ -656,9 +682,17 @@ def _apart_lines(state: GameState, data: GameData) -> list[str]:
         if away
         else ""
     )
+    place = story_where.name(data, arc, run)
+    since = "; the wait is over, so it only needs them there" if run.called else ""
+    where = (
+        f" It goes on in {place}, once the character is there{since}. The player's Journal says where, so "
+        "tell them if they ask, and never press them to go."
+        if place
+        else ""
+    )
     rest = (
         f"{arc.name} ({arc.id}) goes on later, by itself; no step of it is open, and nothing leads back to "
-        f"it.{who} A player who looks for traces or asks people about it does find them: let them."
+        f"it.{where}{who} A player who looks for traces or asks people about it does find them: let them."
     )
     if state.story is not None or state.story_near is not None or state.story_closing is not None:
         people = f" Its people: {', '.join(p.name for p in arc.people)}." if arc.people else ""
@@ -875,9 +909,29 @@ def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str
 
 
 def done_lines(state: GameState, arc: Arc) -> list[str]:
-    """What the player did in it, step by step, as the card at its end says it."""
+    """What the player did in it, step by step, and the fights with its own foes that were won or lost, each
+    where it came, as the card at its end says it. A step that a fight closed may say the same: once."""
     after = {b.id: {w.id: w.after for w in b.ways} for b in arc.beats}
-    return [after[beat][way] for beat, way in state.beat_ways.items() if way in after.get(beat, {})]
+    fights = _fight_lines(state, arc)
+    closed = [beat for beat in state.beats if beat in after]
+    lines = [line for n, line in fights if n == 0]
+    for number, beat in enumerate(closed, 1):
+        lines.append(after[beat].get(state.beat_ways.get(beat, ""), ""))
+        lines += [line for n, line in fights if n == number]
+    return list(dict.fromkeys(filter(None, lines)))
+
+
+def _fight_lines(state: GameState, arc: Arc) -> list[tuple[int, str]]:
+    """Each with the number of steps that had closed before it."""
+    run = state.story_run(arc.id) or state.stories.get(arc.id)
+    if run is None:
+        return []
+    rows = {own.ref: own for own in arc.foes}
+    told = [(f.after, rows[f.foe], f.won) for f in run.fought if f.foe in rows]
+    lead = arc.lead_foe
+    if lead is not None and lead.id in run.beaten and not any(own is lead and won for _, own, won in told):
+        told.append((sum(b.id in state.beats for b in arc.beats), lead, True))  # In a save from before.
+    return [(n, own.won if won else own.lost) for n, own, won in told]
 
 
 def place_name(data: GameData, ending: StoryEnding) -> str:

@@ -28,12 +28,14 @@ The narrator rarely makes a villain worth hating, and the one a tester waited fo
 ## How it plays
 
 1. It is asked for and taken up like any other story, once, on the same card.
-2. The first meeting plays. When its last step closes, the Ledger says "<name> goes on later." The story steps aside: other stories, companions and hunts may open again.
+2. The first meeting plays. The story steps aside when its last step closes, and once that scene is over the Ledger says "<name> goes on later, in <place>." (MF11.S16): other stories, companions and hunts may open again.
 3. Some turns later the player hears what he has been up to, as a rumour.
 4. When enough turns have passed and the character is in the right town, the next meeting opens by itself: "<name> goes on." There is no new question.
 5. After the last meeting the story ends and pays like any other.
 
-The Journal keeps it under Threads all the time, with what the character has found out.
+If the time has come and the character is somewhere else, the Ledger says once that it is time, and where (MF11.S16).
+
+The Journal keeps it under Threads all the time, with what the character has found out and where it goes on.
 
 ## Rules
 
@@ -99,7 +101,7 @@ foes:
 
 - **Numbers**, in `world/data/stories.yaml`: `apart_turns: 25`, `back_turns: 5` **(assumed)**. The owner chose the first.
 - **State:** `GameState.story_apart: StoryRun | None`. `StoryRun` gains `meeting: int = 1` (the current one; while apart, the one ahead), `apart: int | None` (the turn it parted), `meanwhile: bool` (this gap's row was settled), `beaten: list[str]` and `turned: int | None` (the turn). `StoryPast` keeps `beaten` beside `truths` until the end is told, since the closing scene can hold a fight. All default, so old saves load. The running story stays the only one in `state.story`, so every reader of that field stays as it is but for the ones named below.
-- **Events:** `story_parted {story, name, meeting, turn}` moves `story` to `story_apart`; `story_meanwhile {story, row, turn}` (`row` null when none held); `story_returned {story, name, meeting, turn}` moves it back, with the meeting it opens, sets `moved`, clears `apart`, `meanwhile` and `reached`, and wakes its thread; `story_foe_beaten {story, foe}`; `story_steps_dropped {story, steps}` (W12), which clears them from `opened` and `beats_due`; `story_turned {story, turn}`; `story_meeting_passed {story, meeting, turn}`, added in the build: a meeting with nothing to open is behind (W2). `story_ended`, `story_kept` and `truth_found` act on the story they name, running or apart; today they take the running one without looking.
+- **Events:** `story_parted {story, name, meeting, turn, quiet}` (`quiet` since S16: the Ledger waits for `story_set_aside {story, name, where, turn}`) moves `story` to `story_apart`; `story_meanwhile {story, row, turn}` (`row` null when none held); `story_returned {story, name, meeting, turn}` moves it back, with the meeting it opens, sets `moved`, clears `apart`, `meanwhile` and `reached`, and wakes its thread; `story_called {story, name, where, turn}`, the wait is over and the character is elsewhere, once a wait (S16); `story_fought {story, foe, won, after}`, a fight with its own foes and how many steps had closed before it (S16); `story_foe_beaten {story, foe}`; `story_steps_dropped {story, steps}` (W12), which clears them from `opened` and `beats_due`; `story_turned {story, turn}`; `story_meeting_passed {story, meeting, turn}`, added in the build: a meeting with nothing to open is behind (W2). `story_ended`, `story_kept` and `truth_found` act on the story they name, running or apart; today they take the running one without looking.
 - **`engine/stories.py`:** `_ready` leaves out steps of meetings after the current one. `_adopt` and `_look_near` skip the apart story: `_adopt` would take it for one from an old save and end it. `offer` and `_lapse` find the story by id, and `offer` asks for no open step when it is apart. In `settle`, only with a scene: where the story would end, W1 decides; then `meanwhile` and the return are settled before `_look_near`. The conditions of an apart story read its own truths and `beaten`, as `_since` lays its turns over the view. `check_foes` covers W11, W12 and W14 for both stories, and looks for the lead foe before it leaves out foes with a `kind`; `come_back` asks it too. A small helper gives the strength table in force, and `_strength`, `_foe_lines` and `check_foes` all use it.
 - **`beaten`** is set wherever `fight_ended` is written (a win, a flight, a Reckoning, `end_fight`), when the lead foe is at 0 HP and was neither settled, spared nor swept away. The steps are dropped in `settle`, after the turn's own calls, so a won fight can still close the step it was fought in. **`turned`** is set in `settle`'s fight branch, which returns early today.
 - **Other readers:** `engine/due.py` (`beaten`, for the running story), `world/arcs.py`, `world/schemas.py`, `engine/grudges.py` (W13: `_form` and `hold`), `narrator/assemble.py` and `narrator/loop.py` (`offer_story` and `find_truth` are offered while a story is apart too), `narrator/lengths.py` (W15).

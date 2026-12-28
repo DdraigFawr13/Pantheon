@@ -1,14 +1,15 @@
 """What the player reads of a written story: in the Journal, and on the card at its end (MF11.S3, D-236).
 
 Only the keys R18 names (`docs/specs/written-stories.md`) reach these: a story's name and offer, a truth's
-`shown`, a way's `after`, an ending's `shown` and `place`. Nothing says how many truths are left.
+`shown`, a way's `after`, a foe's `won` and `lost`, an ending's `shown` and `place`. Nothing says how many
+truths are left.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import stories
+from pantheon.engine import stories, story_where
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import Arc, GameData
 
@@ -24,10 +25,12 @@ def under_way(state: GameState, data: GameData) -> dict[str, Any] | None:
 
 
 def apart(state: GameState, data: GameData) -> dict[str, Any] | None:
-    """The row after it: a story between two of its meetings (MF11.S8, D-263)."""
+    """The row after it: a story between two of its meetings (MF11.S8, D-263), and where it goes on."""
     run = state.story_apart
     arc = data.arc_of(run.id) if run is not None else None
-    return _row(arc, run.truths) if arc is not None and run is not None else None
+    if arc is None or run is None:
+        return None
+    return {**_row(arc, run.truths), "offer": f"{arc.offer} {story_where.line(state, data)}"}
 
 
 def _row(arc: Arc, truths: list[str]) -> dict[str, Any]:
