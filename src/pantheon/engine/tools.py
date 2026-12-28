@@ -1654,6 +1654,13 @@ class SuggestActions(_Args):
         "'name, what they are', such as 'Osk, the miller's boy', and only by a name the player has read. "
         "An empty list when the character is alone.",
     )
+    pressing: bool = Field(
+        default=False,
+        description="true while the scene ends in the middle of danger or a race against time outside a "
+        "fight: a chase, a fire, somebody about to be hurt, minutes that count. The new skills and feats the "
+        "player has to choose then wait. false once they could stop and think, also when trouble is only "
+        "expected later.",
+    )
 
 
 class TrialFoeArg(_Args):
@@ -5751,7 +5758,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if args.now.strip() or args.here:
         here = [p.model_dump() for p in present(sim.state, args.here)]
         sim.emit("moment_told", {"turn": sim.turn, "now": " ".join(args.now.split()), "here": here})
-    sim.suggested = True
+    sim.suggested, sim.pressing = True, args.pressing
     return {"count": len(actions)}
 
 

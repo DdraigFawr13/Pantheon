@@ -104,6 +104,7 @@ def test_d208_an_earned_one_waits_for_an_open_find_and_is_dropped_once_known(for
     assert not learned.state.rare_waiting and not learned.state.rare_offer
     other = later(sim, 1)
     rare.choose(other, "tree_road")
+    other = later(other, rare.PASSED_TURNS)  # It was turned down a moment ago (D-266).
     rare_finds.settle(other)
     assert other.state.rare_offer == [EMBERS] and not other.state.rare_waiting
 
