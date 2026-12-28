@@ -6,7 +6,7 @@ from typing import Any
 
 from pantheon.engine import talent_ways
 from pantheon.engine.state import GameState
-from pantheon.engine.unique import kept, parts
+from pantheon.engine.unique import hints, kept, parts
 from pantheon.ui.cli.cards import Card, card
 from pantheon.ui.cli.talent_cards import LIMIT, Held
 from pantheon.world.schemas import GameData, UniqueTalents
@@ -86,6 +86,12 @@ def fight_row(state: GameState, data: GameData) -> dict[str, Any] | None:
             for kind, rows in groups.items()
         ],
     }
+
+
+def now_row(state: GameState, data: GameData) -> dict[str, str] | None:
+    """The line for a Talent whose chance is this very turn (D-266)."""
+    found = hints.this_turn(state, data)
+    return None if found is None else {"name": found[0], "says": found[1]}
 
 
 def pick(state: GameState, data: GameData, words: str) -> dict[str, str] | None:

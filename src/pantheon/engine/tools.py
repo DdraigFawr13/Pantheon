@@ -111,6 +111,7 @@ from pantheon.engine.checks import (
     OvercomeClaim,
     OvercomeKind,
     check_odds,
+    in_steps,
     outcome_for,
     par,
     plan_steps,
@@ -1723,6 +1724,28 @@ def _named_bonuses(
     ]
 
 
+def named_parts(
+    state: GameState,
+    data: GameData,
+    args: RequestCheck,
+    request: CheckRequest,
+    bonuses_: Iterable[tuple[str, int]],
+) -> list[tuple[str, int]]:
+    """What the character brings to a check, by name and in hundredths, before it is rounded and without the
+    Tier and the plan: the bonuses, the skill's rank, then the stat. They sum to what `check_odds` rounds, so
+    the choice and the roll's line name the same numbers (GAME-02)."""
+    found = [*bonuses_]
+    if request.skill_rank:
+        used = skill_data(state, data, args.skill)
+        name = used.name if used else str(args.skill).replace("_", " ").capitalize()
+        found.append((f"{name} rank {request.skill_rank}", 5 * request.skill_rank))
+    found.append((f"{args.stat.capitalize()} {request.stat}", request.edge))
+    total: dict[str, int] = {}
+    for label, n in found:  # One trait can add twice (Thornhide in beast form): one part.
+        total[label] = total.get(label, 0) + n
+    return [(label, n) for label, n in total.items() if n]
+
+
 def _check_request(
     state: GameState,
     data: GameData,
@@ -2296,6 +2319,10 @@ def roll_check(
         event["speciality"] = args.speciality.strip().lower()
     if found:
         event["bonuses"] = [[name, amount] for name, amount in found]
+        if in_fight and result.modifier is not None:  # A typed move had no choice to name them (D-266).
+            named = {name for name, _ in found}
+            brought = in_steps(named_parts(state, data, args, request, found))
+            event["bonus_steps"] = [[name, n] for name, n in brought if name in named]
     sim.emit("check_resolved", event)
     if seen is not None and not result.automatic:
         adapted_talents.roll_used(sim)

@@ -144,6 +144,7 @@ from pantheon.ui.cli import (
     talent_growth_cards,
     task_page,
     tier_cards,
+    unique_cards,
 )
 from pantheon.ui.cli.cards import adds, count, found_on, listed, plain
 from pantheon.ui.cli.fight_cards import trick_lines
@@ -2185,6 +2186,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         + rare_field.chips(state, data)
     ):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
+    if (now := unique_cards.now_row(state, data)) is not None:
+        console.print(f"  {escape(now['name'])}: {escape(now['says'])}", highlight=False)
     ally = companion.fight_card(state, world.data)
     if ally is not None:
         shown = f"{ally['state']}) {ally['next']}" if ally["next"] else f"{ally['state']})"

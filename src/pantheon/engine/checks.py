@@ -196,6 +196,16 @@ def sum_words(roll: int, modifier: int, needed: int) -> str:
     return f"{die} {MINUS if modifier < 0 else '+'} {abs(modifier)} = {die + modifier}, needed {needed}"
 
 
+def in_steps(found: list[tuple[str, int]]) -> list[tuple[str, int]]:
+    """The parts in whole steps that add up to their rounded sum: the largest remainders are rounded up, and
+    a part that comes to nothing is left out."""
+    steps = [n // STEP for _, n in found]
+    short = whole(sum(n for _, n in found)) - sum(steps)
+    for i in sorted(range(len(found)), key=lambda i: -(found[i][1] % STEP))[:short]:
+        steps[i] += 1
+    return [(label, n) for (label, _), n in zip(found, steps, strict=True) if n]
+
+
 def shown_chance(chance: int) -> int:
     """A raw chance as it plays: low rolls always succeed, and the d100 stops at 100. Never shown (D-259)."""
     return min(100, max(ALWAYS_SUCCEEDS, chance))
