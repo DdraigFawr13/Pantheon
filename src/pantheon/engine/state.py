@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pantheon.engine import rare_story_state, weapon_history
+from pantheon.engine import clever_moves, rare_story_state, weapon_history
 from pantheon.engine.rare_story_state import Wonders
 from pantheon.engine.weapon_history import Came, WeaponHistory
 from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
@@ -1501,6 +1501,7 @@ class GameState(BaseModel):
     gear_came: dict[int, str] = Field(default_factory=dict)  # Level to `find` or `part`, as it came (D-265).
     came: dict[str, list[Came]] = Field(default_factory=dict)  # Item id to how the first and last came.
     weapons: dict[str, WeaponHistory] = Field(default_factory=dict)  # Item id to its history (D-265).
+    moves: list[clever_moves.Move] = Field(default_factory=list)  # Clever ones, newest first (D-265).
     wounds: int = 0
     downed: bool = False
     opening_gods: list[str] = Field(default_factory=list)
@@ -2645,8 +2646,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":
             state.equipped.pop(payload["slot"], None)
-        case "weapon_remembers":
-            pass  # A line for the Ledger; the foe's fall has put it in the history.
+        case "weapon_remembers" | "move_noted":
+            pass  # A line for the Ledger; the foe's fall, or the move, has been noted already.
+        case clever_moves.PAIR:
+            clever_moves.paired(state, payload)
         case "loot_granted":
             pass  # A heading for the Ledger; the coin, items and shards follow as their own events.
         case "attuned":
@@ -2885,6 +2888,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight.opening = state.fight.opening or bool(payload.get("opening"))
             if payload.get("left"):
                 state.last_cast = None
+            clever_moves.tricked(state, payload)
         case "opening_used":
             assert state.fight is not None
             state.fight.opening = False

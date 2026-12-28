@@ -1548,6 +1548,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"{sign}{p['quantity']} {_piece(p)} ({found_on(p['reason'])})")
             case "weapon_remembers":  # D-265.
                 lines.append(f"{escape(p['weapon'])}: {escape(p['foe'])} is now in its history")
+            case "move_noted":  # D-265.
+                on = f" on {listed(p['skills'])}" if p["skills"] else f": the {p['thing']}"
+                lines.append(f"Clever move noted{on}")
             case "item_equipped":
                 lines.append(f"Equipped: {_piece(p)} ({p['slot']})")
             case "item_unequipped":

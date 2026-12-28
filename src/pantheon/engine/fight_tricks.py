@@ -407,6 +407,8 @@ def land(
             "used": [r.used for r in rows],
             **({"opening": True} if any(r.extra_hit for r in rows) else {}),
             **({"cover": fight.exchange + 1} if cover else {}),
+            **({"on": foe.name} if foe is not None and any(r.on_foe for r in rows) else {}),
+            **({"grounds": grounds} if (grounds := [g for _, g in done if g is not None]) else {}),
         },
     )
     words = [_do(sim, row, under, foe) for row, (_, under) in zip(rows, done, strict=True)]
@@ -448,11 +450,12 @@ def take_left(sim: Simulation, left_: LeftBehind) -> str:
     cast, row = sim.state.last_cast, rules(sim.rules.data).results[left_.result]
     assert cast is not None
     done = TrickDone(result=left_.result, skill=cast.skill)
-    opens = {"opening": True} if row.extra_hit else {}
-    sim.emit(
-        "trick_done", {"trick": done.model_dump(), "helps": [], "used": [row.used], "left": True, **opens}
-    )
-    return _do(sim, row, left_.ground if left_.result == GROUND else None, None)
+    under = left_.ground if left_.result == GROUND else None
+    said = {"trick": done.model_dump(), "helps": [], "used": [row.used], "left": True}
+    said |= {"opening": True} if row.extra_hit else {}
+    said |= {"grounds": [under]} if under is not None else {}
+    sim.emit("trick_done", said)
+    return _do(sim, row, under, None)
 
 
 def _do(sim: Simulation, row: TrickResult, under: str | None, foe: Foe | None) -> str:

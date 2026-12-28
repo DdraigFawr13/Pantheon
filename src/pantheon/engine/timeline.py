@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from pantheon.engine import deeds, weapon_history
+from pantheon.engine import clever_moves, deeds, weapon_history
 from pantheon.engine.checks import CheckRequest, Outcome
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import STANDING_MAX, STANDING_MIN, EventRecord, GameState, apply_event, own_copy
@@ -97,6 +97,7 @@ class Simulation:
         self.claims: dict[str, str | None] = {}  # Hidden titles this turn earned, each with its check id.
         self.rare_claims: dict[str, str | None] = {}  # Epics whose deed this turn did (D-208), the same way.
         self.remembered = weapon_history.elites(state)  # Before this turn, for `weapon_history.settle`.
+        self.noted = clever_moves.keys(state)  # The same, for `clever_moves.settle`.
         self.checks: dict[str, Outcome] = {}
         self.check_requests: dict[str, CheckRequest] = {}  # What each check rolled against, for a reroll.
         self.last_check: str | None = None  # The check the last accepted call rolled, if it was a check.

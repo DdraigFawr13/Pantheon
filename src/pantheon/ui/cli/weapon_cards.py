@@ -16,18 +16,18 @@ def _on(minutes: int) -> str:
     return day_and_month(minutes // MINUTES_PER_DAY)
 
 
-def _inside(name: str) -> str:
+def inside(name: str) -> str:
     """A name as it stands inside a sentence."""
     return f"the {name[4:]}" if name.startswith("The ") else name
 
 
-def _spot(state: GameState, data: GameData, spot: Spot) -> str:
+def spot_words(state: GameState, data: GameData, spot: Spot) -> str:
     """ "17 Seedtide, Goose Bridge"; the rift's name for something in a rift."""
     place = spot.place or START_SHRINE
     names = {p.id: p.name for p in data.regions.places} | {p.id: p.name for p in state.locations}
     rift = data.rift_of(spot.rift)
     where = rift.name if rift is not None else names.get(place, place)
-    return f"{_on(spot.minutes)}, {_inside(where)}"
+    return f"{_on(spot.minutes)}, {inside(where)}"
 
 
 def _got(state: GameState, data: GameData, item: Item, came: Came, named: int | None) -> str:
@@ -38,10 +38,12 @@ def _got(state: GameState, data: GameData, item: Item, came: Came, named: int | 
     elif came.made:
         said = f"You made it on {_on(came.spot.minutes)}{was}."
     elif came.found:
-        said = f"You got it from {_inside(found_on(came.reason))} on {_spot(state, data, came.spot)}{was}."
+        said = (
+            f"You got it from {inside(found_on(came.reason))} on {spot_words(state, data, came.spot)}{was}."
+        )
     else:  # In the narrator's own words, as the Ledger had them.
         why = f" ({found_on(came.reason).rstrip('.')})" if came.reason else ""
-        said = f"You got it on {_spot(state, data, came.spot)}{why}{was}."
+        said = f"You got it on {spot_words(state, data, came.spot)}{why}{was}."
     return said if named is None else f"{said} You named it on {_on(named)}."
 
 
@@ -58,7 +60,7 @@ def _step(step: Step) -> str:
 def _foe(state: GameState, data: GameData, foe: Felled) -> list[str]:
     elite = ", elite" if foe.elite else ""
     name = foe.name[:1].upper() + foe.name[1:]
-    return [name, f"Tier {foe.tier}{elite} · {_spot(state, data, foe.spot)}"]
+    return [name, f"Tier {foe.tier}{elite} · {spot_words(state, data, foe.spot)}"]
 
 
 def history(state: GameState, data: GameData, item: Item) -> dict[str, Any] | None:
