@@ -3,7 +3,7 @@ for, is in `engine/story_loop.py`."""
 
 from __future__ import annotations
 
-from pantheon.engine import arcs, lead_foe
+from pantheon.engine import arcs, lead_foe, story_foes
 from pantheon.engine.state import Fight
 from pantheon.engine.timeline import Simulation
 
@@ -14,6 +14,8 @@ def fight_over(sim: Simulation, fight: Fight) -> None:
     """After `fight_ended`, however it ended: which of a story's own foes fell in it. A step whose way asks
     for that death closes at once, by whoever's hand it came, so nobody has to remember to record it."""
     lead_foe.fight_over(sim, fight)
+    result = next(p["result"] for type_, p in reversed(sim.events) if type_ == "fight_ended")
+    story_foes.fight_over(sim, fight, result)
     state, now = sim.state, sim.state.loop_now
     if now is None or fight.trial:
         return

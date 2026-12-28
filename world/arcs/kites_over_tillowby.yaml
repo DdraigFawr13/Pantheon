@@ -62,6 +62,8 @@ foes:  # How strong it is for the character's level: measured, D-264 "S9c measur
     who: "the long thing; whatever comes with it is a pale length of it"
     creature: long thing
     fights: whoever strikes it
+    won: The long thing from the sheepfold was killed.
+    lost: You lost a fight against the long thing from the sheepfold.
     strength:
       1: {elite: 1, standard: 1, minion: 1}
       6: {standard_up: 1, standard: 1}
@@ -132,7 +134,7 @@ beats:
           standing: {kaul: "+notable"}
       - id: out
         at: inside
-        text: "all of Tillowby goes up the steps before it comes; record it while the last of them is on the steps and before the character leaves"
+        text: "all of Tillowby goes up the steps before it comes. It has a price: once they are out this day ends, and the village itself, houses and green, is gone for good, and only the bare hollow stays. The old woman says so plainly before anybody is on the steps, and the player answers her first; then record it while the last of them is on the steps and before the character leaves"
         after: The people of Tillowby went up the steps with you.
         effects:
           flags: {story.tillowby_led_out: true}
@@ -177,7 +179,7 @@ beats:
           standing: {hurrow: "+slight"}
       - id: stop
         text: "make her give up the turning, by a hard word or by holding her hands: she says plainly that this evening is then the last"
-        after: You made the old woman on the bench give up turning the day back.
+        after: The day would not be turned back again.
         effects:
           flags: {story.tillowby_stop: true}
           standing: {maru_ghen: "+slight"}

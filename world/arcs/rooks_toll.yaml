@@ -41,6 +41,8 @@ foes:  # How strong they are for the character's level (D-236 S5d, measured).
   - called: [thief, thieves, burner]
     who: the thieves hired once the wagon is out
     fights: whoever corners them
+    won: You beat the hired thieves in a fight.
+    lost: You lost a fight against the hired thieves.
     strength: &pair
       1: {elite: 1, minion: 1}
       6: {standard_up: 1, minion: 1}
@@ -50,10 +52,14 @@ foes:  # How strong they are for the character's level (D-236 S5d, measured).
   - called: [rider, captain]
     who: "the Hale riders, once they come, their captain first"
     fights: whoever bars their way or draws on them
+    won: You beat Hale riders in a fight.
+    lost: You lost a fight against Hale riders.
     strength: *pair
   - called: [driver, toll man, toll men, ferry hand]
     who: "caravan drivers, toll-men or Lusk's ferry hands"
     fights: whoever strikes them or stands with the other side
+    won: You beat men from the landing in a fight.
+    lost: You lost a fight against men from the landing.
     strength: *pair
 truths:  # What a step turns on (MF11.S3). None waits for a roll.
   - id: short_scales

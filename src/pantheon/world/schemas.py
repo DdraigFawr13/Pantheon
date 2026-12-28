@@ -2042,6 +2042,14 @@ class StoryFoes(_Strict):
     # Of a loop story (MF11.S9b, D-264): what `fell` names them by, and when they can be fought.
     key: str | None = Field(default=None, pattern=_ID)
     at: Literal["", "evening"] = ""
+    # What the end card says of a fight with them, won or lost (MF11.S16). Won: the first of them there fell.
+    won: str = ""
+    lost: str = ""
+
+    @property
+    def ref(self) -> str:
+        """What a save knows this row by."""
+        return self.id or self.key or self.called[0]
 
     def leads(self, name: str) -> bool:
         """Whether a foe of this name is the lead foe himself: his whole name, articles aside."""
@@ -2139,7 +2147,7 @@ class Loop(_Strict):
 
 class Arc(_Strict):
     """A written story from `world/arcs/` (M4, D-135, D-236), kept from the owner like sealed canon (WLD-04).
-    The player may read only `name`, `length`, `offer`, a truth's `shown`, a way's `after`, an ending's
+    The player may read only `name`, `length`, `offer`, a truth's `shown`, a way's `after`, a foe's `won` and `lost`, an ending's
     `shown` and `place`, a person's `as`, a loop's `again`, and what a `rumour` or `hook` effect says."""
 
     id: str = Field(pattern=_ID)

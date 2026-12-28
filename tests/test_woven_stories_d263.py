@@ -120,9 +120,9 @@ def test_d263_parts_and_comes_back() -> None:
     assert record(sim, "mill_talk", chosen="I make up my mind") == ""
     stories.settle(sim)
     assert of(sim, "story_parted") == [
-        {"story": "test_mill", "name": MILL.name, "meeting": 2, "turn": sim.turn}
+        {"story": "test_mill", "name": MILL.name, "meeting": 2, "turn": sim.turn, "quiet": True}
     ]
-    assert of(sim, "story_ended") == [] and "The Test Mill goes on later." in ledger_lines(sim.events, DATA)
+    assert of(sim, "story_ended") == [] and "goes on later" not in "".join(ledger_lines(sim.events, DATA))
     left = sim.turn
     sim = later(sim)
     for _ in range(APART - 1):
@@ -322,7 +322,8 @@ def test_d263_looking_into_him(other: bool) -> None:
     assert "has no truth where" in (apply_tool(sim, "find_truth", {"truth": "where", "clue": 1}).reason or "")
     assert apply_tool(sim, "find_truth", {"truth": "brake", "clue": 1}).accepted
     row = story_cards.apart(sim.state, sim.rules.data)
-    assert row == {"name": MILL.name, "offer": MILL.offer, "truths": ["The test miller holds the brake."]}
+    offer = f"{MILL.offer} It goes on later, in Cinder Ford."
+    assert row == {"name": MILL.name, "offer": offer, "truths": ["The test miller holds the brake."]}
     now = story_cards.under_way(sim.state, sim.rules.data)
     assert (now is not None) is other
     first = left_off(sim.state, sim.rules.data).waiting[0]
@@ -574,7 +575,7 @@ def test_d263_saved_while_apart() -> None:
 
 def test_d263_an_older_save_loads_with_nothing_new_in_it() -> None:
     run = StoryRun(id="test_mill", turn=1, moved=1).model_dump()
-    for key in ("meeting", "apart", "meanwhile", "beaten", "turned"):
+    for key in ("meeting", "apart", "meanwhile", "beaten", "turned", "aside", "called", "fought"):
         del run[key]
     assert StoryRun.model_validate(run) == StoryRun(id="test_mill", turn=1, moved=1)
 
@@ -621,7 +622,11 @@ def test_d263_it_parts_and_returns_in_play(mill: Game, tmp_path: Path) -> None:
     for beat, way, told in steps:
         call = ("record_beat", {"beat_id": beat, **done, **way})
         seen = play(mill, "I tell her what I saw", told, call)
-    assert "The Test Mill goes on later." in seen and "PLANTED" not in seen
+    assert "goes on later" not in seen and "PLANTED" not in seen
+    for _ in range(3):  # Once the scene is over (MF11.S16).
+        assert "goes on later" not in seen
+        seen = play(mill, "I look at the wheel", "It stood still.")
+    assert "The Test Mill goes on later, in Cinder Ford." in seen
     left = mill.state()[0].story_apart
     assert left is not None and left.meeting == 2 and left.apart is not None
     again = {"story": "test_mill", "name": MILL.name, "meeting": 2}

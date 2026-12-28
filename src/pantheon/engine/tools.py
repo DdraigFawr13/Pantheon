@@ -2508,7 +2508,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
         raise Rejected("a fight takes minutes; end it first")
     if args.count > most:
         raise Rejected(f"at most {most} {args.span} in one call")
-    if args.span in ("rest", "short_rest", "day", "days"):
+    sleeps = args.span in ("rest", "short_rest", "day", "days")
+    if sleeps and not story_loop.tells_its_end(sim):
         rifts.no_rest(state, "rest or pass days")
     if args.span == "rest" and sim.rested:
         raise Rejected("the character has already rested this turn")
@@ -2518,6 +2519,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     if args.span in ("rest", "day", "days") and (awake := stories.before_the_night(sim)):
         return {"no_time_passed": awake}
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
+    if sleeps:
+        story_loop.out_at_the_end(sim)
     if args.span == "short_rest":
         pass_time(sim, SHORT_REST_MINUTES, args.span, args.reason)
         outside_feats.short_rest(sim, args.reason)
@@ -2994,12 +2997,14 @@ def _travel_to(sim: Simulation, args: TravelTo) -> dict[str, Any]:
     state, data = sim.state, sim.rules.data
     if state.fight is not None:
         raise Rejected("a fight must end before anyone travels")
-    rifts.no_rest(state, "travel")
+    if not story_loop.tells_its_end(sim):
+        rifts.no_rest(state, "travel")
     place = travel.known_place(state, data, args.place)
     if place.id == state.place:
         raise Rejected(f"the character is already at {place.name}")
     rare_field.check_roads(state, data)
     _count(sim, "travel_to", 1, "at most 1 arrival a turn")
+    story_loop.out_at_the_end(sim)
     travel.arrive(sim, place, args.reason)
     return {"place": place.id, "region": place.region}
 

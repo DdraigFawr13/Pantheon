@@ -160,7 +160,7 @@ def test_d263_with_nothing_found_the_villains_story_still_ends_well() -> None:
     assert _ending(_on(_begun(set()), [*FIRST, *SECOND, *last])) == ("felled", True)
 
 
-@pytest.mark.parametrize("told", ["warn", "urge"])
+@pytest.mark.parametrize("told", ["warn", "urge", "watch"])
 def test_d263_what_was_said_in_the_second_meeting_is_heard_of_in_between(told: str) -> None:
     sim = _on(_begun(set()), [*FIRST, ("lr_toast", "let"), ("lr_alfie", told)])
     assert sim.state.story_apart is not None
@@ -169,8 +169,10 @@ def test_d263_what_was_said_in_the_second_meeting_is_heard_of_in_between(told: s
     stories.settle(sim)
     rumour = [e["text"] for e in of(sim, "rumour_recorded")]
     rows = STORY.meetings[1].meanwhile
-    assert rumour == [rows[0 if told == "warn" else 1].effects.rumour]
+    assert rumour == [rows[0 if told == "urge" else 1].effects.rumour]
     assert len(sim.state.rumours) == before + 1
+    who = next(p.name.split()[0] for p in STORY.people if "potboy" in p.role)
+    assert (who in rumour[0]) is (told == "urge")  # What he answers may be played before it is heard (S16).
 
 
 def test_d263_the_villain_is_easier_to_beat_once_his_crew_is_safe() -> None:

@@ -51,6 +51,8 @@ foes:  # How strong they are for the character's level (D-236 S5d and S13, measu
   - called: [Grice, waiter]
     who: "Grice, a waiter too big for his apron, hired by Humphrey; a second waiter, when two come"
     fights: whoever looks under the floor or lays a hand on Humphrey
+    won: You beat Grice in a fight.
+    lost: You lost a fight against Grice.
     strength:
       1: {elite: 1}
       5: {standard_up: 1}
@@ -62,6 +64,8 @@ foes:  # How strong they are for the character's level (D-236 S5d and S13, measu
   - called: [cousin, miller]
     who: cousins of one house or the other
     fights: whoever insults their pies or takes the other side
+    won: You beat a cousin of the betrothed in a fight.
+    lost: You lost a fight against cousins of the betrothed.
     strength:
       1: {elite: 1, minion: 1}
       6: {standard_up: 1, minion: 1}
