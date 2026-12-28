@@ -92,7 +92,7 @@ def test_nar08_an_idea_made_harder_by_what_the_player_added_asks_and_says_so() -
     sim = scene(CLIMB, TALK)
     card = ask(sim, check("agility", "hard"), "Climb the wall, but blindfold")
     assert card is not None and offers.SEEN not in card
-    assert "What you added makes this something else than the scene offered." in preview.preview_text(
+    assert "What you added makes this harder than what the scene offered" in preview.preview_text(
         sim.state, DATA, card
     )
 

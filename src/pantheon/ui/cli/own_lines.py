@@ -15,7 +15,7 @@ from pantheon.engine.effects import Active
 from pantheon.ui.cli import new_cards
 from pantheon.ui.cli.cards import adds, adds_with, count, listed
 from pantheon.ui.cli.path_cards import FIRST, NO_LOCK, PATHS
-from pantheon.world.schemas import GameData, Skill
+from pantheon.world.schemas import GameData, OwnThing, Skill
 
 if TYPE_CHECKING:
     from pantheon.ui.cli.skill_cards import Use
@@ -321,9 +321,11 @@ OWN: dict[str, Says] = {
         "got stronger. The vine stays, but has to get stronger again from 0."
     ],
     "recall": lambda use, a: [
-        f"All the {_path('tide', 'water')} that is with the foes comes back to you. You heal "
-        f"{use.hp(a.params['heal'])} HP for each.",
-        "You can use this skill only while some of it is with the foes.",
+        f"In each fight, your path gives you {use.data.counts['tide'].max} {_path('tide', 'water')}. In "
+        "each turn you have a [[good_hit|good hit]] with a Water skill, 1 of it goes from you to the foes.",
+        "This skill brings back all the water that the foes have. You heal "
+        f"{use.hp(a.params['heal'])} HP for each one that comes back.",
+        "You can't use it while all your water is with you.",
     ],
     # Flame and Iron
     "burst": lambda use, a: [
@@ -627,7 +629,7 @@ FOR: dict[str, str] = {
     "plant": "grow a seed for later",
     "harvest": "heal",
     "vine": "put a vine on it that heals you",
-    "recall": "heal",
+    "recall": "heal with the water you sent to the foes",
     "burst": "hit the other foes",
     "scatter": "put an ember in every foe",
     "rouse": "hit every foe that has embers in it",
@@ -707,6 +709,30 @@ def _stops(use: Use, a: Active) -> bool:
     return a.params["does"] in STOPS or joined_freeze or (named is not None and named.effect == "no_blow")
 
 
+def _carrying(use: Use, path: OwnThing) -> list[str]:
+    """Whether the character carries the path of a skill that works only with it, or would by learning the
+    skill, and what learning it does to the affinity's other path (`own_paths.is_open`)."""
+    state, data = use.state, use.data
+    up, most, started = own_paths.carried(state, data), own_paths.CARRIED, own_paths.started(state, data)
+    begun = path in started
+    if path in up:
+        said = ["You carry this [[path|path]], so you can use the skill."]
+    elif begun or len(up) >= most:
+        said = [
+            f"You can use the skill only while you carry this [[path|path]]. You carry {most} others now, "
+            "the most you can. After a full rest you can choose this one in place of one of them."
+        ]
+    else:
+        said = ["You start this [[path|path]] when you learn the skill, and you carry it from then on."]
+    other = next((t for t in data.own_things if t.affinity == path.affinity and t.id != path.id), None)
+    if other is not None and other not in started and not begun and own_paths.is_open(state, data, other):
+        name = f"{data.affinities.label(path.affinity)}'s other path, {other.name}"
+        said.append(
+            f"You then can't learn skills of {name}, until you know {own_paths.OPENS} skills of this path."
+        )
+    return said
+
+
 def path_facts(use: Use) -> list[tuple[str, str]]:
     """What the card says of the skill's path, or of the two affinities it joins."""
     data, skill = use.data, use.skill
@@ -718,8 +744,7 @@ def path_facts(use: Use) -> list[tuple[str, str]]:
         if skill.id in path.older:
             facts.append(("Path", f"{name}. You can use this skill with the path or without it."))
         else:
-            facts.append(("Path", f"{name}. You can use this skill only while you carry this path. You can "
-                          f"carry {own_paths.CARRIED} paths at a time."))  # fmt: skip
+            facts.append(("Path", f"{name}. {' '.join(_carrying(use, path))}"))
     if skill.joins is not None:
         names = [data.affinities.label(a) for a in skill.affinities]
         facts.append(("Made from", f"{listed(names)}. It counts as a skill of both."))

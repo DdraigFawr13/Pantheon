@@ -56,7 +56,7 @@ def _learns(data: GameData, value: int) -> str:
     return f"{text}. {later[0].capitalize()} ones open at {later[1]}." if later else f"{text}."
 
 
-def _affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dict[str, Any]:
+def affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dict[str, Any]:
     skills = known_skills(state, data)
     kit = [skills[s] for s in data.affinity_kits.get(name, ()) if s in state.usable_skills and s in skills]
     row: dict[str, Any] = {
@@ -79,7 +79,7 @@ def _affinity_row(state: GameState, data: GameData, name: str, rank: int) -> dic
         **row,
         "short": f"{row['name']} {value}",
         "strength": f"{value} of 100, {word}",
-        "learns": _learns(data, value),
+        "learns": f"Its skills use your {rules.stat_of[name].capitalize()}. {_learns(data, value)}",
     }
 
 
@@ -103,7 +103,7 @@ def card(state: GameState, data: GameData, begun: bool) -> dict[str, Any] | None
             if affinity.on(state)
             else "From your people. Your class may add to them."
         ),
-        "affinities": [_affinity_row(state, data, a, state.affinities[a]) for a in order],
+        "affinities": [affinity_row(state, data, a, state.affinities[a]) for a in order],
         "grows": _grows(state, data),
         "stats_note": STATS_NOTE,
         "stats": [
