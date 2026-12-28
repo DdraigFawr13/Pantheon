@@ -52,6 +52,20 @@ def test_nar08_a_typed_idea_the_character_is_bad_at_stops_and_says_so() -> None:
     assert card is not None and "You are not good at this." in preview_text(state, DATA, card)
 
 
+@pytest.mark.parametrize("more", [{"grave": True}, {"added": "a kind word"}])
+def test_nar08_what_cannot_fail_never_stops_for_a_card(more: dict) -> None:
+    state, _ = sworn_state()
+    risky = {**HARD, "stakes": "her freedom", **more}
+    sure = {**risky, "difficulty": "routine"}
+    state.stats["agility"] = 60
+    assert modifier(state, DATA, sure).mark == "no roll"
+    assert ask_first(state, DATA, risky, "I climb") is not None
+    assert ask_first(state, DATA, sure, "I climb") is None
+    warned = ("If this fails", "needs one")
+    assert any(w in preview_text(state, DATA, risky) for w in warned)
+    assert not any(w in preview_text(state, DATA, sure, asks=False) for w in warned)
+
+
 def test_nar08_a_stats_first_preview_fixes_its_difficulty_and_tier_for_the_turn() -> None:
     seen: dict[str, dict] = {}
     assert lock(seen, HARD) == HARD

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import talents
+from pantheon.engine import offers, talents
 from pantheon.engine.checks import MINUS, NO_ROLL, face
 from pantheon.engine.leftoff import LeftOff
 from pantheon.engine.preview import Modifier, modifier, preview_text
@@ -99,9 +99,9 @@ def _marked(narration: str, state: GameState) -> list[tuple[str, int, Action]]:
     a "(no roll)" of its own, nobody can tell which are the engine's, so only the modifiers count."""
     marks = ODDS_MARK.findall(narration)
     ideas = [(n, state.suggested[n - 1]) for n in state.odds_shown]
-    if [m == _FREE for m in marks] != [a.check is None for _, a in ideas]:
+    if [m == _FREE for m in marks] != [offers.unrolled(state, n) for n, _ in ideas]:
         marks = [m for m in marks if m != _FREE]
-        ideas = [(n, a) for n, a in ideas if a.check is not None]
+        ideas = [(n, a) for n, a in ideas if not offers.unrolled(state, n)]
     return [(m, n, a) for m, (n, a) in zip(marks, ideas, strict=True)] if len(marks) == len(ideas) else []
 
 

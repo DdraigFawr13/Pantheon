@@ -2655,6 +2655,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **Now, all eight:** `tap`, `waits`, `cards`, `warn`, `rumours`, `week`, `words` and `waiting` (put off in MF11.S11, now wanted). They are MF11.S15 to S17.
   - **Findings, all five Agree:** the strange rift's fight stays as it is and is measured again after MF20.S1 (S18); the narrator hears that some people say no and mean it, and that a page may end quietly (MF20.S7, with the line on cruel foes); a narrator plays a lost last fight and a few unseen endings, with no new big playtest (S18); the next stories keep what testers loved.
   - **Assumed:** a foe's countdown still waits while the character lies at 0 HP, and the page says so. Letting it run would make fights harder, which nobody asked for.
+- **S15 as built** (2026-12-28, `RULES_VERSION` 2026.12.237; tests in `tests/test_do_this_d240.py` and `tests/engine/test_preview.py`).
+  - **The buttons.** `offers.unrolled` reads from the scene's own record which ideas were printed "(no roll)", also those with a check that couldn't fail. `phone._marked` compares with that, so such an idea no longer takes the buttons from the whole page.
+  - **The card.** `preview.cannot_fail`: a move that no die can make fail never stops the player, not for grave stakes, an addition or a job's last chance, and its box doesn't warn of a failure. It still waits for a new spell change's price, and as a typed step of a Trial. Amends D-224 (3).
+  - **Checked on copies of the playtest's eleven saves:** 23 of 3,128 pages with marks had no buttons (the 11 pages found, some of them in several copies of a game); now none. The one grave idea that couldn't fail goes ahead at once. In a browser at 360 and 390 px three of those pages have every button, each with "Do this".
+- **S15 assumed:** a basic task that rolls and can only cost something (D-239) still asks first when it is grave: a die is thrown and the player may lose by it.
 
 ## D-264 The strange rift (MF11.S9)
 

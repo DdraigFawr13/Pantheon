@@ -64,7 +64,10 @@ def ask_first(
     scene offered it.
     One the player worded, `said`, waits too when it is a step of a Trial, when the character is bad at it,
     when it cannot work at all, and when it is harder than Routine and `scene`, the last one told, never
-    showed why. A bad chance alone never stops the game: the player would read it off the card."""
+    showed why. A bad chance alone never stops the game: the player would read it off the card.
+    A move that can't fail waits only for its price, or as a step of a Trial (D-263)."""
+    if cannot_fail(state, data, check):
+        return check if new_weave(check, state) or check.get("trial") else None
     if (less := lower_than(state, data, check, said)) is not None:
         check = {**check, offers.SEEN: less}
     waits = less is not None or offers.asks_first(check) or new_weave(check, state)
@@ -84,6 +87,11 @@ def ask_first(
             check, waits = {**check, offers.CHANGED: True}, True
         waits = waits or (check.get("difficulty") != "routine" and not sign_shown(check, scene))
     return check if waits or check.get("trial") else None
+
+
+def cannot_fail(state: GameState, data: GameData, check: dict[str, Any]) -> bool:
+    """Whether no die can make this check fail as things stand: it rolls nothing, or is sure to succeed."""
+    return check_preview(state, data, check).percent == 100
 
 
 def _harder(state: GameState, data: GameData, check: dict[str, Any], idea: offers.Idea) -> bool:
@@ -300,6 +308,8 @@ def preview_text(state: GameState, data: GameData, check: dict[str, Any], *, ask
     if warns := check.get(WARNS):  # A typed spell at a blocking foe: its price is in the warning.
         return str(warns)
     said = [offers.card_words(check), LAST_CHANCE if jobs.last_chance(state, data, check) else ""]
+    if any(said) and cannot_fail(state, data, check):
+        said = []  # Nothing is at stake where nothing can fail (D-263).
     if asks and state.fight is None:
         sign = plain_sign(str(check.get("sign") or ""))  # A waiting move holds the narrator's own spelling.
         unseen = not check.get("trial") and check.get("difficulty") not in (None, "routine")
