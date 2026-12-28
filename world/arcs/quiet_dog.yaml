@@ -48,6 +48,8 @@ foes:  # How strong they are for the character's level (D-236 S5d and S13, measu
   - called: [hired man, hired men, "Crewe's man", "Crewe's men"]
     who: "Crewe's two hired men, the stronger one first"
     fights: "anybody who lays a hand on Crewe, bars his way or dares them"
+    won: You beat Barnaby Crewe's hired men.
+    lost: You lost a fight against Barnaby Crewe's hired men.
     strength:
       1: {elite: 1, minion: 1}
       6: {standard_up: 1, minion: 1}
@@ -57,6 +59,8 @@ foes:  # How strong they are for the character's level (D-236 S5d and S13, measu
   - called: [bear]
     who: the old bear that eats the glowcaps; when two are listed, a younger bear that follows it
     fights: "whoever cuts the glowcaps or strikes it, and is gentle otherwise"
+    won: You killed the old bear.
+    lost: You lost a fight against the old bear.
     creature: cave bear
     strength:
       1: {elite: 1}
