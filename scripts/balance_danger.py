@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import balance_sim as bench
+from lab import play
 
 from pantheon.engine import foe_hp, loot
 from pantheon.engine.rng import RngStreams
@@ -144,7 +145,7 @@ def _worth(sim: Simulation, before: Simulation) -> float:
 
 def _turn(sim: Simulation, move: dict[str, Any]) -> bool:
     """One turn, a second move in it a plain attack. False when the engine refuses the move."""
-    if not apply_tool(sim, "fight_move", move).accepted:
+    if not play.play(sim, move, random.Random(0))[0]:  # It also answers a skill that asks once it is rolled.
         return False
     fight = sim.state.fight
     if fight is not None and fight.extra_move and fight.reachable:

@@ -40,7 +40,7 @@ def test_a_group_is_read_as_it_is_written(danger: Any) -> None:
     for level in danger.AT:  # Every level's fights are all of its fights, and none is too big.
         assert sum(danger.shares(DATA, level).values()) == pytest.approx(1)
         assert all(len(danger.foes_in(g)) <= 4 for g in danger.shares(DATA, level))
-    assert danger.band(DATA, 6)["hard"] == (2, ("2M2", "S2+2M1"))
+    assert danger.band(DATA, 6)["hard"] == (2, ("2M2", "S2+M1"))
     assert danger.rift_plan(DATA, 4) == (("2M1", "S1"), "S1", "E1")
     assert danger.rift_plan(DATA, 10) == (("E1", "S2"), "3M2", "E2")
 

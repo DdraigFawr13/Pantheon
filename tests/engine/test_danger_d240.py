@@ -150,13 +150,20 @@ def test_ops06_the_rules_refuse_a_floor_of_two_threats_and_a_missing_first_row()
 # What the narrator is told.
 
 
-def test_nar05_the_narrator_hears_who_turns_up_from_level_five_to_ten() -> None:
+def test_nar05_the_narrator_hears_who_turns_up_from_level_four_to_ten() -> None:
     told = {level: lines(at_level(level).state, DATA) for level in range(1, 13)}
-    assert [level for level, said in told.items() if said] == [5, 6, 7, 8, 9, 10]
-    assert "about 2 are hard (2 Tier 2 minion, or 1 Tier 2 standard with 2 Tier 1 minion)" in told[6][0]
+    assert [level for level, said in told.items() if said] == [4, 5, 6, 7, 8, 9, 10]
+    assert "about 2 are hard (2 Tier 2 minion, or 1 Tier 2 standard with 1 Tier 1 minion)" in told[6][0]
     assert told[5][0].split("ten fights")[1] == told[6][0].split("ten fights")[1] != told[7][0]
     assert told[7][0] != told[9][0]
     assert told[9][0] in due_material(at_level(9).state, WORLD)
+
+
+def test_nar05_no_foe_stands_alone_below_an_elite_a_tier_up() -> None:
+    """D-266 (1): in the playtest most foes stood alone, and no blow landed after the first fight."""
+    groups = [g for sizes in DATA.combat.turns_up.values() for size in sizes for g in size.groups]
+    assert [g for g in groups if sum(g.values()) == 1] == [{"elite_up": 1}]
+    assert "a foe that stands alone is easily kept from striking" in lines(at_level(4).state, DATA)[0]
 
 
 def test_nar05_no_advice_in_a_fight_or_a_rift() -> None:

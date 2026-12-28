@@ -1055,7 +1055,9 @@ def block_results(state: GameState, data: GameData, skill: Skill | None) -> dict
 def block_card(use: Use, lead: str = "", own: Sequence[str] = ()) -> Card:
     """A block's card. `own` are lines for a rule of its own, which works on any roll."""
     does, stops = [*lines(use), *own], use.has("slip")
-    if own and not stops:
+    if any(a.kind == "own" and a.params["does"] == "open" for a in use.acts):  # A portal (D-266).
+        does.append("This happens on any roll except a Failure.")
+    elif own and not stops:
         does.append("You get this whatever you roll for the block.")
     elif does and not own:
         does.append(f"{'This' if len(does) == 1 else 'All of this'} happens on any roll, even a Failure.")

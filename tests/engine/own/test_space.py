@@ -9,6 +9,7 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.own import space
 from pantheon.engine.timeline import Simulation
 from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.skill_cards import skill_card
 from tests.engine.own.test_shadow import TWO, the
 from tests.engine.test_magic import DATA, HOUND, damage, force, move, of
 from tests.engine.test_own import facing, struck
@@ -50,11 +51,32 @@ def far(sim: Simulation) -> dict[str, int]:
 # Portals ----------------------------------------------------------------------------------------------------
 
 
-def test_portal_rule(force: Any) -> None:
-    force(MISS)
+@pytest.mark.parametrize(
+    ("outcome", "opens"),
+    [(Outcome.TRIUMPH, 1), (HIT, 1), (Outcome.SUCCESS_AT_COST, 1), (MISS, 0)],
+)
+def test_eng01_a_failed_roll_opens_no_portal(force: Any, outcome: Outcome, opens: int) -> None:
+    """D-266 (1): in the playtest a portal from a failed roll turned a blow back and ended a fight."""
+    force(outcome)
+    sim = opened(facing(*PORTAL, hits=30), 1)
+    done = play(sim, "guard", "open_a_portal", intent="guard")  # No blow comes, so none is used.
+    assert portals(sim) == 1 + opens
+    assert ("A portal opens." in done["result"]["summary"]) == bool(opens)
+    assert ("No portal opens." in done["result"]["summary"]) != bool(opens)
+
+
+def test_the_portal_card_says_that_a_failure_opens_none() -> None:
     sim = facing(*PORTAL, hits=30)
-    done = play(sim, "guard", "open_a_portal")
+    does = " ".join(skill_card(sim.state, DATA, "open_a_portal")["does"])
+    assert "This happens on any roll except a Failure." in does and "even a Failure" not in does
+
+
+def test_portal_rule(force: Any) -> None:
+    force(Outcome.SUCCESS_AT_COST)
+    sim = facing(*PORTAL, hits=30)
+    done = play(sim, "guard", "open_a_portal", intent="heavy")
     assert portals(sim) == 1 and damage(done["events"]) > 0  # Not in the turn it opens.
+    force(MISS)
     assert "A portal opens." in done["result"]["summary"]
     assert any("Portals: 1 of 2" in t for t in ledger_lines(done["events"], DATA))
     done = play(sim, "guard", intent="guard")  # No blow comes, so none is used.
@@ -78,7 +100,7 @@ def test_each_portal_takes_one_blow_in_fight_order(force: Any) -> None:
 
 
 def test_a_portal_opened_beside_another_waits_a_turn(force: Any) -> None:
-    force(MISS)
+    force(Outcome.SUCCESS_AT_COST)
     sim = opened(facing(*PORTAL, foes=THREE, hits=30), 1)
     play(sim, "guard", "open_a_portal")
     assert portals(sim) == 1  # The older one took a blow; the new one is still there.
