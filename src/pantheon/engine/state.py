@@ -201,6 +201,7 @@ class Npc(BaseModel):
     story_person: int | None = None  # the rules know them by, never their name.
     kept_in: str = ""  # The story whose rift holds them, as they were first met or heard of there.
     shut_in: bool = False  # Held, while the character is outside.
+    seen: int = 0  # The last turn that ended with them there, as `moment_told` says (MF11.S16).
 
     @property
     def away(self) -> bool:
@@ -319,6 +320,14 @@ class LoopRun(BaseModel):
         return not when or (self.running and (when == "inside" or self.left <= LAST_STRETCH))
 
 
+class StoryFight(BaseModel):
+    """A fight with a story's own foes that was won or lost, for the card at its end (MF11.S16)."""
+
+    foe: str  # `StoryFoes.ref`.
+    won: bool
+    after: int  # How many of the story's steps had closed before it.
+
+
 class StoryRun(BaseModel):
     """The written story under way: when it began, last moved, and opened each of its steps."""
 
@@ -334,8 +343,11 @@ class StoryRun(BaseModel):
     )
     apart: int | None = None  # The turn it stepped aside.
     meanwhile: bool = False  # What happens on the way to the next meeting is settled.
+    aside: bool = True  # The Ledger has said that it goes on later; not before its scene is over (MF11.S16).
+    called: bool = False  # And that it is time, and where.
     beaten: list[str] = Field(default_factory=list)  # Its lead foe, by id, once he fell.
     turned: int | None = None  # The turn that brought the lead foe down to half his HP in the last meeting.
+    fought: list[StoryFight] = Field(default_factory=list)  # In order.
     loop: LoopRun | None = None  # Of a loop story (MF11.S9b, D-264).
 
 
@@ -348,6 +360,7 @@ class StoryPast(BaseModel):
     paid: bool = False  # An ending pays once (MF11.S3), with the scene that tells it (MF11.S5a).
     truths: list[str] = Field(default_factory=list)  # Kept for the Journal until then.
     beaten: list[str] = Field(default_factory=list)  # Kept as long: the closing scene can hold a fight.
+    fought: list[StoryFight] = Field(default_factory=list)  # Kept for the card, like the steps.
     held: str = ""  # The promised moment its closing scene stopped at, once (MF11.S5d).
     loop: LoopRun | None = None  # Kept until then too: the closing scene can still play inside.
 
@@ -3265,7 +3278,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             past = StoryPast(result=result, turn=payload["turn"], ending=payload["ending"])
             tale = state.story_run(payload["story"])
             if tale is not None:
-                past.truths, past.beaten = tale.truths, tale.beaten
+                past.truths, past.beaten, past.fought = tale.truths, tale.beaten, tale.fought
                 past.loop = tale.loop if payload["ending"] else None
                 if tale is state.story_apart:
                     state.story_apart = None
@@ -3290,21 +3303,32 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             tale = state.story
             assert tale is not None
             tale.meeting, tale.apart, tale.meanwhile = payload["meeting"], payload["turn"], False
+            tale.called, tale.aside = False, not payload.get("quiet", False)
             state.story, state.story_apart = None, tale
             if state.story_offer is not None and state.story_offer.id == tale.id:
                 state.story_offer = None
             _wake(state, tale.id)
+        case "story_set_aside":
+            assert state.story_apart is not None
+            state.story_apart.aside = True
+        case "story_called":
+            assert state.story_apart is not None
+            state.story_apart.called = state.story_apart.aside = True
+        case "story_fought":
+            who = state.story_run(payload["story"]) or state.stories[payload["story"]]
+            who.fought.append(StoryFight(**{k: payload[k] for k in ("foe", "won", "after")}))
         case "story_meanwhile":
             assert state.story_apart is not None
             state.story_apart.meanwhile = True
         case "story_meeting_passed":  # Nothing in it could open, so the one after it is ahead.
             assert state.story_apart is not None
-            state.story_apart.meeting = payload["meeting"]
+            state.story_apart.meeting, state.story_apart.called = payload["meeting"], False
         case "story_returned":
             tale = state.story_apart
             assert tale is not None
             tale.meeting, tale.moved = payload["meeting"], payload["turn"]
             tale.apart, tale.meanwhile, tale.reached = None, False, False
+            tale.called, tale.aside = False, True
             state.story, state.story_apart = tale, None
             _wake(state, tale.id)
         case "story_foe_beaten":
@@ -3708,6 +3732,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.teachers_unsaid = payload["scenes"]
         case "moment_told":
             state.moment = Moment(**payload)
+            there = {card.name for card in state.moment.here}
+            for person in state.npcs:
+                if person.name in there:
+                    person.seen = state.moment.turn
         case "thing_given":  # A thing told of again keeps its place, with the new words.
             told = Given(**payload)
             if all(g.name != told.name for g in state.given):

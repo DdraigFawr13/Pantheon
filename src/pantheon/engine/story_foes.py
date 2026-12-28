@@ -13,8 +13,8 @@ from typing import NamedTuple
 
 from pantheon.engine import lead_foe
 from pantheon.engine.due import own_paths, precondition_view
-from pantheon.engine.state import GameState, StoryPast, StoryRun
-from pantheon.engine.timeline import Rejected
+from pantheon.engine.state import Fight, Foe, GameState, StoryPast, StoryRun
+from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.turns_up import foes_in, from_level, words_of
 from pantheon.world.gates import evaluate, parse
 from pantheon.world.names import foe_words
@@ -86,6 +86,45 @@ def _check_row(state: GameState, data: GameData, arc: Arc, own: StoryFoes, foes:
             f"the story sets how strong its own foes are ({named}): {words_of(group, state.tier)}{whose}. "
             "When fewer come, the first of these is among them"
         )
+
+
+def fight_over(sim: Simulation, fight: Fight, result: str) -> None:
+    """After `fight_ended`: a fight with a story's own foes that was won or lost, for the card at its end
+    (MF11.S16). Won means that the first of them there fell, and lost a Reckoning. When both happened, the
+    rest of a band won it for them, but a lead foe is still beaten and a creature still dead. One that was
+    talked down, or that somebody ran from, is neither."""
+    if fight.trial:
+        return
+    state = sim.state
+    for arc, _ in lead_foe.held(state, sim.rules.data):
+        for own in arc.foes:
+            first = _first(own, fight)
+            if first is None:
+                continue
+            lost = result == "reckoning"
+            won = _fell(own, first) and (not lost or own.id is not None or own.creature is not None)
+            if not (won or lost):
+                continue
+            after = sum(beat.id in state.beats for beat in arc.beats)
+            sim.emit("story_fought", {"story": arc.id, "foe": own.ref, "won": won, "after": after})
+
+
+def _first(own: StoryFoes, fight: Fight) -> Foe | None:
+    """The strongest of these in a fight, or the lead foe himself: those with him don't stand for him."""
+    if own.id is not None:
+        return next((f for f in fight.foes if own.leads(f.name)), None)
+    mine = [f for f in fight.foes if not f.extra and is_one(own, _comer(f))]
+    return max(mine, key=lambda f: f.max_hp, default=None)
+
+
+def _comer(foe: Foe) -> Comer:
+    return Comer(foe.name, foe.creature or "", foe.tier, foe.threat, foe.kind is not None)
+
+
+def _fell(own: StoryFoes, foe: Foe) -> bool:
+    """A person brought down and spared is beaten; a creature has to be dead."""
+    spared = foe.spared and own.creature is not None
+    return foe.hp <= 0 and not (foe.settled or foe.swept or foe.extra or spared)
 
 
 def lines(state: GameState, data: GameData, arc: Arc) -> list[str]:

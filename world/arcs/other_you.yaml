@@ -42,6 +42,8 @@ foes:  # The strengths measured for D-236 S5d.
   - called: [digger]
     who: "the two diggers, the bigger one first"
     fights: "whatever rings, runs or shouts near them on the hill at night"
+    won: You killed a digger on the hill.
+    lost: You lost a fight against the diggers on the hill.
     creature: digger
     strength:
       1: {elite: 1, minion: 1}

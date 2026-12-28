@@ -13,6 +13,8 @@ from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Rival, RivalScene
 
+_WITH_THEM = 5  # Turns: seen beside the character so lately, the rival still travels with them (MF11.S16).
+
 
 def rival_of(data: GameData, state: GameState) -> Rival | None:
     """The rival once introduced in this timeline; None before, or when canon has no rival."""
@@ -100,14 +102,24 @@ def record_scene(sim: Simulation, beat_id: str, outcome: str, reason: str) -> di
     return {"beat": scene.id, "outcome": "done"}
 
 
+def _beside(sim: Simulation, rival: Rival) -> bool:
+    """Whether the rival is with the character. A scene names only a few of those who are there, so one that
+    leaves them out doesn't send them away."""
+    state = sim.state
+    person = next((n for n in state.npcs if n.id == rival.id), None)
+    along = state.companion is not None and state.companion.npc == rival.id
+    return along or (person is not None and person.seen > 0 and sim.turn - person.seen <= _WITH_THEM)
+
+
 def rumour(sim: Simulation) -> None:
-    """After time passes: a rumour of the rival every `rumour_every_days`, naming their Level and god."""
+    """After time passes: a rumour of the rival every `rumour_every_days`, naming their Level and god. While
+    they are with the character there is none: it would put them elsewhere (MF11.S16)."""
     state, data = sim.state, sim.rules.data
     rival = rival_of(data, state)
     if rival is None or not rival.rumours:
         return
     last = state.rival_rumour_day if state.rival_rumour_day is not None else 0
-    if state.day - last < rival.rumour_every_days:
+    if state.day - last < rival.rumour_every_days or _beside(sim, rival):
         return
     gods = {g.id: g.name for g in data.gods}
     god = f"sworn to {gods[state.rival_god]}" if state.rival_god in gods else "sworn to no god yet"

@@ -450,4 +450,21 @@ def end_lines(state: GameState) -> list[str]:
     """For the scene that tells the end inside."""
     if not state.in_story_rift:
         return []
-    return ["  Bring the character out of there in this scene; the game does it by itself, so call no tool."]
+    return [
+        "  Bring the character out of there in this scene; the game does it by itself, so call no tool for "
+        "it. A night's rest, days that pass or a road away from there bring them out too: just call that."
+    ]
+
+
+def tells_its_end(sim: Simulation) -> bool:
+    """Whether this scene tells the end of the story whose rift the character is still in, so that sleep and
+    roads are open to them again (MF11.S16)."""
+    rift = sim.state.rift
+    return rift is not None and rift.story and sim.story_told == rift.rift
+
+
+def out_at_the_end(sim: Simulation) -> None:
+    """The first of those brings them out, before it does anything else."""
+    if tells_its_end(sim):
+        assert sim.state.rift is not None
+        sim.emit("rift_left", {"rift": sim.state.rift.rift, "from_floor": 1, "reason": "the story is over"})

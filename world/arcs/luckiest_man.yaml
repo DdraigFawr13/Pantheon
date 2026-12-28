@@ -46,6 +46,8 @@ foes:
     called: [Rollo Hathersage, Rollo, Lucky Rollo, Abel Gorse, Gorse, hired hand]
     who: "Rollo with Gorse, or in town with a friend who steps in, called Rollo's friend; a third is Rollo's hired hand"
     fights: whoever goes for him or bars his way
+    won: You fought Rollo Hathersage and beat him.
+    lost: You lost a fight against Rollo Hathersage.
     strength:
       1: {elite: 1, standard: 1, minion: 1}
       6: {standard_up: 1, standard: 1}
@@ -63,6 +65,8 @@ foes:
   - called: [looter]
     who: two looters on the drifting barge
     fights: whoever stops them
+    won: You beat the looters on the grain barge.
+    lost: You lost a fight against the looters on the grain barge.
     strength: &pair
       1: {elite: 1, minion: 1}
       6: {standard_up: 1, minion: 1}
@@ -71,6 +75,8 @@ foes:
   - called: [admirer]
     who: "two of Rollo's admirers in the Lantern"
     fights: "whoever calls him a liar and dares them"
+    won: You beat Rollo Hathersage's admirers in a fight.
+    lost: You lost a fight against Rollo Hathersage's admirers.
     strength: *pair
 truths:  # Each clue shows the whole of its truth by itself (D-236, MF11.S3).
   - id: rope
@@ -98,11 +104,11 @@ meetings:
           rumour: "Rollo Hathersage took a crew of five into a rift in the hills, and he alone came up. In Cinder Ford nobody lets him pay for a drink."
   - when: town == "cinder_ford"
     meanwhile:
-      - when: way.lr_alfie == "warn"
+      - when: way.lr_alfie == "urge"
         effects:
-          rumour: "Lucky Rollo is signing a new crew. Alfie Marrable, the potboy at the Drowned Lantern, says that he is still thinking about it."
-      - effects:
-          rumour: "Lucky Rollo is signing a new crew. Alfie Marrable, the potboy at the Drowned Lantern, has a new hat and tells everybody that he is on it."
+          rumour: "Lucky Rollo is signing a new crew. Alfie Marrable, the potboy at the Drowned Lantern, went to him and asked to be on it."
+      - effects:  # Whatever Alfie has said to Rollo since, the player may have been there: so no word of him.
+          rumour: "Lucky Rollo is signing a new crew, and in Cinder Ford they say that nobody was ever bored in his company."
 beats:
   # The first meeting: the good day.
   - id: lr_day
@@ -227,9 +233,9 @@ beats:
         effects:
           flags: {story.luckiest_man_at_the_top: true}
       - id: stop
-        text: "keep the crew from leaving town at all"
+        text: "keep the crew from ever going down into Harrow Shaft"
         needs: [rope]
-        after: You kept Rollo Hathersage's new crew from ever leaving town.
+        after: You kept Rollo Hathersage's new crew out of Harrow Shaft.
         effects:
           flags: {story.luckiest_man_stopped: true}
           standing: {maru_ghen: "+notable"}
@@ -321,7 +327,7 @@ beats:
       - id: tell
         text: "bring Hanne Brook to the burial, and tell them what he did"
         needs: [hanne]
-        after: You brought Hanne Brook to the burial and told Cinder Ford what he had done.
+        after: "At the burial Cinder Ford saw Hanne Brook alive, and heard what Rollo Hathersage had done."
         effects:
           flags: {story.luckiest_man_told: true}
           standing: {veshra: "+notable"}

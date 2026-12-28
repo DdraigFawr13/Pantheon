@@ -776,8 +776,12 @@ def _story_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
             return [f"{p['name']} takes a bad turn"]
         case "story_refused" if p.get("asked") and data is not None and (arc := data.arc_of(p["story"])):
             return [f"[bold]Not now:[/bold] {arc.name}. It may come back later."]  # Talked past (D-242).
-        case "story_parted":
+        case "story_parted" if not p.get("quiet"):  # Since MF11.S16 only once that scene is over.
             return [f"{p['name']} goes on later."]
+        case "story_set_aside":
+            return [f"{p['name']} goes on later{', in ' + p['where'] if p['where'] else ''}."]
+        case "story_called":
+            return [f"[bold]It is time:[/bold] {p['name']} goes on in {p['where']}, once you are there."]
         case "story_returned":
             return [f"[bold]{p['name']} goes on.[/bold]"]
         case "pass_begun" if (
@@ -1048,7 +1052,8 @@ def _pointed_out(p: dict[str, Any], data: GameData | None) -> str:
             swap = f", in place of your {escape(p['in_use'])}" if p["in_use"] else ""
             return (
                 f"[bold]Not in use:[/bold] your {escape(p['called'])} would have given {adds(p['bonus'])} to "
-                f"this turn's roll. It helps you {CHARM_HELPS[p['check']]}, while you wear it{swap}. {_PUT_ON}"
+                f"this turn's roll. It helps you {CHARM_HELPS[p['check']]}, while you wear it{swap}. "
+                f"{_PUT_ON}"
             )
         case "part":
             buy = f" (you can buy the {p['buy']} you lack in this town, for {coins(p['buy_cp'])})"
