@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–2
+Open campaign · ChatGPT Table · Turns 1–3
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -42,6 +42,24 @@ Ddraig took the lamp from Pell and lowered it sideways. Sorrel lay on one cheek 
 
 The buckle lay flat against the ground. Ddraig could pass the lamp back and reach in to undo it (Agility +3), though there was barely room for his fingers. Or he could ask Sorrel to roll onto one side (no roll) or get Pell to brace the beam (no roll) before anybody moved.
 
+## Turn 3 · The brace
+
+**Player**
+
+Get pell to brace the beam and then have sorrel roll to see if any space can be made
+
+**Narrator**
+
+“Pell, brace the beam. Sorrel, when he’s got it, roll towards the light.”
+
+Pell wedged a broken length of stair timber under the beam and leaned his shoulder against it. “Go on. Slowly.”
+
+Sorrel rolled. The pack stayed put, but the buckle came up off the ground and turned face out. Ddraig could see daylight through the gap behind it.
+
+“Can you reach that now?” Sorrel asked. “I’d quite like to get a full breath in.”
+
+There was room to slip the tongue free (no roll) or feed some slack through the buckle first (no roll). Ddraig could also ask Pell how long the brace would hold (no roll).
+
 ---
 
 ## Voice notes for Claude
@@ -50,6 +68,7 @@ Use the events above for continuity. These notes describe the writing choices, a
 
 - **Stay close to Ddraig.** He knows the weight of a day’s work and what happens to his wages. His own crooked capitals tell him something has changed. Give the next discovery a detail he would notice as a clerk or enchanter.
 - **Let Sorrel talk like someone with a job to do.** Before the fall Sorrel wants credit for the weight of the sack and has saved Ddraig a piece of bread. Under the beam, the lamp is in Sorrel’s eyes. Let the immediate discomfort or worry shape the line. Save the teasing for when there’s room for it.
+- **Show the payoff of a good plan.** In turn three, the pack stays put while the buckle turns face out. The player can see why the difficult reach is now safe. Let Sorrel ask for a full breath in the middle of that small victory.
 - **Keep the scene playable.** The second turn answers the call immediately. Taking the lamp reveals the strap, the buckle and the lack of room. The player now knows enough to try a plan nobody suggested. Establish where hands, light and weight are before asking what happens next.
 - **Give control back early.** Aim for 160–240 words for ordinary exchanges and 265–375 for a major beat. The second turn shows where to pause. Give the moment more room by following the light as the lamp changes hands and letting Sorrel react. Stop sooner if the player has a meaningful decision.
 - **Respect what the player actually said.** Both parts of the move were safe, so both happened. Ddraig has yet to choose how to free Sorrel. Leave that decision open. Let the engine supply the check information.
