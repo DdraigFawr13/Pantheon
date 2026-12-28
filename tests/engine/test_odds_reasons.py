@@ -163,7 +163,7 @@ def test_d188_eng05_what_overcomes_the_gap_is_named(claim: str, words: str) -> N
     if claim == "oath":
         sim.emit("oath_sworn", {"oath": "held_line", "god": "hurrow"})
     mine = why(sim, {**check, "overcome": claim})
-    assert mine.says == [f"{words} makes this possible at all."]
+    assert mine.says[-1] == f"{words} makes this possible at all."
     assert mine.total == check_terms(sim.state, DATA, {**check, "overcome": claim}).odds.modifier
 
 

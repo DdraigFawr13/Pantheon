@@ -103,10 +103,11 @@ def test_d240_the_page_sends_an_idea_as_the_skill_reads_it() -> None:
 
 def test_d240_the_card_stands_below_the_scene_and_opens_nothing() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
-    ids = ["story", "trialend", "storyend", "levelup", "fight", "due"]
+    ids = ["story", "trialend", "storyend", "awoke", "levelup", "fight", "due"]
     places = [html.index(f'id="{i}"') for i in ids]
     assert places == sorted(places)
-    assert "renderTrialEnd(s.trial_end); renderStoryEnd(s.story_end); renderLevelUp(s);" in html
+    drawn = "renderStoryEnd(s.story_end); renderAwoke(s.awoke || []); renderLevelUp(s);"
+    assert f"renderTrialEnd(s.trial_end); {drawn}" in html
     assert 'showTab("character")' not in _page_function(html, "render")
     assert all(f"      {name}: [" in _page_function(html, "momentCard") for _, name in phone.MOMENTS)
     assert 'holdHeader(box); box.after($("waits"));' in _page_function(html, "renderLevelUp")

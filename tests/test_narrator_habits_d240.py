@@ -119,7 +119,7 @@ def test_nar08_the_session_shows_the_card_and_rolls_on_go(game: Game, tmp_path: 
     assert told in " ".join(out.split())
     code, out = game("tool", "request_check", json.dumps(FOLLOW))
     assert code == 0 and "Engine check" not in out
-    words = "What you added makes this something else than the scene offered."
+    words = "What you added makes this harder than what the scene offered"
     assert words in " ".join(out.split())
     assert game("screen", str(tmp_path / "screen.json"))[0] == 0
     page = json.loads((tmp_path / "screen.json").read_text("utf-8"))

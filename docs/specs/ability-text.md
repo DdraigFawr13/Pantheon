@@ -9,7 +9,7 @@
 1. **Lead:** what it is for, one short line.
 2. **Bullets:** one fact each, in the order it happens.
 3. **Your roll decides:** a table of the four results, when the thing rolls. Equal results share a row.
-4. **Rows:** Cost, When, Can't use, Wait, Limit, Also (outside fights), what a higher Tier gives as totals. A row with nothing to say is left out.
+4. **Rows:** Cost, You roll (the stat, on the affinity rules; MF20.S5, one fresh reader, nine questions, two sentences reworded), When, Can't use, Wait, Limit, Also (outside fights), what a higher Tier gives as totals. A row with nothing to say is left out.
 5. **Keywords:** game words are highlighted in the text and open a popup (owner, 2026-12-24). No list of meanings on the card and no box above the choices.
 
 ### Keywords

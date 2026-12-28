@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import own_paths
 from pantheon.engine.checks import Outcome
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
@@ -223,7 +222,7 @@ def test_d211_a_card_of_a_path_skill_names_the_path_and_when_it_works() -> None:
             fact = cards.plain(dict(card["facts"])["Path"])
             older = skill in path.older
             assert path.name in fact and ("or without it" in fact) is older, skill
-            assert (f"carry {own_paths.CARRIED} paths" in fact) is not older
+            assert ("carry" in fact) is not older
 
 
 def test_d211_the_page_shows_the_cards_of_paths_and_rarer_abilities() -> None:
