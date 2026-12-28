@@ -44,16 +44,20 @@ def _count_deeds(sim: Simulation) -> None:
 
 def _offer_earned(sim: Simulation) -> None:
     """What was earned longest ago: an Epic with up to two more that fit beside it, a Legendary alone. It
-    waits while a find is open."""
+    waits while a find is open, and for a while after the player did not pick it from one (D-266)."""
     state, data = sim.state, sim.rules.data
-    while state.rare_waiting and not state.rare_offer:
-        earned = rare.row(data, state.rare_waiting[0])
+    while not state.rare_offer:
+        first = next((i for i in state.rare_waiting if not rare.rests(state, i, sim.turn)), None)
+        if first is None:
+            return
+        earned = rare.row(data, first)
         options = rare.fits(state, data, earned.rarity) if earned is not None else []
         if earned in options:
             alone = earned.rarity == "legendary"
-            rare.offer(sim, [earned] if alone else options, "hunt" if alone else "deed", sure=earned.id)
+            fresh = [s for s in options if s is earned or not rare.rests(state, s.id, sim.turn)]
+            rare.offer(sim, [earned] if alone else fresh, "hunt" if alone else "deed", sure=earned.id)
         else:  # Learned by luck since, or its affinity was sworn off.
-            sim.emit("rare_deed_moot", {"skill": state.rare_waiting[0]})
+            sim.emit("rare_deed_moot", {"skill": first})
 
 
 # Hunts ------------------------------------------------------------------------------------------------------

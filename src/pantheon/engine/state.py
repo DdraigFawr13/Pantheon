@@ -1567,6 +1567,7 @@ class GameState(BaseModel):
     keepsakes: list[str] = Field(default_factory=list)  # The Origin kit's story items (G-25).
     tricks_told: bool = False  # The player has been told, once, that a fight takes tricks (D-254).
     last_cast: LastCast | None = None  # Absent from older saves.
+    pressed: int = 0  # Scenes in a row that ended in danger outside a fight (`engine/quiet.py`, D-266).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -1603,6 +1604,7 @@ class GameState(BaseModel):
     rare_known: list[str] = Field(default_factory=list)  # Epic and Legendary abilities found (MF4, D-208).
     rare_ready: list[str] = Field(default_factory=list)  # Those ready, the longest ready first.
     rare_offer: list[str] = Field(default_factory=list)  # An open choice of one.
+    rare_passed: dict[str, int] = Field(default_factory=dict)  # Id to the turn it was not picked (D-266).
     rare_deeds: list[str] = Field(default_factory=list)  # Epics whose own deed is done (MF4.S5).
     rare_waiting: list[str] = Field(default_factory=list)  # Earned by deed or hunt, not offered yet.
     hunt: Hunt | None = None
@@ -1903,6 +1905,12 @@ def _fold_own(fight: Fight, payload: dict[str, Any]) -> None:
         held.pop(key, None)
     else:
         held[key] = to
+
+
+def _pass_rare(state: GameState, payload: dict[str, Any]) -> None:
+    """The rarer abilities on offer that were not picked. An event from before D-266 has no turn."""
+    if "turn" in payload:
+        state.rare_passed |= {i: payload["turn"] for i in state.rare_offer if i != payload.get("skill")}
 
 
 def _fold_unique(state: GameState, payload: dict[str, Any]) -> None:
@@ -3633,9 +3641,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rare_waiting.append(payload["skill"])
             state.hunted = [*(i for i in state.hunted if i != payload["skill"]), payload["skill"]]
         case "rare_declined":
+            _pass_rare(state, payload)
             state.rare_offer = []
         case "rare_learned":
             state.rare_known.append(payload["skill"])
+            _pass_rare(state, payload)
             state.rare_offer = []
             if payload["ready"]:
                 state.rare_ready.append(payload["skill"])
@@ -3686,6 +3696,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "actions_suggested":
             state.suggested = [Action(**a) for a in payload["actions"]]
             state.odds_shown, state.odds_seen, state.mods_seen = [], {}, {}
+        case "scene_pressed":
+            state.pressed = payload["count"]
         case "moment_told":
             state.moment = Moment(**payload)
         case "thing_given":  # A thing told of again keeps its place, with the new words.

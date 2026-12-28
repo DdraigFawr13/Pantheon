@@ -58,6 +58,7 @@ from pantheon.engine import (
     past,
     prices,
     quick,
+    quiet,
     rare,
     rare_field,
     rare_finds,
@@ -1713,6 +1714,7 @@ class Session:
         threads.settle(run.sim)  # After all that pays by itself (D-226).
         home.settle(run.sim)
         past.settle(run.sim)
+        quiet.settle(run.sim)
         rare_finds.settle(run.sim)
         tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
         titles.settle(run.sim)
@@ -2253,6 +2255,10 @@ class Session:
             due.append(f"attunement ({trait.name}): " + ", ".join(trait.attunements))
         if state.needs_profession:
             due.append("profession: " + ", ".join(data.professions.all()))
+        if state.clash is not None:  # No third way: the next turn waits for the clash (M4.S5).
+            due.append("clash: " + ", ".join(state.clash))
+        if begun and quiet.danger(state):  # The rest waits until the danger is over (D-266).
+            return due
         if state.skill_offers and not begun:
             due.append(Session.skill_line(state, data))
         if state.discovery_offer is not None:
@@ -2272,13 +2278,17 @@ class Session:
             due.append(
                 "talent: " + ", ".join([*(_talent_option(data, o) for o in state.talent_offers), *keep])
             )
-        if state.clash is not None:  # No third way: the next turn waits for the clash (M4.S5).
-            due.append("clash: " + ", ".join(state.clash))
         return due  # A Talent's name is optional and never due (D-080 (11)); a free point waits (D-223).
 
     def print_waiting(self, state: GameState) -> None:
         """A free point can wait while the player moves (D-223 (7)), and so can a skill offer once the story
-        has begun (D-242), so they are named apart from what is due."""
+        has begun (D-242), so they are named apart from what is due. In danger none
+        of it is asked for (D-266)."""
+        if self.begun() and quiet.danger(state):
+            groups = [g["kind"] for g in self.choice_groups(state, begun=True)]
+            if words := quiet.waiting(groups):
+                self.console.print(f"{words} The page shows it then; leave it alone until the player asks.")
+            return
         if state.free_points > 0:
             self.console.print(
                 f"Can wait: point ({state.free_points} free): {', '.join(STATS)} "
@@ -2453,6 +2463,16 @@ class Session:
         # The Talent comes first, before class (D-080), and how one grows right after it (D-257).
         groups.sort(key=lambda g: {"talent": 0, "talent_growth": 1}.get(g["kind"], 2))
         return groups
+
+    def shown_choices(self, state: GameState, logged: list[dict[str, Any]], tid: str) -> dict[str, Any]:
+        """The screen's `choice_groups`. In danger what can wait is left out of them, and `choices_wait` says
+        in one line what comes later (D-266)."""
+        begun = self.begun()
+        groups = self.choice_groups(state, events_of=logged, begun=begun, seed=self.db.seed(tid))
+        if not begun or not quiet.danger(state):
+            return {"choice_groups": groups, "choices_wait": ""}
+        now = [g for g in groups if g["kind"] in quiet.NEVER_WAIT]
+        return {"choice_groups": now, "choices_wait": quiet.waiting(g["kind"] for g in groups)}
 
     def pretty(self, text: str) -> str:
         """Engine ids in Ledger lines become the names a player reads."""
@@ -3165,9 +3185,7 @@ class Session:
                 else None
             ),
             "choices_due": self.choices_due(state, self.begun()),
-            "choice_groups": self.choice_groups(
-                state, events_of=logged, begun=self.begun(), seed=self.db.seed(tid)
-            ),
+            **self.shown_choices(state, logged, tid),
             "rolled": rolls.card(state, data, begun=bool(rows)),
             **self.reroll_view(tid, state, ahead := self.rolls_ahead(tid)),
             "who_you_are": quick_start.who_you_are(state, data, last),

@@ -41,6 +41,7 @@ from pantheon.engine import (
     own,
     own_paths,
     past,
+    quiet,
     rare,
     rare_field,
     rare_foes,
@@ -2029,6 +2030,9 @@ def _talent_choice(sim: Simulation, ask: Ask, console: Console) -> None:
 def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
     """Choices that belong to the player, asked as soon as they are due."""
     data = sim.rules.data
+    unfinished = sim.state.needs_class or sim.state.needs_profession or needs_attunement(sim.state, data)
+    if sim.turn > 1 and quiet.danger(sim.state) and not unfinished:  # It waits for the danger's end (D-266).
+        return
     _talent_choice(sim, ask, console)
     offer_missed_picks(sim)  # An old save's missed class skill pick (D-080 (13)).
     while sim.state.talent_offers:  # One more for each level that brought one (D-257).

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import affinity, gear, talent_growth, trials
+from pantheon.engine import affinity, gear, quiet, talent_growth, trials
 from pantheon.engine.paths import PATH_LEVEL, class_paths
 from pantheon.engine.progression import class_skill_levels
 from pantheon.engine.state import STATS, GameState, tier_at
@@ -121,7 +121,7 @@ def _head(kind: str, state: GameState, data: GameData, levels: Sequence[int]) ->
 
 def _cannot_grow(state: GameState, data: GameData, kinds: Sequence[str]) -> str:
     """Why a level that lets a feat grow shows no way to."""
-    if "talent_growth" in kinds or state.fight is not None or not talent_growth.growths_owed(state, data):
+    if "talent_growth" in kinds or quiet.danger(state) or not talent_growth.growths_owed(state, data):
         return ""
     whose = "none you have can grow yet" if len(state.talents) > 1 else "you have none yet"
     return f"A feat may grow, but {whose}. The choice waits until one can."
