@@ -2082,6 +2082,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - Openings: `check_bonus: 10` on prone, held and blinded in `world/data/conditions.yaml`. It counts for every check aimed at that foe, and the glossary prints it by itself.
   - Nothing changes from Level 11 up: not measured.
   - Done when `scripts/balance_danger.py`, run on the built rules, still shows HP lost at Levels 6 to 10 well over 7.7 %, wins at 90 % or more, and the pace within about 10 % of today.
+- **Amended by D-266 S1 (2026-12-28):** who turns up starts at Level 4, and foes bring company; the groups in "For S5" are the old ones.
 - **S5 as built** (MF13.S5, 2026-12-25, RULES_VERSION 2026.12.170). Home of the groups: `engine/turns_up.py`, with the numbers in `world/data/combat.yaml` (`turns_up`) and `world/data/jobs.yaml` (`rifts.fights`).
   - Who turns up: at Levels 5 to 10, outside a fight, a rift and a Trial, the narrator's turn material says how many fights of ten are light, usual and hard and which groups each draws from. The narrator prompt and the play skill did not change.
   - Small rifts are dealt by the character's level as they open, in "For S5"'s groups. The rift keeps that level (`SmallRift.level`), so it grows by it too; one from an older save grows as it did.
@@ -2708,6 +2709,16 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **No change:** the pace of levels, spell prices (mana in fights is measured with (1)), Ledger tasks. Levels 4, 5 and 7 get no new choice until gear is in use.
 - **To protect in every slice:** silly ideas that count, failed rolls that make good scenes, spells that are useful outside fights, small things typed at the start that come back.
 - **Why:** `docs/playtests/2026-12-27-blind-growth.md`: one tester, six fights, no HP lost after the first. That is too few fights to choose numbers from, so (1) measures before it changes anything.
+- **S1 as built** (2026-12-28, `RULES_VERSION` 2026.12.233; report `docs/playtests/fights-hurt-2026-12-28.md`, bench `scripts/balance_lone.py`).
+  - **Measured first:** 7 characters from saves, each with a unique Talent and feats, 150 seeds a group at Levels 4 to 7. A foe that stands alone cost nothing in 33 to 70 of 100 fights; with two minions beside it, in 0 to 7. So company is what was missing, not stronger foes.
+  - **The portal:** a failed roll of Open a Portal opens none (`engine/own/space.py`); at a cost it still opens, and the block counts on any roll, as every ward's does. The card says so. For the playtest's character a standard foe a Tier up costs 42 % of the HP, up from 23 %.
+  - **Company:** `turns_up` in `world/data/combat.yaml` starts at Level 4 now, and no group is a foe alone but an elite a Tier up. The narrator is told to bring the whole group. Replaces the groups of D-240 "For S5".
+  - **The fights asked for, after:** at Levels 4 to 7 they cost nothing in 3 to 9 of 100 (17 to 24 before, at 5 to 7), 23 to 36 % of the HP on average, and are won 91 to 98 times in 100. The pace of Levels 6 to 10 is within 3 % of before (estimate).
+  - **The kits hold** (D-251): with a portal 98 to 99 % against one elite (floor 75 %) and 55 to 69 % against two (line 85 %).
+  - **Mana** falls under half in 3 to 26 of 100 of these fights, a little more than before. Spell prices stay (D-256).
+  - **Checked:** the portal's tests fail on the old code; 43 games from copies of saves load the same on `main` and on this code. `scripts/balance_danger.py` stopped on a skill that asks once it is rolled; it answers now. Its whole report was not run again.
+- **S1 assumed:** (a) The groups and their shares. (b) At a cost, the portal opens. (c) Fall Upward stays as it is: it decides one fight in two days, and is an Epic. (d) Other wards that do their extra on a failed roll keep it, as nothing was measured against them. (e) Small rifts keep their groups, since their floors are fought with no rest.
+- **S1 left:** whether a narrator brings the whole group (MF20.S7's eval run); Level 11 and up.
 - **S2 as built** (2026-12-28, `RULES_VERSION` 2026.12.232; `engine/jobs.py`, tests in `tests/test_finished_jobs_d266.py`). Two faults cost the tester that job: nothing could count a step that a scene settled with no roll, and a job whose proof was complete still lapsed on its date.
   - **A settled step counts:** the narrator's new tool `job_step` copies words from the scene that shows it. It is offered only while a held job has a step left, and the Due list says when to use it. No content in `world/jobs/` changed.
   - **A finished job waits to be paid:** it no longer lapses, its thread loses its date, and a week's warnings leave it out.

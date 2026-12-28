@@ -46,7 +46,8 @@ def lines(state: GameState, data: GameData) -> list[str]:
     )
     return [
         f"Who turns up when the story starts a fight at Level {state.level} (start_fight): of ten fights, "
-        f"{said}. Choose what fits the place and the people, change it from fight to fight, and never name a "
-        "threat or a Tier in prose. A foe that canon, a job, a rift, a grudge or the story has already set "
+        f"{said}. Bring the whole group: a foe that stands alone is easily kept from striking at all. Choose "
+        "what fits the place and the people, change it from fight to fight, and never name a threat or a "
+        "Tier in prose. A foe that canon, a job, a rift, a grudge or the story has already set "
         "keeps its own Tier and threat."
     ]

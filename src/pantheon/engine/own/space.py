@@ -86,7 +86,10 @@ class Portal(Path):
         target: str | None,
         choice: str | None,
     ) -> list[str]:
-        return open_portal(sim, row) if doing(acts, "open") is not None else []
+        """A failed roll opens none (D-266); the block it is part of counts on any roll, as every ward's."""
+        if doing(acts, "open") is None:
+            return []
+        return ["No portal opens."] if outcome is Outcome.FAILURE else open_portal(sim, row)
 
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
