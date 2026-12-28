@@ -39,6 +39,14 @@ def free(state: GameState) -> list[tuple[int, str]]:
     return [(n, state.suggested[n - 1].label) for n in marked if state.suggested[n - 1].check is None]
 
 
+def unrolled(state: GameState, n: int) -> bool:
+    """Whether the last scene printed "(no roll)" beside this approach: it has no check, or one that could not
+    fail then, which has a sure chance and no modifier (D-263)."""
+    if state.suggested[n - 1].check is None:
+        return True
+    return state.odds_seen.get(n) == 100 and state.mods_seen.get(n) == []
+
+
 def picked(state: GameState, said: str) -> str | None:
     """The no-roll offer the player's move is, with nothing added, or None."""
     words = plain(said)
@@ -209,7 +217,7 @@ def by_purpose(check: dict[str, Any], difficulty: str) -> dict[str, Any]:
 
 
 def asks_first(check: dict[str, Any]) -> bool:
-    """Whether the player is asked before this check rolls, however easy it is."""
+    """Whether the player is asked before this check rolls, however easy it is, unless it can't fail."""
     return bool(check.get("grave") or check.get("added"))
 
 
