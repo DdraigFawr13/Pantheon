@@ -168,7 +168,7 @@ def test_only_carried_paths_run(force: Any) -> None:
 def test_the_narrator_is_told_what_cannot_be_used(force: Any) -> None:
     sim = fight(three(), "strike", foes=(BRUTE,))
     sim.emit("own_changed", {"key": "hidden", "to": 1})
-    told = due_material(sim.state, WORLD, sim.state.region)
+    told = due_material(sim.state, WORLD)
     assert "The character's paths: Hidden. Never state their numbers." in told
     assert "Not usable now, as their path is not carried: Wind Catch." in told
 

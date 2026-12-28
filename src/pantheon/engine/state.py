@@ -1581,6 +1581,8 @@ class GameState(BaseModel):
     tricks_told: bool = False  # The player has been told, once, that a fight takes tricks (D-254).
     last_cast: LastCast | None = None  # Absent from older saves.
     pressed: int = 0  # Scenes in a row that ended in danger outside a fight (`engine/quiet.py`, D-266).
+    pointed: list[str] = Field(default_factory=list)  # What the Ledger pointed at (`pointers.py`, D-266).
+    teachers_unsaid: int = 0  # Scenes in a town where nobody spoke of its teachers yet (D-266).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -2444,6 +2446,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.lesson_offer = []
             if payload.get("from_discovery"):
                 state.discovery_offer = None
+            if payload.get("town") and "teachers" not in state.pointed:  # Who had a lesson knows of them.
+                state.pointed.append("teachers")
         case "skill_resolved":
             if state.fight is not None:  # A woven move has resolved: the next use of the skill is plain.
                 state.fight.weave_skill, state.fight.weave = None, []
@@ -3722,6 +3726,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.odds_shown, state.odds_seen, state.mods_seen = [], {}, {}
         case "scene_pressed":
             state.pressed = payload["count"]
+        case "pointed_out":
+            state.pointed.append(payload["item"])
+        case "teachers_unsaid":
+            state.teachers_unsaid = payload["scenes"]
         case "moment_told":
             state.moment = Moment(**payload)
             there = {card.name for card in state.moment.here}

@@ -15,7 +15,7 @@ from pantheon.ui.cli.sheet_cards import CHECK_WHEN
 from pantheon.world.schemas import Condition, GameData, Item, Title
 
 _COINS = ("large gold", "gold", "large silver", "silver", "large copper", "copper")  # Each is 10 of the next.
-_HELPS = {  # What a charm for each kind of check is for.
+CHARM_HELPS = {  # What a charm for each kind of check is for.
     "athletics": "climb, swim, run and keep your balance",
     "stealth": "hide and sneak",
     "perception": "search and notice things",
@@ -113,7 +113,7 @@ def _charm(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]
     does = [f"While you wear it, you get {adds(item.check_bonus)} {when(item.check)}."]
     if item.keepsake:
         does.append("It works only outside fights.")
-    return f"A charm. It helps you {_HELPS[item.check]}.", does
+    return f"A charm. It helps you {CHARM_HELPS[item.check]}.", does
 
 
 def _consumable(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:

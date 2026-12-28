@@ -49,7 +49,7 @@ def _steps_met(data: GameData, kind: str, best: int) -> int:
     return sum(1 for s in _ladder(data, kind) if (s.damage or s.block_percent) <= best)
 
 
-def _no_armour(state: GameState, data: GameData) -> bool:
+def no_armour(state: GameState, data: GameData) -> bool:
     """Whether wearing armour would cost the character something: weapons come first then."""
     terms, trait = data.rewards.gear, trait_of(state, data)
     skills = terms.no_armour_skills if terms is not None else ()
@@ -72,14 +72,14 @@ def works(state: GameState, data: GameData) -> tuple[str, ...]:
 
 def by_part(state: GameState, data: GameData) -> tuple[str, ...]:
     """The kinds whose steps come to this character as rare parts, never as a find."""
-    bare = _no_armour(state, data)
+    bare = no_armour(state, data)
     return tuple(k for k in works(state, data) if not (bare and k == "armour"))
 
 
 def next_step(state: GameState, data: GameData) -> Item | None:
     """What a due step pays: the ladder where the character stands lower, a tie to armour, else the other. A
     kind that parts pay for is passed over; who goes without armour still finds none before their weapons."""
-    bare, parts = _no_armour(state, data), by_part(state, data)
+    bare, parts = no_armour(state, data), by_part(state, data)
     weapon_first = bare or place(state, data, "weapon") < place(state, data, "armour")
     for kind in ("weapon", "armour") if weapon_first else ("armour", "weapon"):
         if (step := above(state, data, kind)) is None:
@@ -186,7 +186,6 @@ def find(sim: Simulation, source: str) -> dict[str, Any]:
     item = next_step(state, data) if due(state, data) else None
     if item is None:
         return {}
-    worn = data.item_of(state.equipped.get(item.kind, ""))
     sim.emit(
         "item_changed",
         {
@@ -194,13 +193,19 @@ def find(sim: Simulation, source: str) -> dict[str, Any]:
             "quantity": 1,
             "reason": source,
             "step": state.steps,
-            "gives": gives(state, data, item),
-            "in_use": {"item": worn.id, "called": called(state, worn), "gives": gives(state, data, worn)}
-            if worn is not None
-            else None,
+            **beside(state, data, item),
         },
     )
     return {"better_gear": f"{item.name}, now in the pack"}
+
+
+def beside(state: GameState, data: GameData, item: Item) -> dict[str, Any]:
+    """What a piece does for the character, and what the one in use does, as an event keeps them."""
+    worn = data.item_of(state.equipped.get(item.kind, ""))
+    used = None
+    if worn is not None:
+        used = {"item": worn.id, "called": called(state, worn), "gives": gives(state, data, worn)}
+    return {"gives": gives(state, data, item), "in_use": used}
 
 
 def _find_part(sim: Simulation, source: str) -> dict[str, Any]:
