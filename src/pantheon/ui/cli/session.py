@@ -3132,7 +3132,7 @@ class Session:
             ],
             "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
             "hooks": [
-                f"{dated(h)} ({missed})" if (missed := jobs.missed_words(state, data, h.job)) else dated(h)
+                f"{dated(h)} ({left})" if (left := jobs.left_words(state, data, h.job)) else dated(h)
                 for h in state.hooks
                 if h.shown and not h.resolved
             ],

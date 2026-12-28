@@ -1143,6 +1143,19 @@ class TakeBounty(_Args):
     )
 
 
+class JobStep(_Args):
+    """A scene has settled the next step of a held job and no check was linked to it: the thing is found,
+    brought home or agreed. One a turn. It counts once a check for the job has passed, or when this turn's
+    own check or won fight did the step. Never for something that has only begun."""
+
+    job: str = Field(description="The held job's id from the due material.")
+    shown: str = Field(
+        min_length=1,
+        max_length=200,
+        description="4 or more words copied from this scene or a recent one that show the step done.",
+    )
+
+
 class RecordBeat(_Args):
     """Record how a taken bounty or a due story beat ended (done after a passed check or a won fight this
     turn, or failed), or that a due quiet or rival beat from the due material happened (done). A held job is
@@ -5906,6 +5919,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "engage_clock": (EngageClock, _engage_clock),
     "advance_clock": (AdvanceClock, _advance_clock),
     "take_bounty": (TakeBounty, _take_bounty),
+    "job_step": (JobStep, lambda sim, a: jobs.step(sim, a.job, a.shown)),
     "record_beat": (RecordBeat, _record_beat),
     "travel_to": (TravelTo, _travel_to),
     "train": (Train, _train),

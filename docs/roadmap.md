@@ -456,7 +456,7 @@ Approved 2026-12-27 (D-265, round `review-chatgpt-features-1`).
 Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/playtests/2026-12-27-blind-growth.md`). Each slice is a fresh session.
 
 - S1 fights can hurt again. **Measure first:** the portal, Fall Upward and foes that stand alone, over many seeds, with a unique Talent and feats held together, and what mana does. `scripts/balance_danger.py`, `scripts/skill_lab.py` and `docs/playtests/danger-2026-12-25.md` are the start. Then a failed roll of Open a Portal opens none, and lone foes get company where the numbers ask for it (`engine/turns_up.py`, `world/data/combat.yaml`). Written stories set their own foes (MF11.S13) and stay as they are.
-- S2 a finished job counts, and the job says what is left (`engine/jobs.py`, the narrator's job tool, the page's line). `world/jobs/` stays kept from the owner.
+- S2 a finished job counts, and the job says what is left (`engine/jobs.py`, the narrator's job tool, the page's line). `world/jobs/` stays kept from the owner. **Built 2026-12-28** (D-266 "S2 as built").
 - S3 the fight page: a line for the Talent that depends on this turn, and every bonus named in a roll's line.
 - S4 choices wait until the danger is over; an Epic turned down does not come back the next turn (`engine/rare_finds.py`).
 - S5 skill cards say which stat they roll; the small word faults; a card for a new affinity.

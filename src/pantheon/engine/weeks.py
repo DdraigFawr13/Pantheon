@@ -506,7 +506,7 @@ def warnings(state: GameState, data: GameData, days: int) -> list[str]:
     out = [
         f"{job.name} is due by {day_and_month(job.deadline_day)}. It would fail while you are here."
         for job in state.jobs
-        if job.deadline_day < end
+        if job.deadline_day < end and jobs.needs(job)  # A finished one waits to be paid (D-266).
     ]
     out += [
         _hook_warning(state, data, h)

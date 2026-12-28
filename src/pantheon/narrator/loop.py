@@ -23,6 +23,7 @@ from pantheon.engine import (
     fight_tricks,
     first_names,
     home,
+    jobs,
     legend_back,
     legend_people,
     offers,
@@ -293,7 +294,8 @@ SCRIBE_PROMPT = (
     "take up the story that may start here, never before, or with leave when the player says they are done "
     "with a story, in a fight too. find_truth in the turn a scene shows the character "
     "one of the truths listed for the story under way, before a step that needs it. "
-    "take_bounty when the character takes one from the Tallyhouse board, bounty or job; record_beat when a "
+    "take_bounty when the character takes one from the Tallyhouse board, bounty or job; job_step when "
+    "this scene settled a held job's next step with no roll linked to it; record_beat when a "
     "taken bounty is done or failed, when an open step "
     "of the story under way closes (once the player has chosen, not when the scene leans that way), or at a "
     "board when the due material says a held job is proved (the engine pays "
@@ -389,6 +391,7 @@ SCRIBE_TOOLS = (
     "engage_clock",
     "advance_clock",
     "take_bounty",
+    "job_step",
     "record_beat",
     "travel_to",
     "train",
@@ -1128,6 +1131,8 @@ def turn_tools(
         names = tuple(n for n in names if n != "offer_story")
     if not told:
         names = tuple(n for n in names if n != "find_truth")
+    if state.fight is not None or not any(jobs.steps_left(j) for j in state.jobs):  # D-266.
+        names = tuple(n for n in names if n != "job_step")
     if not story_loop.may_skip(state):  # Only where a story's hours can be skipped (D-264).
         names = tuple(n for n in names if n != "skip_hours")
     if not stories.may_hold(state):  # Only while the scene tells how a story ended (MF11.S5d).

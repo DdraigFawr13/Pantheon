@@ -3,23 +3,26 @@
 The engine deals each job from a written template (`world/jobs/`), so work never runs out and the narrator
 never decides that it is done. What proves a job depends on its kind: foes of its kind brought down, job
 checks passed, a far place reached, or a small rift closed. `record_beat` then closes it at a board and the
-engine pays. Every number is in `world/data/jobs.yaml`; randomness is the `jobs` stream.
+engine pays. A step that the story settled with no roll counts too, once one check has passed (`step`,
+D-266), and a job whose proof is complete no longer lapses. Every number is in `world/data/jobs.yaml`;
+randomness is the `jobs` stream.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import bestiary, big_deeds, gear, small_rifts
+from pantheon.engine import bestiary, big_deeds, gear, offers, small_rifts
 from pantheon.engine.checks import Difficulty, Outcome
 from pantheon.engine.hooks import add_hook
 from pantheon.engine.loot import format_cp, gap_xp, tier_scale
 from pantheon.engine.progression import gain_xp
-from pantheon.engine.state import START_SHRINE, GameState, Job, SmallRift
+from pantheon.engine.state import START_SHRINE, WON, GameState, Job, SmallRift
 from pantheon.engine.timeline import Rejected, Simulation, change_standing
 from pantheon.world.jobs import steps_for
 from pantheon.world.schemas import GameData, JobRank, JobRules, JobTemplate
 
+_LEAST_SHOWN = 4  # Words of a scene that show a step done.
 _HARDER = (Difficulty.ROUTINE, Difficulty.HARD, Difficulty.SEVERE, Difficulty.HEROIC)
 
 
@@ -56,7 +59,7 @@ def refresh(sim: Simulation) -> None:
     for job in list(state.jobs):
         if job.missed >= rules.misses:
             _close(sim, rules, job, "failed", "it went wrong too often")
-        elif state.day > job.deadline_day:
+        elif state.day > job.deadline_day and needs(job):  # What is finished waits to be paid (D-266).
             _close(sim, rules, job, "lapsed", "past its deadline")
     if state.fight is not None:
         return
@@ -242,13 +245,36 @@ def misses_left(state: GameState, data: GameData | None, job_id: str | None) -> 
     return max(1, rules.misses - job.missed) if job is not None and rules is not None else None
 
 
-def missed_words(state: GameState, data: GameData, job_id: str | None) -> str:
+def missed_words(state: GameState, data: GameData | None, job_id: str | None) -> str:
     """The failed checks of a job so far and what the next ones cost, once there are any (D-240)."""
     job, left = held(state, job_id), misses_left(state, data, job_id)
     if job is None or left is None or not job.missed:
         return ""
     so_far = f"{job.missed} failed roll{'' if job.missed == 1 else 's'} so far"
     return f"{so_far}; {'one' if left == 1 else left} more and you lose this job"
+
+
+def left_words(state: GameState, data: GameData | None, job_id: str | None) -> str:
+    """What the player reads beside a held job: what is still to do, and what failed so far (D-266). The steps
+    are only counted, because their own words give away what comes next."""
+    job = held(state, job_id)
+    if job is None:
+        return ""
+    if not needs(job):
+        return "finished; any Tallyhouse board pays it"
+    missed = missed_words(state, data, job_id)
+    return f"still to do: {_left(job)}" + (f"; {missed}" if missed else "")
+
+
+def _left(job: Job) -> str:
+    steps = len(job.steps) - job.passed
+    left = [
+        f"{job.foes - job.fallen} more to bring down" if job.fallen < job.foes else "",
+        small_rifts.fill("reach {place}", {"place": job.place_name}) if job.place and not job.arrived else "",
+        "one last step" if steps == 1 else f"{steps} steps" if steps > 1 else "",
+        "close the rift" if job.rift is not None and not job.closed else "",
+    ]
+    return ", ".join(filter(None, left))
 
 
 def last_chance(state: GameState, data: GameData | None, check: dict[str, Any]) -> bool:
@@ -271,10 +297,12 @@ def check_terms(state: GameState, job_id: str, difficulty: Difficulty, tier: int
 
 
 def _progress(sim: Simulation, job: Job, **now: Any) -> None:
-    proved = not needs(job.model_copy(update=now))
+    after = job.model_copy(update=now)
+    proved = not needs(after)
+    said = {"keeps": True} if proved else {"left": _left(after)}
     sim.emit(
         "job_progressed",
-        {"job": job.id, "name": job.name, "rank": job.rank, "now": now, "proved": proved},
+        {"job": job.id, "name": job.name, "rank": job.rank, "now": now, "proved": proved, **said},
     )
 
 
@@ -282,6 +310,7 @@ def settle(sim: Simulation) -> None:
     """Count the turn's job checks once their outcome is final: a reroll replaces the first roll."""
     while sim.job_checks:
         check_id, job_id = sim.job_checks.popitem()
+        sim.job_rolls.add(check_id)
         job = held(sim.state, job_id)
         if job is None:
             continue
@@ -289,6 +318,57 @@ def settle(sim: Simulation) -> None:
             _progress(sim, job, missed=job.missed + 1)
         else:
             _progress(sim, job, passed=job.passed + 1)
+
+
+def step(sim: Simulation, job_id: str, shown: str) -> dict[str, Any]:
+    """`job_step`: a scene has settled the job's next step with no roll for it (D-266). `shown` is copied from
+    that scene. At least one step of every job is a passed roll, so words alone never earn its pay."""
+    job = held(sim.state, job_id)
+    if job is None:
+        raise Rejected(f"{job_id} is not a job the character holds")
+    if sim.state.fight is not None:
+        raise Rejected("end the fight first")
+    pending = [sim.checks[c] for c, j in sim.job_checks.items() if j == job.id]
+    counted = [p["now"] for t, p in sim.events if t == "job_progressed" and p["job"] == job.id]
+    if Outcome.FAILURE in pending or any("missed" in now for now in counted):
+        raise Rejected("words don't undo a failed roll: this turn's check for the job failed")
+    passed = job.passed + len(pending)
+    if passed >= len(job.steps):
+        raise Rejected(
+            f"{job.name} has no step left to settle; it needs: {'; '.join(needs(job)) or 'nothing'}"
+        )
+    words = offers.plain(shown)
+    if len(words.split()) < _LEAST_SHOWN:
+        raise Rejected(f"shown copies at least {_LEAST_SHOWN} words from the scene")
+    if not any(f" {words} " in f" {offers.plain(scene)} " for scene in sim.told):
+        raise Rejected("no scene the player has read has the words of shown; copy them exactly")
+    rolled = _proof_rolled(sim, job)
+    if not rolled and passed <= job.settled:
+        raise Rejected(
+            f"no job is done on words alone: {job.name} needs one passed check first (request_check with job "
+            f"{job.id}); after that, steps the story settles count"
+        )
+    sim.count_call("job_step", 1)
+    settle(sim)
+    now = {"passed": passed + 1} | ({} if rolled else {"settled": job.settled + 1})
+    _progress(sim, job, **now)
+    return {"job": job.id, "needs": needs(job) or "proved, to be paid at any Tallyhouse board"}
+
+
+def _proof_rolled(sim: Simulation, job: Job) -> bool:
+    """Whether something else rolled this turn is as good as the job's own check: a fight won, or a passed
+    check as hard as the job asks, that no other rule counts and nobody linked to a job."""
+    if any(t == "fight_ended" and p["result"] in WON for t, p in sim.events):
+        return True
+    taken = {*sim.job_checks, *sim.job_rolls, *sim.studies, *sim.grudge_checks, *sim.trial_checks.values()}
+    least = _HARDER.index(Difficulty.HARD if job.hard else Difficulty.ROUTINE)
+    return any(
+        check_id not in taken
+        and sim.checks[check_id] is not Outcome.FAILURE
+        and sim.check_requests[check_id].challenge_tier >= job.tier
+        and _HARDER.index(sim.check_requests[check_id].difficulty) >= least
+        for check_id in sim.plain_checks
+    )
 
 
 def fallen(sim: Simulation) -> None:
@@ -312,7 +392,7 @@ def fallen(sim: Simulation) -> None:
 
 def arrived(sim: Simulation, place: str) -> None:
     for job in sim.state.jobs:
-        if job.place == place and not job.arrived:
+        if job.place == place and not job.arrived and sim.state.day <= job.deadline_day:
             _progress(sim, job, arrived=True)
 
 
@@ -320,6 +400,10 @@ def rift_closed(sim: Simulation, rift_id: str) -> None:
     for job in sim.state.jobs:
         if job.rift == rift_id:
             _progress(sim, job, closed=True)
+
+
+def steps_left(job: Job) -> bool:
+    return job.passed < len(job.steps)
 
 
 def needs(job: Job) -> list[str]:
@@ -350,11 +434,12 @@ def record(sim: Simulation, job: Job, outcome: str, reason: str) -> dict[str, An
     settle(sim)
     if outcome == "done":
         if left := needs(job):
-            raise Rejected(f"{job.name} is not proved yet; it needs: {'; '.join(left)}")
+            hint = (
+                " (if a scene settled that step with no roll, job_step counts it)" if steps_left(job) else ""
+            )
+            raise Rejected(f"{job.name} is not proved yet; it needs: {'; '.join(left)}{hint}")
         if town_of(sim.state, sim.rules.data) is None:
             raise Rejected("a job is paid at a Tallyhouse board; travel_to a town that has one first")
-        if sim.state.day > job.deadline_day:
-            raise Rejected(f"{job.name} is past its deadline")
     sim.count_call("record_beat", 1)
     return _close(sim, rules, job, outcome, reason)
 
@@ -405,12 +490,17 @@ def lines(state: GameState, data: GameData) -> list[str]:
         )
         for job in state.jobs:
             left = "; ".join(needs(job)) or "proved, to be paid at any Tallyhouse board"
-            days = max(0, job.deadline_day - state.day)
+            days = f" {max(0, job.deadline_day - state.day)} days left" if needs(job) else ""
             left_to_miss = misses_left(state, data, job.id)
             missed = f", {job.missed} checks failed ({left_to_miss} more ends it)" if job.missed else ""
             out.append(
-                f"- {job.id}, rank {job.rank}: {job.name}. {job.task} {days} days left{missed}. "
+                f"- {job.id}, rank {job.rank}: {job.name}. {job.task}{days}{missed + '.' if days else ''} "
                 f"Needs: {left}."
+            )
+        if any(steps_left(job) for job in state.jobs):
+            out.append(
+                "Offer a job's step with its check until one has passed. After that, when a scene settles a "
+                "step with no roll, call job_step in that turn: a step nobody records counts for nothing."
             )
     here = posted(state, data)
     if here and state.offer_resolved:

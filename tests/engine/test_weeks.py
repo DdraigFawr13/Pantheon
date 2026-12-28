@@ -703,7 +703,7 @@ def test_warnings_name_what_the_week_would_miss() -> None:
     sim.state.offered_on[oath.id] = -DATA.rewards.oath.offer_days + 5
     sim.state.jobs.append(
         Job(id="j1", template="x", kind="hunt", rank="copper", tier=1, name="The wolf run", task="x",
-            client="x", days=6, pay_cp=1, rumour_done="x", rumour_failed="x", deadline_day=6)
+            client="x", days=6, pay_cp=1, foes=1, rumour_done="x", rumour_failed="x", deadline_day=6)
     )  # fmt: skip
     sim.state.companion = Companion(npc="tam", style="blade", since_day=0, search_until=6)
     lines = card(sim)["warns"]
