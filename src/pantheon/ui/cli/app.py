@@ -33,6 +33,7 @@ from pantheon.engine import (
     foe_hp,
     gear,
     home,
+    jobs,
     lasting,
     legend_back,
     legend_rolls,
@@ -987,7 +988,9 @@ def _plain_text(value: Any) -> Any:
 def hook_lines(state: GameState) -> list[str]:
     """The open threads as the player may read them; when a narrator's own hook comes due stays with it."""
     return [
-        f"  {h.id}. {escape(dated(h))}" + (f" (due {escape(h.due_condition)})" if h.known is None else "")
+        f"  {h.id}. {escape(dated(h))}"
+        + (f" ({left})" if (left := jobs.left_words(state, None, h.job)) else "")
+        + (f" (due {escape(h.due_condition)})" if h.known is None else "")
         for h in state.hooks
         if h.shown and not h.resolved
     ]
@@ -1983,7 +1986,8 @@ def _job_line(p: dict[str, Any]) -> str:
         return f"[bold]Job proved:[/bold] {p['name']} (rank {p['rank']}); any Tallyhouse board pays it."
     if "missed" in p["now"]:
         return f"Job setback: {p['name']} ({p['now']['missed']} failed)"
-    return f"Job: {p['name']} moves on"
+    left = f"; still to do: {p['left']}" if p.get("left") else ""  # Older saves don't say (D-266).
+    return f"Job: {p['name']} moves on{left}"
 
 
 def _facet_line(p: dict[str, Any], data: GameData) -> str:

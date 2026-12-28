@@ -789,6 +789,7 @@ class Job(BaseModel):
     fallen: int = 0
     steps: list[str] = Field(default_factory=list)  # What each check still to pass does, in order.
     passed: int = 0
+    settled: int = 0  # Of those, how many the story settled with no roll (D-266).
     missed: int = 0
     place: str | None = None  # Road work's far end.
     place_name: str = ""
@@ -3105,6 +3106,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             job = next(j for j in state.jobs if j.id == payload["job"])
             for field, value in payload["now"].items():
                 setattr(job, field, value)
+            if payload.get("keeps"):  # Finished: no date can take it any more (D-266).
+                next(h for h in state.hooks if h.id == job.hook_id).deadline_day = 0
         case "last_breath":
             state.last_breath = payload["marks"]
         case "level_lost":

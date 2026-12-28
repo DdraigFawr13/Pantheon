@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from pantheon.engine import jobs
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.oaths import god_of, oath_of
 from pantheon.engine.state import GameState, Hook, Npc, Present
@@ -107,8 +108,10 @@ def _who(hook: Hook, data: GameData) -> str:
     return hook.who
 
 
-def _waiting(hook: Hook, data: GameData) -> Waiting:
+def _waiting(state: GameState, hook: Hook, data: GameData) -> Waiting:
     who = _who(hook, data)
+    if hook.job and (job := jobs.held(state, hook.job)) is not None and not jobs.needs(job):
+        return Waiting(who, "The job is finished. Any Tallyhouse board pays it.", "", "")
     text = hook.wants or hook.shown.removeprefix("Bounty: ").removeprefix(f"{who} asks: ")
     engine_made = hook.bounty or hook.job or hook.past or hook.written or hook.petition_god or hook.oath_hook
     after = "" if engine_made or hook.source_choice.startswith(_ENGINE_SOURCES) else hook.source_choice
@@ -143,7 +146,7 @@ def left_off(state: GameState, data: GameData, turn: int | None = None) -> LeftO
             continue
         if who:
             named.add(who)
-        shown.append(_waiting(hook, data))
+        shown.append(_waiting(state, hook, data))
     held = state.story.id if state.story is not None else state.story_closing
     if held is None and state.story_apart is not None:  # Between two meetings, and no other is there (D-263).
         held = state.story_apart.id

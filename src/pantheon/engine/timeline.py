@@ -123,6 +123,7 @@ class Simulation:
         self.job_checks: dict[
             str, str
         ] = {}  # Check id to the job it works on, until `jobs.settle` counts it.
+        self.job_rolls: set[str] = set()  # Those it has counted: no roll moves a job twice (D-266).
         self.plain_checks: set[str] = set()  # The checks `request_check` and `cast` rolled (MF.S8).
         self.asked: dict[str, str] = {}  # Check id to the known person it asks for something (MF.S6).
         self.search_check: tuple[str, int] | None = None  # A search for a companion, its day (MF.S6).
