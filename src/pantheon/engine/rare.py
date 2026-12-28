@@ -20,6 +20,7 @@ from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, RareSkill, RareSkills
 
 DECLINE = "decline"
+PASSED_TURNS = 20  # How long one that was not picked stays away: most of a sitting (D-266).
 TITLE = "A rarer ability: one of these, or none"
 
 
@@ -89,6 +90,12 @@ def fits(state: GameState, data: GameData, rarity: str) -> list[RareSkill]:
     ]
 
 
+def rests(state: GameState, skill_id: str, turn: int) -> bool:
+    """Whether this one was on offer a short while ago and not picked, so it doesn't come back yet."""
+    passed = state.rare_passed.get(skill_id)
+    return passed is not None and turn - passed < PASSED_TURNS
+
+
 def find(sim: Simulation, source: Literal["elite", "core", "small_core"]) -> None:
     """A moment that may turn an Epic up by luck: `elite`, `core` or `small_core`. Nothing is rolled when
     nothing fits, or while an earlier find still waits for the player's choice. Deeds earn Epics too, and only
@@ -96,7 +103,7 @@ def find(sim: Simulation, source: Literal["elite", "core", "small_core"]) -> Non
     state, data = sim.state, sim.rules.data
     if data.rare_skills is None or state.rare_offer:
         return
-    options = fits(state, data, "epic")
+    options = [s for s in fits(state, data, "epic") if not rests(state, s.id, sim.turn)]
     if options and sim.rng.roll("rare", 100) <= data.rare_skills.finds[source]:
         offer(sim, options, source)
 
@@ -130,7 +137,7 @@ def choose(sim: Simulation, choice: str) -> None:
     if not state.rare_offer:
         raise Rejected("no rarer ability is on offer")
     if choice == DECLINE:
-        sim.emit("rare_declined", {"skills": list(state.rare_offer)})
+        sim.emit("rare_declined", {"skills": list(state.rare_offer), "turn": sim.turn})
         return
     if choice not in state.rare_offer:
         raise Rejected(f"choose one of: {', '.join([*state.rare_offer, DECLINE])}")
@@ -146,7 +153,10 @@ def learn(sim: Simulation, skill_id: str) -> None:
     if skill_id in state.rare_known:
         raise Rejected(f"{found.name} is known already")
     room = len(ready_of(state, data, found.rarity)) < slots(state, data, found.rarity)
-    sim.emit("rare_learned", {"skill": skill_id, "name": found.name, "rarity": found.rarity, "ready": room})
+    sim.emit(
+        "rare_learned",
+        {"skill": skill_id, "name": found.name, "rarity": found.rarity, "ready": room, "turn": sim.turn},
+    )
 
 
 # Ready ------------------------------------------------------------------------------------------------------

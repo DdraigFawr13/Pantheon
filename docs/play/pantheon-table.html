@@ -1020,8 +1020,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     mark("moment", key);
   }
   function renderWaits(lines) {
-    const box = $("waits"), own = [levelLine(screen), taskLine(screen)].filter(Boolean); box.hidden = !lines.length && !own.length;
-    box.replaceChildren(...own, ...lines.map((g) => pointLine(g, pointOpen === g.kind)));
+    const box = $("waits"), own = [levelLine(screen), taskLine(screen)].filter(Boolean); if (screen.choices_wait && !screen.retired && !screen.dead) own.push(el("div", "wline", screen.choices_wait)); // MF20.S4: nothing to tap in danger.
+    box.hidden = !lines.length && !own.length; box.replaceChildren(...own, ...lines.map((g) => pointLine(g, pointOpen === g.kind)));
   }
 
   // MF17.S2: a free point, a waiting skill, the paths to carry and a rarer ability to ready take no turn, so
@@ -2134,7 +2134,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     xp.append(meter(s.level % 10 ? `XP to Level ${s.level + 1}` : "XP", s.xp, s.xp_next, "var(--brass)")); return [ol, xp];
   }
   function levelCard(s, p) {
-    const left = lpLeft(s), hp = p.ups[0], open = el("button", left.length ? "primary openled" : "back", left.length ? "Open the Ledger" : "Read the page again"); open.type = "button";
+    const left = lpLeft(s), hp = p.ups[0], open = el("button", left.length ? "primary openled" : "back", left.length || s.choices_wait ? "Open the Ledger" : "Read the page again"); open.type = "button";
     open.addEventListener("click", openLedger);
     const more = s.moment_more || {}, say = [hp ? `Max HP ${hp[1]} to ${hp[2]}.` : "", p.gear ? `${p.gear[0]}.` : "", left.length ? `You have ${lpNames(left)}.` : ""].filter(Boolean).join(" ");
     return [el("div", "mlabel", "The Ledger records it"), el("div", "mtitle", lpTitle(p)), el("div", "msub", say), ...(p.kinds.includes("skill") ? (p.say ? [el("div", "msub", p.say)] : []) : more.say ? [el("div", "msub", more.say)] : []), open];
@@ -2214,7 +2214,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     part(p.road.title).append(...lpRoad(p.road.rows, s, p.ups.length ? p.levels : [s.level]));
     const says = [], tally = {}; items.forEach((x) => { if (x.kind === "point") tally[x.id] = (tally[x.id] || 0) + 1; else says.push(x.kind === "talent_growth" ? `${lpGroup("talent_growth").options.find((o) => o.id === x.id).name} grows` : x.text); });
     Object.entries(tally).forEach(([id, n]) => says.push(`${id[0].toUpperCase()}${id.slice(1)} +${n}`));
-    lpShow(page, [lpHead(shut), body, lpFoot(s, says, s.in_progress ? "You can choose once this turn is written." : open.length ? "What you don't choose now waits for you." : "Nothing is left to choose.", shut)]);
+    lpShow(page, [lpHead(shut), body, lpFoot(s, says, s.in_progress ? "You can choose once this turn is written." : s.choices_wait ? s.choices_wait : open.length ? "What you don't choose now waits for you." : "Nothing is left to choose.", shut)]);
   }
   function openLedger() {
     if (!screen || !screen.level_page) return;
