@@ -235,6 +235,8 @@ def test_mf_s6_solo_fight_unchanged() -> None:
             assert p.pop("damage") == 35 * p["hits"] and p.pop("left") % 35 == 0
     for (kind, p), (_, was) in zip(played, recorded, strict=True):
         if kind == "check_resolved":
+            if "bonuses" in p:  # Named on its line too (D-266).
+                assert p.pop("bonus_steps") == [["Your dagger", 1]]
             without_modifier(p)
             assert abs(p["chance"] - was.pop("chance")) <= 2 and p.pop("chance")
     assert played == recorded

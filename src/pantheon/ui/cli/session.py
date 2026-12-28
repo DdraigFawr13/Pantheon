@@ -3402,6 +3402,7 @@ class Session:
                 *resting(state, self.world.data),
             ],
             "companion": self.companion_row(state),
+            **({"talent_now": now} if (now := unique_cards.now_row(state, self.world.data)) else {}),
             **({"talent": says} if (says := unique_cards.fight_row(state, self.world.data)) else {}),
             "foes": [
                 {

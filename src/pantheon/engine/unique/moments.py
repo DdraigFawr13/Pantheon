@@ -61,7 +61,7 @@ def worked(move: UniqueMove) -> bool:
     return move.outcome is not None and move.outcome != Outcome.FAILURE.value
 
 
-def _guarded(turn: UniqueTurn | None) -> bool:
+def guarded(turn: UniqueTurn | None) -> bool:
     return turn is not None and any(m.move == "guard" for m in turn.moves)
 
 
@@ -73,7 +73,7 @@ def _heavy(turn: UniqueTurn) -> bool:
     return any(turn.shown.get(foe) == HEAVY for foe in turn.came)
 
 
-def _did(turn: UniqueTurn) -> list[tuple[str, str | None]]:
+def did(turn: UniqueTurn) -> list[tuple[str, str | None]]:
     return [(m.move, m.skill) for m in turn.moves]
 
 
@@ -102,14 +102,11 @@ def dearest(state: GameState, data: GameData) -> set[str]:
     return {i for i, cost in prices.items() if most and cost == most}
 
 
-def _row(t: Turn) -> int:
-    """How many turns in a row have used a skill, up to this one."""
-    count = 0
-    for turn in (t.now, *reversed(t.before)):
-        if not any(m.skill for m in turn.moves):
-            break
-        count += 1
-    return count
+def in_a_row(turns: Sequence[UniqueTurn]) -> int:
+    """How many of the last of these turns, in a row, have used a skill."""
+    return next(
+        (n for n, turn in enumerate(reversed(turns)) if not any(m.skill for m in turn.moves)), len(turns)
+    )
 
 
 def _varied(t: Turn) -> bool:
@@ -117,7 +114,7 @@ def _varied(t: Turn) -> bool:
     three = (*t.before, t.now)[-3:]
     number = len(t.before) + 1
     apart = number - t.kept.nums.get("varied", 0) >= 3
-    done = [_did(turn)[-1:] for turn in three]
+    done = [did(turn)[-1:] for turn in three]
     return apart and len(three) == 3 and all(done[i] != done[j] for i in range(3) for j in range(i))
 
 
@@ -140,11 +137,11 @@ MOMENTS: dict[str, Callable[[Turn], bool]] = {
     "practised": lambda t: any(_uses(t, s) == 2 for s in t.skills()),
     "kind": lambda t: t.now.healed > 0,
     "merciful": lambda t: "gave_up" in t.now.facts,
-    "coiled": lambda t: bool(t.attacks) and _guarded(t.last),
+    "coiled": lambda t: bool(t.attacks) and guarded(t.last),
     "sudden": lambda t: not t.before and bool(t.hits),
     "untouched": lambda t: bool(t.now.came) and not t.now.lost,
     "empty": lambda t: t.had("low_mana"),
-    "still": lambda t: _guarded(t.now) and _guarded(t.last),
+    "still": lambda t: guarded(t.now) and guarded(t.last),
     "layered": lambda t: "second_mark" in t.now.facts,
     "sly": lambda t: any(m.target in t.now.idle for m in t.attacks),
     "lying": lambda t: any(m.move == "trick" and m.target and worked(m) for m in t.moves),
@@ -163,9 +160,7 @@ MOMENTS: dict[str, Callable[[Turn], bool]] = {
     ),
     "wayward": lambda t: any(not worked(m) for m in t.attacks),
     "steadfast": lambda t: _heavy(t.now) and t.now.lost > 0,
-    "unmoved": lambda t: (
-        t.last is not None and _did(t.last) == _did(t.now) and any(worked(m) for m in t.moves)
-    ),
+    "unmoved": lambda t: t.last is not None and did(t.last) == did(t.now) and any(worked(m) for m in t.moves),
     "hunting": lambda t: any(_under_half(t, m.target) for m in t.hits),
     "bristling": lambda t: t.now.lost > 0 and not any(turn.lost for turn in t.before),
     "radiant": lambda t: any(m.outcome == Outcome.TRIUMPH.value for m in t.moves),
@@ -191,7 +186,7 @@ MOMENTS: dict[str, Callable[[Turn], bool]] = {
     "headlong": lambda t: any(t.now.shown.get(m.target or "") == HEAVY for m in t.hits),
     "rebounding": lambda t: any(m.move == "guard" and not worked(m) for m in t.moves),
     "costly": lambda t: not dearest(t.state, t.data).isdisjoint(t.skills(well=True)),
-    "flowing": lambda t: (row := _row(t)) > 0 and row % 3 == 0,
+    "flowing": lambda t: (row := in_a_row([*t.before, t.now])) > 0 and row % 3 == 0,
     "festering": lambda t: any(t.now.marks.get(m.target or "") for m in t.hits),
     "bitter": lambda t: any(m.outcome == Outcome.SUCCESS_AT_COST.value for m in t.moves),
     "sinking": lambda t: any(_came_times(t, foe) == 3 for foe in t.now.came),

@@ -197,7 +197,8 @@ def test_d254_play_in_the_terminal_shows_the_card_and_asks(table: Table, tmp_pat
     client = MockClient([call, call, prose, acts, *narration()])
     assert main(argv, ask=scripted(lines), client=client) == 0
     out = " ".join(table.capsys.readouterr().out.split())
-    assert out.count("It fits well +2") == 2 and "You back off" in out and "If it works: Ash Hound" in out
+    assert out.count("It fits well +2") == 3  # On the card, both times, and on the roll's line (D-266).
+    assert "You back off" in out and "If it works: Ash Hound" in out
     assert "Used up for this fight's tricks:" in out or "The trick fails" in out or "(Agility" in out
     assert PROSE  # The scripts share one scene.
 

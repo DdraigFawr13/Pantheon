@@ -95,20 +95,24 @@ def _named_by_spirits(sim: Simulation) -> Skill | None:
 
 def opens(sim: Simulation) -> None:
     """The turn as it is before anything is paid or rolled."""
-    state, data, found = sim.state, sim.rules.data, _parts(sim)
-    if found is None or state.fight is None or found[1].now is not None:
-        return
+    found = _parts(sim)
+    if found is not None and found[1].now is None:
+        keeps.save(sim, now=begun(sim.state, sim.rules.data))
+
+
+def begun(state: GameState, data: GameData) -> UniqueTurn:
+    """The turn that begins now, as the moments will read it."""
     from pantheon.engine import combat  # It reads this package.
 
+    assert state.fight is not None
     foes = state.fight.standing
-    row = UniqueTurn(
+    return UniqueTurn(
         hp=state.hp,
         shown={f.id: f.intent for f in foes},
         idle=[f.id for f in foes if not combat.blow_percent(state, data, f)],
         marks={f.id: _marks(f) for f in foes if _marks(f)},
         waits=sorted(state.cooldowns),
     )
-    keeps.save(sim, now=row)
 
 
 def _marks(foe: Foe) -> list[str]:

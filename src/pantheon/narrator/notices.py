@@ -48,8 +48,12 @@ def check_notice(payload: dict[str, Any], trial: str | None = None, step: str = 
         outcome += f", {how} with {second['name']}"
     if payload.get("saved_by"):  # A failure by little (MF16).
         outcome += f", a failure that {payload['saved_by']} saved"
+    adds = []
     if payload.get("plan") and payload.get("plan_steps"):  # What the player's plan did (MF8.S4).
-        outcome += f" ({plan_part(payload['plan'])} {signed(int(payload['plan_steps']))})"
+        adds.append((plan_part(payload["plan"]), payload["plan_steps"]))
+    adds += payload.get("bonus_steps", [])  # Every bonus of a fight's roll (D-266).
+    if adds:
+        outcome += f" ({', '.join(f'{name} {signed(int(n))}' for name, n in adds)})"
     return f"***{stat} check: {roll_sum(payload)}{outcome}***"
 
 

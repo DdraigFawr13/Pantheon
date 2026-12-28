@@ -46,7 +46,7 @@ The same sum on a d20: succeed when `d20 + modifier >= needed`.
 | A trick's fit (D-254: good +10, fair, poor is Hard) | `fight_tricks`, `trick_lines` | A good fit is a part, "It fits well +2". A poor one shows no grade; the card says why in plain words ("the floor here is dry") |
 | The Ascension Trial's steps | `trials`, `tier_cards` | The modifier. Its card goes on saying which Tier it tests |
 | The Trial's fight button | `tier_cards.trial_now`, `before_fight` | "Vigor +9 to hit" |
-| The dice line in the story | `notices.check_notice` | "Vigor check: 14 + 3 = 17, needed 13: success" (form question `after`: everything shows) |
+| The dice line in the story | `notices.check_notice` | "Vigor check: 14 + 3 = 17, needed 13: success" (form question `after`: everything shows). In a fight it also names every bonus, "(Really good offer +2)" (D-266) |
 | The result card | `phone.roll_moment`, `renderRoll` | For every roll outside a fight, not only Hard ones, or its presence would mean "hard" |
 | A second roll (D-216) | `tools._luck` | The line "You roll twice and the better one counts", not a number |
 | Saved Luck (D-207) | `legend_rolls.worth` | "You kept a 15" |

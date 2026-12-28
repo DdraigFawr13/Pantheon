@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 
 from pantheon.engine import magic
-from pantheon.engine.checks import DIFFICULTY_VALUES, Outcome, plan_steps, risk_band
-from pantheon.engine.preview import Modifier, _in_steps, modifier, parts, stamp_odds
+from pantheon.engine.checks import DIFFICULTY_VALUES, Outcome, in_steps, plan_steps, risk_band
+from pantheon.engine.preview import Modifier, modifier, parts, stamp_odds
 from pantheon.engine.state import Action, GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import check_terms
@@ -120,7 +120,7 @@ def test_d259_a_trait_that_adds_twice_is_one_part_and_small_ones_are_left_out() 
     terms = check_terms(make().state, DATA, PLAIN)
     twice = replace(terms, found=(("Thornhide", 10), ("Thornhide", 10), ("Nothing", 0)))
     assert dict(parts(make().state, DATA, twice))["Thornhide"] == 20
-    assert _in_steps([("a", 7), ("b", 6), ("c", 1), ("d", -6)]) == [("a", 2), ("b", 1), ("d", -1)]
+    assert in_steps([("a", 7), ("b", 6), ("c", 1), ("d", -6)]) == [("a", 2), ("b", 1), ("d", -1)]
 
 
 @pytest.mark.parametrize("tier", range(6))

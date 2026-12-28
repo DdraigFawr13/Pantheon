@@ -17,12 +17,11 @@ from pantheon.engine.checks import (
     FAR_BEYOND,
     NO_ROLL,
     ODDS_BANDS,
-    STEP,
     TIER_STEPS,
     Outcome,
+    in_steps,
     plan_steps,
     signed,
-    whole,
 )
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, GameState
@@ -32,6 +31,7 @@ from pantheon.engine.tools import (
     apply_tool,
     check_preview,
     check_terms,
+    named_parts,
     outside_price,
     own_stat,
     plain_sign,
@@ -360,26 +360,7 @@ def parts(state: GameState, data: GameData, terms: CheckTerms) -> list[tuple[str
     args, request = terms.args, terms.request
     if args is None or request is None:
         return []
-    found = [*terms.found]
-    if request.skill_rank:
-        used = skill_data(state, data, args.skill)
-        name = used.name if used else str(args.skill).replace("_", " ").capitalize()
-        found.append((f"{name} rank {request.skill_rank}", 5 * request.skill_rank))
-    found.append((f"{args.stat.capitalize()} {request.stat}", request.edge))
-    total: dict[str, int] = {}
-    for label, n in found:  # One trait can add twice (Thornhide in beast form): one part.
-        total[label] = total.get(label, 0) + n
-    return [(label, n) for label, n in total.items() if n]
-
-
-def _in_steps(found: list[tuple[str, int]]) -> list[tuple[str, int]]:
-    """The parts in whole steps that add up to their rounded sum: the largest remainders are rounded up, and
-    a part that comes to nothing is left out."""
-    steps = [n // STEP for _, n in found]
-    short = whole(sum(n for _, n in found)) - sum(steps)
-    for i in sorted(range(len(found)), key=lambda i: -(found[i][1] % STEP))[:short]:
-        steps[i] += 1
-    return [(label, n) for (label, _), n in zip(found, steps, strict=True) if n]
+    return named_parts(state, data, args, request, terms.found)
 
 
 def modifier(state: GameState, data: GameData, check: dict[str, Any]) -> Modifier:
@@ -400,7 +381,7 @@ def modifier(state: GameState, data: GameData, check: dict[str, Any]) -> Modifie
     found = [(f"You are Tier {request.actor_tier}", TIER_STEPS * request.actor_tier)]
     if (steps := plan_steps(request, odds)) and args.plan:
         found.append((offers.plan_part(args.plan), steps))
-    found += _in_steps(parts(state, data, terms))
+    found += in_steps(parts(state, data, terms))
     says = []
     if odds.overcome_applied:
         says.append(f"{_OVERCOMES[str(args.overcome)]} makes this possible at all.")
