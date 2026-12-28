@@ -247,6 +247,10 @@ def as_text(made: Card) -> str:
     if "rolls" in made:
         lines += [made["rolls"]["say"], *(f"    {k}: {v}" for k, v in made["rolls"]["rows"])]
     lines += [f"{k}: {v}" for k, v in made.get("facts", [])]
-    for label, said in made.get("past", {"rows": []})["rows"]:  # A weapon's history (D-265).
+    past = made.get("past", {})  # A weapon's history, or the clever moves of a skill (D-265).
+    for label, said in [
+        *past.get("rows", []),
+        *([(past["title"], past["notes"])] if "notes" in past else []),
+    ]:
         lines += [f"{label}:", *(f"- {x if isinstance(x, str) else ', '.join(x)}" for x in said)]
     return plain("\n".join(line for line in lines if line))

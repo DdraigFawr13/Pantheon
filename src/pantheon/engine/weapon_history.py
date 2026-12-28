@@ -67,7 +67,7 @@ class WeaponHistory(BaseModel):
 # The fold ---------------------------------------------------------------------------------------------------
 
 
-def _spot(state: GameState) -> Spot:
+def spot_of(state: GameState) -> Spot:
     return Spot(minutes=state.minutes, place=state.place, rift=state.rift.rift if state.rift else None)
 
 
@@ -83,7 +83,7 @@ def item_changed(state: GameState, payload: dict[str, Any]) -> None:
         reason = payload.get("reason", "")
         made = reason.startswith("crafted (")
         _arrives(
-            state, Came(item=item, reason=reason, made=made, found="gives" in payload, spot=_spot(state))
+            state, Came(item=item, reason=reason, made=made, found="gives" in payload, spot=spot_of(state))
         )
     elif not left:
         state.came.pop(item, None)
@@ -96,7 +96,7 @@ def improved(state: GameState, payload: dict[str, Any]) -> None:
     """The piece has become the next step's item, and takes its history along."""
     old, new = payload["from"], payload["to"]
     if old is None:
-        _arrives(state, Came(item=new, reason=payload["reason"], made=True, spot=_spot(state)))
+        _arrives(state, Came(item=new, reason=payload["reason"], made=True, spot=spot_of(state)))
     elif came := state.came.pop(old, []):
         state.came[new] = came[:1]
         if state.inventory.get(old):  # Another copy stays as it was.
@@ -126,7 +126,7 @@ def foe_fell(state: GameState, foe: Foe, source: str | None) -> None:
         return
     same = old is not None and (old.tier, old.elite) == (foe.tier, elite)
     since = old.since if old is not None and same else state.minutes
-    new = Felled(kind=kind, name=foe.name, tier=foe.tier, elite=elite, spot=_spot(state), since=since)
+    new = Felled(kind=kind, name=foe.name, tier=foe.tier, elite=elite, spot=spot_of(state), since=since)
     others = [f for f in history.best if f.kind != kind]
     ranked = sorted([new, *others], key=lambda f: (f.tier, f.elite, f.spot.minutes), reverse=True)
     history.best = ranked[:BEST]

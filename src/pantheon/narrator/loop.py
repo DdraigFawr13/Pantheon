@@ -19,6 +19,7 @@ from pantheon.engine import (
     affinity,
     answers,
     beasts,
+    clever_moves,
     companion,
     fight_tricks,
     first_names,
@@ -1336,6 +1337,7 @@ def take_turn(
     rare_finds.settle(sim)  # A deed or a hunt that earns a rarer ability (MF4.S5, D-208).
     tasks.settle(sim)  # The Ledger's small tasks, from what the turn recorded (D-256).
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
+    clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).
