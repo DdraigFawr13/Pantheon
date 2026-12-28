@@ -1,0 +1,57 @@
+# Ddraig at the Sunken Stair
+
+Open campaign · ChatGPT Table · Turns 1–2
+
+The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
+
+## Turn 1 · The Awakening
+
+Ddraig was sick of working for his old master for free. Every morning he tallied what the Rifters hauled out of the Sunken Stair, the dungeon under the ruined mill. Every payday his wages went straight back to the man who’d taught him his letters.
+
+Sorrel Calloway set down a sack of iron on the scales. Of all the porters, Ddraig liked Sorrel best.
+
+“Put me down for the heaviest load so far. And here, I saved you the heel of the loaf. It’s still—”
+
+The floor tipped. The scales slid past Ddraig’s boots and took Sorrel over the edge. Ddraig hit the stairs on his back. Then the stairs gave way too.
+
+For a while in the dark he couldn’t draw breath. When he finally got to his feet in the rubble he laughed out loud, just for the pleasure of hearing it.
+
+A page opened in his mind. His Ledger. He knew his own crooked capitals, but he’d never written those words.
+
+Level 1. Enchanter.
+
+“Down here!” Registrar Edric Pell held a lamp low over a gap. A hand moved underneath.
+
+Ddraig could call to Sorrel (no roll), take the lamp (no roll) or help Pell lift the beam (Vigor +3). Its far end was buried in stone.
+
+## Turn 2 · The lamp
+
+**Player**
+
+> Call for sorrel and take the lamp
+
+**Narrator**
+
+“Sorrel!”
+
+“Here. Mind the lamp, will you? That’s my face.”
+
+Ddraig took the lamp from Pell and lowered it sideways. Sorrel lay on one cheek in a hollow under the beam, blinking grit out of watering eyes. The hand came up again to shade them.
+
+“It’s the bloody pack,” Sorrel said. “I got my arms out, but the waist strap’s caught behind me.”
+
+The buckle lay flat against the ground. Ddraig could pass the lamp back and reach in to undo it (Agility +3), though there was barely room for his fingers. Or he could ask Sorrel to roll onto one side (no roll) or get Pell to brace the beam (no roll) before anybody moved.
+
+---
+
+## Voice notes for Claude
+
+Use the events above for continuity. These notes describe the writing choices, and the transcript records what actually appeared in play.
+
+- **Stay close to Ddraig.** He knows the weight of a day’s work and what happens to his wages. His own crooked capitals tell him something has changed. Give the next discovery a detail he would notice as a clerk or enchanter.
+- **Let Sorrel talk like someone with a job to do.** Before the fall Sorrel wants credit for the weight of the sack and has saved Ddraig a piece of bread. Under the beam, the lamp is in Sorrel’s eyes. Let the immediate discomfort or worry shape the line. Save the teasing for when there’s room for it.
+- **Keep the scene playable.** The second turn answers the call immediately. Taking the lamp reveals the strap, the buckle and the lack of room. The player now knows enough to try a plan nobody suggested. Establish where hands, light and weight are before asking what happens next.
+- **Give control back early.** Use the second turn as the pacing example. Aim for 70–130 words for ordinary exchanges and 130–200 for a major beat. The opening ran a little long. Stop sooner if the player has a meaningful decision.
+- **Respect what the player actually said.** Both parts of the move were safe, so both happened. Ddraig has yet to choose how to free Sorrel. Leave that decision open. Let the engine supply the check information.
+
+The player wants a personal story, freedom to improvise, earned growth and a world that remembers. This sample shows the first two directly. Future turns will show what becomes of the other two.
