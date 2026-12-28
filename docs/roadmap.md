@@ -256,6 +256,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S11 a blind playtest of S6 and S7. **Played** 2026-12-27 (`docs/playtests/2026-12-27-blind-new-stories.md`, D-236 "S11 as played"). The owner answered the same day (D-236 "S11's fixes"): seven fixes now, as S12 and S13, one later (the page says when a story is still being written).
 - S12 the end card agrees with the ending, and saying you quit counts, in a fight too: **done** 2026-12-27 (D-236 "S12 as built").
 - S13 the other five fixes: two people can share a first name; a story keeps up with what the player does; a story asks at a calm moment; a strong foe doesn't stand alone (measured first); small faults on the page: **done** 2026-12-27 (D-236 "S13 as built").
+- S14 a blind playtest of the villain's story (S8c) and the strange rift (S9c). **Played** 2026-12-28 (`docs/playtests/2026-12-28-blind-villain-rift.md`, D-263 "S14 as played"). **Waits on:** the owner's answers on what to fix (round `review-playtest-stories-2`).
 - Later, not scheduled: the race with the rival, the long road, the character's own past, a place made ready for a bad night, a contest. Not planned: a place to mend.
 
 Tone: warm and funny, with real losses. A bad ending stays in the world, and failing always leads to an ending.
