@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–3
+Open campaign · ChatGPT Table · Turns 1–4
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -62,7 +62,39 @@ There was room to slip the tongue free (no roll) or feed some slack through the 
 
 ---
 
+## Turn 4 · The pay sheet
+
+**Player**
+
+Slip it free
+
+**Narrator**
+
+Ddraig slipped his thumb behind the buckle and lifted the tongue clear. The strap whipped through the brass loop. Sorrel took a long, ragged breath, planted both heels against the beam and shoved.
+
+“Clear,” Ddraig told Pell.
+
+The registrar eased his shoulder away. The beam settled into the pack with a soft crunch.
+
+“There goes your breakfast,” Sorrel said.
+
+For a little while they sat on the broken stairs together, picking grit out of their teeth. Somewhere overhead, water was still turning the mill wheel. Ddraig could tell where the bad paddle came round by the slap it gave the water.
+
+Pell held out a hand for the lamp. “I’ll see how much of the stair we’ve got left.”
+
+“Hang on.” Sorrel caught Ddraig by the sleeve. “While we’ve got a registrar handy. Ask him what you earned last winter.”
+
+Ddraig knew the sum down to the last copper. He’d copied it into his master’s book himself.
+
+“I saw the pay sheet at the Tallyhouse yesterday,” Sorrel said. “They’ve got you down for hauling, too. Every day I worked, so did you.”
+
+Pell’s hand was still out.
+
+Ddraig could ask whose mark was against the wages (no roll), tell Pell where his pay went (no roll), or hand over the lamp and hear the rest from Sorrel in private (no roll).
+
 ## Voice notes for Claude
+
+- **Give a rescue its ending.** The buckle opens, Sorrel gets clear and the pack takes the weight. The bread from the opening comes back in Sorrel’s own words. The pause lets a different question emerge from Ddraig’s work.
 
 Use the events above for continuity. These notes describe the writing choices, and the transcript records what actually appeared in play.
 
@@ -71,6 +103,6 @@ Use the events above for continuity. These notes describe the writing choices, a
 - **Show the payoff of a good plan.** In turn three, the pack stays put while the buckle turns face out. The player can see why the difficult reach is now safe. Let Sorrel ask for a full breath in the middle of that small victory.
 - **Keep the scene playable.** The second turn answers the call immediately. Taking the lamp reveals the strap, the buckle and the lack of room. The player now knows enough to try a plan nobody suggested. Establish where hands, light and weight are before asking what happens next.
 - **Give control back early.** Aim for 160–240 words for ordinary exchanges and 265–375 for a major beat. The second turn shows where to pause. Give the moment more room by following the light as the lamp changes hands and letting Sorrel react. Stop sooner if the player has a meaningful decision.
-- **Respect what the player actually said.** Both parts of the move were safe, so both happened. Ddraig has yet to choose how to free Sorrel. Leave that decision open. Let the engine supply the check information.
+- **Respect what the player actually said.** Both parts of the move were safe, so both happened. Turn four follows the player’s decision to slip the buckle free. Whether to involve Pell is still open. Let the engine supply the check information.
 
 The player wants a personal story, freedom to improvise, earned growth and a world that remembers. This sample shows the first two directly. Future turns will show what becomes of the other two.
