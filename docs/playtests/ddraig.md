@@ -94,7 +94,7 @@ Ddraig could ask whose mark was against the wages (no roll), tell Pell where his
 
 ## Voice notes for Claude
 
-- **Give a rescue its ending.** The buckle opens, Sorrel gets clear and the pack takes the weight. The bread from the opening comes back in Sorrel’s own words. The pause lets a different question emerge from Ddraig’s work.
+- **Turn four is a caution about timing.** Sorrel getting free and remembering the bread both belong here. The group is still stranded. A registrar close at hand is a poor reason to interrupt the rescue with a pay dispute. Keep the lamp, the broken stairs and the way out in view. Let the player decide whether to follow up on the remark. Later, a routine encounter with a pay clerk might give the player a chance to notice a discrepancy for themselves.
 
 Use the events above for continuity. These notes describe the writing choices, and the transcript records what actually appeared in play.
 
@@ -103,6 +103,6 @@ Use the events above for continuity. These notes describe the writing choices, a
 - **Show the payoff of a good plan.** In turn three, the pack stays put while the buckle turns face out. The player can see why the difficult reach is now safe. Let Sorrel ask for a full breath in the middle of that small victory.
 - **Keep the scene playable.** The second turn answers the call immediately. Taking the lamp reveals the strap, the buckle and the lack of room. The player now knows enough to try a plan nobody suggested. Establish where hands, light and weight are before asking what happens next.
 - **Give control back early.** Aim for 160–240 words for ordinary exchanges and 265–375 for a major beat. The second turn shows where to pause. Give the moment more room by following the light as the lamp changes hands and letting Sorrel react. Stop sooner if the player has a meaningful decision.
-- **Respect what the player actually said.** Both parts of the move were safe, so both happened. Turn four follows the player’s decision to slip the buckle free. Whether to involve Pell is still open. Let the engine supply the check information.
+- **Respect what the player actually said.** Both parts of the move were safe, so both happened. Turn four follows the player’s decision to slip the buckle free. The player can stay with the escape and leave the remark unanswered. Let the engine supply the check information.
 
 The player wants a personal story, freedom to improvise, earned growth and a world that remembers. This sample shows the first two directly. Future turns will show what becomes of the other two.
