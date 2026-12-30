@@ -167,7 +167,7 @@ Apply the [Hybrid guidance](CHATGPT.md) on both paths. For the open run, the res
 |---|---|---|---|
 | MF11.S17 | Gameplay and Table | Week, wait and combat explanations tested locally | Original playtest saves unavailable. S18 matched simulations and scripted endings checked. Fresh narrator and original saves remain |
 | MF20.S7 | Coordinator | Hybrid is the approved local default. Previous time cue and full-rest warning added | Check delivery on the next requested play turn. Independent long-run evaluation deferred by owner |
-| No number · Cloud Table | Coordinator | Private preview running, isolated character creation checked | Four turns recorded on play/ddraig-voice. Await the next submitted move |
+| No number · Cloud Table | Coordinator | Private preview running, isolated character creation checked | Sixteen turns recorded on play/ddraig-voice. Await the next submitted move |
 
 ## D-273 combat feedback
 
@@ -208,7 +208,7 @@ The owner asked ChatGPT to coordinate development. Start each development sessio
 ## Review and play references
 
 - No number · [Reviewed audit and skill follow-up list](audit/chatgpt-tabletop-review.md). The Cloud form now starts with Affinities. Work through the agreed queue in one thread. Review each result independently and proceed to the next item without waiting for routine approval.
-- No number · [Player-approved public voice log](https://github.com/DdraigFawr13/Pantheon/blob/play/ddraig-voice/docs/playtests/ddraig.md) on the separate play/ddraig-voice branch. Turns one through four, the player’s moves and voice notes are published. Never include a raw opening request, private brief or save.
+- No number · [Player-approved public voice log](https://github.com/DdraigFawr13/Pantheon/blob/play/ddraig-voice/docs/playtests/ddraig.md) on the separate play/ddraig-voice branch. Turns one through sixteen, the player’s moves and voice notes are published. Never include a raw opening request, private brief or save.
 
 ## MF11.S18 • Rift follow-up
 
