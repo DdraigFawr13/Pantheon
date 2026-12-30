@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–4
+Open campaign · ChatGPT Table · Turns 1–16
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -92,7 +92,331 @@ Pell’s hand was still out.
 
 Ddraig could ask whose mark was against the wages (no roll), tell Pell where his pay went (no roll), or hand over the lamp and hear the rest from Sorrel in private (no roll).
 
+## Turn 5 · A private word
+
+**Player**
+
+Give Pell the lamp and talk privately with Sorrel
+
+**Narrator**
+
+Ddraig put the lamp into Pell’s hand. Halfway up the stairs the registrar turned sideways to squeeze past a fallen timber. His shadow climbed the wall ahead of him, long enough to put a hand on the ceiling. Then the light went round the bend.
+
+Sorrel waited until the bad paddle slapped the water overhead.
+
+“Remember the week the mill pond froze? They had us carrying flour up the hill on those bloody handbarrows.”
+
+A boot scraped on the step beside Ddraig.
+
+“Well, I say us. I had the back end. Care to guess who had the front?”
+
+Sorrel gave him about as long as it took to draw breath.
+
+“Me. I put the handles through my belt and dragged the thing up like a sledge. Made better time than most of the pairs, too.”
+
+The wheel came round again.
+
+“Yesterday I went in to see if they’d pay me for both ends. Clerk ran his finger along the line and said I’d have to take it up with my partner.”
+
+This time Sorrel let the silence sit.
+
+Ddraig could ask whose mark was in the receipt column (no roll), find out what Sorrel had told the clerk (no roll), or call Pell back down while he was still within earshot (no roll).
+
+## Turn 6 · The mark
+
+**Player**
+
+Ask whose mark was in the receipt column
+
+**Narrator**
+
+“Whose mark was in the receipt column?”
+
+“Mine,” Sorrel said. “That’s the bit I wanted to tell you without Pell.”
+
+A little grit pattered down the stairs. They listened to the registrar work his way over the loose stones above them.
+
+“You know how I do it? A fish, with a nick out of the tail. My dad taught us all the fish. We each got to pick a bit to leave off.”
+
+Sorrel drew it in the dust on the step between them. Ddraig could hear the dry scuff of a fingertip going back and forth over the tail.
+
+“I put it beside my name on payday. Yesterday there was a great long curly thing in ink joining my line to yours. Point of it came out right at the fish.”
+
+A brace. Ddraig used them every morning when a crew sent one man to collect for the lot.
+
+“I got paid for my end,” Sorrel said quietly. “I can show you where I put my mark. I’d sooner show you before he sees it.”
+
+A wash of lamplight crept back down the wall.
+
+There was time to look at the drawing in the returning light (no roll), ask Sorrel who’d handed over the money (no roll), or bring Pell in on it (no roll).
+
+## Turn 7 · The payment
+
+**Player**
+
+Ask Sorrel who handed over the money
+
+**Narrator**
+
+“Who paid you?” Ddraig asked.
+
+“The woman who runs the pay window at the Tallyhouse. I don’t know her name. She counted the coins out on the sill, same as she always does.”
+
+Pell’s lamp lit the step between them. Beside the little fish, Sorrel had scratched their names in the dust, one above the other. A curved line joined both names to the fish.
+
+“That’s how it looked yesterday,” Sorrel said. “And if Pell reads that sheet, he’ll think I took home enough for both of us and kept your half.”
+
+Sorrel rubbed the drawing away with a sleeve.
+
+“I hauled that flour alone. I got a day’s pay. Where the rest went, I couldn’t tell you.”
+
+Ddraig’s old master collected his wages for keeping the books. This was a separate payment for hauling flour, a job Ddraig had never done.
+
+“Mind your eyes,” Pell called.
+
+The lamp swung round the bend. Pell had to duck under the timber again, and for a moment all Ddraig could see was the bright wick.
+
+“Can we leave my name out of it till we’re out of here?” Sorrel whispered.
+
+Ddraig could agree to wait (no roll), ask for a moment to think (no roll), or tell Sorrel he wanted Pell to hear it now (no roll).
+
+## Turn 8 · Back to the stairs
+
+**Player**
+
+Agree to wait and ask Pell about the stairs
+
+**Narrator**
+
+“We’ll wait till we’re out,” Ddraig said quietly. Then, as Pell ducked clear of the timber, “How far did you get?”
+
+“Right up to the mill floor. Trouble is, the top of the stair’s gone. I could see daylight through the hole, but I couldn’t reach the edge.”
+
+Pell set the lamp down and brushed a streak of rusty red dust off his palms.
+
+“There’s a rope hanging down from the sack hoist. Got a loop in the end big enough to put your foot through. I nearly had it.”
+
+“How nearly?” Sorrel asked.
+
+Pell held his hand out at arm’s length. “Give me a good long stick and I’ll fetch it down.”
+
+A spear would give him the reach. Ddraig knew how to call one into his hand now. Whether the hoist would take a man’s weight was another matter.
+
+From the stair below them came the sound of running water. Down here, between slaps of the mill wheel, Ddraig could hear it quite clearly. A thin stream was spilling out from under a low wooden door.
+
+He could go up with Pell to get a look at the hoist (no roll), call through the hole for help (no roll), or take the lamp down to examine the door (no roll).
+
+## Turn 9 · The door
+
+**Player**
+
+Take the lamp down and examine the door
+
+**Narrator**
+
+Ddraig picked up the lamp and followed the water down. Behind him, Sorrel muttered, “That’s my foot, Pell.”
+
+“Sorry.”
+
+The steps levelled off at a little landing. Water ran across it in a shallow groove worn into the stone and spilled over the lip of the next stair. Every time the bad paddle struck the water overhead, a fresh spurt came through under the door.
+
+Up close, Ddraig could see why the wood was still sound. Someone had cut out the rotten bottoms of the planks and fitted a strip of oak across the gap. The heads of the nails were still bright.
+
+There was a small square shutter at shoulder height. Its wooden catch sat in easy reach. A cold draught came through the cracks around it, carrying the smell of crushed mint.
+
+Below the shutter, a heavy iron bolt held the door shut on Ddraig’s side. The end of it had scraped a clean arc across the flagstones where the door swung out. Ddraig would have to step back onto the stairs to let it past.
+
+He could slide the shutter open for a look (no roll), draw the bolt and open the door from the steps (no roll), or take the light back up to Pell and Sorrel (no roll).
+
+## Turn 10 · The shutter
+
+**Player**
+
+Slide the shutter open and look through
+
+**Narrator**
+
+Ddraig lifted the catch and slid the shutter back. A fine spray of cold water hit him across the nose.
+
+Through the opening he could see the underside of the mill wheel. Each paddle came down out of the gloom, drove a swell of brown water ahead of it and rose dripping into the rafters. The one with the split down its middle threw water sideways, straight at the door.
+
+Beyond the wheel, the channel ran out through a low stone arch into morning sunlight. Mint grew thick along the bank outside. A little brown bird hopped about among the stems, tugging at a worm.
+
+There was room to walk out along the near wall. Someone had laid planks on iron brackets all the way to the arch. Only where the wheel bulged closest to the wall did the planks narrow to a single board. The split paddle had been shaving curls of wood off its edge.
+
+Beside the door, just within reach through the shutter, an iron lever stood upright in a toothed rack. Ddraig could see the rod it pulled running back upstream.
+
+He could lean closer to trace the rod (no roll), call Pell and Sorrel down to see the way out (no roll), or open the door for a better look at the damaged board (no roll).
+
+## Turn 11 · The rod
+
+**Player**
+
+Trace the rod to see what the lever controls
+
+**Narrator**
+
+Ddraig put his cheek against the edge of the shutter. From there he could follow the iron rod along the wall to a wooden gate upstream of the wheel.
+
+The gate hung just clear of the water. A chain ran from its top edge over a pulley to the end of the rod. Pulling the lever towards the door would let the gate drop across the channel and cut off the flow to the wheel.
+
+On the wall beside the lever, somebody had scratched a little picture of a duck with its feet in the air. The beak pointed straight at the last notch in the rack.
+
+Ddraig could see the catch from here. A thick iron pin hung from a short chain below the handle. With the lever pulled all the way back, the pin would slip through a hole in the rack and hold the gate shut.
+
+He could reach the handle through the shutter. For the pin he’d need the door open.
+
+He could draw the bolt and pin the lever back himself (no roll), fetch the others first so they could all cross together (no roll), or leave the mill running and try for the hoist rope upstairs (no roll).
+
+## Turn 12 · The pin
+
+**Player**
+
+Open the door, pull the lever and pin it back
+
+**Narrator**
+
+Ddraig slid the bolt free and backed up a step as the door swung out. Spray struck the open door and ran down the oak in sheets. In the little patch of shelter behind it, the lamp kept burning.
+
+Just inside the doorway, the lever stood upright between two curved iron plates. The handle came up to Ddraig’s chest. The pin hung down by his knee.
+
+He drew the handle towards him. Under his hand the iron shuddered as the chain paid out over the pulley. Across the channel, the wooden gate slid down into the rushing water and hit bottom with a thump.
+
+At the end of the lever’s swing, a hole through its shaft lined up with a hole in each plate. Ddraig pushed the pin sideways through all three. When he let go, the handle settled against the pin and held.
+
+The wheel coasted to a stop. The split paddle came to rest well below the walkway.
+
+“Ddraig?” Sorrel’s voice carried easily in the sudden quiet. “Was that you?”
+
+He could call back and bring the others down by lamplight (no roll), test the shaved board from the solid planks beside it (no roll), or walk out to the bank alone while the others waited in the dark (no roll).
+
+## Turn 13 · A light on the landing
+
+**Player**
+
+Answer Sorrel and guide them down with the lamp
+
+**Narrator**
+
+“Aye, that was me. I’ve found a way out.”
+
+Ddraig went back up as far as the bend and held the lamp low so Sorrel and Pell could see where to put their feet. Sorrel came down sideways, a hand flat against the wall. Pell followed with a fistful of Sorrel’s shirt.
+
+“You can let go now,” Sorrel said when they reached the landing.
+
+“I could’ve let go at the top. You asked me to hang on.”
+
+“I meant wait.”
+
+Through the open door, morning sun fell across the planks beyond the wheel. Sorrel ducked under the lintel and stopped at the narrow board.
+
+“I’ve carried sacks across worse.”
+
+All the same, Sorrel crouched down and felt along the underside of the plank. A long curl of wet wood came away between finger and thumb.
+
+“Keep your feet close to the wall. The iron supports go right underneath that side.”
+
+Pell stood aside to give Ddraig a clear view. With the water cut off, the channel had drained down to a shallow stream over flat stones. An iron ladder led down from the near end of the walkway.
+
+Ddraig could lead them across along the wall (no roll), take the longer route along the streambed (no roll), or hold the lamp steady while Sorrel went first (no roll).
+
+## Turn 14 · The crossing
+
+**Player**
+
+Lead everyone across close to the wall
+
+**Narrator**
+
+Ddraig turned sideways where the walkway narrowed and slid his heels along the wall. The board dipped under his first step, then came to rest on the iron bracket. He held the lamp out over the channel so the others could see where he put his feet.
+
+By the time Pell squeezed past the wheel, Ddraig was standing in wet grass up to his knees.
+
+“There they are!”
+
+A coil of rope came tumbling down the bank, followed by half the hauling crew. They’d been trying to lower a man through the hole in the mill floor. The fellow still had a loop cinched round his waist.
+
+Sorrel helped him out of it and promptly sat down on the coil.
+
+From down here Ddraig could see how much of the mill had gone in. The roof above the weighing room had folded neatly in half. His stool was hanging by a leg from the rafters.
+
+Pell counted the faces on the bank, moving his lips. Then he went through them again.
+
+“Ddraig, you took the names this morning. Was anybody down the Stair when the floor went?”
+
+Ddraig could go through the morning’s arrivals with Pell (no roll), ask the crew who they’d seen come back up (no roll), or take the longer way round to check the entrance himself (no roll).
+
+## Turn 15 · The head count
+
+**Player**
+
+Go through the morning’s arrivals with Pell
+
+**Narrator**
+
+Ddraig went through the names in the order he’d written them down that morning. As each man or woman answered, Pell sent them a little way up the bank to stand by the willows.
+
+At the end of the list Sorrel was still sitting on the rope.
+
+“You missed me.”
+
+“I heard him call you,” Pell said.
+
+“Aye, but I’d like to hear him say Calloway again. He gets it right.”
+
+Pell put a tick beside the last name. Everyone who’d come to work was accounted for. The Rifters had still been eating breakfast when the floor gave way.
+
+Up by the willows, someone had got a pot of porridge off the fire. The smell of scorched oats carried all the way down to the water.
+
+Sorrel stood and stretched gingerly. “I’m going to see what’s left of the entrance. Coming?”
+
+The path ran up the outside of the mill, well clear of the sagging roof. On the other side of the stream lay a gravel bar littered with driftwood. Plenty of space there to try conjuring a weapon without anybody standing within swinging distance.
+
+Ddraig could go with Sorrel (no roll), head across to practise in peace (no roll), or join the crew for breakfast before the pot was scraped clean (no roll).
+
+## Turn 16 · A quiet moment
+
+**Player**
+
+Go with sorrel and discuss your awakened affinities and ledger and things while you two have a moment in private. Ask her if she got one too and what she got
+
+**Narrator**
+
+Sorrel waited for Ddraig at the top of the bank. They took the path round the back of the mill, where the thick stone wall cut off the chatter from breakfast.
+
+“Did your Ledger open when we fell?” Ddraig asked. “What did you get?”
+
+“Gravewalker. I can ask the dead questions.”
+
+She glanced sideways at him.
+
+“It’s called Ancestral Voice. I was lying under that beam trying to read the rest of it, and all I could think was, if somebody doesn’t get me out of here soon, I’m going to be on the wrong end of this.”
+
+She’d picked up a long grass stem on the way up. By the time Ddraig finished telling her about his Ledger, she’d stripped it bare.
+
+“Hang on. You got Conjuring and Arcane? What class does that make you?”
+
+“No class. It’s got Wand Maker written over the pair of them.”
+
+“Have you got a wand?”
+
+She looked down at his empty hands.
+
+Sorrel laughed. “Well, I haven’t got a corpse handy either.”
+
+The path came out above the entrance to the Sunken Stair. From here they could see straight down the stone steps to the first turn. Loose slates from the mill roof lay scattered across them.
+
+Ddraig told her about Conjure Weapon, how he could make a spear or an axe or a hammer, and how Mana Blade could put an edge of pure mana on a weapon.
+
+“Now that I’d like to see.” Sorrel stepped well back. “Which one are you going to try first?”
+
+He could show her a conjured spear at the cost of some mana (no roll), ask what else she’d learned about Ancestral Voice (no roll), or save his strength and check the steps with her (no roll).
+
 ## Voice notes for Claude
+
+- **Give a promise time to matter.** In turn eight Ddraig decides to wait. Pell can answer a question about the stairs without steering the conversation back to the pay sheet.
+- **Show what moves.** In turn twelve, the gate lowers into the water. The holes line up and the pin slides through. Establish the position of the handle, the plates and the pin before asking the player to make a choice about them.
+- **Carry the conversation forward.** In turn sixteen Sorrel calls herself a Gravewalker and talks about Ancestral Voice. Remember what she said. Use the current rules for what she can actually do. If the player asks about a difference, acknowledge the earlier conversation and avoid inventing a reason for it.
 
 - **Turn four is a caution about timing.** Sorrel getting free and remembering the bread both belong here. The group is still stranded. A registrar close at hand is a poor reason to interrupt the rescue with a pay dispute. Keep the lamp, the broken stairs and the way out in view. Let the player decide whether to follow up on the remark. Later, a routine encounter with a pay clerk might give the player a chance to notice a discrepancy for themselves.
 
@@ -105,4 +429,4 @@ Use the events above for continuity. These notes describe the writing choices, a
 - **Give control back early.** Aim for 160–240 words for ordinary exchanges and 265–375 for a major beat. The second turn shows where to pause. Give the moment more room by following the light as the lamp changes hands and letting Sorrel react. Stop sooner if the player has a meaningful decision.
 - **Respect what the player actually said.** Both parts of the move were safe, so both happened. Turn four follows the player’s decision to slip the buckle free. The player can stay with the escape and leave the remark unanswered. Let the engine supply the check information.
 
-The player wants a personal story, freedom to improvise, earned growth and a world that remembers. This sample shows the first two directly. Future turns will show what becomes of the other two.
+The player wants a personal story, freedom to improvise, earned growth and a world that remembers. When a player asks to spend a moment with someone, give the conversation room before introducing another problem.
