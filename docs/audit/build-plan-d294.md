@@ -34,3 +34,7 @@ Build 2 paired checks passed locally for ten offered actions across five stat sc
 Build 2 disclosure checks passed for ten synthetic facts across narration, nested hook data and summaries. Exact copies fail, substantial reordered wording prompts review, permitted uses and unrelated controls pass. Tests include release timing and report redaction. This is a lexical check. Keep independent semantic review, remote access controls and a real restore exercise open.
 
 Build 3 began with the [Stone and Life rehearsal](../playtests/stone-life-d296.md). Check the remaining pairs and progression before making a general claim about affinity companions. A combined style has one active order. Injured and missing companions keep their status when rival scenes come due.
+
+### Branch verification
+
+The full local run reached 95.10% coverage and identified three outdated test setups. The Table test now supplies the pending message and checks the note acknowledgement. The opening attack supplies a combat menu and the returning hook carries its required action. All 27 tests in those files passed after correction. A combined 342-test selection, including those files, passed. All 93 separate combat kit tests passed. The full suite has not been repeated since those corrections.

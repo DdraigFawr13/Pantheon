@@ -77,6 +77,9 @@ def test_cloud_wait_distinguishes_saving_from_a_turn_that_needs_chat() -> None:
 const assert = require("node:assert/strict");
 globalThis.pantheonCloud = true;
 const screen = {in_progress: false};
+let sentMsg = "Pantheon feedback: note";
+assert.match(sentWait(), /No turn passes/);
+sentMsg = null;
 assert.match(sentWait(), /Saving to the Table/);
 screen.in_progress = true;
 assert.match(sentWait(), /Continue my turn/);
