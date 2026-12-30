@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–18
+Open campaign · ChatGPT Table · Turns 1–19
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -499,6 +499,50 @@ She looked him up and down.
 “Because I’d like to know how much of you I can fit behind this thing.”
 
 Ddraig could stand back and see the shield first (no roll), try reaching past it with the spear while Sorrel covered him (no roll), or ask how she’d know when it was safe to switch to healing (no roll).
+
+## Turn 19 · Behind the shield
+
+**Player**
+
+See the shield first
+
+**Narrator**
+
+“Let’s see it first.”
+
+Ddraig stepped back a few paces and rested the spear against his shoulder.
+
+Sorrel raised her left arm across her chest, fist just below her chin. A patch of grey stone appeared over her knuckles. It spread down her forearm and out to either side, broadening into a shield with a slight curve to it, like a roof tile.
+
+For a moment all Ddraig could see of Sorrel was her boots.
+
+“Can you see me?” he asked.
+
+“No. Hang on.”
+
+The shield tipped forward. Sorrel peered over the rim.
+
+“Better. How much of me can you see?”
+
+“Eyes, boots and most of your shins.”
+
+She bent her knees. The lower edge settled into the grass.
+
+“Boots?”
+
+“Gone.”
+
+“Good. Come round here.”
+
+From behind her he could see how she held it. Her fist closed around a stone grip in the middle, and the curved sides came back far enough to shelter her elbows.
+
+Sorrel glanced over her right shoulder at his spear.
+
+“If you put that over the top, I’ll have to keep my head down. You’ll have to tell me where to go.”
+
+She shifted a little to her left. “Or we try it down this side and I can see for myself.”
+
+Ddraig could guide her forward with the spear over the rim (no roll), try the side with his right arm exposed (no roll), or ask her how the weight felt (no roll).
 
 ## Voice notes for Claude
 
