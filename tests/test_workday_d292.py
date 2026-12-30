@@ -12,7 +12,8 @@ from tests.test_session import Game
 from tests.test_tap_d252 import feed
 
 
-def test_workday_survives_restart(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize("pick", [1, 2, 3])
+def test_workday_survives_restart(tmp_path: Path, capsys: pytest.CaptureFixture[str], pick: int) -> None:
     game = Game(tmp_path, capsys)
     game.create()
     game.choose_start()
@@ -22,15 +23,15 @@ def test_workday_survives_restart(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "ferry" in out.lower()
     assert "before anything breaks" in out
     assert "Tell the collapse" not in out
-    move = "Help Sorrel rebalance the cart"
+    help_out = "Help Sorrel rebalance the cart"
     line = (
         "Wren had learned to balance a load on the ferry. Now the cart tilted as Sorrel put a sack on it. "
-        "Wren could shift the sack with Sorrel <<ODDS 1>>, fetch a handcart <<ODDS 2>> "
+        "Wren could shift the sack with Sorrel <<ODDS 1>>, leave for the cart shed <<ODDS 2>> "
         "or check the axle <<ODDS 3>>."
     )
     offers = [
-        {"label": move},
-        {"label": "Fetch a handcart", "cost": "Delay the next load"},
+        {"label": help_out},
+        {"label": "Leave for the cart shed", "cost": "Delay the next load"},
         {"label": "Check the axle"},
     ]
     assert game.narrate(line)[0] == 0
@@ -43,30 +44,42 @@ def test_workday_survives_restart(tmp_path: Path, capsys: pytest.CaptureFixture[
         == 0
     )
     assert game("commit")[0] == 0
+    move = offers[pick - 1]["label"]
     page = feed(game)
     assert page["turn"] == 1 and move in json.dumps(page)
     game = Game(tmp_path, capsys)
-    code, out = game("tap", f"Pantheon move: 1. {move}; turn: 1")
+    code, out = game("tap", f"Pantheon move: {pick}. {move}; turn: 1")
     assert code == 0, out[-240:]
     assert "Carry the result" in out
     assert move in out
-    assert (
-        game.narrate("They shifted the sack together. When the floor gave way, Sorrel was beside Wren.")[0]
-        == 0
-    )
-    rescue = [
-        {"label": "Check on Sorrel"},
-        {"label": "Call for Pell", "cost": "Give away our position"},
-        {"label": "Look for a way up"},
-    ]
-    assert (
-        game("tool", "suggest_actions", json.dumps({"actions": rescue, "scene_need": "Find a way up."}))[0]
-        == 0
-    )
+    brief = " ".join(out.split())
+    assert brief.index("If they left") < brief.index("the Sunken Stair gives way")
+    if pick == 1:
+        scene = "They shifted the sack together. When the floor gave way, Sorrel was beside Wren."
+        need = "Find a way up."
+        labels = ["Check on Sorrel", "Call for Pell", "Look for a way up"]
+    elif pick == 2:
+        scene = "Outside, Wren found both handcarts chained to the shed. The yard was empty."
+        need = "Get a handcart."
+        labels = ["Look for the key", "Go back for help", "Check the chain"]
+    else:
+        scene = "Wren knelt to look. The axle had split under the load. Sorrel still held the cart level."
+        need = "Keep the cart level."
+        labels = ["Brace the axle", "Unload the cart", "Chock the wheel"]
+    routes = f"{labels[0]} <<ODDS 1>>, {labels[1].lower()} <<ODDS 2>> or {labels[2].lower()} <<ODDS 3>>."
+    assert game.narrate(f"{scene}\n\n{routes}")[0] == 0
+    choices = [{"label": label} for label in labels]
+    choices[1]["cost"] = "Lose time"
+    payload = json.dumps({"actions": choices, "scene_need": need})
+    code, out = game("tool", "suggest_actions", payload)
+    assert code == 0 and "Rejected" not in out, out
     code, out = game("commit")
     assert code == 0, out[-300:]
-    assert feed(game)["turn"] == 2
-    code, out = game("begin", "Check on Sorrel.")
+    page = feed(game)
+    assert page["turn"] == 2 and scene in " ".join(page["prose"])
+    assert all(label in json.dumps(page["odds"]) for label in labels), page["odds"]
+    game = Game(tmp_path, capsys)
+    code, out = game("tap", f"Pantheon move: 1. {labels[0]}; turn: 2")
     assert code == 0 and "Carry the result" not in out
 
 

@@ -31,7 +31,7 @@ Only the tools you are given exist; a tool named above but not offered is not av
 
 ## The first morning
 
-When the opening asks for a prelude, the opening lore describes where the story is headed. The prelude takes place earlier. The character sheet already contains the build the player chose. Keep the Awakening itself for the following scene. Give the character a past in a few sentences, with a detail that matters to the job they are doing right now. Let the reader learn the setting by seeing someone do something they understand. Use a fresh detail for this character. Finish with a choice that would matter even if the mill stood for another century.
+When the opening asks for a prelude, the opening lore describes where the story is headed. The prelude takes place earlier. The character sheet already contains the build the player chose. Let the work lead into play. The Awakening can wait until the character is on the mill floor and the immediate choice is settled. If they walk away, follow them. Never move the collapse to wherever they went. Give the character a past in a few sentences, with a detail that matters to the job they are doing right now. Let the reader learn the setting by seeing someone do something they understand. Use a fresh detail for this character. Finish with a choice that would matter even if the mill stood for another century.
 
 ## Tone and style
 

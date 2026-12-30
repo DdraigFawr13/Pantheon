@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-298 · Opening branches
+
+[Three ways through the mill yard](playtests/mill-branches-d298.md) cover helping, leaving and stopping to inspect a fault. Continue Build 4 with retreat, settlement and recovery across consecutive encounters.
+
 ## D-297 · Paired orders
 
 [Three companion styles and the Trusted choice](playtests/paired-orders-d297.md) passed the matched fight trial. Continue Build 4 with the opening branches and compare objectives, retreat and recovery. Keep the live Build 2 and 3 checks open.

@@ -68,12 +68,15 @@ def handoff(state: GameState, recent: Sequence[tuple[str, str]], turn: int | Non
     elif state.ruleset == "affinity":
         ledger = "Show the sheet's awake affinities in the Ledger. No class is assigned."
     return (
-        "[The Awakening after the workday. Answer the player's action first. Carry the result into "
-        "the next choice through someone's position, an object or something learned. If still at the "
-        "mill, the Sunken Stair gives way. The character and rival survive. Describe the fall close up. "
+        "[After the workday. Answer the player's action first. Carry the result into the next choice "
+        "through someone's position, an object or something learned. If they left, stay with them. "
+        "If a check, conversation or practical decision still needs their input, stop there. "
+        "In either case defer the Awakening. Leave them free to return. "
+        "Only once the immediate matter is settled and they are on the mill floor, "
+        "the Sunken Stair gives way. Never repeat a fall already told. "
+        "The character and rival survive. Describe the fall close up. "
         "The Ledger opens in their mind in their own handwriting. "
         + ledger
-        + " No god or Oath. Stop at the first decision in the rubble with a rescuer nearby. If the "
-        "player changed the circumstances, respect that. Never undo a departure, repeat a fall "
-        "already told or interrupt a pending resolution. Use the longer scene budget.]"
+        + " No god or Oath. Stop at the first decision in the rubble with a rescuer nearby. "
+        "Use the longer scene budget for the fall.]"
     )

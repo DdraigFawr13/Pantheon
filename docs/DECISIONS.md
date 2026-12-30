@@ -2960,3 +2960,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Wind and Growth and Iron and Light use distinct orders on new rival invitations. Keep previously recorded styles. A Trusted affinity companion can combine their two signature duties at reduced base rates. Fight-start trust governs eligibility throughout an exchange and on reload. No extra action, player mana charge or automatic recruitment.
 - **Evidence** [Paired orders](playtests/paired-orders-d297.md). Test both trust states, action selection, wounds, interception, a counterattack and event replay. The invitation, person entry and combat choices read the same style.
+
+## D-298 A departure before the fall
+
+- **Status** Assumed. Resolve the first job before triggering the collapse. Follow a departure. Let a pending check, question or further practical decision take its own turn. Keep the mill as the site of the Awakening. The character need not take a prescribed route.
+- **Scope** Narrator instructions and a [three-branch Table rehearsal](playtests/mill-branches-d298.md). No new event, automatic reading of intent or change to old turns.
