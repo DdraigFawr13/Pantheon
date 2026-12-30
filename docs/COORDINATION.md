@@ -167,7 +167,7 @@ Apply the [Hybrid guidance](CHATGPT.md) on both paths. For the open run, the res
 |---|---|---|---|
 | MF11.S17 | Gameplay and Table | Week, wait and combat explanations tested locally | Original playtest saves unavailable. S18 matched simulations and scripted endings checked. Fresh narrator and original saves remain |
 | MF20.S7 | Coordinator | Hybrid is the approved local default. Previous time cue and full-rest warning added | Check delivery on the next requested play turn. Independent long-run evaluation deferred by owner |
-| No number · Cloud Table | Coordinator | Private preview running, isolated character creation checked | Sixteen turns recorded on play/ddraig-voice. Await the next submitted move |
+| No number · Cloud Table | Coordinator | Private preview running, isolated character creation checked | Public turns on play/ddraig-voice. Follow [scene pacing](CHATGPT.md#where-to-end-a-turn) when resolving moves |
 
 ## D-273 combat feedback
 

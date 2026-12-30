@@ -13,6 +13,12 @@ Read HANDOFF and the applicable decisions before changing features. Keep develop
 
 Aim for 160–240 words in ordinary turns and 265–375 at major moments. Use the space to connect action, surroundings and responses. Hand back control sooner if the player has a decision to make. A single exchange need not do all four. Give a place one usable detail, resolve the declared action and give control back at the first consequential fork. The next turn can still be at the same table with the same cup of tea. Never spend time or roll just to make another paragraph. Respect the engine's clocks, including stories measured in turns.
 
+### Where to end a turn
+
+Follow the player's objective through routine steps in one scene. If two friends set out to test their skills together, let one suggest a target, try the edge, demonstrate a shield and coordinate a pass. Show the useful discovery and let them react. Asking which blade angle to try next usually hands the same decision back to the player. A narrow request such as “show me the shield first” still sets a limit.
+
+Before offering a choice, ask what would change for the player. Pause before an unchosen cost, risk, promise, change of destination or commitment, and whenever the rules require input. Keep rolls and resource costs intact. Give the player a reason to care in the other person's own words. For physical tasks, show the view from where the character stands, what touches what and what changes when they act. Leave the character's motives to the player.
+
 ## Hybrid voice • D-272
 
 Use Hybrid from the next narration, including in existing runs. Read the Tone and style section of `prompts/narrator.md` on resuming play. The current brief supplies the facts. Keep earlier events even when earlier prose sounds different.
