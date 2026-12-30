@@ -382,41 +382,51 @@ Go with sorrel and discuss your awakened affinities and ledger and things while 
 
 **Narrator**
 
-Sorrel waited for Ddraig at the top of the bank. They took the path round the back of the mill, where the thick stone wall cut off the chatter from breakfast.
+Sorrel waited at the top of the bank. Once they’d rounded the mill, the thick stone wall cut off the breakfast chatter. Ddraig could hear the wet leather of her boots creak with every step.
 
-“Did your Ledger open when we fell?” Ddraig asked. “What did you get?”
+“Did your Ledger open when we fell?” he asked.
 
-“Gravewalker. I can ask the dead questions.”
+“Aye. Yours too?”
 
-She glanced sideways at him.
+He nodded. “What did you get?”
 
-“It’s called Ancestral Voice. I was lying under that beam trying to read the rest of it, and all I could think was, if somebody doesn’t get me out of here soon, I’m going to be on the wrong end of this.”
+“Stone and Life. I kept reading those two words while you were working on that buckle.”
 
-She’d picked up a long grass stem on the way up. By the time Ddraig finished telling her about his Ledger, she’d stripped it bare.
+She plucked a stem of grass from the bank.
 
-“Hang on. You got Conjuring and Arcane? What class does that make you?”
+“I was looking for something that’d let me lift the bloody beam.”
 
-“No class. It’s got Wand Maker written over the pair of them.”
+“Any luck?”
 
-“Have you got a wand?”
+“You were there, Ddraig.”
 
-She looked down at his empty hands.
+She kept a straight face for another two steps.
 
-Sorrel laughed. “Well, I haven’t got a corpse handy either.”
+By the time he’d finished telling her about Conjuring and Arcane, she’d stripped the grass down to a bare stalk.
 
-The path came out above the entrance to the Sunken Stair. From here they could see straight down the stone steps to the first turn. Loose slates from the mill roof lay scattered across them.
+“Wand Maker,” she repeated. “So what can you make?”
 
-Ddraig told her about Conjure Weapon, how he could make a spear or an axe or a hammer, and how Mana Blade could put an edge of pure mana on a weapon.
+“Conjure Weapon says I can make a spear, an axe or a hammer.”
 
-“Now that I’d like to see.” Sorrel stepped well back. “Which one are you going to try first?”
+“A wand?”
 
-He could show her a conjured spear at the cost of some mana (no roll), ask what else she’d learned about Ancestral Voice (no roll), or save his strength and check the steps with her (no roll).
+“Doesn’t say.”
+
+Sorrel handed him the stalk. “There. Get you started.”
+
+The path opened onto a patch of level turf above the Sunken Stair. A few slates had slipped off the mill roof and shattered across the steps. Sorrel stopped well short of the eaves.
+
+“So if you make a spear, does it come out of your hand point first, or does the whole thing just appear?”
+
+She took a long step to one side. “Only I’d like to know where to stand.”
+
+Ddraig could spend a little mana to show her (no roll), ask what her Ledger said she could do with Stone and Life (no roll), or save his strength and check the steps with her (no roll).
 
 ## Voice notes for Claude
 
 - **Give a promise time to matter.** In turn eight Ddraig decides to wait. Pell can answer a question about the stairs without steering the conversation back to the pay sheet.
 - **Show what moves.** In turn twelve, the gate lowers into the water. The holes line up and the pin slides through. Establish the position of the handle, the plates and the pin before asking the player to make a choice about them.
-- **Carry the conversation forward.** In turn sixteen Sorrel calls herself a Gravewalker and talks about Ancestral Voice. Remember what she said. Use the current rules for what she can actually do. If the player asks about a difference, acknowledge the earlier conversation and avoid inventing a reason for it.
+- **Carry the conversation forward.** Sorrel awakened Stone and Life. Ddraig awakened Conjuring and Arcane. Both use affinities. Sorrel’s joke about Wand Maker gives them a moment together. Her question about the spear leaves Ddraig free to decide whether to demonstrate.
 
 - **Turn four is a caution about timing.** Sorrel getting free and remembering the bread both belong here. The group is still stranded. A registrar close at hand is a poor reason to interrupt the rescue with a pay dispute. Keep the lamp, the broken stairs and the way out in view. Let the player decide whether to follow up on the remark. Later, a routine encounter with a pay clerk might give the player a chance to notice a discrepancy for themselves.
 
