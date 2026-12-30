@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–22
+Open campaign · ChatGPT Table · Turns 1–23
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -645,6 +645,44 @@ Ddraig heard someone down by the willows scraping the bottom of the porridge pot
 “I’d like to go down there myself,” Sorrel said. “How about you?”
 
 He could offer to go as far as the first bend with her (no roll), suggest they find an experienced Rifter to take them down (no roll), or join the crew for breakfast and give it some thought (no roll).
+
+## Turn 23 · The first bend
+
+**Player**
+
+Offer to go as far as the first bend with Sorrel
+
+**Narrator**
+
+“I’ll go as far as the first bend with you.”
+
+Sorrel was on her feet before Ddraig finished speaking.
+
+“Can I go first?”
+
+He stepped aside. She went down with her left hand trailing along the wall, her fingers dipping into each of the little hollows in turn. Ddraig followed with the point of his spear high above their heads.
+
+At the landing Sorrel turned left and stopped so abruptly he nearly stepped on her heel.
+
+“Oh, you’ve got to come and see this.”
+
+He squeezed in beside her. A short flight of steps led down into a flooded cellar. Morning light came through a hole in the floorboards overhead and lit up the top half of an enormous iron gear standing on edge in the water.
+
+A whole stretch of teeth was missing. Each had fitted into a square socket in the rim, and the empty sockets were just wide enough to take a man’s fist.
+
+“Ddraig. That sack I brought you this morning. What did I have in it?”
+
+He’d had to turn one of the pieces sideways to get the sack to sit flat on the scales. A blunt wedge of iron with a square shank.
+
+“You carried a good bit of that wheel up on your back.”
+
+“And they told me it was scrap.” She leaned forward. “Look how many are left.”
+
+Something swam through the patch of sunlight. A wet brown rat hauled itself onto the hub and vanished into a heap of shredded sacking. The whole heap stirred.
+
+Sorrel eased back beside him. “How many do you reckon are in there?”
+
+From the dry landing they could watch the nest for a while (no roll), head back to ask the crew how they got the iron out (no roll), or take their chances in the flooded cellar (no roll).
 
 ## Voice notes for Claude
 
