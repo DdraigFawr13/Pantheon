@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–21
+Open campaign · ChatGPT Table · Turns 1–22
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -610,7 +610,45 @@ Ddraig could see another problem from up here. At the turn below, the spear woul
 
 They could drag the loose slate off the top steps with the spear (no roll), estimate the width of the landing with the spear for scale (no roll), or head back to breakfast while there was still some left (no roll).
 
+## Turn 22 · The walk back up
+
+**Player**
+
+Drag the loose slate and use the spear as a lever
+
+**Narrator**
+
+“I was thinking of the walk back up,” Sorrel said. “If you got hurt down there, I’d want one arm round you and the other hand in those holds.”
+
+She let the shield go and stood beside Ddraig at the head of the stairs.
+
+“Only that puts you over there, on all that broken slate.”
+
+Looking down, Ddraig could see what she meant. The handholds ran down the wall on his left. On his right, a fan of blue-grey roof tiles lay across the top three steps. A boot set on one of those would slide as easily as a plate across a wet table.
+
+He turned the spear round and raked the loose pieces up onto the grass with the butt. One broad tile stayed put. Its lower end had wedged under a lip of broken stone.
+
+“Here, give me a bit of that.”
+
+Sorrel passed him a thick chunk of slate. He set it beside the trapped tile, worked the spearhead under the free end and rested the shaft across the chunk. When he pushed the butt down, the tile lifted far enough for Sorrel to get both hands round it and pull it clear.
+
+She laid it flat on the grass and sat down on it.
+
+“I’ve carried sacks up there for two years,” she said. “Every time the Rifters come out, I ask them what’s round that first bend. You know what they tell me?”
+
+“What?”
+
+“Mind your back, love. There’s another sack coming.”
+
+Ddraig heard someone down by the willows scraping the bottom of the porridge pot.
+
+“I’d like to go down there myself,” Sorrel said. “How about you?”
+
+He could offer to go as far as the first bend with her (no roll), suggest they find an experienced Rifter to take them down (no roll), or join the crew for breakfast and give it some thought (no roll).
+
 ## Voice notes for Claude
+
+- **Let a shared activity play out.** Turns 17 through 20 show how a single request to try skills together can get split across too many choices. Let the friends improvise, compare results and adjust their footing in one scene. Turn 22 gives control back when Sorrel asks whether Ddraig wants to go with her.
 
 - **Give a promise time to matter.** In turn eight Ddraig decides to wait. Pell can answer a question about the stairs without steering the conversation back to the pay sheet.
 - **Show what moves.** In turn twelve, the gate lowers into the water. The holes line up and the pin slides through. Establish the position of the handle, the plates and the pin before asking the player to make a choice about them.
