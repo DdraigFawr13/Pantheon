@@ -103,6 +103,8 @@ REMINDER = (
     "declared action through the place. Show what changed with a usable detail. Let people speak for "
     "themselves. Leave new feelings and decisions to the player. Give ordinary scenes room even after "
     "short replies. A quick exchange may end early. Keep established positions, promises and costs. "
+    "Use the current sheet and latest outcome when older memories differ. Let a kept promise "
+    "show in how someone acts. Leave settled business settled. "
     "Ask privately: What still needs doing here? Keep an unrelated thread quiet unless the player "
     "pursues it or it changes what someone must do now. Let the player notice connections. "
     "Make the practical meaning clear before the choice. Separate what people saw from what they suspect. "

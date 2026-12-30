@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-301 · Changed obligations
+
+[Two 150-turn histories](playtests/changed-recall-d301.md) cover trust, recovery, a fork and a crowded dossier. A partial return and a pronoun after a named turn also passed. Next check longer campaigns with different builds. Live voice and cost checks remain open.
+
 ## D-300 · Long recall baseline
 
 The [150-turn check](audit/build-plan-d294.md) kept one specific promise available through repeated trimming. Next test changed obligations, injuries and recall after a reload. Live campaign validation remains open.

@@ -96,6 +96,12 @@ def _clause(type_: str, payload: Mapping[str, Any]) -> str | None:
             return f"met {payload['name']}"
         case "hook_registered":
             return str(payload["description"]).rstrip(".")
+        case "deed_remembered" if payload.get("npc") and payload.get("text"):
+            return f"{payload['npc']} remembers: {payload['text'].rstrip('.')}"
+        case "injury_gained":
+            return f"suffered an injury affecting {payload.get('skill') or payload['stat']}"
+        case "injury_cured":
+            return f"recovered from an injury affecting {payload.get('injured_skill') or payload['stat']}"
         case "short_rested":
             return "took a short rest"
         case "time_advanced" if payload.get("span") == "rest":
@@ -116,8 +122,15 @@ def template(events: list[dict[str, Any]], start: int, end: int, max_words: int)
     for event in events:
         if start <= int(event["turn"]) <= end:
             clause = _clause(event["type"], event["payload"])
-            if clause and clause not in clauses:
+            # Repeated state transitions matter. A second injury can undo a recovery.
+            change = event["type"] in {"injury_gained", "injury_cured", "deed_remembered"}
+            if clause and (change or clause not in clauses):
                 clauses.append(clause)
+    # An old obligation must not crowd out the words that settle it at the end.
+    # Drop whole older clauses before cutting a sentence in the middle.
+    used = len(head.split()) + sum(len(c.split()) for c in clauses)
+    while used > max_words and len(clauses) > 1:
+        used -= len(clauses.pop(0).split())
     text = head + ("; ".join(clauses) if clauses else "the story went on") + "."
     words = text.split()
     if len(words) > max_words:
@@ -176,7 +189,9 @@ class Owed:
                 if self.level == "scene"
                 else "at most 150 words over the scene summaries below, the threads that still matter first."
             )
-            + " Numbers only from those turns or the sheet.]"
+            + " Give the latest outcome of any changed promise, injury or relationship. "
+            "Keep who did what and why. Leave the outcome open if the record does. "
+            "Numbers only from those turns or the sheet.]"
         ]
         if self.level == "chapter":
             lines += [f"- {text}" for text in self.scenes]

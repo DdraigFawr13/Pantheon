@@ -2975,3 +2975,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Use a reproducible scripted run to measure the memory available before narration. Track live story quality and actual provider usage separately.
 - **Scope** Disposable harness only. No campaign or runtime changes.
+
+## D-301 Remember how the promise ended
+
+- **Status** Assumed. Keep the latest dated trust change when trimming a person's dossier. Record injuries, recovery and remembered deeds in the fallback summary, preserving repeated changes. Give later outcomes room before cutting an older clause mid-sentence.
+- **Scope** Shared memory and narrator guidance. [Two histories](playtests/changed-recall-d301.md) cover keeping and breaking a promise. No changes to trust values, saved events or older summaries.
