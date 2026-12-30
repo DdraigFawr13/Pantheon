@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–20
+Open campaign · ChatGPT Table · Turns 1–21
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -579,6 +579,36 @@ He raised it clear and Sorrel straightened up. She looked at the bare stalk, the
 “Think you could get us back along that same track? If I have to back up down there, I’d like to know you can stop me before I go over a step.”
 
 Ddraig could guide her back along their tracks (no roll), try the spear at her side so she could see ahead (no roll), or go with her to look over the actual steps (no roll).
+
+## Turn 21 · The porter’s side
+
+**Player**
+
+Look over the steps with Sorrel
+
+**Narrator**
+
+“Let’s have a look at the steps,” Ddraig said.
+
+They walked round to the uphill side of the entrance, well clear of the sagging eaves. From there Ddraig could see down the first flight to a square landing where the stairs turned left under the mill.
+
+Broken slates covered the half nearest the mill wall. Along the other side there was a clear strip just wide enough for a man with a sack on his back.
+
+“That’s my side,” Sorrel said.
+
+“You’ve got a side?”
+
+“Aye. See those little hollows?”
+
+Someone had cut a row of shallow pockets into the stone wall beside the clear strip. Ddraig had taken them for missing mortar until Sorrel slipped her fingers into the top one.
+
+“When you’re coming up with a load, you get a hand in here and haul yourself up the last few steps. By the end of the day I’d pay good money for a few more of these.”
+
+She took her hand out and tried the same reach with the shield up. The rim struck the wall well before her fingers reached the pocket.
+
+Ddraig could see another problem from up here. At the turn below, the spear would have to go nearly upright to get round the corner.
+
+They could drag the loose slate off the top steps with the spear (no roll), estimate the width of the landing with the spear for scale (no roll), or head back to breakfast while there was still some left (no roll).
 
 ## Voice notes for Claude
 
