@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–19
+Open campaign · ChatGPT Table · Turns 1–20
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -543,6 +543,42 @@ Sorrel glanced over her right shoulder at his spear.
 She shifted a little to her left. “Or we try it down this side and I can see for myself.”
 
 Ddraig could guide her forward with the spear over the rim (no roll), try the side with his right arm exposed (no roll), or ask her how the weight felt (no roll).
+
+## Turn 20 · First try
+
+**Player**
+
+Guide her with the spear over the rim
+
+**Narrator**
+
+“See that thistle by the wall?” Ddraig asked. “I’m going to take the flower off it.”
+
+Sorrel had a look over the rim. “I’ll give you two tries.”
+
+She ducked. Ddraig laid the shaft across the top of the shield, just to the right of her head.
+
+“Straight ahead. Little steps.”
+
+He could see the purple tuft between the spear point and the wall. With each step Sorrel took, the rim rose an inch or so and settled again. Out at the far end of the shaft, the point bobbed from the flower to well above it.
+
+“Hold there.”
+
+Sorrel stopped. The point steadied a handspan short of the thistle. Ddraig slid the shaft forward along the stone until the edge touched the stem, then drew it back the way he had with the grass.
+
+The flower dropped neatly into the hollow at the foot of the wall.
+
+“Did you get it?”
+
+“First try.”
+
+“Lift your spear, then. I want to see.”
+
+He raised it clear and Sorrel straightened up. She looked at the bare stalk, then back at the trail their boots had left in the dew.
+
+“Think you could get us back along that same track? If I have to back up down there, I’d like to know you can stop me before I go over a step.”
+
+Ddraig could guide her back along their tracks (no roll), try the spear at her side so she could see ahead (no roll), or go with her to look over the actual steps (no roll).
 
 ## Voice notes for Claude
 
