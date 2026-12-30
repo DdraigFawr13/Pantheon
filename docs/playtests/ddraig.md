@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–23
+Open campaign · ChatGPT Table · Turns 1–24
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -683,6 +683,40 @@ Something swam through the patch of sunlight. A wet brown rat hauled itself onto
 Sorrel eased back beside him. “How many do you reckon are in there?”
 
 From the dry landing they could watch the nest for a while (no roll), head back to ask the crew how they got the iron out (no roll), or take their chances in the flooded cellar (no roll).
+
+## Turn 24 · The Millrace
+
+**Player**
+
+Be bold and go explore the cellar. Tell sorrel to be on guard and have your spear ready to attack any rats you see or other enemies
+
+**Narrator**
+
+“Let’s go and find out. Sorrel, keep an eye on the water. I’ll watch the nest.”
+
+“You said the first bend.”
+
+“I did.”
+
+She grinned. “Glad I kept my mouth shut, then. I was going to ask.”
+
+Ddraig raised the spear upright to get round the corner. Once the point cleared the low arch over the steps, he lowered it towards the heap of sacking and went down into the Millrace.
+
+The water came up to his knees. Cold seeped through the seams of his boots, first at the toes, then all along the soles. Behind him he heard the familiar scrape of Sorrel’s stone shield against the wall.
+
+From the landing he’d seen only the one great gear. Down here he could see a whole row of smaller ones lying broken along the right wall. On the left, water spurted through the seams of an old wooden sluice gate. The jets shot straight across the mouth of a narrow passage. If that gate went up, the passage would flood.
+
+“Ddraig. Look at the tip of your spear.”
+
+A strip of sackcloth trailed from the sun-warmed nest on the hub. The tip of his spear had snagged it. As he lifted it free, a set of yellow teeth closed on the other end.
+
+The rat backed out of the nest, hauling on the cloth. It was the size of a sheepdog. Ddraig could see the pink seams where its ears had been torn to ribbons.
+
+“Another one,” Sorrel said. “Coming round your right.”
+
+A second brown head cut through the water between the broken gears and the stairs. Ddraig still had the first rat within reach. The other was swimming straight for his way out.
+
+He could thrust at the torn-eared rat (Agility +4), use Mana Blade against the swimmer (Intellect +6), brace the spear across his body to guard (Vigor +3), or fall back up the steps (Agility +3).
 
 ## Voice notes for Claude
 
