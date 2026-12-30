@@ -195,7 +195,7 @@ _HELP = (
     "week (what a week in this town could be spent on) · week <pick>; <pick> (spend it, such as "
     "week train lore; work)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
-    "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
+    "/companion part (or strike, cover, tend, back, combine, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
     "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "

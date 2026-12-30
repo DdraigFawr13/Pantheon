@@ -57,6 +57,71 @@ def _rules(data: GameData) -> Companions:
 
 
 _STONE_LIFE = "stone_life"
+_PAIRS = {frozenset(key.split("_")): key for key in (_STONE_LIFE, "wind_growth", "iron_light")}
+
+
+def _paired_style(data: GameData, key: str) -> CompanionStyle:
+    if key == _STONE_LIFE:
+        return _stone_life(data)
+    styles = _rules(data).styles
+    blade, shield, mender = styles["blade"], styles["shield"], styles["mender"]
+    strike = blade.acts["strike"]
+    if key == "wind_growth":
+        return CompanionStyle(
+            label="Wind and Growth",
+            hits=blade.hits,
+            fights="strike with Wind or bind wounds with Growth",
+            acts={
+                "strike": CompanionAct(
+                    hit=strike.hit,
+                    draw=0,
+                    button="Wind · Strike",
+                    next="drives a gust at your target without drawing a blow",
+                ),
+                "tend": CompanionAct(
+                    heal=mender.acts["tend"].heal,
+                    draw=mender.acts["tend"].draw,
+                    button="Growth · Bind wounds",
+                    next="binds your wounds with living fibres instead of attacking",
+                ),
+                "back": blade.acts["back"],
+            },
+        )
+    return CompanionStyle(
+        label="Iron and Light",
+        hits=shield.hits,
+        fights="intercept blows with Iron or attack with Light",
+        acts={
+            "cover": CompanionAct(
+                draw=shield.acts["cover"].draw,
+                button="Iron · Guard",
+                next="braces an iron guard to take blows in your place",
+            ),
+            "strike": CompanionAct(
+                hit=strike.hit,
+                draw=0,
+                button="Light · Strike",
+                next="aims a flash at your target without intercepting blows",
+            ),
+            "back": shield.acts["back"],
+        },
+    )
+
+
+def _combined(style: CompanionStyle) -> CompanionAct:
+    """Split attention between the two signature actions. Use their existing rates."""
+    heal = style.acts["tend"].heal // 2 if "tend" in style.acts else 0
+    draw = style.acts["cover"].draw // 2 if "cover" in style.acts else 0
+    hit = 0 if heal and draw else style.acts["strike"].hit // 2
+    if not hit:
+        effect = f"shields you while mending up to {heal}% of your maximum HP"
+    elif heal:
+        effect = f"aims a less accurate gust while mending up to {heal}% of your maximum HP"
+    else:
+        effect = "risks a less accurate flash of light from behind an iron guard"
+    if draw:
+        effect += f". {draw}% chance to take a blow for you"
+    return CompanionAct(heal=heal, draw=draw, hit=hit, button="Combine", next=effect)
 
 
 def _stone_life(data: GameData) -> CompanionStyle:
@@ -89,8 +154,8 @@ def _stone_life(data: GameData) -> CompanionStyle:
 
 def style_of(data: GameData, style: str) -> CompanionStyle:
     """A person's style or a beast's way."""
-    if style == _STONE_LIFE:
-        return _stone_life(data)
+    if style in _PAIRS.values():
+        return _paired_style(data, style)
     known: list[tuple[str, CompanionStyle]] = [*_rules(data).styles.items(), *_rules(data).ways.items()]
     found = next((s for name, s in known if name == style), None)
     if found is None:
@@ -98,11 +163,21 @@ def style_of(data: GameData, style: str) -> CompanionStyle:
     return found
 
 
-def _act_of(data: GameData, style: str, act: str) -> CompanionAct:
-    rule = next((a for name, a in style_of(data, style).acts.items() if name == act), None)
-    if rule is None:
-        raise Rejected(f"{style_of(data, style).label} can {', '.join(style_of(data, style).acts)}")
-    return rule
+def _orders(style: CompanionStyle, ally: Ally) -> dict[str, CompanionAct]:
+    orders: dict[str, CompanionAct] = {}
+    for name, rule in style.acts.items():
+        orders[name] = rule
+    if ally.trusted and ally.style in _PAIRS.values():
+        orders["combine"] = _combined(style)
+    return orders
+
+
+def _act_of(data: GameData, ally: Ally, act: str) -> CompanionAct:
+    style = style_of(data, ally.style)
+    orders = _orders(style, ally)
+    if act not in orders:
+        raise Rejected(f"{style.label} can {', '.join(orders)}")
+    return orders[act]
 
 
 def _person(state: GameState, npc: str) -> Npc:
@@ -208,10 +283,11 @@ def offer(
     card = written.card_of(sim.rules.data, person)
     style = card.style if card is not None else style  # Someone written in advance fights as they do.
     rival = sim.rules.data.rival
-    if rival and person.id == rival.id and set(state.rival_affinities) == {"stone", "life"}:
-        style = _STONE_LIFE
-    elif style == _STONE_LIFE:
-        raise Rejected("Stone and Life requires the matching survivor")
+    pair = _PAIRS.get(frozenset(state.rival_affinities))
+    if rival and person.id == rival.id and pair:
+        style = pair
+    elif style in _PAIRS.values():
+        raise Rejected("This style requires the matching survivor")
     label = style_of(sim.rules.data, style).label
     if state.companion_offer is not None or state.beast_offer is not None:
         raise Rejected("an offer to come along is already open")
@@ -369,7 +445,7 @@ def check_order(sim: Simulation, act: str) -> Ally:
         raise Rejected("no companion is in a fight")
     if not fight.ally.hits_left:
         raise Rejected(f"{fight.ally.name} is down")
-    _act_of(sim.rules.data, fight.ally.style, act)
+    _act_of(sim.rules.data, fight.ally, act)
     return fight.ally
 
 
@@ -399,7 +475,7 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     if fight is None or ally is None:
         return [], []
     rules = _rules(sim.rules.data)
-    chance = _act_of(sim.rules.data, ally.style, ally.act).draw
+    chance = _act_of(sim.rules.data, ally, ally.act).draw
     guarded, held = ally.guarded, effects.holding(fight, companion=True) is not None
     shade_ready, stood, spared = shade_for_ally(sim), False, []
     for foe in hitters if chance else ():
@@ -539,7 +615,7 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     if fight is None or fight.ally is None or not fight.ally.hits_left:
         return
     ally = fight.ally
-    rule = _act_of(sim.rules.data, ally.style, ally.act)
+    rule = _act_of(sim.rules.data, ally, ally.act)
     if rule.heal and state.mendable and not state.downed:
         size = talents.part_less(
             state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100), healing=True
@@ -828,7 +904,7 @@ def lines(state: GameState, data: GameData) -> list[str]:
     if person is not None:
         out += _person_lines(state, data, person, held)
     if ally is not None:
-        does = _act_of(data, ally.style, ally.act).next
+        does = _act_of(data, ally, ally.act).next
         out.append(
             f"In the fight {ally.name} "
             + (f"{does}; {ally.hits_left} hits left." if ally.hits_left else "is down.")
@@ -841,6 +917,13 @@ def _person_lines(state: GameState, data: GameData, person: Npc, held: Companion
         f"With you: {person.name}, {person.disposition}, {style_of(data, held.style).label}, "
         f"{shape(state, person.hurt_until)}. They are present and see what the character does."
     ]
+    if held.style in _PAIRS.values() and state.fight and state.fight.ally:
+        ally = state.fight.ally
+        if ally.trusted and ally.hits_left:
+            out.append(
+                "Only on the player's order, Combine splits attention across both affinities. "
+                "Use the engine's results for each effect."
+            )
     cares, cannot_stand = _value_words(data, person)
     if cares:
         out.append(
@@ -869,16 +952,17 @@ def fight_card(state: GameState, data: GameData) -> dict[str, Any] | None:
         return None
     style = style_of(data, ally.style)
     left = ally.hits_left
-    label = style.label if ally.style == _STONE_LIFE else style.label.split(" ")[-1]
+    orders = _orders(style, ally)
+    label = style.label if ally.style in _PAIRS.values() else style.label.split(" ")[-1]
     return {
         "name": ally.name,
         "style": f"{label} · with you",
         "hits_left": left,
         "state": f"{left} hit{'' if left == 1 else 's'} left" if left else "down",
-        "next": style.acts[ally.act].next if left else "",  # type: ignore[index]
+        "next": orders[ally.act].next if left else "",
         "orders": [
             {"id": name, "label": rule.button, "next": rule.next, "on": name == ally.act}
-            for name, rule in style.acts.items()
+            for name, rule in orders.items()
         ]
         if left and not state.downed
         else [],
@@ -893,6 +977,14 @@ def person_card(state: GameState, data: GameData, person: Npc) -> list[list[str]
     style = style_of(data, held.style)
     now = shape(state, person.hurt_until)
     rows = [["Fights as", f"{style.label}: {style.fights}"], ["Shape", now[:1].upper() + now[1:]]]
+    if held.style in _PAIRS.values():
+        rows.append(
+            [
+                "Trusted",
+                "Combine both affinities in one exchange at reduced strength. "
+                "Available in fights started while Trusted.",
+            ]
+        )
     cares, cannot_stand = _value_words(data, person)
     if cares:
         rows += [["Cares about", cares], ["Can't stand", cannot_stand]]

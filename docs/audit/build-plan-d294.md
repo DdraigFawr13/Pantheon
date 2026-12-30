@@ -38,3 +38,5 @@ Build 3 began with the [Stone and Life rehearsal](../playtests/stone-life-d296.m
 ### Branch verification
 
 The full local run reached 95.10% coverage and identified three outdated test setups. The Table test now supplies the pending message and checks the note acknowledgement. The opening attack supplies a combat menu and the returning hook carries its required action. All 27 tests in those files passed after correction. A combined 342-test selection, including those files, passed. All 93 separate combat kit tests passed. The full suite has not been repeated since those corrections.
+
+Build 3 now covers all three starting rival pairs and the Trusted order. [The 650-fight trial](../playtests/paired-orders-d297.md) also starts the Build 4 comparison. Test live order changes and later relationship scenes before treating campaign pacing as verified.

@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-297 · Paired orders
+
+[Three companion styles and the Trusted choice](playtests/paired-orders-d297.md) passed the matched fight trial. Continue Build 4 with the opening branches and compare objectives, retreat and recovery. Keep the live Build 2 and 3 checks open.
+
 ## D-295 and D-296 · Current work
 
 The evaluation report now flags close wording for review. [Stone and Life](playtests/stone-life-d296.md) introduces separate guard and healing orders. Next check other pairs, progression and generated companion scenes. Keep the remaining Build 2 live checks open.

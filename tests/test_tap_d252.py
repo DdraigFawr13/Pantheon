@@ -75,6 +75,7 @@ FORMS: dict[str, list[list[str]]] = {
         ["ready", "--", "tree_road"],
     ],
     "move: --I run; then I hide": [["begin", "--", "--I run; then I hide"]],
+    "move: I wait; companion: combine": [["begin", "--companion", "combine", "--", "I wait"]],
     "move: I wait; companion: cover": [["begin", "--companion", "cover", "--", "I wait"]],
     "move: 1. I light the lamp 2. I read": [["begin", "--", "1. I light the lamp 2. I read"]],
     "go": [["go"]],

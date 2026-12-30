@@ -2955,3 +2955,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 - **Status** Assumed. When an affinity rival with Stone and Life offers to join, show a combined style. Preserve the player's refusal and the normal relationship checks. The player can order cover, healing, a strike or holding back. A choice lasts until changed or combat ends.
 - **Tradeoff** Use the mender's hit capacity. Stone takes the shield's chance of drawing a blow. Life uses the mender's healing and exposure. Neither performs a simultaneous attack. Standard healing limits and injury rules still apply. No new spell on the player's sheet or extra mana pool.
 - **Continuity** A missing rival has no separate arrival or travel rumour. A present companion can still have a rival scene that fits the situation. A saved style is read as recorded. Further affinity pairs and a growth choice remain open.
+
+## D-297 Trust and paired orders
+
+- **Status** Assumed. Wind and Growth and Iron and Light use distinct orders on new rival invitations. Keep previously recorded styles. A Trusted affinity companion can combine their two signature duties at reduced base rates. Fight-start trust governs eligibility throughout an exchange and on reload. No extra action, player mana charge or automatic recruitment.
+- **Evidence** [Paired orders](playtests/paired-orders-d297.md). Test both trust states, action selection, wounds, interception, a counterattack and event replay. The invitation, person entry and combat choices read the same style.
