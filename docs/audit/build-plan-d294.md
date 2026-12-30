@@ -32,3 +32,5 @@ Verification included 335 passing narrator, session and Table tests and a separa
 Build 2 paired checks passed locally for ten offered actions across five stat scores. After a stat drop, the direct selection and its explicitly linked paraphrase agreed on preview timing, modifier and odds. D-259 allows an additional warning on a typed move. This tests the engine once the action is identified. Independent narrator interpretation across different builds remains open.
 
 Build 2 disclosure checks passed for ten synthetic facts across narration, nested hook data and summaries. Exact copies fail, substantial reordered wording prompts review, permitted uses and unrelated controls pass. Tests include release timing and report redaction. This is a lexical check. Keep independent semantic review, remote access controls and a real restore exercise open.
+
+Build 3 began with the [Stone and Life rehearsal](../playtests/stone-life-d296.md). Check the remaining pairs and progression before making a general claim about affinity companions. A combined style has one active order. Injured and missing companions keep their status when rival scenes come due.

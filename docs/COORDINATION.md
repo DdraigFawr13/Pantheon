@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-295 and D-296 · Current work
+
+The evaluation report now flags close wording for review. [Stone and Life](playtests/stone-life-d296.md) introduces separate guard and healing orders. Next check other pairs, progression and generated companion scenes. Keep the remaining Build 2 live checks open.
+
 ## Active sequence · D-294
 
 Follow the [six-build audit plan](audit/build-plan-d294.md) one build at a time. Use the consolidation rows below for the corresponding tasks and checks. Three optional static illustrations are available in docs/play/assets. Keep generation out of the turn loop. Build 1 covers provider failure and interrupted Table saves. Build 2 begins with backup recovery and stale writes, then paired rulings and disclosure checks.

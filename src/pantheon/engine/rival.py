@@ -82,10 +82,18 @@ def _holds(state: GameState, when: str) -> bool:
     return state.level >= int(when.removeprefix("level_"))
 
 
+def unavailable(state: GameState, rival: Rival) -> bool:
+    """A missing companion cannot appear in a rival scene or resume travelling in rumours."""
+    held = state.companion
+    if held and held.npc == rival.id and held.search_until is not None:
+        return True
+    return any(n.id == rival.id and n.away for n in state.npcs)
+
+
 def due_scene(state: GameState, data: GameData) -> RivalScene | None:
     """The first scene not yet played whose condition holds, outside fights; one at a time, in order."""
     rival = rival_of(data, state)
-    if rival is None or state.fight is not None:
+    if rival is None or state.fight is not None or unavailable(state, rival):
         return None
     for scene in rival.scenes:
         if scene.id not in state.beats:
@@ -123,7 +131,7 @@ def rumour(sim: Simulation) -> None:
     they are with the character there is none: it would put them elsewhere (MF11.S16)."""
     state, data = sim.state, sim.rules.data
     rival = rival_of(data, state)
-    if rival is None or not rival.rumours:
+    if rival is None or not rival.rumours or unavailable(state, rival):
         return
     last = state.rival_rumour_day if state.rival_rumour_day is not None else 0
     if state.day - last < rival.rumour_every_days or _beside(sim, rival):

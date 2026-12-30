@@ -56,8 +56,41 @@ def _rules(data: GameData) -> Companions:
     return data.companions
 
 
+_STONE_LIFE = "stone_life"
+
+
+def _stone_life(data: GameData) -> CompanionStyle:
+    """An affinity survivor trades the mender's simultaneous attack for a choice of duties."""
+    styles = _rules(data).styles
+    mender = styles["mender"]
+    cover = styles["shield"].acts["cover"]
+    tend = mender.acts["tend"]
+    return CompanionStyle(
+        label="Stone and Life",
+        hits=mender.hits,
+        fights="draw blows with Stone or heal with Life, one duty per exchange",
+        acts={
+            "cover": CompanionAct(
+                draw=cover.draw,
+                button="Stone · Cover me",
+                next=f"steps in behind a stone shield. {cover.draw}% chance to take a blow meant for you",
+            ),
+            "tend": CompanionAct(
+                draw=tend.draw,
+                heal=tend.heal,
+                button="Life · Mend me",
+                next=f"heals up to {tend.heal}% of your maximum HP. {tend.draw}% chance to draw a blow",
+            ),
+            "strike": mender.acts["strike"],
+            "back": mender.acts["back"],
+        },
+    )
+
+
 def style_of(data: GameData, style: str) -> CompanionStyle:
     """A person's style or a beast's way."""
+    if style == _STONE_LIFE:
+        return _stone_life(data)
     known: list[tuple[str, CompanionStyle]] = [*_rules(data).styles.items(), *_rules(data).ways.items()]
     found = next((s for name, s in known if name == style), None)
     if found is None:
@@ -174,6 +207,11 @@ def offer(
         return {"npc": person.name, "note": "Their values are recorded."}
     card = written.card_of(sim.rules.data, person)
     style = card.style if card is not None else style  # Someone written in advance fights as they do.
+    rival = sim.rules.data.rival
+    if rival and person.id == rival.id and set(state.rival_affinities) == {"stone", "life"}:
+        style = _STONE_LIFE
+    elif style == _STONE_LIFE:
+        raise Rejected("Stone and Life requires the matching survivor")
     label = style_of(sim.rules.data, style).label
     if state.companion_offer is not None or state.beast_offer is not None:
         raise Rejected("an offer to come along is already open")
@@ -831,9 +869,10 @@ def fight_card(state: GameState, data: GameData) -> dict[str, Any] | None:
         return None
     style = style_of(data, ally.style)
     left = ally.hits_left
+    label = style.label if ally.style == _STONE_LIFE else style.label.split(" ")[-1]
     return {
         "name": ally.name,
-        "style": f"{style.label.split(' ')[-1]} · with you",
+        "style": f"{label} · with you",
         "hits_left": left,
         "state": f"{left} hit{'' if left == 1 else 's'} left" if left else "down",
         "next": style.acts[ally.act].next if left else "",  # type: ignore[index]

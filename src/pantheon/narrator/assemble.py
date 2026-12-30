@@ -498,7 +498,7 @@ def _trust_lines(state: GameState, data: GameData) -> list[str]:
 def _rival_lines(state: GameState, data: GameData) -> list[str]:
     """The rival's card and a due scene (D-124). Their Level is engine data and may be told."""
     found = rival.rival_of(data, state)
-    if found is None:
+    if found is None or rival.unavailable(state, found):
         return []
     classes = {c.id: c.name for c in data.classes}
     gods = {g.id: g.name for g in data.gods}
@@ -509,6 +509,11 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
         f"talks {found.voice}; wants {found.wants}. "
         f"They cannot be brought down before Tier {found.protected_below_tier}."
     ]
+    if state.companion and state.companion.npc == found.id:
+        lines.append(
+            f"{found.name} is already travelling with you. Start from what they are doing now. "
+            "Keep injuries and position. Defer any scene that needs a separate arrival."
+        )
     waits = state.story_holds  # A written story under way goes first (D-236).
     scene = None if waits else rival.due_scene(state, data)
     if scene is not None:

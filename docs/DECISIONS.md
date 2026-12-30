@@ -2949,3 +2949,9 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Keep exact hidden lines as failures. Ask for review when at least five distinct content words and three quarters of a protected line's content words occur in one sentence. Show only the turn and surface. A later release leaves the timing of an older summary uncertain.
 - **Limits** This local check cannot infer arbitrary synonyms or implication. It can flag harmless overlap. Withhold close matches in an exported evaluation transcript even after a later release. The campaign itself and normal chapter export remain untouched.
+
+## D-296 Stone and Life at the Table
+
+- **Status** Assumed. When an affinity rival with Stone and Life offers to join, show a combined style. Preserve the player's refusal and the normal relationship checks. The player can order cover, healing, a strike or holding back. A choice lasts until changed or combat ends.
+- **Tradeoff** Use the mender's hit capacity. Stone takes the shield's chance of drawing a blow. Life uses the mender's healing and exposure. Neither performs a simultaneous attack. Standard healing limits and injury rules still apply. No new spell on the player's sheet or extra mana pool.
+- **Continuity** A missing rival has no separate arrival or travel rumour. A present companion can still have a rival scene that fits the situation. A saved style is read as recorded. Further affinity pairs and a growth choice remain open.
