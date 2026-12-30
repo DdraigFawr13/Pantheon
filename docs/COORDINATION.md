@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-300 · Long recall baseline
+
+The [150-turn check](audit/build-plan-d294.md) kept one specific promise available through repeated trimming. Next test changed obligations, injuries and recall after a reload. Live campaign validation remains open.
+
 ## D-299 · Consecutive encounters
 
 The GM now sees the unfinished local aim during combat and the confirmed exit afterward. [Recovery trials and a slipway example](playtests/road-d299.md) cover surrender, retreat and victory. Carry live objectives and spending into the longer campaign checks.

@@ -2970,3 +2970,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Remind the GM of the prior local need when it still matters. Honor a confirmed exit and leave any unresolved rescue, bargain or departure to the player.
 - **Scope** Shared narration guidance and [matched encounters](playtests/road-d299.md). Keep existing combat, rewards and recovery rules.
+
+## D-300 Long recall baseline
+
+- **Status** Assumed. Use a reproducible scripted run to measure the memory available before narration. Track live story quality and actual provider usage separately.
+- **Scope** Disposable harness only. No campaign or runtime changes.

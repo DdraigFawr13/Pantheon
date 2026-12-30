@@ -44,3 +44,7 @@ Build 3 now covers all three starting rival pairs and the Trusted order. [The 65
 Build 4 opening check — [three routes](../playtests/mill-branches-d298.md) survived a reload and a second move. This is a scripted check. Freeform departures, relationship changes and pacing still need live observation.
 
 Build 4 continued with [525 paired follow-ups](../playtests/road-d299.md) covering recovery, retreat, negotiation and two attack routines through early Tier 2. The shared narrator now distinguishes a chance to act from a completed objective. Optimized play, purchases and live pacing remain open.
+
+Build 5 baseline. Run `python -m scripts.long_recall` to exercise 150 disposable turns with deliberately long prose. At turns 60, 100 and 150 a question naming Marrow and the rope brought up his dossier and exactly one copy of the turn 3 promise. The recent conversation contained no answer. The run trimmed 119 turns and peaked at 19,107 estimated message tokens, excluding system text and tools. Scripted answers and summaries isolate the memory system. This leaves all three live campaigns, changing obligations, voice, provider usage and cost open.
+
+The main suite rerun during D-299 passed 10,441 tests with one skip and 95.53% coverage. Later additions were checked separately in a 59-test selection, followed by five combat checks after the final wording adjustment. The 150-turn baseline also passed separately.
