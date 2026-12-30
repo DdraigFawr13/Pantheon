@@ -30,3 +30,5 @@ A disposable database backup restored the state and dice, then produced the same
 Verification included 335 passing narrator, session and Table tests and a separate 56-test recovery and save run. The runs overlap. Package type checks and lint on the edited Python files passed. No deployment or live campaign edits.
 
 Build 2 paired checks passed locally for ten offered actions across five stat scores. After a stat drop, the direct selection and its explicitly linked paraphrase agreed on preview timing, modifier and odds. D-259 allows an additional warning on a typed move. This tests the engine once the action is identified. Independent narrator interpretation across different builds remains open.
+
+Build 2 disclosure checks passed for ten synthetic facts across narration, nested hook data and summaries. Exact copies fail, substantial reordered wording prompts review, permitted uses and unrelated controls pass. Tests include release timing and report redaction. This is a lexical check. Keep independent semantic review, remote access controls and a real restore exercise open.

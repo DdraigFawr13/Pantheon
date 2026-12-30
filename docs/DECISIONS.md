@@ -2944,3 +2944,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 - **Status** Assumed from the audit follow-up. Apply NAR-07 when the automatic narrator loses the scribe after drafting prose. Keep accepted events and dice. Withhold the draft, including its unconfirmed promises, from the saved turn. Use the existing engine fallback. If changes exist without a check, direct the player to the Ledger without exposing private events.
 - **Tradeoff** This sacrifices even accurate draft text during a provider outage. A completed response with a missing or rejected effect still needs a separate consistency check. The session Table retains its existing pending command and atomic save behavior.
 - **Evidence** [Audit build plan](audit/build-plan-d294.md). Compare uninterrupted and interrupted saves using the same pending roll, a reward, a wound and a rejected grant. Keep verification separate from the player's campaign.
+
+## D-295 Close wording in evaluation reports
+
+- **Status** Assumed. Keep exact hidden lines as failures. Ask for review when at least five distinct content words and three quarters of a protected line's content words occur in one sentence. Show only the turn and surface. A later release leaves the timing of an older summary uncertain.
+- **Limits** This local check cannot infer arbitrary synonyms or implication. It can flag harmless overlap. Withhold close matches in an exported evaluation transcript even after a later release. The campaign itself and normal chapter export remain untouched.
