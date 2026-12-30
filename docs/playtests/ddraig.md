@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–17
+Open campaign · ChatGPT Table · Turns 1–18
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -457,6 +457,48 @@ Sorrel looked up the path again. “Want to see which edge cuts first?”
 She’d picked a second stem of grass. This time she left the seed head on.
 
 Ddraig could have her lay the stem across the nick (no roll), take a turn keeping watch while Sorrel tried her magic (no roll), or spend more mana to see how a hammer balanced in his hand (no roll).
+
+## Turn 18 · The grass test
+
+**Player**
+
+Lay the stem across the blade and see what cuts first. See what you can learn from that then ask about her magic and spells
+
+**Narrator**
+
+Ddraig took the grass from Sorrel and turned the spear so the nick faced upwards. He laid the stem across it, with the heavy seed head hanging over the far side.
+
+The stem bent under its own weight. For a moment he could see a little green elbow dipping into the nick.
+
+“Give it a pull,” Sorrel whispered.
+
+He drew the stem towards him. The seed head dropped between his boots.
+
+There was still daylight between the cut end and the bottom of the nick. The blue edge had done the cutting, and it had taken barely a twitch of his fingers once he’d started drawing the stem along it.
+
+“I’d have tried chopping with it,” Sorrel said.
+
+“So would I.”
+
+Ddraig took her place at the corner. The path was clear.
+
+“What about you? What spells did you get?”
+
+“I can make a stone shield. And with Life I can mend a wound on somebody else.”
+
+“Could you do that from behind the shield?”
+
+“I’d have to stop covering you to see to the wound. So if we ever get in a scrap together, do me a favour and get behind me before you get hurt.”
+
+She looked him up and down.
+
+“How tall are you?”
+
+“Why?”
+
+“Because I’d like to know how much of you I can fit behind this thing.”
+
+Ddraig could stand back and see the shield first (no roll), try reaching past it with the spear while Sorrel covered him (no roll), or ask how she’d know when it was safe to switch to healing (no roll).
 
 ## Voice notes for Claude
 
