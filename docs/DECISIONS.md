@@ -2980,3 +2980,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Keep the latest dated trust change when trimming a person's dossier. Record injuries, recovery and remembered deeds in the fallback summary, preserving repeated changes. Give later outcomes room before cutting an older clause mid-sentence.
 - **Scope** Shared memory and narrator guidance. [Two histories](playtests/changed-recall-d301.md) cover keeping and breaking a promise. No changes to trust values, saved events or older summaries.
+
+## D-302 Keep a returning opponent's identity
+
+- **Status** Assumed. Use stable names for returning people and recognizable details for distinct opponents. A repeat settlement gets a reminder to honor D-189. No change to XP, loot or existing names.
+- **Scope** Shared referee and scribe guidance, settlement narration and [three scripted routes](playtests/campaign-recall-d302.md). Identity still relies on the name recorded by the GM.

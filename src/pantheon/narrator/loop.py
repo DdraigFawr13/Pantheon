@@ -110,7 +110,9 @@ REFEREE_PROMPT = (
     "If the player studies a creature (reading up, asking a hunter, following tracks), call request_check "
     "with study naming it. If the player strikes, shoots or casts at somebody who can fight back, or dares, "
     "shoves or challenges a foe who would answer it with a fight, call start_fight now with the foes who are "
-    "there; that is never a Presence check, and the blow itself is asked for next. If the action does "
+    "there; that is never a Presence check, and the blow itself is asked for next. "
+    "Keep the same name for the same person. Give distinct opponents distinct names or visible "
+    "descriptions, since settlement XP is tracked by name. If the action does "
     "the next step of a held job (the Due list says which check it needs), call request_check with job set "
     "to its id. If the player asks a known person for something they could refuse (a favour, a secret, a "
     "better deal) and it matters, call request_check with asks naming them. If the action names a "
@@ -315,6 +317,8 @@ SCRIBE_PROMPT = (
     "end_fight only if the story ends one early (got_away: true if the foe slips off unsettled), never "
     "because the player is winning a foe over: that is the fight move settle, which pays; "
     "the engine sets all fight damage, and searches won fights itself. "
+    "Settlement XP pays once per person by name. Reuse a returning person's exact name. "
+    "Distinguish different people by established details, such as guard with the split shield. "
     "grant_loot when a passed check opened a stash (cache:<what>). "
     "At a rift's place, enter_rift to go down; inside, fights use the "
     "floor's foe kinds (kind), foes_per_fight of them, clear_floor once its fight is won, descend from a "
@@ -477,6 +481,11 @@ def scene_notes(sim: Simulation) -> str:
             if event["left"]
             else "alive and out of this fight. Show how they yield and what they protect."
         )
+        if event.get("again"):
+            result += (
+                " This name has yielded before. There is no repeat settlement XP. "
+                "Use only established history when showing recognition."
+            )
         if not event["left"] and sim.state.fight and sim.state.fight.standing:
             result += " The fight continues. Show the nearest remaining threat."
         notes.append(f"[Settlement for {event['name']}: {result} Leave the player's response open.]")

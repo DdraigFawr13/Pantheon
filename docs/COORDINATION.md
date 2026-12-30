@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-302 · Progression and memory
+
+[Three 260-turn routes](playtests/campaign-recall-d302.md) reached Tier 2 and passed 47 reloads. A repeated generic opponent name blocked settlement XP in a control. The GM now gets identity guidance. An extra paid work route added 14 reloads and a net 1,322 copper over eight work weeks. Check paid quests before adjusting rewards. Live campaigns and Android timing remain open.
+
 ## D-301 · Changed obligations
 
 [Two 150-turn histories](playtests/changed-recall-d301.md) cover trust, recovery, a fork and a crowded dossier. A partial return and a pronoun after a named turn also passed. Next check longer campaigns with different builds. Live voice and cost checks remain open.
