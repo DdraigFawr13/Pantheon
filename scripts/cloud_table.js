@@ -64,16 +64,20 @@
   const banner = document.createElement("div");
   banner.style.cssText = "position:sticky;top:0;z-index:9999;text-align:center;padding:9px;background:#173832;color:#fff7df;font:15px system-ui";
   banner.hidden = true;
+  banner.setAttribute?.("role", "status");
   document.body.prepend(banner);
+  const warning = "Move interrupted. Ask ChatGPT to check your last move before sending another.";
+  let reviewing = false;
   const show = s => {
+    reviewing = Boolean(s.check_move);
     banner.hidden = !s.check_move;
-    if (s.check_move) banner.textContent = "Move interrupted. Ask ChatGPT to check your last move before sending another.";
+    if (reviewing) banner.textContent = warning;
     version = s.version;
   };
   // A validator belongs to one subscription. Explicit refresh always reads the full screen.
   const readScreen = async tag => {
     const headers = tag ? {"If-None-Match":tag} : {};
-    const response = await fetch("/screen", {headers, cache:"no-store"});
+    const response = await fetch("/screen", {headers, cache:"no-store", signal:AbortSignal.timeout(10000)});
     if (tag && response.status === 304) return null;
     if (!response.ok) throw Error();
     const screen = await response.json();
@@ -115,7 +119,7 @@
             if (stopped) return;
             if (displayed === before) {
               banner.hidden=false;
-              banner.textContent="Reconnecting to the Table…";
+              banner.textContent=(reviewing ? warning + " " : "") + "Reconnecting to the Table…";
               displayed=undefined;
             }
           }

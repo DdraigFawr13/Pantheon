@@ -123,7 +123,10 @@ def test_d240_the_page_sends_an_idea_as_the_skill_reads_it() -> None:
     waits = 'if (held || screen.preview) return el("div", "first", "First answer what waits below.");'
     middle = "if (screen.in_progress) return null;"
     assert -1 < button.index(off) < button.index(waits) < button.index(middle) < button.index('"Do this"')
-    assert '"button.go, .dothis, #ownBtn, #due .confirm"' in html  # Locked while a move is on its way.
+    # All move controls must share the lock, including both preview decisions.
+    assert '"button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]"' in _page_function(
+        html, "status"
+    )
 
 
 def test_d240_the_card_stands_below_the_scene_and_opens_nothing() -> None:

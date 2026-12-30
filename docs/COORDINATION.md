@@ -2,6 +2,10 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-305 · Interrupted moves
+
+[Phone-width recovery](playtests/table-recovery-d305.md) covers stalled reads, review holds, reloads and preview controls. Follow [the private review procedure](CHATGPT.md) for a real interruption. Continue Build 6 with actual device observations and cross-platform handoffs when available.
+
 ## D-304 · Testing and Table performance
 
 Start with the [testing guide](TESTING.md) for regression commands, simulation scope and live checks. The timing report accepts three anonymous CSV fields. Android sampling, cross-platform handoff checks and live campaigns are still open. Keep the owner's campaign isolated.

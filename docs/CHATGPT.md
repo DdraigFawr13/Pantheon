@@ -65,6 +65,8 @@ The preview runs `scripts/cloud_table.py` on port 3000. It has a separate single
 
 The preview server and page must both load the updated code for move IDs. Refresh any old tab before play. The local receipt journal stays with the single Cloud directory. A saved turn still needs a chat request for narration.
 
+A held move takes priority over the usual “Continue my turn” prompt. While the screen requests review, the player should ask ChatGPT to check the interrupted move. A connection retry reads the screen again and never resends the move. If both notices appear, keep the hold until review is complete.
+
 If an interruption is reported, stop the preview writer. Run `.venv/bin/python scripts/cloud_table.py inspect` privately. Compare the pending turn, committed history, current screen and latest session output. If still uncertain, keep the hold. After confirming the result, refresh the public screen from Session, then run `.venv/bin/python scripts/cloud_table.py reconcile ID applied` for a move already taken or `reconcile ID refused` for a confirmed refusal. Restart the preview. Reconciliation records only the inspected outcome. Never rerun the tap to find out.
 
 For an explicit export request, use `.venv/bin/pantheon chronicle --db data/cloud/game.db --format novel --out PATH` in the private workspace. Check the active timeline and preview the cleaned prose before giving the player the requested Markdown. Keep the database and narrator notes private.

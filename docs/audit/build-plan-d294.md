@@ -68,3 +68,7 @@ Reproduction starts at `fcfea34` with the D-303 changes applied. The pre-change 
 ```
 
 The main suite rerun with D-303 passed 10,455 tests with one skip at 95.94% coverage in 366.52 seconds on the two-CPU worker. This exceeds the 90-second reference target. The missing-effect case in `tests/engine/test_magic_branches.py` skipped because Shaken is live. The D-304 timing utility was added after collection. All 15 new cases passed separately with `.venv/bin/python -m pytest -o addopts='' -q tests/test_table_metrics_d304.py tests/narrator/test_job_memory_d303.py --tb=short`. Lint, format, package type checks and master sync passed. Sync warned of oversized onboarding text and unavailable upstream release tags. No kit rules changed. Hosted CI and the separate kit suite were not run here.
+
+### Build 6 · D-305
+
+[Interrupted move recovery](../playtests/table-recovery-d305.md) started from `e0b8c76`. An initial full run during editing used a stale selector assertion and a Node fixture missing a Claude helper. Both were corrected. The 90 focused checks and disposable Chromium run passed. A fresh main run passed 10,467 tests with one expected skip for the already active Shaken effect. Coverage was 95.94% in 328.83 seconds on this worker, above the reference time target. Ruff, format, package types, Node syntax and master sync passed. Sync still reports oversized startup instructions and unavailable upstream release tags. Hosted CI, separate kit simulations, real Android performance and live cross-platform handoffs were outside this run.

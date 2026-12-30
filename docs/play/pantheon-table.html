@@ -2452,10 +2452,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
-  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen)); }
+  function busy() {
+    return away !== null || sentAt !== null || !!screen?.check_move ||
+      (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen));
+  }
 
   // Cloud polls the engine but submitting a move cannot wake the chat.
   function cloudWait() {
+    if (screen?.check_move) return "Ask ChatGPT to check the interrupted move before sending another.";
     return screen && screen.in_progress && !screen.preview && !screen.note
       ? 'Move saved. Send “Continue my turn” once in this ChatGPT conversation. The scene will appear here when ready.'
       : "Saving to the Table…";
@@ -2470,14 +2474,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const st = $("state");
     updateStoryNote();
     const waiting = busy();
-    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
     st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; if (/tap Refresh/i.test(note)) st.append(refreshHere()); fitDock(); return; }
-    if (waiting && sentMsg?.startsWith("Pantheon feedback:")) st.textContent = "Saving your story note…";
+    if (screen?.check_move) st.textContent = cloudWait();
+    else if (waiting && sentMsg?.startsWith("Pantheon feedback:")) st.textContent = "Saving your story note…";
     else if (waiting && globalThis.pantheonCloud) st.textContent = cloudWait();
     else if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
@@ -2528,6 +2533,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", sentWait()));
   }
   function sentWait() {
+    if (globalThis.pantheonCloud && screen?.check_move) return cloudWait();
     if (sentMsg?.startsWith("Pantheon feedback:")) return "Saving your story note. No turn passes.";
     if (globalThis.pantheonCloud) return cloudWait();
     if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) {
@@ -3708,7 +3714,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (runsNews === heardRuns && JSON.stringify(runs.exists ? runs.data() : null) !== JSON.stringify(runIndex)) showRuns(runs);
       if (!runsLive) listenRuns();
       const path = screenPath, heard = screenNews, now = path ? await read(path) : null;
-      if (now && path === screenPath && screenNews === heard && JSON.stringify(now.exists ? now.data() : null) !== JSON.stringify(screen)) { showScreen(now); now.onDisplay?.(); }
+      if (now && path === screenPath && screenNews === heard) {
+        if (JSON.stringify(now.exists ? now.data() : null) !== JSON.stringify(screen)) showScreen(now);
+        now.onDisplay?.();
+      }
       if (screenPath && typeof stopScreen !== "function") listenScreen(screenPath);
       ok = true;
     } catch {}

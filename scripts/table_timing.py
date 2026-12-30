@@ -10,7 +10,8 @@ from time import perf_counter
 from tests.test_session import Game
 
 
-def measure(folder: Path) -> None:
+def prepare(folder: Path) -> Game:
+    """Create a disposable opening and its first screen, without submitting a move."""
     screen = folder / "screen.json"
     cli = [
         sys.executable,
@@ -34,6 +35,12 @@ def measure(folder: Path) -> None:
     game = TimedGame(folder, None)
     game.opening()
     assert game("screen", str(screen))[0] == 0
+    return game
+
+
+def measure(folder: Path) -> None:
+    game = prepare(folder)
+    screen = folder / "screen.json"
     print("Original poll body in bytes", len(json.dumps(json.loads(screen.read_bytes())).encode()))
     assert game("tap", "Pantheon move: 1. Ask the voice what it wants")[0] == 0
     assert json.loads(screen.read_bytes())["in_progress"]

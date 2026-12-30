@@ -2995,3 +2995,9 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Use separate tap and move samples. Count failures outside the successful sample and report how many more successes are needed. Use nearest-rank p90 and the usual median.
 - **Scope** [Offline measurement procedure](TESTING.md). No tracking added to the Table. The 5 and 35 second targets remain provisional.
+
+## D-305 Interrupted moves take priority
+
+- **Status** Assumed. While the Cloud screen asks for review, keep move submission, resending, feedback and preview decisions locked. Tell the player to ask ChatGPT to check the interrupted move. A review hold remains in force until a screen clears it.
+- **Recovery** Give a screen read ten seconds, matching the manual refresh window. On a stalled read, preserve any review warning and fetch the full screen on the next poll. A successful manual refresh may clear the reconnecting notice even when the content is unchanged.
+- **Scope** The [recovery check](playtests/table-recovery-d305.md) exercises the reader and controls. No automatic resubmission, change to receipt handling or change to the campaign.

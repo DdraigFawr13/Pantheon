@@ -58,7 +58,7 @@ Run the rows relevant to the change. A single file can run without workers. The 
 # Companions, rival, combat outcomes, cover and repeat encounters
 .venv/bin/python -m pytest tests/engine/test_companion_affinity_d296.py tests/engine/test_affinity_orders_d297.py tests/engine/test_rival_d293.py tests/engine/test_settle.py tests/narrator/test_outcomes_d299.py tests/narrator/test_cover_d289.py tests/narrator/test_rematch_d302.py
 # Opening, voice, choices, feedback and page behavior
-.venv/bin/python -m pytest tests/test_workday_d292.py tests/test_scene_focus_d290.py tests/narrator/test_hybrid_d281.py tests/test_story_notes_d291.py tests/test_session.py tests/test_table_page.py tests/test_table_wait_s17.py tests/test_table_metrics_d304.py
+.venv/bin/python -m pytest tests/test_workday_d292.py tests/test_scene_focus_d290.py tests/narrator/test_hybrid_d281.py tests/test_story_notes_d291.py tests/test_session.py tests/test_table_page.py tests/test_table_wait_s17.py tests/test_table_metrics_d304.py tests/test_table_interrupt_d305.py tests/test_do_this_d240.py
 # Progression, memory, paid work and the fallback summaries
 .venv/bin/python -m pytest tests/test_tier_playtest_d283.py tests/test_memory_s*.py tests/narrator/test_memory_run.py tests/narrator/test_changed_recall_d301.py tests/engine/test_jobs.py tests/test_finished_jobs_d266.py tests/narrator/test_job_memory_d303.py
 ```
@@ -81,6 +81,18 @@ Run each module with `.venv/bin/python -m scripts.NAME`, replacing NAME with the
 | `campaign_recall` | Run [four 260-turn histories](playtests/campaign-recall-d302.md). Reopen every 19 turns, after Trials and at the end. Check full replay, RNG, the right promise outcome in both summary levels, and recall before and after forced trimming. |
 | `paid_routes` | Use [100 fresh boards](playtests/paid-routes-d303.md). Check proof, failure, payout, refused duplicate claims, summaries and replay. |
 | `table_timing` | Exercise the CLI in a temporary database. Record subprocess timings and response size. These are local diagnostics. See [Table delivery](audit/table-d284.md). |
+
+## Interrupted move at phone width
+
+The two D-305 Node tests exercise the page and adapter directly. They simulate a stalled read, advance the timeout, and require a fresh read with no previous validator. The warning must remain visible during reconnection. A pending move under review must never prompt the player to continue it or submit another move.
+
+The optional browser check uses Chromium on PATH and a Python interpreter with Playwright installed. It also needs the project's normal Linux virtual environment. No connection to a live game is required. Run from the repository root.
+
+```bash
+python -m scripts.table_recovery_smoke
+```
+
+The script builds an opening in a temporary folder, then uses the resulting screen in a fresh 375 × 667 touch context. It intercepts requests, serves the local Table and adapter, and blocks external resources. After review, send one typed move. Check the ordinary chat prompt, interrupt the pending move, reload, show a preview and lift the hold. Require one move POST, no browser exceptions and two working preview buttons after review. A refused opening attempt before the talent pick is expected. This is a simulated display check. It cannot validate a deployed server, an actual review decision, or Android latency.
 
 ## Android timing procedure
 
