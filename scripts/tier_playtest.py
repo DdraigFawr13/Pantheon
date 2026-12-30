@@ -128,6 +128,10 @@ def journey(*, snapshots: dict[int, Simulation] | None = None) -> tuple[list[Row
     rows.append(checkpoint(sim, "picks", vigor=state.stats["vigor"]))
     sim, row = week(sim)
     rows.append(row)
+    if snapshots is not None:
+        snapshots[sim.state.level] = Simulation(
+            sim.state, RngStreams.from_state(sim.rng.state()), sim.rules, sim.turn
+        )
     return rows, gate
 
 

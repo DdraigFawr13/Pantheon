@@ -42,3 +42,5 @@ The full local run reached 95.10% coverage and identified three outdated test se
 Build 3 now covers all three starting rival pairs and the Trusted order. [The 650-fight trial](../playtests/paired-orders-d297.md) also starts the Build 4 comparison. Test live order changes and later relationship scenes before treating campaign pacing as verified.
 
 Build 4 opening check — [three routes](../playtests/mill-branches-d298.md) survived a reload and a second move. This is a scripted check. Freeform departures, relationship changes and pacing still need live observation.
+
+Build 4 continued with [525 paired follow-ups](../playtests/road-d299.md) covering recovery, retreat, negotiation and two attack routines through early Tier 2. The shared narrator now distinguishes a chance to act from a completed objective. Optimized play, purchases and live pacing remain open.

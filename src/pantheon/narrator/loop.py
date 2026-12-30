@@ -477,7 +477,41 @@ def scene_notes(sim: Simulation) -> str:
             if event["left"]
             else "alive and out of this fight. Show how they yield and what they protect."
         )
+        if not event["left"] and sim.state.fight and sim.state.fight.standing:
+            result += " The fight continues. Show the nearest remaining threat."
         notes.append(f"[Settlement for {event['name']}: {result} Leave the player's response open.]")
+    if (
+        sim.state.fight
+        and not sim.state.fight.trial
+        and not sim.state.downed
+        and sim.state.scene_need
+        and any(t == "exchange_ended" for t, _ in sim.events)
+    ):
+        notes.append(
+            f"[Earlier local need: {json.dumps(sim.state.scene_need, ensure_ascii=False)}. "
+            "If still relevant, show what changed within reach after this exchange. "
+            "An opening is not automatic success. Let the player decide whether to use it.]"
+        )
+    if not sim.state.fight and not sim.state.downed:
+        ending = next((p["result"] for t, p in reversed(sim.events) if t == "fight_ended"), None)
+        exits = {
+            "fled": "The character escaped. Show where contact breaks and what is still within reach. "
+            "No extra roll to escape. Respect any recorded separation. Do not restart this fight.",
+            "settled": "The fight ended. Keep those who yielded alive. Do not accept terms, promise "
+            "payment or choose a captive's fate for the player.",
+            "victory": "The fight ended. Show the opening this creates before anyone commits to using it.",
+        }
+        if ending in exits:
+            notes.append(
+                f"[{exits[ending]} Check the original aim against what actually happened. "
+                "Give control back before another commitment. No automatic rest or time skip.]"
+            )
+            if sim.state.scene_need:
+                notes.append(
+                    "[Earlier local need, possibly changed: "
+                    f"{json.dumps(sim.state.scene_need, ensure_ascii=False)}. "
+                    "Keep only consequences still relevant to this move.]"
+                )
     if any(kind == "story_fought" and not event["won"] for kind, event in sim.events):
         notes.append(
             "[The character lost this fight. Show one concrete consequence. Keep any remaining way "

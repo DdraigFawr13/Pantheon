@@ -33,8 +33,22 @@ def test_eng02_field_copy_keeps_the_earned_loadout() -> None:
 
     snapshots: dict[int, Simulation] = {}
     journey(snapshots=snapshots)
+    assert set(snapshots) == {9, 11} and snapshots[11].state.tier == 2
     before = snapshots[9].state.model_copy(deep=True)
     results = field_sample(snapshots[9], 3)
     assert set(results) == {"8-plain", "8-trained", "9-plain", "9-trained"}
     assert all(0 <= value <= 3 for value in results.values())
     assert before == snapshots[9].state
+
+
+def test_eng04_recovery_comparisons_leave_the_source_untouched(capsys) -> None:
+    from scripts.road_trials import sample
+    from scripts.tabletop_audit import opening
+
+    start = opening()
+    state = start.state.model_copy(deep=True)
+    dice = start.rng.state()
+    sample(start, ("attack", "settle", "flee"), seeds=2)
+    lines = capsys.readouterr().out.splitlines()
+    assert len([line for line in lines if line.startswith("short_rest ")]) == 3
+    assert start.state == state and start.rng.state() == dice

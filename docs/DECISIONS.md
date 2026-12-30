@@ -2965,3 +2965,8 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Resolve the first job before triggering the collapse. Follow a departure. Let a pending check, question or further practical decision take its own turn. Keep the mill as the site of the Awakening. The character need not take a prescribed route.
 - **Scope** Narrator instructions and a [three-branch Table rehearsal](playtests/mill-branches-d298.md). No new event, automatic reading of intent or change to old turns.
+
+## D-299 An opening in a fight
+
+- **Status** Assumed. Remind the GM of the prior local need when it still matters. Honor a confirmed exit and leave any unresolved rescue, bargain or departure to the player.
+- **Scope** Shared narration guidance and [matched encounters](playtests/road-d299.md). Keep existing combat, rewards and recovery rules.
