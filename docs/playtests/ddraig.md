@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–16
+Open campaign · ChatGPT Table · Turns 1–17
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -421,6 +421,42 @@ The path opened onto a patch of level turf above the Sunken Stair. A few slates 
 She took a long step to one side. “Only I’d like to know where to stand.”
 
 Ddraig could spend a little mana to show her (no roll), ask what her Ledger said she could do with Stone and Life (no roll), or save his strength and check the steps with her (no roll).
+
+## Turn 17 · A nick in the spearhead
+
+**Player**
+
+Start testing abilities together and see what they do. Be careful that nobody else sees. Start with the conjure weapon and see if I can also use mana blade on the conjured weapon?
+
+**Narrator**
+
+“Stand by my left shoulder. Can you see the path from there?”
+
+Sorrel leaned out past the corner of the mill. “All the way down to the bank.”
+
+She checked the empty steps behind them, then tucked herself back out of sight. “Go on.”
+
+Ddraig held his right hand out over the grass and used Conjure Weapon.
+
+His fingers closed around a smooth shaft. The weight of the spearhead tipped his wrist forward before he could get his other hand under it.
+
+“Whole thing at once,” Sorrel said. “Good to know.”
+
+He rested the butt against his boot and turned the flat of the spearhead towards her. A little nick halfway down one edge caught the morning light.
+
+“Watch that bit.”
+
+Ddraig used Mana Blade. He felt the strain in his forearms as a fine blue line ran up both edges to the tip.
+
+“I can still see the nick,” Sorrel said.
+
+So could he. He tilted the spear until the dark stones of the mill wall lay behind it, and there, across the little gap, he could see a hair’s breadth of blue hanging in the air.
+
+Sorrel looked up the path again. “Want to see which edge cuts first?”
+
+She’d picked a second stem of grass. This time she left the seed head on.
+
+Ddraig could have her lay the stem across the nick (no roll), take a turn keeping watch while Sorrel tried her magic (no roll), or spend more mana to see how a hammer balanced in his hand (no roll).
 
 ## Voice notes for Claude
 
