@@ -80,7 +80,7 @@
   name: Appraisal
   group: Commerce
   category: perception
-  covers: Know what a thing is worth, and a fake
+  covers: Estimate the value of an item or spot a fake.
 - id: bookkeeping
   name: Bookkeeping
   group: Commerce
@@ -125,7 +125,7 @@
   name: Tracking
   group: Wilds
   category: survival
-  covers: Follow a trail; read who passed
+  covers: Follow a trail and identify who passed.
 - id: trapping
   name: Trapping
   group: Wilds
@@ -150,7 +150,7 @@
   name: Swimming
   group: Wilds
   category: athletics
-  covers: Strong water, long distances, under
+  covers: Swim against a current, cover long distances or dive underwater.
 - id: riding
   name: Riding
   group: Wilds

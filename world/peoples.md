@@ -2,35 +2,35 @@
 id: peoples
 type: peoples
 visibility: public
-tags: [peoples, races, character-creation, affinities, riftborn, fenfolk, saltborn, stonekin, humans]
+tags: [peoples, races, character-creation, affinities, riftborn, fenfolk, saltborn, stonekin, humans, galecrest, duskkin, kilnborn]
 ---
 
 # Peoples of Caldrenne
 
-Five peoples, all born of Caldrenne itself. Humans are about 85 % of the population; the other four are each between 2 % and 5 %. Each people gives a character one innate affinity at rank 1, one trait and +3 to one stat at creation. A people's trait improves at each class evolution; the steps are drafted with the Tier 2 content.
+Eight native peoples. Humans are about 85% of the population. Riftborn, Fenfolk, Saltborn and Stonekin each account for roughly 2–5%. Each start gives one innate affinity at rank 1 and +3 to one stat. On affinity rules, Humans and Riftborn may also choose any permitted rare affinity. The original five traits have growth planned at class evolution. Customs vary by household. Let people react to what they see and need. A custom offers a way to act, never a guaranteed result or bonus.
 
-| People | Homeland | Innate affinity | Stat | Trait |
-|---|---|---|---|---|
-| **Humans** | Everywhere | Any basic affinity (player's choice); on the affinity rules also Spirit, Blood, Space or Binding | Any one | **Versatile:** one extra skill pick at awakening |
-| **Riftborn** | Born within sight of a rift | The affinity of their birth rift; on the affinity rules also Spirit, Blood, Space or Binding | Intellect | **Rift-sense:** feel rift cores and currents; +10 on checks inside rifts |
-| **Fenfolk** | The fens of the Antler Wilds | Beast or Growth | Agility | **Fenwise:** hold breath ten times longer; +10 on stealth in the wild |
-| **Saltborn** | The Southern Coast | Water | Presence | **Sea-legs:** +10 on balance, swimming and sailing; sense coming weather |
-| **Stonekin** | The deep mines of the Ironmarch | Stone or Iron | Vigor | **Deepsight:** see in darkness; +10 against poison and bad air |
+| People | Innate | Stat | Heritage |
+|---|---|---|---|
+| Humans | Any basic | Any | Versatile, extra awakening skill pick |
+| Riftborn | Birth rift | Intellect | Rift-sense, feel cores and currents, +10 on checks inside rifts |
+| Fenfolk | Beast or Growth | Agility | Fenwise, hold breath ten times longer, +10 wild stealth |
+| Saltborn | Water | Presence | Sea-legs, sense weather, +10 balance, swimming and sailing |
+| Stonekin | Stone or Iron | Vigor | Deepsight, see in darkness, +10 against poison and bad air |
+| Galecrest | Wind or Storm | Resolve | Bridge signals |
+| Duskkin | Light or Shadow | Presence | Lamp etiquette |
+| Kilnborn | Flame or Stone | Vigor | Potter’s tallies |
 
 ## How they look and are seen
 
-- **Riftborn** have eyes coloured by their birth rift's affinity. Since rifts began to grow, many towns treat them as omens; the Ashen Convent keeps lists of them.
-- **Fenfolk** are lean and dark-skinned, with fine webbing between the fingers. The clan moots count them as kin; Hale tax-collectors count them as trouble.
-- **Saltborn** have salt-pale hair from birth and are prized as pilots. Most Harbor-Houses have Saltborn blood somewhere in the line.
-- **Stonekin** are short, dense-boned and grey-flecked. Kaulgard's forges depend on them; the Ironmarch Moot rarely gives them a vote.
-- **Humans** are the realms' default, and they write most of the laws.
+- Humans live everywhere and write most laws.
+- Riftborn have eyes the colour of the rift they were born near. Since rifts began growing, many towns see them as omens. The Ashen Convent keeps lists.
+- Fenfolk of the Antler Wilds are lean, dark-skinned and web-fingered. Clan moots claim kinship, Hale tax collectors see trouble.
+- Saltborn of the Southern Coast have salt-pale hair from birth. Prized pilots, they have kin in most Harbor-Houses.
+- Stonekin are short, dense-boned and grey-flecked. Kaulgard’s forges rely on the deep mines of the Ironmarch. The Ironmarch Moot rarely gives them a vote.
+- Galecrest have fine plumes behind their ears. On the high passes, a bridge keeper may know a family by its knots.
+- Duskkin have silver-ringed pupils. At night markets a shuttered lamp can keep a bargain private or hide a bad coin.
+- Kilnborn have clay-red whorls on their palms. River pottery yards honour a matching token. A wary clerk might also want a witness.
 
-## The rite (affinity rules, experimental)
+## The rite (affinity rules)
 
-On the affinity rules (D-136) there is no class; a rite shows which affinities are awake in a character. Each people keeps its own:
-
-- **Humans:** A village elder sets your palm on a rift-touched stone and waits to see what answers.
-- **Riftborn:** You walk to the edge of your birth rift and let its current read you back.
-- **Fenfolk:** The clan moot sinks you to the shoulders in the fen and listens for what stirs.
-- **Saltborn:** A pilot pours seawater over your head at the tide's turn and names what rises.
-- **Stonekin:** In the deep mine you hold your breath in the dark until the stone hums.
+With no class, a rite reveals awake affinities. The signs vary. Humans touch rift stone, Riftborn return to a rift, Fenfolk sink into the fen, Saltborn take seawater at the turn, Stonekin listen underground. Galecrest carry bells onto a bridge, Duskkin walk between lamps and Kilnborn open a kiln.

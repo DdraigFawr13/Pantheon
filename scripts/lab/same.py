@@ -35,6 +35,9 @@ def can_meet(data: GameData) -> list[Skill]:
 def shape(data: GameData, skill: Skill) -> tuple[str, tuple[tuple[str, str], ...]]:
     """The sort of move and what its effects do, with no numbers."""
     parts = []
+    ally = data.ally_skills.skills.get(skill.id)
+    if ally and ally.part:
+        parts.append(("companion", str(ally.part)))
     for row in (data.effect_of(e) for e in skill.effects):
         assert row is not None
         words = {k: v for k, v in row.params.items() if isinstance(v, bool) or not isinstance(v, int | float)}
@@ -55,13 +58,15 @@ def kind_of(data: GameData, skill: Skill, copies: int) -> str:
     kinds = {row.kind for e in skill.effects if (row := data.effect_of(e)) is not None}
     if "own" in kinds:
         return OWN
-    if not kinds:
+    ally = data.ally_skills.skills.get(skill.id)
+    if not kinds and not (ally and ally.part):
         return OUTSIDE if skill.form in ("shape", "sense") else PLAIN
     return COPY if copies else ALONE
 
 
 def copies_of(data: GameData, skill: Skill) -> list[Skill]:
     """The other skills a character can meet with the same rule; none for one that has only its form."""
-    if not skill.effects:
+    ally = data.ally_skills.skills.get(skill.id)
+    if not skill.effects and not (ally and ally.part):
         return []
     return [s for s in families(data)[shape(data, skill)] if s.id != skill.id]

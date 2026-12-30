@@ -1,0 +1,32 @@
+# Pantheon build plan after the two audits
+
+Work in order, one build at a time. Use disposable campaigns. Keep the existing consolidation queue and carry its unfinished work into the relevant checks below. Preserve the hybrid voice, the player's control of their character and the ability to enter any move.
+
+| Build | Player outcome | Work and completion check |
+|---|---|---|
+| 1. Interrupted turns | A failed response cannot invent a reward or erase a roll. | Start with the automatic narrator. Preserve accepted events and show a factual fallback if recording fails. Then inject 20 interruptions across recording, commit and reload in the Table. Compare the displayed turn, saved events, state and next choices with a clean run. Require one copy of each accepted consequence and no rerolls. |
+| 2. Fair rulings and reliable saves | A clever plan survives paraphrasing and reopening the game. | Try 50 paired moves across builds. Explain any change in checks, costs or difficulty. Test rejected consequences, missing records, duplicate input, a stale writer, backup restore and access boundaries. Test 30 varied synthetic disclosures with release times and benign controls. |
+| 3. Companions with affinities | Sorrel can contribute, decline and grow without taking the player's turn. | Give Stone and Life distinct legal actions, costs, limits and a visible growth choice using the existing skill process. Test trust, invitation, refusal, departure, injury and later rival scenes. Check other affinity pairs and older saves before extending the pattern. |
+| 4. Encounters and openings | The first decision changes the scene. A serious fight gives time to see danger and react. | Play through leaving the mill, helping and delaying. In combat compare single and mixed threats, surrender, retreat and alternate objectives. Track meaningful choices, wounds, recovery, XP and spending for novice and optimized play through Tier 2. Keep quick wins possible. |
+| 5. Long campaigns and memory | People remember specific promises, injuries and choices. | Run three unmodified campaigns of 100–300 turns with different builds, including a Tier 2 transition. Compare recalls after trimming, summaries against actual outcomes and voice against player notes. Record real input limits, retries and cost when available. |
+| 6. Table performance and release | Players know when to wait and when to send a message. | Collect phase timings throughout. Verify 30 taps and 50 story moves on Android. Report median and 90th percentile, compare provisional 5 and 35 second targets, and check recovery after disconnects. Run release checks on both supported play paths. |
+
+Return to the remaining consolidation work, then peoples, optional ancestry feats and additional backstories in the agreed order. The optional art pilot uses one sheet split into three WebPs under docs/play/assets. Keep the watermill, unnamed porter and brass lantern independent of gameplay. No further batch is scheduled.
+
+## Evidence
+
+Record verified results separately from outstanding live checks. A scripted rehearsal cannot establish narrative quality or real phone timing.
+
+### Build 1 passed in local scripted tests
+
+The automatic narrator now withholds the draft on a scribe outage. Tests cover an unrecorded coin, a partially recorded injury and XP award, and a hook that must stay private. A missing provider response no longer lets a draft stand. A successful response that omits an effect remains a Build 2 risk.
+
+The Table matched a clean replay in all 20 cases. Each of a roll, reward, wound and rejected grant was interrupted before saving the menu, before commit, inside the event transaction, before cleanup and during cleanup. State, random streams, event order, stored narration, displayed prose, odds and next options agreed after commit and after status reload.
+
+### Build 2 started
+
+A disposable database backup restored the state and dice, then produced the same next turn as the source. The local sync tests include a second writer trying to push over newer turns. Remote permissions, production restore and real phones remain unchecked.
+
+Verification included 335 passing narrator, session and Table tests and a separate 56-test recovery and save run. The runs overlap. Package type checks and lint on the edited Python files passed. No deployment or live campaign edits.
+
+Build 2 paired checks passed locally for ten offered actions across five stat scores. After a stat drop, the direct selection and its explicitly linked paraphrase agreed on preview timing, modifier and odds. D-259 allows an additional warning on a typed move. This tests the engine once the action is identified. Independent narrator interpretation across different builds remains open.

@@ -215,7 +215,7 @@ def test_d031_tool_calls_in_the_prose_step_do_not_count() -> None:
 
 def test_nar06_rejections_retry_at_most_twice_then_drop_and_log() -> None:
     bad = tools(call("grant_xp", kind="enormous", reason="x"))
-    outcome, client = run([CHECK, LLMReply(text=PROSE), bad, bad, bad], max_rounds=3)
+    outcome, client = run([CHECK, LLMReply(text=PROSE), bad, bad, bad, SUGGEST], max_rounds=3)
     assert outcome.narration == PROSE
     assert [p["tool"] for t, p in outcome.events if t == "tool_call_dropped"] == ["grant_xp"]
     contents = [str(c["messages"][-1]["content"]) for c in client.calls[3:]]
@@ -265,9 +265,33 @@ def test_nar07_outage_with_nothing_resolved_still_has_text() -> None:
     assert outcome.events == []
 
 
-def test_nar07_an_outage_after_the_prose_keeps_the_prose() -> None:
-    outcome, _ = run([NONE, LLMReply(text=PROSE), None])
-    assert outcome.narration == PROSE and not outcome.is_fallback
+def test_nar07_an_outage_after_the_prose_withholds_unconfirmed_rewards() -> None:
+    prose = "The ferryman handed you a silver coin. You slipped it into your purse."
+    outcome, _ = run([NONE, LLMReply(text=prose), None])
+    assert outcome.is_fallback and "silver coin" not in outcome.narration
+    assert not outcome.events and "Nothing has changed" in outcome.narration
+
+
+def test_interrupted_scribe_keeps_accepted_consequences_once() -> None:
+    effects = tools(
+        call("apply_effect", kind="damage", source="hazard:rocks", reason="rocks"),
+        call("grant_xp", kind="minor", reason="survived"),
+    )
+    script = [CHECK, LLMReply(text=PROSE), effects]
+    outcome, _ = run([*script, None])
+    clean, _ = run([*script, SUGGEST])
+    assert outcome.is_fallback and PROSE not in outcome.narration and "the climb" in outcome.narration
+    assert outcome.state.xp == MINOR_XP and outcome.state.wounds == clean.state.wounds > 0
+    assert outcome.rng_state == clean.rng_state
+    assert outcome.events == [(t, p) for t, p in clean.events if t != "actions_suggested"]
+
+
+def test_interrupted_scribe_with_a_recorded_hook_does_not_deny_changes() -> None:
+    hook = tools(call("register_hook", description="A porter needs a hand", due_condition="later"))
+    outcome, _ = run([NONE, LLMReply(text=PROSE), hook, None])
+    assert outcome.is_fallback and "Nothing has changed" not in outcome.narration
+    assert outcome.state.hooks[-1].description == "A porter needs a hand"
+    assert "A porter needs a hand" not in outcome.narration
 
 
 def test_d031_prose_that_repeats_an_earlier_turn_is_retried() -> None:
@@ -400,7 +424,7 @@ def test_nar01_layers_are_in_fixed_order() -> None:
 
 
 def test_d260_the_scene_lengths_have_one_home_and_reach_both_prompts() -> None:
-    assert (lengths.SHORT.words, lengths.LONG.words) == ("250 to 350 words", "400 to 550 words")
+    assert (lengths.SHORT.words, lengths.LONG.words) == ("160 to 240 words", "265 to 375 words")
     raw = _PROMPT.read_text(encoding="utf-8")  # The prompt file holds no number.
     assert all(f"{{{{{n}}}}}" in raw for n in ("short_scene", "long_scene", "short_aim", "long_aim"))
     state, _ = sworn_state()

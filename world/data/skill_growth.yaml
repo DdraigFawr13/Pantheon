@@ -97,6 +97,21 @@ rows:
       ward: &holds "Outside a fight, you may put it on a place, a person or a thing and make it last until your next full rest. It goes on through a fight, but stops no attack there. Only one of your skills can last this way: a new one takes its place."
       wall: *holds
     did: "used it again on the same day in the same place"
+  - id: catch_breath
+    name: Catch Your Breath
+    fits: [counter]
+    text: "On the turn after you block, pay {percent} % of the usual cost for the full skill, rounded up."
+    percent: 50
+  - id: reserve
+    name: Last Reserve
+    fits: [reserve]
+    text: "When the pool this skill uses is at a quarter or less, pay {percent} % of its usual cost, rounded up."
+    percent: 50
+  - id: fieldwork
+    name: Field Practice
+    fits: [fieldwork]
+    text: "Outside a fight, pay {percent} % of its usual cost, rounded up."
+    percent: 75
   - id: stronger
     name: Stronger
     fits: [numbers]

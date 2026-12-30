@@ -190,3 +190,19 @@ def test_d258_a_grown_use_is_offered_picked_and_saved(game: Game, tmp_path: Path
         assert used == [{"skill": SHOT, "small": True, "spare": True}]
         whole = replay([(e["type"], e["payload"]) for e in db.events(tid)], GameState())
         assert whole == db.load_state(tid)
+
+
+def test_compass_counts_actual_uses_and_pending_offer(game: Game) -> None:
+    grown(game, uses=4)
+    assert game("screen", str(game.db.with_name("screen.json")))[0] == 0
+    compass = feed(game)["compass"]
+    assert "1 more successful use" in next(
+        row["next"] for row in compass["skills"] if row["name"] == "Cinder Shot"
+    )
+    assert compass["gate"] and len(compass["skills"]) <= 3
+
+
+def test_compass_puts_pending_decision_first(game: Game) -> None:
+    grown(game)
+    choice = offered(game)
+    assert feed(game)["compass"]["skills"][0]["next"] == choice["title"]

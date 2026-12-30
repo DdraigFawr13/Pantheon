@@ -440,3 +440,23 @@ def test_eng01_mf16_s18_the_popups_of_pinned_and_disarmed_say_so() -> None:
     for word in ("pinned", "disarmed"):
         assert "to give up get +2." in " ".join(words(DATA)[word][1](sim.state, DATA))
     assert "to give up get" not in " ".join(words(DATA)["prone"][1](sim.state, DATA))
+
+
+def test_guard_and_settlement_replay_old_and_new_damage_units() -> None:
+    from pantheon.engine.settle import give_in
+    from pantheon.engine.state import own_copy, replay
+
+    sim = fight(MARA)
+    assert sim.state.fight is not None
+    foe = sim.state.fight.foes[0]
+    before = own_copy(sim.state)
+    ref = {"foe": foe.id, "name": foe.name}
+    assert replay([("guard_stopped", ref)], before) == before
+    old = replay([("foe_settled", {**ref, "hits": 1})], before)
+    assert old.fight and old.fight.foes[0].hp == foe.hp - 1
+    hp, hits = foe.hp, foe.hits_left
+    start = len(sim.events)
+    give_in(sim, foe)
+    events = sim.events[start:]
+    assert events == [("foe_settled", {**ref, "hits": hits, "damage": hp, "left": 0})]
+    assert replay(events, before) == sim.state

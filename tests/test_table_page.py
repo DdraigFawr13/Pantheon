@@ -502,7 +502,7 @@ def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
         'tag: "WEEK", odds: s.week.hint',
         "renderWeek(s.week, blocked);",
         '"Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; ")',
-        '"Choose two. A third tap swaps out the first."',
+        '"Choose two activities. To change one, deselect it first."',
         '"Take the week"',
         '"Not now"',
     ):

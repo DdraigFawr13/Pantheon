@@ -343,3 +343,15 @@ def test_d236_an_engine_written_scene_keeps_the_card_back(ferry: Game, tmp_path:
     play(ferry, "I look back once", "Only the posts still stood.")
     after = _screen(ferry, tmp_path)
     assert after["story_end"] is not None and after["version"] != before["version"]
+
+
+@pytest.mark.parametrize(
+    ("said", "taken"),
+    [("I check the lock.", True), ("I do not check the lock", False), ("I might check the lock", False)],
+)
+def test_eng01_first_person_reminder_only(said: str, taken: bool) -> None:
+    sim = running(ending_with(item=PLAIN_ITEM))
+    sim.emit("actions_suggested", {"actions": [{"label": "Check the lock", "leads_to": OWN}]})
+    sim.said = said
+    wayback.begin(sim)
+    assert any(t == "way_taken" for t, _ in sim.events) is taken

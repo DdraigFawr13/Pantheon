@@ -63,8 +63,9 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .fbar b { position: absolute; inset: 0 auto 0 0; background: var(--blood); }
 .foe .lost { color: var(--blood); font-weight: 600; }
 .foe.down .fname, .foe.down .fhp { color: var(--muted); }
-.foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
+.foe .reserve, .foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
 .foe .intent::before { content: "Intent ▸ "; color: var(--blood); }
+.foe .opening { grid-column: 1 / -1; margin: 4px 0 0; font: 1rem/1.4 var(--prose); color: var(--ink); }
 .foe .foreseen { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
 .foe .foreseen::before { content: "Foreseen ▸ "; color: var(--brass); }
 .foe .elem { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
@@ -244,6 +245,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .tabs button { font: 700 .82rem var(--display); letter-spacing: .06em; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px 5px; cursor: pointer; white-space: nowrap; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
 .card { border: 1px solid var(--line); border-radius: 8px; background: var(--page); padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+.card .practice { border-inline-start: 3px solid var(--brass); padding: 6px 10px; background: var(--brass-soft); border-radius: 0 6px 6px 0; }
+.card .practice summary { cursor: pointer; min-height: 44px; padding-block: 12px; }
+.card .practice summary { font: 700 .94rem var(--display); margin: 0; color: var(--brass); }
+.card .practice p { font: 1rem/1.42 var(--prose); margin: .25em 0; }
 .card h3 { font: 700 1.05rem var(--display); margin: 0; letter-spacing: .03em; }
 .card .sub { font: .78rem/1.45 var(--mono); color: var(--muted); }
 .kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 10px; font: .84rem/1.45 var(--mono); }
@@ -256,6 +261,10 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 #tab-journal a { color: var(--brass); font: 600 .9rem var(--mono); }
 .tale { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .tale li { border-left: 2px solid color-mix(in srgb, var(--brass) 55%, transparent); padding-left: 10px; }
+.chapter-reader { margin-block: 12px; overflow-wrap: anywhere; }
+.chapter-reader summary, .chapter-reader select, .chapter-reader button { min-height: 44px; max-width: 100%; cursor: pointer; color: var(--brass); font: 600 .94rem var(--display); padding: 12px 6px; }
+.chapter-reader select, .chapter-reader button { background: var(--page); border: 1px solid var(--line); border-radius: 8px; margin: 6px 6px 0 0; }
+.chapter-reader article { max-width: 63ch; margin: auto; font: 1.06rem/1.6 var(--prose); white-space: pre-wrap; }
 .tale p { margin: 2px 0 0; font: 1rem/1.55 var(--prose); max-width: 65ch; }
 .card .sub.owed { font-style: italic; }
 .tale li.empty { border: 0; padding: 0; }
@@ -527,6 +536,12 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .vow .pip.on { background: var(--brass); }
 /* Time between adventures (MF.S10): choosing how to spend a week. */
 .week .pick { min-height: 44px; }
+#week, #week .weekpick, #week .picks { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+#week .pick[aria-pressed="true"] .pname::before { content: "✓ "; }
+.week-review, .journal-dates { background: var(--page); border-inline-start: 3px solid var(--brass); padding: 8px 12px; display: grid; gap: 8px; }
+.journal-dates summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 700; }
+.week-review strong { color: var(--brass); font-family: var(--display); }
+.week-review .sub { font: 1rem/1.4 var(--prose); }
 .week .pick:disabled { background: none; border-style: dashed; color: var(--muted); opacity: 1; cursor: default; }
 .week .weekpick { display: grid; gap: 6px; }
 .week select { width: 100%; min-height: 44px; font: 1rem var(--prose); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: var(--ink); }
@@ -549,6 +564,7 @@ form.own .left.over { color: var(--blood); font-weight: 600; }
 .both b { font-weight: 600; color: var(--ink); }
 .pathbox { gap: 10px; }
 .paths .now { font: .95rem/1.45 var(--prose); }
+.skill-filter { display: block; width: 100%; min-height: 44px; margin: 8px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: var(--ink); background: var(--page); }
 .lessons > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .lessons > details > summary::after { content: "Show"; margin-left: auto; padding-left: 10px; font: 600 .78rem var(--mono); color: var(--brass); }
 .lessons > details[open] > summary::after { content: "Hide"; }
@@ -686,6 +702,20 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .pastmore { justify-self: start; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
 .noted { color: var(--brass); font: 600 .92rem/1.45 var(--prose); }
 .loose { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+/* Keep the sheet and Journal readable when text grows faster than the viewport. */
+:is(#tab-character, #tab-journal) .card { overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+:is(#tab-character, #tab-journal) .card .kw { max-width: 100%; overflow-wrap: anywhere; }
+:is(#tab-character, #tab-journal) .card .orders { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5em), 1fr)); }
+:is(#tab-character, #tab-journal) .card .kv, :is(#tab-character, #tab-journal) .card .about .arolls, :is(#tab-character, #tab-journal) .card .about .afacts { grid-template-columns: min(40%, 7.5em) minmax(0, 1fr); }
+#storyNotes { margin: 8px 0 14px; border: 1px solid var(--line); border-radius: 10px; }
+#storyNotes summary { cursor: pointer; padding: 12px 14px; color: var(--brass); font: 600 .95rem var(--display); }
+#storyNotes summary span { color: var(--muted); font: .78rem var(--mono); float: right; }
+#storyNotes form { padding: 0 14px 14px; display: grid; gap: 10px; grid-template-columns: 1fr auto; align-items: center; }
+#storyNotes label, #storyNotes output { font: .9rem/1.4 var(--prose); color: var(--muted); }
+#storyNotes label, #storyNotes textarea { grid-column: 1 / -1; }
+#storyNotes textarea { background: var(--page); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font: 1rem/1.45 var(--prose); width: 100%; padding: 10px; resize: vertical; }
+#storyNotes button { min-height: 44px; padding: 8px 14px; }
+#storyNotes button:disabled { opacity: .55; }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -718,6 +748,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <div class="newturn" id="newturn" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
+  <details id="storyNotes" hidden>
+    <summary>Story notes <span id="storyNoteTurn"></span></summary>
+    <form id="storyNoteForm" autocomplete="off">
+      <label for="storyNoteText">Feedback for the narrator. What worked, or what was hard to follow? Sending a note won’t take a turn.</label>
+      <textarea id="storyNoteText" rows="3" maxlength="1000" placeholder="I couldn’t picture how the lever held the gate shut." aria-describedby="storyNoteCount"></textarea>
+      <output id="storyNoteCount" for="storyNoteText"></output>
+      <button class="primary" id="storyNoteSend" type="submit" disabled>Send note</button>
+    </form>
+  </details>
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
   <section class="moment" id="awoke" hidden aria-label="A new affinity"></section>
@@ -853,13 +892,21 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const noteKey = (s) => (s && s.note ? `${s.version}|${s.note}` : "");
   const newNote = (s, was) => noteKey(s) !== "" && noteKey(s) !== (was || "");
   let sentNote = "", noteAnswers = null, sentTimer = null;
+  // A minute after sending, reassure the player on the Sent card. The ten-minute lock stays put.
+  const WRITING_MS = 60000;
+  let writingTimer = null, sentSince = 0;
   // Never stuck for good. Only the last send has a timer: one left from a send that failed would free a later one.
   function freeLater(ms) {
     clearTimeout(sentTimer);
+    clearTimeout(writingTimer);
+    sentSince = Date.now() - (SENT_MS - ms);
+    if (ms > SENT_MS - WRITING_MS) {
+      writingTimer = setTimeout(() => { if (sentAt !== null) showSent(); }, ms - SENT_MS + WRITING_MS);
+    }
     sentTimer = setTimeout(() => { if (sentAt !== null) { sentAt = null; status(); } }, ms);
   }
   function keepSent() {
-    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, note: sentNote, turn: sentTurn, msg: sentMsg, label: sentLabel, at: Date.now() })); } catch {}
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ path: screenPath, version: sentAt, note: sentNote, turn: sentTurn, msg: sentMsg, label: sentLabel, at: sentSince })); } catch {}
   }
   function restoreSent(s) {
     if (sentAt !== null) return;
@@ -894,6 +941,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // The note that ended a wait stands where the player typed; any other stands above the tabs' content.
   function heardBack(s) {
     if (sentAt === null || !newNote(s, sentNote)) return false;
+    if (sentMsg?.startsWith("Pantheon feedback:") && s.note.startsWith("Story note saved")) {
+      $("storyNoteText").value = "";
+      $("storyNotes").open = false;
+    }
     noteAnswers = / run: /.test(sentMsg || "") ? null : noteKey(s); // The run list is at the top of the page.
     endSent(true);
     return true;
@@ -1124,6 +1175,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     b.textContent = !on ? "Menu" : held ? "Bars" : `HP ${s.hp}/${s.max_hp}`;
     b.setAttribute("aria-label", `${b.textContent}. ${barsOpen ? "Close" : "Open"} the bars and the page's buttons`); b.setAttribute("aria-expanded", String(barsOpen)); $("barsBox").hidden = !barsOpen;
     $("rank").textContent = on ? [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ") : says || (s ? "A new life" : "Waiting for the Ledger…");
+    if (on && !held && s.fight && !barsOpen && s.mana != null && s.stamina != null)
+      $("rank").textContent = `Mana ${s.mana} · Stamina ${s.stamina}`;
     $("strip").hidden = !on || barsOpen;
     $("strip").replaceChildren(...(on ? [[s.hp, s.max_hp, "--blood"], [s.mana ?? s.max_mana, s.max_mana, "--mana"], [s.stamina ?? s.max_stamina, s.max_stamina, "--stam"]] : []).map(([n, of, c]) => { const t = el("i"), f = el("b"); f.style.width = `${of ? Math.max(0, Math.min(100, 100 * n / of)) : 0}%`; f.style.background = `var(${c})`; t.append(f); return t; }));
   }
@@ -1133,6 +1186,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
+    const notes = $("storyNotes"), key = screenPath + ":" + turnOf(s);
+    notes.hidden = !s.created || !s.turn;
+    if (notes.dataset.scene !== key) {
+      notes.dataset.scene = key;
+      notes.open = false;
+      $("storyNoteText").value = "";
+    }
+    $("storyNoteTurn").textContent = "Turn " + s.turn;
     const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() || isNew(s) : !sameTurn, heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
@@ -1178,6 +1239,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
     oddsOpen = null;
     markOdds(story, s.odds || []);
+    if (s.night_warning) story.append(el("div", "notice", s.night_warning));
     renderEarlier(s);
     const revealing = renderRoll(s);
     renderLeftOff(s); renderWho(s.who_you_are);
@@ -1303,10 +1365,18 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (s.fight) (s.known_weaves || []).filter((w) => w.odds).forEach((w) => choices.append(foldRow({ label: w.label, tag: "WOVEN", odds: w.odds, parts: w.parts, says: w.says, price: w.price, rule: w.about ? "" : w.rule, about: w.about, n: null }, `Pantheon move: weave ${w.n}`)));
     }
     if (!blocked) (s.offers || []).filter((o) => !s.oath_offer || /^(companion|housemate|beast|story):/.test(o.id)).forEach((o) => choices.append(choiceRow({ ...o, oath: true }, o.id.startsWith("housemate:") ? `Pantheon home: welcome ${o.id.slice(10)}` : `Pantheon choose: offer ${o.id}`)));
+    if (weekVersion !== s.version) {
+      weekVersion = s.version;
+      weekOpen = false; weekPicks = []; weekFor = {};
+    }
     if (!blocked && s.week && !weekOpen) {
       const row = choiceRow({ label: s.week.label, tag: "WEEK", odds: s.week.hint, n: null }, "week");
       const b = row.querySelector("button.go"), tap = b.cloneNode(true); b.replaceWith(tap);
-      tap.addEventListener("click", () => { weekOpen = true; render(); });
+      tap.dataset.weekEntry = "true";
+      tap.addEventListener("click", () => {
+        weekOpen = true; render();
+        $("week").querySelector("button:not(:disabled)")?.focus();
+      });
       choices.append(row);
     }
     renderWeek(s.week, blocked);
@@ -1662,34 +1732,70 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
 
   // MF.S10: two things to spend a week on; every string is the engine's.
-  let weekOpen = false, weekPicks = [], weekFor = {};
+  let weekOpen = false, weekPicks = [], weekFor = {}, weekVersion;
+  function weekReview(w, ids, targets) {
+    return ids.map(id => {
+      const p = w.picks.find(item => item.id === id && !item.off);
+      if (!p) return null;
+      const target = p.targets?.find(t => t.id === targets[id]);
+      if (p.targets && !target) return null;
+      return {name: p.name, detail: target ? target.name : p.gives};
+    });
+  }
   function renderWeek(w, blocked) {
     const box = $("week"); box.replaceChildren(); box.hidden = !w || blocked || !weekOpen;
-    if (!w) { weekOpen = false; weekPicks = []; } // Taken or closed: the next one starts fresh.
+    if (!w) { weekOpen = false; weekPicks = []; weekFor = {}; } // Taken or closed: the next one starts fresh.
     if (box.hidden) return;
-    box.append(el("h2", null, w.title), el("div", "sub", "Choose two. A third tap swaps out the first."));
+    box.append(el("h2", null, w.title), el("div", "sub", "Choose two activities. To change one, deselect it first."));
+    const review = el("div", "week-review");
+    review.setAttribute("aria-live", "polite");
     const picks = el("div", "picks wide");
-    w.picks.forEach((p) => {
+    w.picks.forEach((p, index) => {
       const wrap = el("div", "weekpick"), b = el("button", "pick"), on = weekPicks.includes(p.id);
-      b.type = "button"; b.disabled = !!p.off; b.setAttribute("aria-pressed", String(on));
+      b.type = "button"; b.disabled = !!p.off || (!on && weekPicks.length === 2); b.setAttribute("aria-pressed", String(on));
       b.append(el("span", "pname", p.name), el("span", "pblurb", p.off || p.gives));
-      b.addEventListener("click", () => { weekPicks = on ? weekPicks.filter((x) => x !== p.id) : [...weekPicks, p.id].slice(-2); render(); });
+      b.addEventListener("click", () => {
+        if (busy()) return;
+        weekPicks = on ? weekPicks.filter(x => x !== p.id) : [...weekPicks, p.id];
+        if (on) delete weekFor[p.id];
+        renderWeek(w, blocked);
+        box.querySelectorAll(".pick")[index].focus({preventScroll:true});
+      });
       wrap.append(b);
       if (on && p.targets) {
         const pick = el("select"); pick.setAttribute("aria-label", p.ask);
         p.targets.forEach((t) => { const o = el("option", null, t.name); o.value = t.id; pick.append(o); });
-        pick.value = weekFor[p.id] || p.targets[0].id; weekFor[p.id] = pick.value;
-        pick.addEventListener("change", () => { weekFor[p.id] = pick.value; });
+        if (p.targets.length !== 1) pick.prepend(new Option(p.ask + "…", ""));
+        pick.value = weekFor[p.id] || (p.targets.length === 1 ? p.targets[0].id : "");
+        weekFor[p.id] = pick.value;
+        pick.addEventListener("change", () => { weekFor[p.id] = pick.value; refresh(); });
         wrap.append(pick);
       }
       picks.append(wrap);
     });
-    box.append(picks, el("div", "gl", w.cost));
+    box.append(picks, review, el("div", "gl", w.cost));
     (w.warns || []).forEach((t) => box.append(el("div", "warn", t)));
     const row = el("div", "prow"), go = el("button", "primary", "Take the week"), back = el("button", "back", "Not now");
-    go.type = back.type = "button"; go.disabled = weekPicks.length !== 2;
+    go.type = back.type = "button";
+    const refresh = () => {
+      const selected = weekReview(w, weekPicks, weekFor);
+      go.disabled = selected.length !== 2 || selected.includes(null);
+      review.replaceChildren(el("strong", null, "Your week · " + selected.length + " of 2"));
+      selected.forEach((item, i) => {
+        const p = w.picks.find(choice => choice.id === weekPicks[i]);
+        const line = el("div");
+        const name = item?.name || p?.name || "Unavailable";
+        line.append(el("b", null, (i + 1) + ". " + name), el("div", "sub", item?.detail || p?.ask || "Choose again"));
+        const feat = screen?.heritage, target = weekFor.train;
+        if (p?.id === "train" && item && feat && (target === feat.id || target === feat.alternative_id)) {
+          line.append(heritageNote(feat, target === feat.alternative_id));
+        }
+        review.append(line);
+      });
+    };
+    refresh();
     go.addEventListener("click", () => send("Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; "), go, "A week"));
-    back.addEventListener("click", () => { weekOpen = false; weekPicks = []; render(); });
+    back.addEventListener("click", () => { weekOpen = false; weekPicks = []; weekFor = {}; render(); $("choices").querySelector("[data-week-entry]")?.focus(); });
     row.append(go, back); box.append(row);
   }
 
@@ -1776,6 +1882,27 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     lessonsHeld = { gzip: s.lessons.gzip, found };
     render();
   }
+  // Keep the full set of options in the DOM so opening a skill card keeps the current filter.
+  function skillFinder(rows, draw, empty) {
+    const box = el("div"), ul = list(rows.map(draw), empty);
+    const uses = [...new Set(rows.flatMap(row => row.uses || []))].sort();
+    if (rows.length >= 4 && uses.length > 1) {
+      const select = el("select", "skill-filter");
+      select.setAttribute("aria-label", "Find a skill by use");
+      select.append(new Option(`All uses (${rows.length})`, ""));
+      for (const use of uses) {
+        const count = rows.filter(row => row.uses?.includes(use)).length;
+        select.append(new Option(`${use} (${count})`, use));
+      }
+      select.addEventListener("change", () => rows.forEach((row, i) => {
+        ul.children[i].hidden = !!select.value && !row.uses?.includes(select.value);
+      }));
+      box.append(select);
+    }
+    box.append(ul);
+    return box;
+  }
+
   function lessonsCard(s) {
     const l = s.lessons;
     if (!l) return null;
@@ -1789,14 +1916,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       });
       const found = lessonsOf(s), own = found && found.groups.find((x) => x.affinity === g.affinity);
       if (!own) { d.append(el("div", "sub", found ? "This browser can't open the list. Type the skill you want to learn as your move." : "Opening the list…")); c.append(d); return; }
-      d.append(list(own.skills.map((x) => {
+      d.append(skillFinder(own.skills, (x) => {
         const li = el("li"), head = el("div", "pathhead"); head.append(el("strong", null, x.name));
         const b = el("button", x.can_pay ? "gearbtn go" : "gearbtn", x.can_pay ? `Learn · ${x.price}` : `${x.price} · not enough coin`); b.type = "button";
         b.disabled = !x.can_pay || busy() || pathsHeld(s) || sendState !== "available";
         b.addEventListener("click", () => send(`Pantheon learn: ${x.id}`, b, `Learn ${x.name} for ${x.price}`));
         if (x.about) li.append(skillRow(`learn.${x.id}`, head, x.about), b); else li.append(head, el("div", "sub", x.blurb), b);
         return li;
-      }), ""));
+      }, ""));
       c.append(d);
     });
     return c;
@@ -2327,6 +2454,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
   function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen)); }
 
+  // Cloud polls the engine but submitting a move cannot wake the chat.
+  function cloudWait() {
+    return screen && screen.in_progress && !screen.preview && !screen.note
+      ? 'Move saved. Send “Continue my turn” once in this ChatGPT conversation. The scene will appear here when ready.'
+      : "Saving to the Table…";
+  }
   function status(note) {
     showSent();
     // A switch the narrator did not make (refused, or the move failed) stops waiting once the turn wait ends.
@@ -2335,6 +2468,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderAway();
     renderUnsent();
     const st = $("state");
+    updateStoryNote();
     const waiting = busy();
     document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
@@ -2343,7 +2477,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; if (/tap Refresh/i.test(note)) st.append(refreshHere()); fitDock(); return; }
-    if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
+    if (waiting && sentMsg?.startsWith("Pantheon feedback:")) st.textContent = "Saving your story note…";
+    else if (waiting && globalThis.pantheonCloud) st.textContent = cloudWait();
+    else if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then tap Refresh.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
@@ -2389,7 +2525,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     else if (!on && own.dataset.sentHid) { own.hidden = false; delete own.dataset.sentHid; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
-    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", screen.rolled && /(; |Pantheon )choose/.test(sentMsg) ? "The narrator is writing your opening. This page updates by itself when it is ready." : settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg) ? "The narrator is saving it. This page updates by itself, and no turn passes." : screen.blows ? "The result is above. This page updates by itself when the story is ready." : "The narrator has it. This page updates by itself when the next turn is ready."));
+    if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", sentWait()));
+  }
+  function sentWait() {
+    if (sentMsg?.startsWith("Pantheon feedback:")) return "Saving your story note. No turn passes.";
+    if (globalThis.pantheonCloud) return cloudWait();
+    if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) {
+      return Date.now() - sentSince >= WRITING_MS ? "The narrator is still writing your opening. This page updates by itself." : "The narrator is writing your opening. This page updates by itself when it is ready.";
+    }
+    if (settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg)) return "The narrator is saving it. This page updates by itself, and no turn passes.";
+    if (Date.now() - sentSince >= WRITING_MS) return "The narrator is still writing the scene. This page updates by itself.";
+    return screen.blows ? "The result is above. This page updates by itself when the story is ready." : "The narrator has it. This page updates by itself when the next turn is ready.";
   }
 
   async function send(message, button, label, exact) {
@@ -2399,24 +2545,28 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     // What takes a turn says which turn it was sent from, so one that arrives twice is played once (D-262).
-    const fromTurn = screen && screen.created && /^Pantheon (move|week):/.test(message) ? `; turn: ${screen.turn}` : "";
+    const fromTurn = screen && screen.created && /^Pantheon (move|week|feedback):/.test(message) ? `; turn: ${screen.turn}` : "";
     // Saying yes to a story opens its first scene, so it is the next move for what goes along (MF11.S5d).
     const extra = /^Pantheon (move:|choose: offer story:yes$)/.test(message) ? alongItems(screen) : [];
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (own.length ? `; talent: ${own.join(" ")}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
+    // A timed-out post can still finish after a second move from the same screen.
+    const attempt = send.current = {};
     const mine = (sentAt = screen ? screen.version : 0);
     sentNote = noteKey(screen);
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     if (extra.length && !exact) sentLabel += ` (with it: ${extra.map((x) => x.text).join(", ")})`;
     keepUnsent(null);
-    status("Sending…");
     freeLater(SENT_MS);
+    status("Sending…");
     try {
       await post(text);
+      if (send.current !== attempt) return;
       if (sentAt === mine) keepSent();
       if (exact && message === `Pantheon move: ${ownWords()}`) setOwn("");
       if (!switching) settled(); // A move puts the card away; leaving for another run does not.
       status();
     } catch (e) {
+      if (send.current !== attempt || sentAt !== mine) return;
       const what = sentLabel;
       sentAt = null;
       keepUnsent({ path: screenPath, version: mine, message, label: what, text, ...sendFailed(e) });
@@ -2430,6 +2580,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // and then the page must not say "Not sent" (D-262).
   const NOT_POSTED = ["claude_unavailable", "thread_limit", "reply_limit", "consent_required", "forbidden", "rate_limited", "invalid", "transform_error", "not_found", "not_granted", "capability_disabled", "capability_removed"];
   function sendFailed(e) {
+    if (globalThis.pantheonCloud && e && e.code === "inspect_move") return {lost:true, why:"Ask ChatGPT to check the interrupted move before trying again."};
+    if (globalThis.pantheonCloud && e && e.code === "stale_move") return {lost:false, why:"The Table has moved on. Check the latest scene."};
     const code = (e && e.code) || "error";
     const why = { rate_limited: "Too fast; wait a moment.", claude_unavailable: "The page has no link to the narrator right now.", consent_required: "Allow comments for this page first.", forbidden: "Only the page's owner can send moves." }[code];
     if (NOT_POSTED.includes(code)) return { lost: false, why: why || `The page could not send it (${code}).` };
@@ -2528,6 +2680,19 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   });
   window.addEventListener("resize", fitOwn);
 
+  function updateStoryNote() {
+    const input = $("storyNoteText"), waiting = busy() || screen?.in_progress;
+    input.readOnly = !!sentMsg?.startsWith("Pantheon feedback:");
+    $("storyNoteSend").disabled = !!waiting || sendState !== "available" || !input.value.trim();
+    $("storyNoteCount").textContent = screen?.in_progress ? "Finish the move first" : input.value.length + " / 1000";
+  }
+  $("storyNoteText").addEventListener("input", updateStoryNote);
+  $("storyNoteForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const words = $("storyNoteText").value.trim();
+    if (!words || $("storyNoteSend").disabled || !screen?.created || screen.in_progress) return;
+    send("Pantheon feedback: " + screen.timeline + " " + JSON.stringify(words), $("storyNoteSend"), "Story note · Turn " + screen.turn);
+  });
   $("own").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const text = ownWords();
@@ -2619,6 +2784,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const row = el("div", "foe ally"), next = el("span", "intent");
     row.append(el("span", "fname", a.name), el("span", "pips", "●".repeat(a.hits_left)), el("span", "fmeta", a.style), el("span", "fmeta", a.state));
     if ((a.up || []).length) { const c = el("span", "conds"); a.up.forEach((t) => c.append(el("span", "cond", t))); row.append(c); }
+    if (a.revive_budget) row.append(el("span", "reserve", a.revive_budget));
     if (!a.orders.length) return row;
     const orders = el("div", "orders");
     orders.setAttribute("role", "group"); orders.setAttribute("aria-label", `Tell ${a.name}`);
@@ -2647,7 +2813,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   let blowsShown = null, blowsAt = 0, blowsToOpen = false;
   function renderBlows(b) {
     const box = $("blows"), key = b ? `${screenPath}:${b.turn}` : null; box.hidden = !b;
-    box.replaceChildren(...(b ? [el("h2", null, "What happened"), el("ul", "ledger"), el("div", "you", b.you), el("div", "soon", "The story of it is being written.")] : []));
+    box.replaceChildren(...(b ? [el("h2", null, "What happened"), el("ul", "ledger"), el("div", "you", b.you), el("div", "soon", globalThis.pantheonCloud ? "Combat result saved." : "The story of it is being written.")] : []));
     if (b) box.querySelector("ul").append(...b.lines.map((l) => el("li", null, l)));
     if (b && key !== blowsShown) { blowsAt = Date.now(); blowsToOpen = true; setTimeout(() => status(), SENT_MS + 50); }
     if (!b) blowsToOpen = false;
@@ -2667,9 +2833,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (!f) return;
     const drain = !calm() && !seen("hp", turn); mark("hp", turn); // Each turn's bars drain once.
     const head = el("h2", null, `Turn ${f.exchange}`);
-    const extra = [f.momentum ? `Your next attack: ${f.momentum} to hit` : "", f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
+    const extra = [f.momentum ? `Your next attack: ${f.momentum} to hit` : "", !f.breath_warning && f.last_breath ? `Last Breath ${f.last_breath} of 3` : ""].filter(Boolean).join(" · ");
     if (extra) head.append(el("span", null, extra));
     box.append(head);
+    if (f.breath_warning) box.append(el("p", "notice", f.breath_warning));
     // MF20.S3 (D-266): a unique Talent whose chance is this very turn says so before the move is picked.
     if (f.talent_now) { const now = el("p", "talentnow"); now.append(el("b", null, `${f.talent_now.name}:`), ` ${f.talent_now.says}`); box.append(now); }
     // Skills rework S3: signatures up on the character (Slip, Bulwark...), one chip each, with what is left.
@@ -2710,11 +2877,62 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         foe.condition_list.forEach((k) => c.append(rich("span", "cond", k.line))); // D-211: its name opens its meaning.
         row.append(c);
       }
+      for (const line of foe.openings || []) row.append(el("p", "opening", line));
       box.append(row);
     });
   }
 
   let charEmpty = [];
+  function buildCompass(s) {
+    if (!s.compass) return null;
+    const path = s.unwritten ? "Unwritten · Renown " + s.renown : "Level " + s.level;
+    const guide = s.unwritten
+      ? "XP earns Renown. To cross into a higher Tier, you’ll need to perform a deed."
+      : "XP fills your level bar. At the end of a Tier, you can face an Ascension Trial.";
+    const help = s.compass.skills.length
+      ? "Open a listed skill to see its rules. The three nearest to growth appear here first."
+      : "When a skill has a growth step to work toward, it will appear here.";
+    const box = card("Build Compass", path, guide + " " + help);
+    for (const line of s.compass.gate) box.append(rich("div", "sub", line));
+    if (s.compass.practice?.length) {
+      const ideas = el("details", "practice");
+      ideas.open = true;
+      try { ideas.open = localStorage.getItem("pantheon-compact-tips") !== "yes"; } catch {}
+      ideas.append(el("summary", null, "Things to try"));
+      ideas.addEventListener("toggle", () => {
+        if (ideas.isConnected) {
+          try { localStorage.setItem("pantheon-compact-tips", ideas.open ? "no" : "yes"); } catch {}
+        }
+      });
+      for (const line of s.compass.practice) ideas.append(el("p", null, line));
+      box.append(ideas);
+    }
+    for (const row of s.compass.skills) {
+      const skill = s.skill_list.find(k => k.name === row.name);
+      const head = el("div", "skillrow");
+      head.append(el("strong", null, row.name), el("div", "sub", row.next));
+      box.append(skill && skill.about ? cardRow("compass:" + row.name, head, skill.about) : head);
+    }
+    return box;
+  }
+  function heritageNote(f, compare = false) {
+    const note = el("div", "sub");
+    if (compare) {
+      note.append(el("strong", null, f.alternative + " · " + f.alternative_category),
+        el("p", null, f.alternative_use),
+        el("p", null, "Each rank adds +" + f.d20_bonus + " on the d20 when this speciality applies. Choose one speciality per check."));
+      return note;
+    }
+    for (const [category, use] of Object.entries(f.uses)) {
+      const line = el("p");
+      line.append(el("strong", null, category[0].toUpperCase() + category.slice(1) + " +" + f.d20_bonus + " on the d20 · "), use);
+      note.append(line);
+    }
+    note.append(el("p", null, "Outside combat, choose this feat or another speciality for the check. This feat has one rank."));
+    if (!f.earned) note.append(el("p", null, "Earn " + f.required + " practice points, usually one per day. Use one of your two Week choices to train or ask to practise " + f.name + " in play."));
+    return note;
+  }
+
   function renderCharacter(s) {
     const named = $("tab-character").contains(namingBox); // Rebuilding the tab must not lose this box: no move can be sent without it.
     const box = $("tab-character"); box.replaceChildren();
@@ -2725,6 +2943,23 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
     // D-223: the Tier says where the next one starts, and opens the road there.
     if (s.tier_row) [...who.querySelectorAll("dt")].find((d) => d.textContent === "Tier").nextSibling.replaceWith(rich("dd", null, s.tier_row));
+    if (s.origin_memory || s.keepsakes?.length) {
+      const past = el("details", "practice");
+      past.append(el("summary", null, "Before the fall · " + s.origin_name));
+      if (s.origin_memory) {
+        past.append(el("p", null, s.origin_memory.experience), el("p", null, s.origin_memory.connection),
+          el("p", "sub", "You decide when to bring this memory into play."));
+      }
+      if (s.keepsakes?.length) past.append(el("p", null, "Keepsakes · " + s.keepsakes.join(", ")));
+      who.append(past);
+    }
+    if (s.heritage) {
+      const f = s.heritage, detail = el("details", "practice");
+      const status = f.earned ? "Earned" : f.progress + "/" + f.required + " practice";
+      detail.append(el("summary", null, "Heritage · " + f.name + " · " + status), heritageNote(f));
+      if (!f.earned) detail.append(el("h4", null, "Another way to train"), heritageNote(f, true));
+      who.append(detail);
+    }
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
     const stats = card("Stats"), point = pointWaits(s).find((g) => g.kind === "point");
@@ -2740,14 +2975,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", s.skills_help || "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
-    skills.append(list((s.skill_list || []).map((k) => {
+    skills.append(skillFinder(s.skill_list || [], (k) => {
       const li = el("li"), head = rich("div", null, `${k.name} · rank ${k.rank}` + (k.grown ? ` · [[growth|${k.grown}]]` : ""));
       if (k.rarity) head.append(el("span", "pill", k.rarity));
       if (k.affinity) head.append(el("span", "pill", k.affinity));
       if (k.fx) head.append(el("div", "sub", k.fx));
       li.append(k.about ? skillRow(`skill:${k.name}`, head, k.about) : head);
       return li;
-    }), "No skills yet."));
+    }, "No skills yet."));
     if ((s.loose_tricks || []).length) { const l = el("div", "loose"); l.append(el("h4", null, "Tricks without a skill")); s.loose_tricks.forEach((n) => l.append(pastNote(n))); skills.append(l); }
     (s.speciality_list || []).forEach((g) => {
       skills.append(el("div", "sub", g.category));
@@ -2793,6 +3028,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
+    const compass = buildCompass(s); if (compass) box.append(compass);
     box.append(...[who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     if (named) placeNaming();
     charEmpty = [
@@ -2828,7 +3064,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     tale.append(scenes);
     if (story.waiting) tale.append(el("div", "sub owed", story.waiting));
-    [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
+    if (globalThis.pantheonCloud) {
+      tale.querySelector("h3").after(globalThis.chapterReader(s, el));
+    } else [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
       const link = el("a", "elink", text);
       link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W" + at; link.target = "_blank"; link.rel = "noopener";
       tale.append(link);
@@ -2874,16 +3112,18 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     hooks.append(list(rows, "Nothing owed yet."));
     const people = card("People", "", "Everyone you have met, what they think of you, and why.");
+    const locationOf = n => n.waiting ? "Waiting" : s.search_until ? "Left behind · find by " + s.search_until : "With you";
     people.append(list((s.cast || []).map((n) => {
       const li = el("li", "person"), head = el("div"), deeds = n.why || [];
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
       head.append(el("strong", null, n.name));
       if (!n.is_beast) head.append(el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
-      if (n.companion) head.append(el("span", "pill", n.waiting ? "Waiting" : "With you"));
+      if (n.companion) head.append(el("span", "pill", locationOf(n)));
       if (n.past) head.append(el("span", "pill", "Once yours"));
       if (n.gone) head.append(el("span", "pill warn", n.fate || "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
       if (n.past) li.append(el("div", "past", n.past));
+      for (const line of n.commitments || []) li.append(el("div", "with", line));
       [...(n.companion || []), ...(n.rows || [])].forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
       if (n.is_beast) { // MF.S6c: a beast has no opinions; one button lets it wait or calls it back.
         if (n.beast) {
@@ -2931,6 +3171,57 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       keep(standing, s.standing_list, "Standing", ""),
       keep(rumours, s.rumours, "Rumours", ""),
     ].filter(Boolean));
+    const worldNav = card("Around you", [s.date, s.purse].filter(Boolean).join(" · "));
+    if (s.deadlines?.length) {
+      const dates = el("details", "journal-dates");
+      dates.open = true;
+      dates.append(el("summary", null, "Deadlines · " + s.deadlines.length), list(s.deadlines, ""));
+      worldNav.append(dates);
+    }
+    const jumps = el("div", "orders");
+    for (const [label, target] of [["Vows", vows], ["Oaths", oaths], ["People", people], ["Standing", standing], ["Threads", hooks], ["Places", places], ["Story so far", tale]]) {
+      if (!box.contains(target)) continue;
+      const jump = el("button", null, label); jump.type = "button";
+      jump.addEventListener("click", () => {
+        target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        target.style.scrollMarginTop = (document.querySelector("header.bar").offsetHeight + 12) + "px";
+        target.scrollIntoView({block:"start"});
+      });
+      jumps.append(jump);
+    }
+    worldNav.append(jumps);
+    (s.cast || []).forEach((person, i) => {
+      if (!person.companion || person.gone) return;
+      const companion = el("button", "wide", person.name + " · " + locationOf(person));
+      companion.type = "button";
+      companion.addEventListener("click", () => {
+        const entry = people.querySelectorAll(".person")[i];
+        entry.tabIndex = -1;
+        entry.focus({preventScroll:true});
+        entry.style.scrollMarginTop = (document.querySelector("header.bar").offsetHeight + 12) + "px";
+        entry.scrollIntoView({block:"start"});
+      });
+      jumps.append(companion);
+      for (const line of person.commitments || []) {
+        if (!s.deadlines?.includes(line)) worldNav.append(el("div", "sub", person.name + " · " + line));
+      }
+    });
+    if (s.week && !s.in_progress && !s.retired && !s.dead && !s.oath_clash && !(s.choice_groups || []).some(g => !g.waits)) {
+      const plan = el("button", "wide", "Plan the week"); plan.type = "button";
+      plan.addEventListener("click", () => {
+        if (busy()) return;
+        const entry = $("choices").querySelector("[data-week-entry]");
+        if (!weekOpen && !entry) return;
+        showTab("story");
+        if (!weekOpen) entry.click();
+        $("week").scrollIntoView({block:"center"});
+      });
+      jumps.append(plan);
+      worldNav.append(el("div", "sub", s.week.cost));
+      for (const warning of s.week.warns || []) worldNav.append(el("div", "warn", warning));
+    }
+    if (jumps.childElementCount > 1 || s.deadlines?.length) box.insertBefore(worldNav, tale);
     if ((s.clocks || []).length) {
       const clocks = card("What is moving in the world");
       (s.clocks || []).forEach((c) => {
@@ -3038,7 +3329,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}` + (b.settled ? ` · settled ${b.settled}` : "")],
         b.learned && ["sub", b.learned], b.line && ["pblurb", b.line], b.habits && ["sub", `Habits: ${b.habits}`], b.element && ["sub", `Element: ${b.element}`], b.edge && ["ptrait", `Your edge: ${b.edge}`]])),
       classes: (c.classes || []).map((k) => ({ ...entry(k.name, [k.stats], [], k.current && "Yours"), cards: [["", k.about]] })),
-      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),
+      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`], ...[p.custom, p.rite, p.heritage_preview].filter(Boolean).map(text => ["sub", text])], p.current && "Yours")),
       gods: (c.gods || []).map((g) => ({ ...entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Likes these classes: ${g.favours}`]], g.sworn), cards: (g.oaths || []).map((o) => [`Oath: ${o.name}`, o.about]) })),
     };
   }
@@ -3216,6 +3507,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const age = el("input"); age.id = "c-age"; age.type = "number"; age.min = "16"; age.max = "30"; age.value = "22";
     const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const people = select("c-people", setup.peoples.map((p) => [p.id, `${p.name} (${p.stat === "any" ? "+3 to any stat" : "+3 " + cap(p.stat)})`]));
+    const custom = el("p", "hint"); custom.setAttribute("aria-live", "polite");
+    const future = el("details", "practice"), futureText = el("p", "hint");
+    future.append(el("summary", null, "Heritage feat you can learn"), futureText);
     const peopleStat = select("c-pstat", setup.stats.map((x) => [x, cap(x)]));
     const pstatField = field("Your people's +3 goes to", peopleStat);
     const affinity = el("select"); affinity.id = "c-aff";
@@ -3232,12 +3526,17 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       secondText.textContent = also || ""; secondText.hidden = !also || secondField.hidden;
     };
     const origin = select("c-origin", setup.origins.map((o) => [o.id, o.name]));
-    const originText = el("p", "hint");
+    const originText = el("p", "hint"), kit = el("details", "practice"), contents = el("div", "hint");
+    originText.setAttribute("aria-live", "polite");
+    kit.append(el("summary", null, "Starting gear and standing"), contents);
     const order = [...setup.stats], statsBox = statOrder(order, setup.stat_array, setup.stat_words || {});
     const flaw = select("c-flaw", [...setup.flaws.map((f) => [f, f]), ["", "My own…"]]);
     const ownFlaw = el("input"); ownFlaw.id = "c-ownflaw"; ownFlaw.placeholder = "Your own flaw"; ownFlaw.hidden = true;
     const debt = el("input"); debt.id = "c-debt"; debt.placeholder = "A sum, a favour or a name owed, and to whom";
     const rules = select("c-rules", setup.rulesets || [["classes", "Classes"]]);
+    if (window.pantheonCloud && [...rules.options].some(o => o.value === "affinity")) rules.value = "affinity";
+    const affinityNotice = el("p", "hint");
+    affinityNotice.setAttribute("aria-live", "polite");
     const rulesField = field("Rules", rules); rulesField.hidden = !setup.rulesets;
     const second = select("c-second", setup.second_affinities || [["", "Rolled"]]);
     const secondField = field("Second affinity", second), seconds = [...second.options];
@@ -3246,11 +3545,21 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // D-247: the affinity rules add the rare ones for a people free to pick, and the second is any but the first.
     const listAffinities = () => {
       const p = setup.peoples.find((x) => x.id === people.value), was = affinity.value;
+      custom.textContent = [p.custom, rules.value === "affinity" && p.rite].filter(Boolean).join(" ");
+      custom.hidden = !custom.textContent;
+      future.hidden = !p.heritage_preview;
+      futureText.textContent = p.heritage_preview || "";
       const ids = [...p.affinities, ...(rules.value === "affinity" ? p.rare_affinities || [] : [])];
       const options = ids.map((a) => { const o = el("option", null, (affWords[a] || [cap(a)])[0]); o.value = a; return o; });
       // Random: the engine rolls a common one of these at creation (questions-coins-1).
       if (ids.length > 1) { const r = el("option", null, ids.length > p.affinities.length ? "Random (a common one)" : "Random"); r.value = "random"; options.push(r); }
       if (was === "wild" && ids.length > 1) options.push(affinity.querySelector('[value="wild"]'));
+      const changed = was && was !== "wild" && !options.some(o => o.value === was);
+      const limit = rules.value === "classes" && p.rare_affinities?.length
+        ? "Choose Affinities under Rules to include rare affinities."
+        : !p.rare_affinities?.length ? "Your people determine which innate affinities you can choose." : "";
+      affinityNotice.textContent = (changed ? "Your previous affinity is unavailable. Check the new selection. " : "") + limit;
+      affinityNotice.hidden = !affinityNotice.textContent;
       affinity.replaceChildren(...options);
       affinity.value = options.some((o) => o.value === was) ? was : options[0].value;
     };
@@ -3296,7 +3605,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       affinity.disabled = false; showSecond();
     }
     function tellOrigin() { // An origin changes no affinity, so the one picked stays (D-242).
-      originText.textContent = setup.origins.find((o) => o.id === origin.value).text;
+      const o = setup.origins.find((row) => row.id === origin.value);
+      originText.textContent = o.text + (o.optional ? " You decide when this memory matters." : "");
+      kit.hidden = !o.kit;
+      contents.replaceChildren();
+      for (const [label, rows] of [["Gear", o.kit], ["Keepsakes", o.keepsakes], ["Standing", o.standing]]) {
+        if (rows?.length) contents.append(el("p", null, label + " · " + rows.join(", ")));
+      }
     }
     people.addEventListener("change", sync); origin.addEventListener("change", tellOrigin);
     flaw.addEventListener("change", () => { ownFlaw.hidden = flaw.value !== ""; });
@@ -3315,9 +3630,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
-    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField, affText,
-      field("Origin", origin), originText, statsBox,
-      field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
+    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), custom, future, pstatField, rulesField, affinityNotice, affField, affText,
+      field("Origin", origin), originText, kit, statsBox,
+      field("Flaw", flaw), ownFlaw, field("Debt", debt), fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
   }
 
   // Whether a narrator is listening. Asked again after a failed send and when the page comes back into view.
@@ -3393,7 +3708,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (runsNews === heardRuns && JSON.stringify(runs.exists ? runs.data() : null) !== JSON.stringify(runIndex)) showRuns(runs);
       if (!runsLive) listenRuns();
       const path = screenPath, heard = screenNews, now = path ? await read(path) : null;
-      if (now && path === screenPath && screenNews === heard && JSON.stringify(now.exists ? now.data() : null) !== JSON.stringify(screen)) showScreen(now);
+      if (now && path === screenPath && screenNews === heard && JSON.stringify(now.exists ? now.data() : null) !== JSON.stringify(screen)) { showScreen(now); now.onDisplay?.(); }
       if (screenPath && typeof stopScreen !== "function") listenScreen(screenPath);
       ok = true;
     } catch {}
@@ -3403,7 +3718,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     btn.disabled = false; btn.textContent = ok ? "Done ✓" : "Refresh";
     box.replaceChildren(el("strong", null, ok ? "Up to date" : "Could not refresh"), document.createTextNode(
       (ok ? "This is the latest from the game. " : "The game did not answer, so this may be out of date. Try again in a moment. ")
-      + (linked ? "The narrator is connected." : "No narrator is connected, so moves can't be sent now.")
+      + (globalThis.pantheonCloud ? "Use ChatGPT to continue saved turns." : linked ? "The narrator is connected." : "No narrator is connected, so moves can't be sent now.")
       + " Only the app can load a new version of this page: close it and open it again."));
     box.hidden = false;
     freshTimer = setTimeout(() => { btn.textContent = "Refresh"; if (ok && linked) box.hidden = true; }, 8000);

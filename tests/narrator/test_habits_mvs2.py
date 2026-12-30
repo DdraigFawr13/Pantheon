@@ -100,4 +100,22 @@ def test_mvs2_session_play_looks_at_three_scenes_though_it_shows_two(tmp_path: P
     code, brief = game("begin", "I go on.")
     assert code == 0, brief
     flat = " ".join(brief.split())
-    assert f"closed on: {scenes[0]} / {scenes[1]} End this one" in flat
+    assert f"closed on: {scenes[0]} / {scenes[1]} Vary the phrasing" in flat
+
+
+def test_repeated_rescue_endings_do_not_require_a_new_subject() -> None:
+    scenes = ["She caught the rope.", "He took the strain.", "The knot came free."]
+    line = reminder(GameState(), [], scenes=scenes)
+    assert "Vary the phrasing" in line
+    assert "The same problem can carry several turns" in line
+    assert "another kind of thing" not in line
+
+
+def test_d277_danger_cue_starts_and_ends_with_the_pressure() -> None:
+    state = GameState()
+    cue = "Give the player a way to deal with the immediate danger"
+    assert cue not in reminder(state, [])
+    state.pressed = 1
+    assert cue in reminder(state, [])
+    state.pressed = 0
+    assert cue not in reminder(state, [])

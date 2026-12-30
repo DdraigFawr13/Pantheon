@@ -1975,18 +1975,18 @@ def put_up(sim: Simulation, skill: Skill, effect_id: str, short: int = 0) -> lis
     return [f"{a.tag}."]
 
 
+def cleanse_order(state: GameState, count: int) -> list[str | None]:
+    """What would clear now, with None for exhaustion. Tied strains go by stat name."""
+    order: list[str | None] = [None] if state.exhausted else []
+    strains = sorted(state.strains, key=lambda stat: (-state.strains[stat], stat))
+    order.extend(strains)
+    return order[: max(0, count)]
+
+
 def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
-    """End `count` backlash costs: exhaustion first, then the largest strain (ties by stat name)."""
     words = []
-    for _ in range(int(a.params["count"])):
-        state = sim.state
-        if state.exhausted:
-            ended, stat = "exhaustion", None
-        elif state.strains:
-            stat = max(sorted(state.strains), key=lambda s: state.strains[s])
-            ended = f"{stat} strain"
-        else:
-            break
+    for stat in cleanse_order(sim.state, int(a.params["count"])):
+        ended = "exhaustion" if stat is None else f"{stat} strain"
         sim.emit(
             "backlash_cleansed",
             {"effect": a.effect.id, "skill": skill.id, "tag": a.tag, "ended": ended, "stat": stat},

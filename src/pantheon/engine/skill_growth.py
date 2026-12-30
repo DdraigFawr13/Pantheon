@@ -46,8 +46,8 @@ STREAM = "growth"
 PLACES = ("scout", "cross")  # A cast for one of these is always used on a place.
 
 TEXT = (
-    "Your skills now grow the way you use them. After {first} successful uses of a skill, and again after "
-    "{second}, you choose one of up to three ways for it to grow. This takes the place of Insight. Every use "
+    "Your skills now grow the way you use them. At {first} and {second} successful uses, choose how a skill "
+    "grows if at least two ways fit. Otherwise your uses wait. This takes the place of Insight. Every use "
     "you have made counts.{kept}"
 )
 KEPT = (
@@ -156,7 +156,8 @@ def _waits(state: GameState, data: GameData, skill: Skill) -> bool:
 
 
 def _not_attack(state: GameState, data: GameData, skill: Skill) -> bool:
-    return skill.form not in ATTACKS
+    # A feint with Steal or Last Warning can set up the player's move. It cannot deal an extra hit.
+    return not _attack(state, data, skill)
 
 
 def _heard(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -188,7 +189,24 @@ def _mixes(state: GameState, data: GameData, skill: Skill) -> bool:
     return _attack(state, data, skill) and skill.affinity is not None and bool(others(state, skill))
 
 
+ADVANCED = {"catch_breath", "reserve", "fieldwork"}
+
+
+def _advanced(state: GameState, data: GameData, skill: Skill) -> bool:
+    table = data.skill_growth
+    return (
+        table is not None
+        and state.tier >= table.last_from_tier
+        and len(grown(state, skill.id).ways) == len(table.uses) - 1
+        and skill.cost >= 4
+        and skill.pool in ("mana", "stamina")
+    )
+
+
 FITS: dict[str, Callable[[GameState, GameData, Skill], bool]] = {
+    "reserve": _advanced,
+    "counter": lambda s, d, k: k.form != "shape" and _advanced(s, d, k),
+    "fieldwork": lambda s, d, k: _outside(s, d, k) and _advanced(s, d, k),
     "attack": _attack,
     "block": _block,
     "hold": _hold,
@@ -227,6 +245,7 @@ def fitting(state: GameState, data: GameData, skill: Skill, trade: bool = False)
         for w in table.rows
         if (not trade if w.again else w.id not in mine)
         and (w.affinity in own if w.affinity is not None else fits(state, data, skill, w))
+        and not (trade and w.id in ADVANCED)
         and (w.id != TIE or ties(state, data, skill))
     ]
 
@@ -244,6 +263,11 @@ def _own_affinities(state: GameState, data: GameData, skill: Skill, mine: list[s
     assert data.skill_growth is not None
     if not affinity.on(state) or any(data.skill_growth.way(w).affinity is not None for w in mine):
         return []
+    if skill.affinity is None and skill.form in ATTACKS and own_paths.no_hit(data, skill):
+        # A martial technique with no blow has no damage options. Use the same awake affinity
+        # that a successful use trains. No mapping grants access to a sleeping affinity.
+        mapped = affinity.growth_affinity(state, data, skill)
+        return [mapped] if mapped else []
     values = affinity.awake(state)
     most = max((values.get(a, 0) for a in skill.affinities), default=0)
     return [a for a in skill.affinities if values.get(a, 0) == most]
@@ -305,12 +329,22 @@ def offer(sim: Simulation) -> None:
     done = sim.state.skill_deeds.get(skill.id, {})
     fillers = [w for w in ways if w.again]  # Stronger, only where too few others fit.
     ways = [w for w in ways if not w.again]
-    by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[: table.ways - 1]
+    # Keep the signature affinity and the strongest habit. Give one slot to a late technique.
+    advanced = [w for w in ways if w.id in ADVANCED]
+    slots = table.ways - 1 - int(bool(advanced) and any(w.affinity for w in ways))
+    by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[:slots]
     picked, left = list(by_deed), [w for w in ways if w not in by_deed]
     own = [w for w in left if w.affinity is not None]
     left = [w for w in left if w.affinity is None]
     if own and growth >= table.own_way_at:  # The affinity's own way is sure to be seen (D-258).
         picked.append(own[sim.rng.roll(STREAM, len(own)) - 1] if len(own) > 1 else own[0])
+    if advanced:
+        preferred = "catch_breath" if done.get(AFTER_BLOCK) else "reserve" if done.get(HALF) else ""
+        late = next((w for w in advanced if w.id == preferred), None)
+        if late is None:
+            late = advanced[sim.rng.roll(STREAM, len(advanced)) - 1]
+        picked.append(late)
+        left.remove(late)
     while left and len(picked) < table.ways:
         picked.append(left.pop(sim.rng.roll(STREAM, len(left)) - 1))
     picked += fillers[: table.ways - len(picked)]
@@ -352,7 +386,9 @@ def rewrites(state: GameState, data: GameData, skill_id: str) -> list[str]:
     skill, table = _canon(state, data, skill_id), data.skill_growth
     if skill is None or table is None or skill_id not in state.skills:
         return []
-    shared = [w for w in fitting(state, data, skill) if w.affinity is None and not w.again]
+    shared = [
+        w for w in fitting(state, data, skill) if w.affinity is None and not w.again and w.id not in ADVANCED
+    ]
     return [o for w in shared for o in _options(state, data, skill, w)]
 
 
@@ -531,19 +567,17 @@ def why(data: GameData, offered: GrowthOffer, option: str) -> str:
     return f"You {said}, {times} {'fight' if fights else 'time'}{'s' if times > 1 else ''}."
 
 
-def progress(state: GameState, data: GameData, skill: Skill) -> tuple[int, int] | None:
-    """Its successful uses, and how many bring the next growth; None where none is to come now."""
+def progress(state: GameState, data: GameData, skill: Skill) -> tuple[int, int | None] | None:
+    """Uses and next threshold. A missing threshold means too few ways fit. None means no growth this tier."""
     table = data.skill_growth
     if table is None or skill.pool is None or skill.form is None or skill.id not in state.skills:
         return None
-    taken = max(len(grown(state, skill.id).ways), earned(state, table, skill.id))
+    taken = len(grown(state, skill.id).ways)
     open_now = table.uses if state.tier >= table.last_from_tier else table.uses[:-1]
-    if (
-        taken >= len(open_now)
-        or len(fitting(state, data, _canon(state, data, skill.id) or skill)) < table.least
-    ):
+    if taken >= len(open_now):
         return None
-    return state.skill_clean_uses.get(skill.id, 0), open_now[taken]
+    ways = fitting(state, data, _canon(state, data, skill.id) or skill)
+    return state.skill_clean_uses.get(skill.id, 0), open_now[taken] if len(ways) >= table.least else None
 
 
 # Used in a fight --------------------------------------------------------------------------------------------
@@ -725,10 +759,25 @@ def small(state: GameState, skill: Skill | None) -> bool:
 
 
 def price(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
-    """The price of the small version, rounded up."""
-    if not small(state, skill) or data.skill_growth is None:
+    """Use the best applicable growth price once, including when choosing the small version."""
+    if data.skill_growth is None or skill.id not in state.skill_growth:
         return cost
-    return math.ceil(cost * data.skill_growth.way(HALF).percent / 100)
+    ways = grown(state, skill.id).now
+    rate = data.skill_growth.way(HALF).percent if small(state, skill) else 100
+    for way in ways:
+        if way == "reserve":
+            have, most = (
+                (state.mana, state.max_mana) if skill.pool == "mana" else (state.stamina, state.max_stamina)
+            )
+            if have * 4 > most:
+                continue
+        elif way == "catch_breath":
+            if state.fight is None or not state.fight.blocked:
+                continue
+        elif way != "fieldwork" or state.fight is not None:
+            continue
+        rate = min(rate, data.skill_growth.way(way).percent)
+    return (cost * rate + 99) // 100
 
 
 def percent(state: GameState, data: GameData, skill: Skill | None, split: bool = False) -> int:

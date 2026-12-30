@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from pantheon.engine import affinity
 from pantheon.engine.state import GameState
 from pantheon.world.schemas import FoeGroup, GameData
 
@@ -31,10 +32,38 @@ def words_of(group: FoeGroup, tier: int) -> str:
     return " with ".join(f"{count} Tier {up} {threat}" for threat, up, count in foes_in(group, tier))
 
 
+def early(state: GameState) -> bool:
+    """The first affinity fights, before the level-four encounter groups begin."""
+    return affinity.on(state) and 1 <= state.level <= 3 and state.rift is None and not state.in_trial
+
+
+def paired(state: GameState) -> bool:
+    """Two ordinary peers, without a special encounter, companion or established tactic."""
+    fight = state.fight
+    if not fight or len(fight.foes) != 2 or not early(state):
+        return False
+    if fight.ally or fight.trial or fight.tracked or fight.ambush:
+        return False
+    if {f.threat for f in fight.foes} != {"standard", "minion"}:
+        return False
+    return all(
+        f.tier == state.tier
+        and not (f.kind or f.creature or f.grudge or f.own_foe or f.was or f.before or f.extra or f.ours)
+        for f in fight.foes
+    )
+
+
 def lines(state: GameState, data: GameData) -> list[str]:
     """The narrator's advice on who comes when the story brings a fight. A rift has its own foes."""
     table = data.combat.turns_up
     elsewhere = state.fight is not None or state.rift is not None or state.in_trial
+    if early(state) and not elsewhere:
+        return [
+            "For a fresh fight the story hasn't fixed, vary a lone standard with a pair of minions, "
+            "or a standard and a minion for a hard fight. Use the character's Tier. Give each a clear "
+            "aim, show a feature the player can use, and leave a way to avoid the fight. Only if the "
+            "foe shows guard, let the player see the heavy blow it sets up. Keep established foes."
+        ]
     if elsewhere or not table or state.level < min(table):
         return []
     sizes = from_level(table, state.level)

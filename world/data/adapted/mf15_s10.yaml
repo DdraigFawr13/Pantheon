@@ -3,6 +3,7 @@
 slice: mf15_s10
 
 effects:
+  - {id: own_mf7_held_edge, affinity: conjuring, name: Held Edge, kind: own, params: {does: rule, mana: 8, hits: 1, says: "next turn your first attack passes a guard and deals {hits} extra hit, or skip attacking to get up to {mana} mana back"}, grows: {}}
   - {id: own_mf7_pendulum, affinity: force, name: Pendulum, kind: own, params: {does: rule, costs: 8, most: 3, one_foe: 1, says: "it comes back at you every 2 turns: a block sends it at a foe for 1 hit, then 2, then {most}; without one it costs you {costs} % of your health and stops"}, grows: {}}
   - {id: own_mf7_bursting_double, affinity: illusion, name: Bursting Double, kind: own, params: {does: rule, hits: 1, says: "for as long as a double stands, each foe that attacks one loses {hits}; if none stands, 1 is made"}, grows: {}}
   - {id: own_mf7_throw_what_stands, affinity: conjuring, name: Throw What Stands, kind: own, params: {does: rule, hits: 1, sword: 2, down: 2, held: 2, one_foe: 1, says: "throw one of your standing things: {hits} more; a sword {sword} more and no block helps; a shield knocks down for {down} turns; a net holds for {held}; if it hits, the thing is gone"}, grows: {}}
@@ -53,3 +54,7 @@ skills:
   - {id: take_its_turn, name: Take Its Turn, affinity: time, joins: summoning, leans: your_creature, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_take_its_turn],
      fx: "1 hit. Hit or miss, you make another move this turn. Your creature pays for it: it stands still in time for 3 turns, this one included, and neither attacks nor protects you. You owe nothing",
      can: "Takes a few breaths from a creature you called and gives them to you, to do two things at once."}
+
+  - {id: held_edge, name: Held Edge, affinity: conjuring, joins: arcane, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_held_edge],
+     fx: "Block and set a blade of mana beside you. Next turn your first attack passes a guard and deals 1 extra hit. If you make no attack that turn, the blade dissolves and returns up to 8 mana",
+     can: "Holds a cutting edge still so you can draw a rope across it in tight quarters."}

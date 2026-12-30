@@ -92,6 +92,11 @@ from pantheon.storage.db import Summary
 from pantheon.world.loader import World
 from pantheon.world.schemas import GameData
 
+SCENE_REVIEW = (
+    "Before submitting, check why anyone would bring this up now and how the options change what happens. "
+    "Set scene_need to the unfinished local situation or an empty string when clear. For a detour set "
+    "aside true and copy the option that returns to it into return_action. Respect forced menus."
+)
 MOMENT = (  # What suggest_actions says of the moment, for "Where you left off" (D-242).
     "In its now, say in one short sentence what is going on as the scene ends, and in here who is there: a "
     'list with one entry a person, such as ["Tam Reed", "Osk, the miller\'s boy"], or [] for nobody.'
@@ -329,7 +334,7 @@ SCRIBE_PROMPT = (
     "such. In the turn a fight starts nobody has seen that yet: offer a guard, and an attack that gets past "
     "a guard if the character has one. The game refuses a longer label, a vow in one, a digit in a label "
     "or a cost, and leads_to during a fight. "
-    f"{MOMENT}]"
+    f"{MOMENT} {SCENE_REVIEW}]"
 )
 VOW_PROMPT = (
     "[The player's move swears something. If it is a goal of the character's own, and not an Oath to a god, "
@@ -354,7 +359,8 @@ STEP_RULES = {
         "[Scribe step, no more story, by its rules in your instructions: record only what this scene "
         "really did, then suggest_actions with 3 to 4 actions, one non-violent, one with a cost or risk. No "
         "label is longer than twelve words, and no label or cost has a digit. In a fight each has a fight "
-        f"instead of a check, and one is a trick when a scene has told of something to use. {MOMENT}]",
+        "instead of a check, and one is a trick when a scene has told of something to use. "
+        f"{MOMENT} {SCENE_REVIEW}]",
     ),
 }
 # Before the prose, outside a fight (D-121).
@@ -435,7 +441,7 @@ SUGGEST_PROMPT = (
     "the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check, and make one the "
     "best answer to what the foes show next. Use no digits. "
-    f"{MOMENT} Write no more prose.]"
+    f"{MOMENT} {SCENE_REVIEW} Write no more prose.]"
 )
 
 SUMMARY_TOOLS = ("summarize_scene", "summarize_chapter")
@@ -452,6 +458,32 @@ def _trial_words(state: GameState, data: GameData | None = None) -> dict[str, An
         "foe": trials.foe_of(state).name,
         "helps": ", ".join(h.name for h in trials.unused(state, data)) or "nothing" if data else "",
     }
+
+
+def scene_notes(sim: Simulation) -> str:
+    """Hand both narrators the outcome before prose, without granting extra actions."""
+    notes = [trial_notes(sim)]
+    settled = {}
+    for kind, event in sim.events:
+        if kind == "foe_settled":
+            settled[event["foe"]] = event
+    for event in settled.values():
+        if event["left"] and not (
+            sim.state.fight and any(foe.id == event["foe"] for foe in sim.state.fight.standing)
+        ):
+            continue
+        result = (
+            "still resisting. Show what gave them pause. Leave the terms open."
+            if event["left"]
+            else "alive and out of this fight. Show how they yield and what they protect."
+        )
+        notes.append(f"[Settlement for {event['name']}: {result} Leave the player's response open.]")
+    if any(kind == "story_fought" and not event["won"] for kind, event in sim.events):
+        notes.append(
+            "[The character lost this fight. Show one concrete consequence. Keep any remaining way "
+            "forward open. Leave the ending to the story rules.]"
+        )
+    return "\n".join(filter(None, notes))
 
 
 def trial_notes(sim: Simulation) -> str:
@@ -1006,7 +1038,7 @@ class _Turn:
         rounds: int,
         prompt: str | None = None,
     ) -> None:
-        """Record consequences after the prose. If this fails, the prose still stands."""
+        """Record consequences after the prose. An outage leaves accepted events for the fallback."""
         messages += [
             {"role": "assistant", "content": [{"type": "text", "text": narration}]},
             {"role": "user", "content": prompt or scribe_prompt(names)},
@@ -1282,7 +1314,7 @@ def take_turn(
             run.offer_toll(messages, reroll_ask)
             run.offer_way(messages, reroll_ask)
             run.offer_luck(messages, reroll_ask)
-        if notes := trial_notes(sim):
+        if notes := scene_notes(sim):
             run.add_note(messages, notes)
         if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events), turn):
             run.add_note(messages, longer)
@@ -1302,6 +1334,11 @@ def take_turn(
                 run.scribe(messages, narration, names, max_rounds, prompt)
     except LLMUnavailable as exc:
         run.log.append(f"model unavailable: {exc}")
+        if narration is not None:
+            # The draft can promise more than the scribe recorded. Preserve completed calls and dice.
+            sim.told.pop()
+            narration = None
+            run.log.append("Interrupted scribe. Showing recorded results only.")
     if sim.trial_opens:  # Nobody could say who judges it, so the engine does (NAR-07).
         apply_tool(sim, "set_trial", trials.filled(sim.state, sim.rules.data))
     if owed is not None and not sim.summaries and run.rejections[owed.tool] > max_retries:
@@ -1326,6 +1363,23 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    settle_turn(sim, "" if engine_wrote else narration or "")
+    return TurnOutcome(
+        narration=narration if narration is not None else fallback.render(sim),
+        is_fallback=engine_wrote,
+        events=sim.events,
+        rng_state=rng.state(),
+        state=sim.state,
+        tokens_in=run.tokens[0],
+        tokens_cached=run.tokens[1],
+        tokens_out=run.tokens[2],
+        log=run.log,
+        summaries=[owed.summary(s["text"]) for s in sim.summaries] if owed is not None else [],
+    )
+
+
+def settle_turn(sim: Simulation, narration: str) -> None:
+    """Close both runtimes in event order. Pass only narrator-written prose to pointers."""
     wayback.settle(sim)  # A thread left alone on three menus rests (D-225).
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
     rare_story.settle(sim)  # A shadow back from its errand, a kin who turned away (D-208).
@@ -1342,18 +1396,6 @@ def take_turn(
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
-    pointers.settle(sim, "" if engine_wrote else narration or "")  # Unused gear, a town's teachers (D-266).
+    pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).
-    return TurnOutcome(
-        narration=narration if narration is not None else fallback.render(sim),
-        is_fallback=engine_wrote,
-        events=sim.events,
-        rng_state=rng.state(),
-        state=sim.state,
-        tokens_in=run.tokens[0],
-        tokens_cached=run.tokens[1],
-        tokens_out=run.tokens[2],
-        log=run.log,
-        summaries=[owed.summary(s["text"]) for s in sim.summaries] if owed is not None else [],
-    )

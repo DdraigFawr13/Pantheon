@@ -472,10 +472,10 @@ def patch():
     lands later."""
     next_intent, size, land = combat._next_intent, magic.mend_size, foe_hp.land
 
-    def _next(sim, foe, used):
+    def _next(sim, foe, used, lost_partner=False):
         if foe.own.get("waits_for_blade") == fight_of(sim.state).exchange + 1:
             return "guard"
-        return next_intent(sim, foe, used)
+        return next_intent(sim, foe, used, lost_partner)
 
     def _land(sim, foe, hits, size=None, **said):
         if foe.own.get("still_to") and hits > 0:

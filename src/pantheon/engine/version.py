@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.240"  # D-266 MF20.S6: the Ledger points at unused gear and at teachers, once
+RULES_VERSION = "2026.12.244"  # D-273: record a hit stopped by guard
 SCHEMA_VERSION = 4

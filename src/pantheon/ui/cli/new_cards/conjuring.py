@@ -81,7 +81,7 @@ def _conjure_weapon(use: Use) -> Card:
         "foe that is blocking loses HP only on a Triumph.",
         f"Spear: {_spear(use)}.",
     ]
-    lead = "Attack with an axe, a hammer or a spear that you make."
+    lead = "Make a weapon and attack with it."
     return _weapons(use, lead, does, "An axe does no more than that")
 
 

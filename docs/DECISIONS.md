@@ -2769,3 +2769,178 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **The teachers:** until the character has heard of them or had a lesson, the narrator is asked to let somebody in town mention them, also in the scene that arrives there. When the scene says it, the Ledger adds how many skills, the price and where the list is; after three scenes in a town without it, the Ledger says so alone.
   - **Checked:** the playtest's save, played forward again turn by turn, gets the rare part's line on turn 19 and the ring's on turn 39, before the three failed talks. Copies of ten more games played the same way name only gear that does more than what is in use, and the teachers once. 62 games from copies of saves load the same as on `main`. The lines were read on the page at 390 px and at 360 px. **Not checked:** how a live narrator brings the teachers up; MF20.S7's eval run should look.
 - **S6 assumed:** (a) A charm waits for a roll it would have helped, so one that never matters is never named. (b) A sure thing or a roll of a fight points at no charm. (c) Armour is not named to somebody whose class trait or skill needs none. (d) A game in which lessons were bought before this build hears of the teachers once more, since its save doesn't say. (e) The words "teach" or "lesson" in a town scene count as the mention, whatever they were about; the Ledger's line tells the player either way.
+
+## D-267 Short turns at the ChatGPT table
+
+- **Status** Approved midpoint after the first three turns. The owner wants more decisions inside a scene and values tabletop freedom, personal story, growth and a persistent world together.
+- Start with 160 to 240 words, or 265 to 375 for major beats. Stop earlier for a real decision. These are narrator targets and evaluation bands. They never invalidate a move. Keep the existing engine, player screen and free input. See docs/CHATGPT.md for the single-run connector workflow.
+
+## D-268 Skill growth and early encounters at the Table
+
+- The owner approved the direction of the review. The exact numbers below are provisional for playtesting.
+- Keep successful uses, permanent growth choices and naming. Non-damaging martial techniques can learn Quick Trick and a suitable awake affinity's way. Never promise a new choice when fewer than two ways fit.
+- Held Edge joins Conjuring and Arcane through the ordinary full-rest offer. No change to an existing hand. At Tier 2, two permanent growths in the relevant skill also unlock Walking Staff, Deep Draw or Recall. These are additions to the skill. A temporary rewrite cannot unlock them.
+- Change opening intent only for an unprepared early duel against a generic peer on affinity rules. Keep preparation, counters, enemy HP and earned victories. The narrator should offer terrain, stakes and ways out where the fiction supports them.
+- The review and its limits are in docs/audit/chatgpt-tabletop-review.md. Rules 2026.12.241 use the existing save schema.
+
+## D-269 Third growth and the next decision
+
+- The owner wants one development thread at a time. Keep the existing third growth gate of Tier 2 and 30 successful uses. The first two offers are unchanged. After two permanent choices, reserve one slot for an advanced technique. Keep the skill's affinity option if it still fits, plus the best matching habit when available. An Insight trade or temporary rewrite cannot grant these techniques.
+- Catch Your Breath, Last Reserve and Field Practice use the same cost calculation in previews and committed actions. Use the best growth price once. Half Price still changes the skill itself. The new percentages are provisional playtest values.
+- Check the chosen shape of a weapon against the real fight move, including a shape's availability and cost. Show changes in reach, preserve victory and tie returning visitors to the earlier deed that motivated the visit.
+- Rules 2026.12.242. No change to the save format.
+
+## D-270 When a pair breaks, Crossfire and Aftershock
+
+- In early affinity fights with one ordinary standard and one minion at the character's Tier, a partner falling changes a fresh plain strike for the next exchange. A surviving standard blocks. A surviving minion prepares a heavy attack. Preserve existing rolls, foreseen moves, the heavy after a block and the other intent rules. The Table hints at the tendency when both foes are reachable.
+- At Tier 2 with two permanent growths in Arcane Bolt, Crossfire lets a plain attack bypass a block while a missed bolt circles. The usual bolt spending rule applies. At the same threshold in Falling Anvil, Aftershock knocks down the first other reachable foe when the anvil finishes an enemy preparing a heavy attack.
+- Rules 2026.12.243. No new event or save format.
+
+## D-271 Conditional skill checks and clearer cards
+
+- Record uses in ordinary fights separately from accepted attempts in prepared situations. Keep the latter out of win rates and the policy search. Story effects get their own check. A failed comparison remains a finding.
+- Show the current cleansing order on cards with the same function that resolves the skill. Preserve cost, duration and outcomes. Tag genuine companion and cleansing options in the Table filters.
+- The owner prefers one development thread at a time and has authorized continuing from each resolved task to the next. Preserve player control over campaign decisions.
+- No changes to normal play outcomes or the save format. Keep rules 2026.12.243.
+
+## D-272 Hybrid narrator and evening continuity
+
+The owner approved Hybrid for use on the next turn without waiting for independent long-run trials. Keep D-235's single narrator and individual voices. Use close third person past tense, practical detail, established feelings only, visible skill growth, and a pause at the first real decision. The D-267 length targets stand. Fast exchanges can finish early. “Restore Hybrid” in GM chat refreshes instructions without a game action. See docs/CHATGPT.md.
+
+For MF20.S7 the reminder quotes a time expression from the previous scene when available. The engine clock remains authoritative. The Table previews the one-evening restriction using the same check as sleep, without naming future beats or advancing a story.
+
+## D-273 Combat explanations and conditional skills
+
+Status Assumed under the owner's direction to continue. MF11.S17 uses a replayable guard_stopped event with no state change when guard absorbs the primary attack. The fight panel explains Set the Hour on the marked foe while downed. Last Breath uses the saved death rule and the engine's mark limit. Existing events still load. Rules 2026.12.244, schema 4. Older builds do not recognize the new guard event.
+
+The companion row previews Call Them Back at one hit or down. Use the current price, including free casts, and show the overspend boundary without paying. No balance change. See docs/audit/conditional-skills.md.
+
+## D-274 Move receipts and end-of-turn recovery
+
+- **Status** Accepted direction. Assumed implementation for the single-run Cloud preview.
+- **Decision** A Cloud move carries a fresh ID and the opaque version of its source screen. An uncertain retry keeps both. The server journals a digest and status locally, outside the campaign. An unfinished receipt requires inspection before another tap. Delivery never starts a second turn. The older connector keeps its existing ID and revision. A late error cannot release another attempt on the same screen.
+- **Decision** API and Session use the API's existing end-of-turn order. Returned errands settle before unanswered questions. Release stays last. A malformed snapshot is a disposable cache. Replay readable history without rewriting it. Reject an unreadable event or a gap detected during recovery.
+- **Limit** Receipts cover one Cloud server and its own data directory. An interruption across the journal and engine can require manual reconciliation. A validly typed but wrong snapshot value is still undetectable by field validation alone.
+
+## D-275 Growth and downtime at the Table
+
+- **Status** Accepted direction. Assumed presentation.
+- **Decision** The Character tab surfaces the next gate, an outstanding growth choice first and then the nearest eligible skills by successful uses remaining, up to three total. The same skill detail opens here and in the library. No estimated evolution percentages. While fighting, the collapsed header shows mana and stamina beside HP. The Journal links to available sections and the existing two-pick Week flow. Cloud keeps exports in private chat.
+- **Why** Let the player see what could change the next decision without adding a roll, a second spending path or a new currency.
+
+## D-276 Reopened previews and skill combinations
+
+- **Status** Accepted direction, assumed presentation.
+- **Decision** Include the number of abandoned turns in the pending screen version. Cancelling a preview and reopening the same approach otherwise reproduces the same pending bytes, letting an old tab accept the second preview.
+- **Decision** The Compass can explain two interactions between held skills. Pair examples need a condition that can survive the exchange. In a fight show a follow-up on the relevant foe with its current price and any condition it consumes. Use the best applicable bonus for talking a foe down. Leave the decision to the player.
+- **Evidence** Mana Blade restored mana on a normal hit against guard. Its old Triumph-only line was wrong. A hammer also bypasses guard but cannot be chosen twice in succession. A foe held and disarmed by Iron Fetters offered a choice between talking them down and hitting them with Static Dart. No balance or save schema change.
+
+## D-277 Let the present scene set the pace
+
+- **Status** Accepted. Applies to Hybrid in both runtimes.
+- **Decision** Resolve the declared move and stay with the consequences people would attend to next. A smaller success can happen inside a larger unfinished problem. When a side story touches it, use what someone does or withholds and give the player room to notice. A person being available is insufficient reason to interrupt the action with a disclosure.
+- **Continuity** NAR-05 still records meaningful consequences. Keep due commitments and player-led changes of subject. The closing reminder can vary phrasing while the subject remains the same. The length target never calls for introducing another plot.
+
+## D-278 Build Compass guidance
+
+- **Status** Accepted for the Table.
+- **Decision** Show Unwritten characters their Renown and Crossing, and levelled characters their Trial route. Keep the actual gate and skill progress visible when practice tips are folded. Remember that preference on this device.
+- **Combat** Teach guard bypass for plain stamina strikes. Check current targets, legality and price before suggesting a live strike. Special skills keep their own rules.
+
+## D-279 Private chapters
+
+- **Status** Accepted for the single-player Cloud Table.
+- **Decision** Journal opens on the latest chapter and can download the whole story. Reuse the D-162 novel and its whole-scene boundaries, including the short opening. The reader shows paragraphs as text.
+- **Scope** Only the current settled screen can request the book. Read a consistent snapshot of the latest timeline and return only book metadata and prose. The download lives on the player’s device. Keep raw turns, saved games, narrator files and branch selection out of this interface.
+
+## D-280 Journal commitments and Week review
+
+- **Status** Accepted for the Table.
+- **Journal** List dated, visible threads in calendar order even when several involve the same person. Keep the brief recap separate. A companion button opens their People entry with visible promises and personal threads. Show the search date while someone is left behind.
+- **Week** Deselect before replacing either pick. Ask for a target when several are available. Show both choices, target names, the engine’s cost and warnings together before the existing single submission. Discard the draft on cancellation or a changed screen. An undisclosed obligation uses the existing general warning.
+- **Checks** D-273 added a guard notice to the recorded solo fight. The replay test now requires that exact event between the check and exchange end and still compares the rest against the original recording.
+
+## D-281 Hybrid after a loss or a settlement
+
+- **Decision** Carry agreed travel through ordinary stages and stop when risk, price or route changes. Allow an answer to finish before adding another demand. Count player input separately from combat exchanges when reviewing pace.
+- **Implementation** Both narrator paths read settlement results before prose. For a lost story fight, the next eligible brief includes the recorded outcome until the story advances. The narrator checks whether a goal is permanently out of reach. Retryable loops retain their own rules. No automatic failure, extra roll or change to rewards.
+- **Evidence** [Rehearsal and limits](playtests/hybrid-d281.md). Scripted adjudication proves that the two endings are reachable. An independent narrator still needs to make the decision in play.
+
+## D-282 Optional narrator card pilot
+
+- **Status** Assumed for the isolated Build 7 comparison. The shipped prompt stays unchanged.
+- **Result** The shared ally rule must remain available. The first bond opportunity, pending offers, existing bonds and rescues need the beast rules. Moving the card outside the cached block shifts costs onto every eligible call. The inline alternative can change the cached prefix when a character becomes eligible.
+- **Gate** See the [pilot report](audit/prompt-pilot.md). Scripted turns agreed. Provider usage and independent narration remain unmeasured.
+
+## D-283 First Tier pressure and training
+
+- **Status** Assumed for Build 8. Offline comparisons only. Keep current combat rules, Trial odds and basic practice costs.
+- **Evidence** [Matched results](audit/first-tier-d283.md). The jump to two Tier 2 opponents affected builds unevenly. Target selection accounted for part of the order effect. The developed Sellsword benefited substantially from using an earned strike. Work covered exactly one week of Tier 1 lodging.
+- **Limits** One accelerated character and controlled specialist kits cannot establish normal campaign wealth or difficulty. Confirm with more earned builds and live play before tuning.
+
+## D-284 Table freshness and replay
+
+- **Status** Assumed for Build 9.
+- **Decision** Keep move authorization tied to the game version. Use a separate display tag for Cloud polling so corrections and interruption recovery appear within the same turn. Keep manual Refresh unconditional.
+- **Evidence** [Timing and compatibility report](audit/table-d284.md). An idle opening repeated about 1.1 MB of JSON per minute. The two existing CI jobs finished within three seconds of each other in the sampled run.
+- **Limits** Keep fresh CLI invocations, existing CI groups, combat rules and event storage. Start typed event writers with guard and settlement and retain historical replay.
+
+## D-285 Playable peoples
+
+- **Status** Assumed for the approved Build 10 expansion to D-011. Keep the first five IDs and their menu order. Append Galecrest, Duskkin and Kilnborn. Retain existing saves, stat arrays, first and second affinity rules and origins.
+- **Choices** Galecrest receive +3 Resolve and Wind or Storm. Duskkin receive +3 Presence and Light or Shadow. Kilnborn receive +3 Vigor and Flame or Stone. All six affinities already work on both roads. An origin bonus still stacks. This adds a Resolve option and two alternatives to existing fixed stat bonuses.
+- **Play** Each people has a public local custom and a rite. The sheet supplies only the selected custom. Other people can learn it too. NPC knowledge and willingness depend on the situation. A signal can communicate intent without compelling a response. See the [three rehearsal scenes](playtests/peoples-d285.md).
+- **Continuity** Quick Start rolls from eight entries. A newly generated character from an old seed can differ. Replay reads the recorded choice. No migration or retroactive feat. The population share of the three new peoples is unspecified.
+- **Verification** Checked 36 combinations across both rulesets, the three origins and each new first affinity, plus Unwritten starts. Replayed 312 ordinary and Fated Twin combinations, 60 Wild starts and 128 Quick Starts. Chromium at 375 × 667 displayed all eight peoples under both rulesets. A copy of a Build 4 practice save retained character, turn, HP, version and prose.
+- **Regression checks** The default suite took 291.59 seconds on two local workers with 10,244 passes, two skips and 26 failures. All 26 failures reproduced on the isolated pre-expansion copy. Supplied the missing Last Breath rules in the shared panel fixture and clarified Mana Blade’s mana refund. All 697 targeted tests passed after those repairs. A final lore and creation pass cleared 24 tests. No combat mechanics changed.
+
+## D-286 Optional heritage feats
+
+- **Status** Assumed for Build 11. Each of the eight peoples has one optional feat. Existing characters remain untrained until the player spends practice time. No personality, obligation or combat bonus is attached.
+- **Rules** Three practice points earn one rank. Use the existing training, Week, speciality and replay paths. A matching everyday check outside combat gains +1 on its d20, equivalent to five engine points. Choose one speciality per check. General specialities can advance further. The GM judges whether the action fits the specific use. See [heritage feats](playtests/heritage-d286.md).
+- **Checks** All 2,880 paired previews across eight peoples, three roads, two uses, four difficulties, five stats and three skill ranks gave one additional d20 point. All 168 foreign training attempts were refused. Matched checks test modifier parity, not how often a situation arises in live play. A disposable 18-year-old Riftborn retained both Conjuring and Arcane and all pending offers.
+- **Verification** The local default suite passed 10,290 tests with two skips in 321.80 seconds. Later display and creation checks passed in targeted runs of 204 and 91 tests. Mobile Chromium showed both training paths and confirmed one submission after two clicks. No change to the player’s current save.
+
+## D-287 Origins and the opening
+
+- **Status** Assumed for Build 12. Append Road-mender, Market interpreter and Fever ward orderly. Keep prior origin IDs, menu order and saved events. Rolling a new Quick Start from an old seed can give a different result.
+- **Choice** An origin supplies either an original complication or a personal memory. A memory appears in the creation form and on Character. Send practical experience to the GM and leave the connection for the player to introduce. Preserve the starting debt and Fated sign. No extra hooks, bonuses or quest. The shared opening brief lets the immediate work lead. See [the scene rehearsal](playtests/origins-d287.md).
+- **Verification** 72 new origin, people and path combinations replayed. 594 targeted tests passed. A further 117 checks covered the final gear preview and related systems. Chromium checked all 96 full-form combinations at phone width and a pre-expansion practice save. No live narration or owner save was used.
+
+## D-288 Integrated tabletop audit
+
+- **Status** Assumed. Keep the latest explicit cause of an unresolved betrayal as GM background once it falls outside the three recent deeds. Remove the extra reminder on amends. No mandatory callback or change to saves, trust, combat or the player display.
+- **Evidence** [The crossing and gate](audit/tabletop-d288.md) cover three saved branches, a failing then passing delayed recall test and 1,500 replayed encounters. Keep quick victories and use distinct motives for established pairs when another decision matters. Independent narration and longer campaigns remain unverified.
+
+## D-289 Buying time in a fight
+
+- **Status** Assumed. Show what a stopped blow allows while leaving the player's next commitment open. Distinguish a waiting trap from a triggered one. No automatic rescue or combat rules change.
+- **Checks** [Holding the landing](audit/cover-d289.md) compares 600 two-exchange trials. 132 targeted tests passed. Independent narration remains open.
+
+## D-290 Local situation and player intent
+
+- **Status** Assumed. A private factual note tracks unfinished local work separately from the public recap, mechanical danger and quest reminders. Replay derives consecutive declared asides from recorded menus. A new ordinary report resets the count. An empty note clears the situation. Legacy or engine menus without a report preserve the previous one.
+- **Choice** No automatic topic classifier, deadline or interruption. A declared aside must identify a retained action with a corresponding prose marker. The GM checks the meaning, motive, timing and distinct outcomes. The prior menu accompanies a picked ordinary free action to expose narrow choices on older saves.
+- **Evidence** [Stairwell review and rehearsal](playtests/scene-focus-d290.md). Scripted sessions test tool behavior and visible routes. Independent narration and long-term adherence remain unverified.
+
+## D-291 Story notes
+
+- **Status** Assumed. Optional feedback after the story, outside play. A note is attached to the loaded timeline and displayed turn. Duplicate text on the same turn is recorded once. Acknowledgement changes the page version without making a move. Finish pending moves first.
+- **Privacy** The last three notes from the preceding five turns reach the session GM as quoted feedback. Local storage is separate from the story database, public chapters and save sync. A fresh workspace may lack these notes. Claude comments still travel through the artifact host.
+- **Verification** 126 targeted tests passed in this checkout and 99 on the isolated Claude patch base. Chromium checked Cloud submission and the next brief on a disposable run. Hosted Claude publication is separate.
+
+## D-292 The first morning
+
+- **Status** Assumed. Give a new character a short generated history continuous with a playable job at the mill. Spend one counted opening turn here. Preserve choices and rolled starting equipment. Existing runs keep their opening.
+- **Tradeoff** Narrative timing only. The sheet may show powers before the character sees the Ledger. Respect departures and pending checks ahead of the planned fall. See [rehearsal](playtests/workday-d292.md).
+
+## D-293 The other survivor
+
+- **Status** Assumed. In affinity games draw one complementary basic pair on the rival stream. Keep the original class path. Old affinity introductions replay with the first least-overlapping pair without rolling or rewriting history.
+- **Scope** An affinity rival may qualify for a normal companion offer. Keep trust, consent, protection, values and party limits. Affinities describe the rival's magic. Combat still uses established companion styles. No extra moves follow from a label. Test later rival scenes while travelling together before wider release.
+
+## D-294 Interrupted narration
+
+- **Status** Assumed from the audit follow-up. Apply NAR-07 when the automatic narrator loses the scribe after drafting prose. Keep accepted events and dice. Withhold the draft, including its unconfirmed promises, from the saved turn. Use the existing engine fallback. If changes exist without a check, direct the player to the Ledger without exposing private events.
+- **Tradeoff** This sacrifices even accurate draft text during a provider outage. A completed response with a missing or rejected effect still needs a separate consistency check. The session Table retains its existing pending command and atomic save behavior.
+- **Evidence** [Audit build plan](audit/build-plan-d294.md). Compare uninterrupted and interrupted saves using the same pending roll, a reward, a wound and a rejected grant. Keep verification separate from the player's campaign.

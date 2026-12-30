@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from pantheon.engine import mastery
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import CLEAN
@@ -24,6 +25,7 @@ from pantheon.engine.own.parts import (
     can_stop,
     doing,
     fight_of,
+    gain_stamina,
     lose,
     may_stop,
     met,
@@ -247,7 +249,8 @@ class RightWeapon(Path):
         if skill.id != "conjure_weapon":
             return ()
         last = fight_of(state).own_words.get(SHAPE) if state.fight is not None else None
-        return tuple(s for s in SHAPES if s != last)
+        shapes = (*SHAPES, "staff") if mastery.ready(state, skill.id) else SHAPES
+        return tuple(s for s in shapes if s != last)
 
     def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
         note(sim, PICKED, choice)
@@ -255,6 +258,7 @@ class RightWeapon(Path):
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         less = row.params["spear"]
         words = {
+            "staff": mastery.TECHNIQUES["conjure_weapon"][1],
             AXE: "You use an axe: it does more damage, but attacks on you do "
             f"{row.params['open']} % more damage this turn.",
             HAMMER: "You use a hammer: blocking doesn't protect the foe.",
@@ -293,6 +297,8 @@ class RightWeapon(Path):
         if (new := fight_of(state).own_words.get(PICKED)) is None:
             return []
         old = fight_of(state).own_words.get(SHAPE)
+        if new == "staff" and (back := gain_stamina(sim, mastery.STAFF, "Walking Staff")):
+            words.append(back)
         if new == AXE:
             note(sim, AXED, _now(state))
         note(sim, PICKED, None)
@@ -333,6 +339,10 @@ class FallingAnvil(Mine):
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         turns = row.params["exchanges"]
+        if blow.hits and blow.felled and blow.foe.intent == HEAVY and mastery.ready(sim.state, row.id):
+            others = fight_of(sim.state).others(blow.foe.id)
+            if others:
+                return [put(sim, others[0], PRONE, turns, f"Aftershock: {PRONE} ({turns})")]
         down = blow.hits and blow.foe.hp
         return [put(sim, blow.foe, PRONE, turns, f"{row.name}: {PRONE} ({turns})")] if down else []
 

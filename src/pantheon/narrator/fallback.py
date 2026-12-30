@@ -39,6 +39,8 @@ def render(sim: Simulation) -> str:
         if fought := next((p for t, p in sim.events if t == "trial_resolved" and p.get("fought")), None):
             won = fought["result"] == "ascend"
             parts.append(f"- The Trial is over, and you {'passed' if won else 'did not pass'}")
+    elif sim.events:
+        parts.append("- The Ledger kept the changes already made. Check it before choosing your next move.")
     else:
         parts.append("- Nothing has changed yet. Try again, or try something else.")
     return "\n".join(parts)

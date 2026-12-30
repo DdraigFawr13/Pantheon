@@ -38,17 +38,16 @@ from pantheon.engine import (
     big_deeds,
     casting,
     changes,
-    clever_moves,
     companion,
     fight_tricks,
     first_names,
     foe_hp,
     gear,
+    heritage,
     home,
     jobs,
     lasting,
     legend_back,
-    legend_people,
     lessons,
     level_pace,
     limits,
@@ -56,15 +55,12 @@ from pantheon.engine import (
     offers,
     own,
     past,
-    pointers,
     prices,
     quick,
     quiet,
     rare,
     rare_field,
-    rare_finds,
     rare_foes,
-    rare_story,
     rerolls,
     rifts,
     skill_growth,
@@ -72,14 +68,13 @@ from pantheon.engine import (
     talent_growth,
     talents,
     tasks,
-    threads,
     titles,
     trial_fight,
     trials,
     trust,
+    turns_up,
     vows,
     wayback,
-    weapon_history,
     weeks,
     written,
 )
@@ -99,7 +94,7 @@ from pantheon.engine.commands import (
     second_affinity_options,
 )
 from pantheon.engine.due import mark_due
-from pantheon.engine.leftoff import dated, left_off
+from pantheon.engine.leftoff import commitments, dated, deadlines, left_off
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.legend_rolls import (
     LESSON_TITLE,
@@ -213,12 +208,14 @@ from pantheon.narrator.loop import (
     moves_note,
     numbers_in,
     referee_prompt,
+    scene_notes,
     scribe_prompt,
-    trial_notes,
+    settle_turn,
     trial_opening,
     turn_tools,
 )
 from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
+from pantheon.narrator.opening import workday
 from pantheon.narrator.sitting import RULES, Kept, Sitting, left_line
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
@@ -238,9 +235,11 @@ from pantheon.ui.cli import (
     remake,
     rolls,
     shard_cards,
+    skill_links,
     standing_text,
     start_picks,
     story_cards,
+    story_notes,
     talent_growth_cards,
     task_page,
     tier_cards,
@@ -252,7 +251,6 @@ from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
     FATES,
-    OPENING_INPUT,
     RITES,
     RITES_HINT,
     UNWRITTEN_WARNING,
@@ -1029,7 +1027,7 @@ class Session:
                 )
             player_input = f"{action.label} ({action.tag})" if action.tag and not chosen else action.label
         if not player_input:
-            player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
+            player_input = workday(state, self.db.seed(tid)) if self.db.last_turn(tid) == 0 else ""
         if not player_input:
             raise SessionError("Say what the player does, or pass --option N.")
         says = self._talent_words(state, talent) if talent is not None else {}
@@ -1147,6 +1145,8 @@ class Session:
         if people := people_talk(state, self.world.data, pending.player_input, fitted.recent, pending.turn):
             out(escape(people))
         end = reminder(state, fitted.recent, scenes=self.last_scenes(pending), turn=pending.turn)
+        if feedback := story_notes.recent(self.db_path, pending.timeline, pending.turn):
+            out(escape(feedback), highlight=False)
         out(f"\nThe player: {escape(pending.player_input)}\n\n{escape(end)}")
         out(f"\nInput estimate: {fitted.estimate} tokens (estimate)")
         if fitted.over:
@@ -1277,7 +1277,7 @@ class Session:
             out("Step: `session tool set_trial --file data/tool.json`, then the prose.")
             return
         if pending.narration is None:
-            if notes := trial_notes(run.sim):
+            if notes := scene_notes(run.sim):
                 out(escape(notes))
             types = [t for t, _ in run.sim.events]
             if longer := lengths.outcome_note(
@@ -1706,25 +1706,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
-        wayback.settle(run.sim)  # A thread left alone on three menus rests (D-225).
-        beasts.settle(run.sim)
-        legend_people.settle(run.sim)
-        rare_story.settle(run.sim)
-        companion.settle(run.sim)
-        vows.settle(run.sim)
-        stories.settle(run.sim)
-        threads.settle(run.sim)  # After all that pays by itself (D-226).
-        home.settle(run.sim)
-        past.settle(run.sim)
-        quiet.settle(run.sim)
-        rare_finds.settle(run.sim)
-        tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
-        titles.settle(run.sim)
-        clever_moves.settle(run.sim)
-        weapon_history.settle(run.sim)
-        pointers.settle(run.sim, pending.narration or "")  # Unused gear, a town's teachers (D-266).
-        mark_due(run.sim)
-        release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
+        settle_turn(run.sim, pending.narration or "")
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )
@@ -2023,7 +2005,9 @@ class Session:
         refused move) leaves nothing else behind, so dropped turns are counted.
         """
         try:
-            turn = hashlib.sha256(self.pending_path.read_bytes()).hexdigest()[:12]
+            # Reopening an identical preview must invalidate Go from a tab left open before Back off.
+            generation = str(self.dropped(tid)).encode()
+            turn = hashlib.sha256(generation + b":" + self.pending_path.read_bytes()).hexdigest()[:12]
         except OSError:
             turn = f"-{self.dropped(tid) or ''}"
         return f"{tid[:8]}:{events}:{turn}"
@@ -2980,6 +2964,8 @@ class Session:
             "created": True,
             "people_name": people.name if people else state.people,
             "origin_name": origin.name if origin else state.origin,
+            "origin_memory": origin.memory.model_dump() if origin and origin.memory else None,
+            "keepsakes": state.keepsakes,
             "fated": state.fated,
             "flaw": state.flaw,
             "debt": state.open_debt,
@@ -3001,6 +2987,7 @@ class Session:
                 for k, rank in state.usable_skills.items()
             ],
             "loose_tricks": move_cards.loose(state, data),
+            "heritage": heritage.view(state, data),
             "speciality_list": [
                 {
                     "category": c.name,
@@ -3049,7 +3036,11 @@ class Session:
                             else {}
                         ),
                         **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
-                        **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
+                        **(
+                            {"companion": card, "commitments": commitments(state, n.name)}
+                            if (card := companion.person_card(state, data, n))
+                            else {}
+                        ),
                         **(
                             {"rows": extra}
                             if (extra := trust.warmed_row(state, n) + written.person_rows(n))
@@ -3158,11 +3149,18 @@ class Session:
                 for t in [next((t for t in data.titles if t.id == key), None)]
             ],
             "injuries": [injury_line(i, skill_names(state, data)) for i in state.injuries],
+            "deadlines": deadlines(state),
+            "search_until": (
+                day_and_month(state.companion.search_until)
+                if state.companion and state.companion.search_until is not None
+                else ""
+            ),
             "hooks": [
                 f"{dated(h)} ({left})" if (left := jobs.left_words(state, data, h.job)) else dated(h)
                 for h in state.hooks
                 if h.shown and not h.resolved
             ],
+            "night_warning": stories.night_warning(state, data, last + 1),
             "story_now": story_cards.under_way(state, data),
             "story_apart": story_cards.apart(state, data),
             "stories_done": story_cards.past(state, data),
@@ -3210,6 +3208,18 @@ class Session:
             ],
         }
         shown |= self.blows(self.load_pending())
+        if (state.level or state.unwritten) and not (state.dead or state.retired):
+            road = tier_cards.road(state)
+            gate = road[1:-1] if len(road) > 2 else road[1:]
+            if state.in_trial:
+                gate = [f"Your {trial_name(state)} is underway."]
+            elif state.trial_ready and not state.trial_recovery and not trial_open:
+                gate = [f"Finish the current fight or turn before facing your {trial_name(state)}."]
+            shown["compass"] = {
+                "gate": gate,
+                "skills": growth_cards.closest_growth(state, data),
+                "practice": skill_links.practice(state, data),
+            }
         shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
         shown["tasks"] = goals = task_page.page(state, data, logged, shown["choice_groups"])  # D-256.
         learn = goals is not None and goals["learn"] is not None
@@ -3367,6 +3377,9 @@ class Session:
                         else cap(a)
                         for a in p.innate_affinity
                     ),
+                    "custom": p.custom,
+                    "heritage_preview": heritage.preview(p.feat),
+                    "rite": p.rite,
                     "current": p.id == state.people,
                 }
                 for p in data.peoples
@@ -3413,6 +3426,7 @@ class Session:
         return {
             "exchange": fight.exchange,
             "last_breath": state.last_breath,
+            "breath_warning": foe_lines.breath_warning(state, self.rules),
             "momentum": adds(fight.momentum) if fight.momentum else "",
             "trait_used": fight.trait_used,
             "effects": [
@@ -3446,7 +3460,11 @@ class Session:
     def companion_row(self, state: GameState) -> dict[str, Any] | None:
         assert self.world.data is not None
         row = companion.fight_card(state, self.world.data)
-        return {**row, **ally_parts.card(state, self.world.data)} if row is not None else None
+        if row is None:
+            return None
+        if budget_note := foe_lines.revive_budget(state, self.world.data):
+            row["revive_budget"] = budget_note
+        return {**row, **ally_parts.card(state, self.world.data)}
 
     def _foe_magic(self, state: GameState, foe: Foe) -> dict[str, Any]:
         """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
@@ -3460,6 +3478,8 @@ class Session:
                 "weak_to": [data.affinities.label(a).lower() for a in weak_to(data, foe)],
                 "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
             }
+        if openings := skill_links.openings(state, data, foe):
+            shown["openings"] = openings
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
         shown["condition_list"] = [
             {"name": k.name, "left": left, "line": condition_line(k, left)}
@@ -3478,8 +3498,15 @@ class Session:
         if "half_blow" in by_effect and intent.damage_percent and "no_blow" not in by_effect:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
-        notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
+        marks = own.foe_marks(state, data, foe)
+        notes += [f"{k}: {n}" for k, n in marks.items()]
+        if state.downed and foe.hp and "its hour" in marks:
+            notes.append("Set the Hour waits until you can act again")
         notes += adapted_talents.foe_notes(state, data, foe)
+        if state.fight and turns_up.paired(state) and len(state.fight.reachable) == 2:
+            notes.append(
+                "tends to block if left alone" if foe.threat == "standard" else "tends to rush if left alone"
+            )
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)
         if foe.extra:  # D-170.
@@ -3503,12 +3530,17 @@ class Session:
         assert self.world.data is not None
         data = self.world.data
         blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
+        items = {item.id: item.name for item in data.items}
+        groups = {group.id: group.name for group in data.factions}
         return {
             "peoples": [
                 {
                     "id": p.id,
                     "name": p.name,
                     "stat": p.stat,
+                    "custom": p.custom,
+                    "heritage_preview": heritage.preview(p.feat),
+                    "rite": p.rite,
                     "affinities": (common := innate_affinity_options(blank, p.id)),
                     "rare_affinities": [  # Those only the affinity rules offer, a new common one too (D-247).
                         a for a in innate_affinity_options(blank, p.id, affinity.AFFINITY) if a not in common
@@ -3520,7 +3552,11 @@ class Session:
                 {
                     "id": o.id,
                     "name": o.name,
-                    "text": f"{o.stat.capitalize()} +2, {o.skill.capitalize()} 1. {o.complication}.",
+                    "text": f"{o.stat.capitalize()} +2, {o.skill.capitalize()} 1. {o.introduction()}",
+                    "kit": [f"{items[k]} ({n})" if n > 1 else items[k] for k, n in o.kit.items()],
+                    "keepsakes": o.keepsakes,
+                    "standing": [f"{groups.get(k, k.capitalize())} {n:+d}" for k, n in o.standing.items()],
+                    "optional": o.memory is not None,
                 }
                 for o in data.origins.origins
             ],
@@ -3570,9 +3606,9 @@ class Session:
         for stat, kind, text in quick_start.KINDS:
             out(f"    {stat}: {kind}. {text}")
         for p in data.peoples:
-            out(f"  people {p.id}: {p.name}, stat {p.stat}")
+            out(f"  people {p.id}: {p.name}, stat {p.stat}. {p.custom}")
         for o in data.origins.origins:
-            out(f"  origin {o.id}: {o.name}: {o.stat} +2, {o.skill} 1. {o.complication}.")
+            out(f"  origin {o.id}: {o.name}: {o.stat} +2, {o.skill} 1. {o.introduction()}")
         out(
             f"  stats, strongest first, get {', '.join(map(str, data.origins.stat_array))}: "
             + ", ".join(STATS)

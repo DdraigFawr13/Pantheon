@@ -5,6 +5,7 @@ Pantheon: a single-player, text-based LitRPG narrated by an LLM over a determini
 Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.claude/master/RULES.md`). This file holds only what is specific to this project. Keep it under 80 lines.
 
 ## Read first
+For ChatGPT coordination and play, read docs/COORDINATION.md and docs/CHATGPT.md. Keep the player’s run separate from testing.
 
 1. `docs/HANDOFF.md`: current state and next step.
 2. `docs/DECISIONS.md`: settled rules. Don't reopen them.

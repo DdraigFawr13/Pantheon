@@ -81,27 +81,43 @@ def to_come(state: GameState, data: GameData, turn: int) -> list[tuple[Beat, int
     return found
 
 
+def _night_block(state: GameState, data: GameData, turn: int) -> tuple[Beat, int | None] | None:
+    """A beat already awaiting narration (None) or due after a delay. Safe to preview."""
+    arc = data.arc_of(state.story.id) if state.story is not None else None
+    if arc is None or not arc.one_evening or state.downed or not in_its_place(state, data, arc):
+        return None  # On the way there, or gone from it, the character sleeps as they like.
+    opened = [b for _, b in arcs.due_beats(state, data) if b.proof == "happens"]
+    if opened:
+        return opened[0], None
+    coming = to_come(state, data, turn)
+    return coming[0] if coming else None
+
+
+def night_warning(state: GameState, data: GameData, turn: int) -> str:
+    """Public Table text. Never name a pending beat or advance the story."""
+    if state.fight or state.rift or not _night_block(state, data, turn):
+        return ""
+    return "Going to bed here will bring on the next scene this evening. You won't get a full rest yet."
+
+
 def before_the_night(sim: Simulation) -> str:
     """Why the character can't sleep or let days go by yet, or "" (MF11.S13). In a story of one evening, what
     comes by itself comes before that: the next step comes on at once, and one that only has to happen is
     played first. So sleep waits a scene for each, and never for a choice."""
     state, data = sim.state, sim.rules.data
-    arc = data.arc_of(state.story.id) if state.story is not None else None
-    if arc is None or not arc.one_evening or state.downed or not in_its_place(state, data, arc):
-        return ""  # On the way there, or gone from it, the character sleeps as they like.
-    opened = [b for _, b in arcs.due_beats(state, data) if b.proof == "happens"]
-    if opened:
+    block = _night_block(state, data, sim.turn)
+    if block is None:
+        return ""
+    beat, wait = block
+    if wait is None:
         return (
-            f"the evening isn't over: {opened[0].id} comes before the character can sleep. If this scene has "
+            f"the evening isn't over: {beat.id} comes before the character can sleep. If this scene has "
             "played it, record it done first and call this again. If not, no time has passed: the next scene "
             "keeps them up or wakes them for it, the same evening"
         )
-    coming = to_come(state, data, sim.turn)
-    if not coming:
-        return ""
-    beat, wait = coming[0]
     if wait:
-        sim.emit("story_hurried", {"story": arc.id, "turns": wait})
+        assert state.story is not None
+        sim.emit("story_hurried", {"story": state.story.id, "turns": wait})
     return (
         f"the evening isn't over, so no time has passed: {beat.id} comes with the next scene, which keeps "
         "the character up or wakes them for it, the same evening"
@@ -813,6 +829,24 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         f"lists ways, or failed when it went wrong for good. {_quit_line(state, arc)} Once the last step "
         "closes, the scene after it tells how the story ends."
     )
+    # The API scribe cannot record a step during a Reckoning. Keep evidence in a fresh brief
+    # until the story advances, even if the fight itself has left the recent conversation.
+    fought = state.story.fought
+    if (
+        fought
+        and not fought[-1].won
+        and fought[-1].after == len(closed)
+        and not (state.fight or state.dead or story_loop.goes_on(state))
+        and turn is not None
+        and any(b.proof != "happens" and state.story.opened[b.id] < turn for _, b in found)
+    ):
+        result = next((row.lost for row in arc.foes if row.ref == fought[-1].foe), "")
+        lines.append(
+            f"  After a loss in this story, check the open objective. Last recorded fight here — {result} "
+            "Defeat alone does not prove failure. "
+            "If it is permanently out of reach, use record_beat with outcome failed and the reason, "
+            "without a way. If still possible, leave it open. Never fail a step that happens by itself."
+        )
     under_way = in_its_place(state, data, arc)  # A truth found on the way there proves no scene (MF11.S13).
     for _, beat in found:
         left = arcs.days_left(state, beat)

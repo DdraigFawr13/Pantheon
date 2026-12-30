@@ -8,6 +8,7 @@ on the page as a note, so its buttons unlock whatever happens.
 import argparse
 import re
 import shutil
+import sqlite3
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from rich.markup import escape
 
 from pantheon.config import Config
 from pantheon.storage.db import Database
+from pantheon.ui.cli import story_notes
 from pantheon.ui.cli.session import ORDERS, ChoicesDue, Session, SessionError, add_parser, dispatch
 from pantheon.world.loader import World
 
@@ -75,6 +77,22 @@ def play(message: str, db_path: Path, world: World, config: Config, console: Con
             session.settle_saved()
             if sent_from:
                 same_turn(session, int(sent_from[1]))
+            if body.startswith("feedback: "):
+                tid = db.latest_timeline()
+                shown, _, encoded = body.removeprefix("feedback: ").partition(" ")
+                if not sent_from or not tid or shown != tid[:8]:
+                    raise SessionError("This note is for another scene. Refresh and check the turn.")
+                if session.load_pending() is not None:
+                    raise SessionError("Finish the pending move before sending a story note.")
+                turn = int(sent_from[1])
+                try:
+                    story_notes.save(db_path, tid, turn, encoded)
+                except ValueError as exc:
+                    raise SessionError("Write a story note of up to 1,000 characters.") from exc
+                except (sqlite3.Error, OSError) as exc:
+                    raise SessionError("Could not save the story note. Please try again.") from exc
+                session.note(f"Story note saved for turn {turn}. No turn passed.")
+                return
             take(session, body)
         except Unread:
             raise

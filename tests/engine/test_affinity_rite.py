@@ -523,3 +523,8 @@ def test_d217_a_twin_rite_wakes_two_strong_ones_and_never_a_third(second: str | 
 def test_d217_a_twin_rite_needs_the_affinity_rules() -> None:
     with pytest.raises(Rejected, match="a twin rite is held only on the affinity ruleset"):
         made(ruleset="classes", rite="twin")
+
+
+def test_eng01_random_with_no_innate_choice_left_refuses_before_rolling() -> None:
+    with pytest.raises(Rejected, match="second affinity"):
+        _made(7, people="saltborn", innate_affinity="random", second_affinity="tide", rite="twin")

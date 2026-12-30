@@ -7,6 +7,7 @@ a newer save is refused and never written to (ENG-10, GAME-05).
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import uuid
 from collections.abc import Callable, Iterable
@@ -15,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from pantheon.engine import legend_back
 from pantheon.engine.state import PLAYER_SETTINGS, EventRecord, GameState, replay
@@ -413,7 +414,13 @@ class Database:
             "SELECT turn, state_json FROM snapshot WHERE timeline_id = ? ORDER BY turn DESC LIMIT 1",
             (timeline_id,),
         ).fetchone()
-        start = GameState.model_validate_json(row[1]) if row else None
+        try:
+            start = GameState.model_validate_json(row[1]) if row else None
+        except ValidationError:
+            logging.getLogger(__name__).warning(
+                "Unreadable snapshot on %s. Replaying events.", timeline_id[:8]
+            )
+            start = None
         if start is not None and not _is_whole(start):
             start = None
         after = row[0] if start is not None else -1
@@ -421,10 +428,22 @@ class Database:
             "SELECT seq, type, payload_json FROM event WHERE timeline_id = ? AND turn > ? ORDER BY seq",
             (timeline_id, after),
         ).fetchall()
-        logged = legend_back.live({"seq": r[0], "type": r[1], "payload": json.loads(r[2])} for r in records)
+        if (
+            row
+            and start is None
+            and (not records or records[0][0] != 0 or any(record[0] != i for i, record in enumerate(records)))
+        ):
+            raise SaveError(f"Timeline {timeline_id[:8]} has incomplete event history.")
         try:
+            logged = legend_back.live(
+                {"seq": r[0], "type": r[1], "payload": json.loads(r[2])} for r in records
+            )
             return replay(((e["type"], e["payload"]) for e in logged), start)
-        except ValueError as exc:  # Never guess at a log this build cannot read (GAME-05).
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+        ) as exc:  # Never guess at a log this build cannot read (GAME-05).
             raise SaveError(f"Timeline {timeline_id[:8]} cannot be read by this build: {exc}") from exc
 
     def turns(self, timeline_id: str) -> list[TurnRecord]:

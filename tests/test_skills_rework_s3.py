@@ -23,7 +23,8 @@ AFFINITIES = {a for a in (*DATA.affinities.basic, *DATA.affinities.rare)}
 
 
 def _panel(state: Any) -> dict[str, Any]:
-    session = Session.__new__(Session)  # `fight_data` reads only the world.
+    session = Session.__new__(Session)
+    session.rules = CANON  # The fight panel also shows the current Last Breath rules.
     session.world = type("W", (), {"data": DATA})()  # type: ignore[assignment]
     found = session.fight_data(state)
     assert found is not None

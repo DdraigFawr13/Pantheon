@@ -1523,6 +1523,9 @@ class GameState(BaseModel):
     hooks: list[Hook] = Field(default_factory=list)
     rumours: list[str] = Field(default_factory=list)
     suggested: list[Action] = Field(default_factory=list)
+    # Private continuity across menus. Independent of danger, hooks, clocks and the public recap.
+    scene_need: str = ""
+    aside_count: int = 0
     odds_shown: list[int] = Field(default_factory=list)  # The `suggested` the scene gave odds for (D-188).
     odds_seen: dict[int, int] = Field(default_factory=dict)  # Their chances then, for the engine (D-240).
     mods_seen: dict[int, list[tuple[str, int]]] = Field(
@@ -1573,6 +1576,7 @@ class GameState(BaseModel):
     vows_kept: list[KeptVow] = Field(default_factory=list)
     rival_god: str | None = None  # The god whose eye the rival caught at the first Oath (M3.5 item 4).
     rival_class: str | None = None  # Set when the engine introduces the rival (D-124).
+    rival_affinities: list[str] = Field(default_factory=list)
     rival_rumour_day: int | None = None  # The day of the last rumour of the rival (D-124).
     rival_rumours: int = 0  # Rumours of the rival so far; picks the next template in turn.
     locations: list[Location] = Field(default_factory=list)
@@ -2148,6 +2152,17 @@ def _fight_deeds(state: GameState, fight: Fight) -> None:
             if done:
                 deeds = state.skill_deeds.setdefault(skill, {})
                 deeds[way] = deeds.get(way, 0) + 1
+
+
+def rival_pairs(state: GameState) -> list[list[str]]:
+    """D-293. Stable order for legacy replays. Prefer two distinct contributions."""
+    pairs = [["stone", "life"], ["wind", "growth"], ["iron", "light"]]
+    overlap = [len(set(pair).intersection(state.affinities)) for pair in pairs]
+    return [pair for pair, count in zip(pairs, overlap, strict=True) if count == min(overlap)]
+
+
+def rival_magic(state: GameState) -> str:
+    return " and ".join(name.title() for name in state.rival_affinities)
 
 
 def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
@@ -3582,6 +3597,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             elif payload["reason"] == "lost":
                 next(n for n in state.npcs if n.id == payload["npc"]).gone = True
         case "npc_introduced":
+            if state.rival_affinities and payload["id"] == "sorrel_calloway":
+                payload = {**payload, "role": f"rival, {rival_magic(state)}"}
             state.npcs.append(Npc(**payload))
             if payload.get("kept_in") and not payload.get("remembers"):
                 _guest_met(state, payload)
@@ -3715,13 +3732,19 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "rival_chosen":
             state.rival_god = payload["god"]
         case "rival_introduced":
-            state.rival_class = payload["class_id"]
+            if state.ruleset == "affinity":
+                state.rival_affinities = payload.get("affinities") or rival_pairs(state)[0]
+            else:
+                state.rival_class = payload["class_id"]
         case "rival_rumoured":
             state.rumours.append(payload["text"])
             state.rival_rumour_day, state.rival_rumours = payload["day"], state.rival_rumours + 1
         case "location_introduced":
             state.locations.append(Location(**payload))
         case "actions_suggested":
+            if "scene_need" in payload:
+                state.scene_need = payload["scene_need"]
+                state.aside_count = state.aside_count + 1 if payload.get("aside") else 0
             state.suggested = [Action(**a) for a in payload["actions"]]
             state.odds_shown, state.odds_seen, state.mods_seen = [], {}, {}
         case "scene_pressed":
@@ -3760,6 +3783,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.odds_shown = list(payload["actions"])
             state.odds_seen = {n: chance for n, chance in payload.get("seen", [])}
             state.mods_seen = {n: [(name, by) for name, by in found] for n, found in payload.get("mods", [])}
+        case "guard_stopped":  # A successful attack that lost its damage to guard.
+            pass
         case "tool_call_dropped" | "refusals_counted":  # A record of the narrator's misses, not state.
             pass
         case "secret_released":

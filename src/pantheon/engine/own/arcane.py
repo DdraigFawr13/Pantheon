@@ -10,7 +10,7 @@ a skill that costs mana, and Charged Blade.
 
 from __future__ import annotations
 
-from pantheon.engine import prices
+from pantheon.engine import mastery, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.own.joined import Joined, Mine, NextHit
@@ -289,6 +289,11 @@ class ArcaneBolt(NextHit):
 
     key = CIRCLES
 
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return skill is None and bool(fight_of(state).own.get(CIRCLES)) and mastery.ready(state, row.id)
+
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         missed = act.kind == "attack" and act.outcome is Outcome.FAILURE and self.is_mine(act.skill, row)
         if not missed or fight_of(sim.state).own.get(CIRCLES):
@@ -298,6 +303,10 @@ class ArcaneBolt(NextHit):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         up = fight_of(state).own.get(CIRCLES)
+        if up and mastery.ready(state, row.id):
+            return [
+                f"{row.name}: a bolt circles. Your next good hit does more. A plain attack gets past a block."
+            ]
         return [f"{row.name}: a bolt circles, your next good hit does more"] if up else []
 
 
@@ -339,7 +348,17 @@ class ArcaneWard(Mine):
 
 class ManaBlade(Mine):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        return [gain_mana(sim, prices.now(sim.state, row.params["mana"]), row.name)] if blow.hits else []
+        if not blow.hits:
+            return []
+        low = sim.state.mana * 4 <= sim.state.max_mana
+        words = [gain_mana(sim, prices.now(sim.state, row.params["mana"]), row.name)]
+        if (
+            low
+            and mastery.ready(sim.state, "mana_blade")
+            and (extra := gain_mana(sim, mastery.RESERVE, "Deep Draw"))
+        ):
+            words.append(extra)
+        return words
 
 
 class DrawInMana(Mine):

@@ -10,12 +10,12 @@ from typing import Any, NamedTuple
 
 from pantheon.engine import foe_hp, gear, own, settle, talent_ways
 from pantheon.engine.checks import Outcome
-from pantheon.engine.combat import blow_percent, foretell
+from pantheon.engine.combat import blow_percent, final_death, foretell
 from pantheon.engine.own.adapted_s8 import snowing
 from pantheon.engine.own_paths import no_hit
 from pantheon.engine.state import EventRecord, Fight, Foe, GameState, own_copy
 from pantheon.engine.timeline import Rejected, Rules
-from pantheon.engine.tools import FightMove, own_stat
+from pantheon.engine.tools import FightMove, own_stat, skill_price
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import blow_hp
 from pantheon.world.schemas import GameData
@@ -170,3 +170,43 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
             else " What a Triumph has left over goes to the next foe."
         )
     return Promise(f"{n} damage" if n else f"{top} damage on a Triumph" if top else "no damage", parts)
+
+
+def breath_warning(state: GameState, rules: Rules) -> str:
+    """Show the stakes from the moment the character falls, including before the first mark."""
+    if not state.downed or state.fight is None:
+        return ""
+    limit = rules.data.combat.last_breath_marks
+    consequence = (
+        "you die permanently"
+        if final_death(state, rules)
+        else f"you die and return at your last shrine for Reckoning {state.reckonings + 1}"
+    )
+    return (
+        f"Last Breath {state.last_breath} of {limit}. Each hostile exchange while down adds a mark. "
+        f"At {limit}, {consequence}."
+    )
+
+
+def revive_budget(state: GameState, data: GameData) -> str:
+    """Show the current ordinary price before the last allied hit is lost. Never select payment."""
+    ally = state.fight.ally if state.fight else None
+    name = "call_them_back"
+    if not ally or ally.raised or ally.hits_left > 1 or state.downed or name not in state.usable_skills:
+        return ""
+    skill = skill_data(state, data, name)
+    if not skill:
+        return ""
+    move = FightMove(move="cast", stat="resolve", skill=name)
+    try:
+        price = skill_price(state, data, move)
+    except Rejected:
+        try:
+            price = skill_price(state, data, move.model_copy(update={"overspend": True}))
+        except Rejected as exc:
+            if "past the limit" in str(exc):
+                return f"{skill.name} exceeds the overspend limit."
+            return ""
+        return f"{skill.name} would require overspending ({price})."
+    when = " if they fall" if ally.hits_left else ""
+    return f"{skill.name}{when} costs {price}." if price else f"{skill.name}{when} is free."

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from pantheon.engine import effects, foe_hp, own_paths, prices
+from pantheon.engine import effects, foe_hp, mastery, own_paths, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend, active, helped_at
 from pantheon.engine.magic import HELD, hit_conditions, hit_length
@@ -26,6 +26,7 @@ from pantheon.engine.own.parts import (
     burn,
     can_stop,
     fight_of,
+    gain_mana,
     lose,
     mark,
     marked,
@@ -647,7 +648,57 @@ class TakeItsTurn(Mine):
         return []
 
 
+class HeldEdge(Mine):
+    """Hold a blade for the next exchange. Commit to an attack or recover mana."""
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, row.id, _now(sim.state) + 1)
+        return ["A blade hangs beside you until the end of next turn."]
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return marked(state, row.id)
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        return [Spend(row.name, "", 0, row.params["hits"])] if marked(state, row.id) else []
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        if act.kind == "attack" and marked(sim.state, row.id):
+            note(sim, row.id, None)
+            words = ["You spend the waiting blade on the attack."]
+            if (
+                act.outcome is Outcome.FAILURE
+                and mastery.ready(sim.state, "held_edge")
+                and (back := gain_mana(sim, mastery.RECALL, "Recall"))
+            ):
+                words.append(back)
+            return words
+        return []
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        if marked(sim.state, row.id):
+            note(sim, row.id, None)
+            gain_mana(sim, row.params["mana"], row.name)
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        if not marked(state, row.id):
+            return []
+        return [
+            f"{row.name}: attack past a guard for an extra hit or recover up to {row.params['mana']} mana."
+        ]
+
+
 RULES: dict[str, Joined] = {
+    "held_edge": HeldEdge(),
     "pendulum": Pendulum(),
     "bursting_double": BurstingDouble(),
     "throw_what_stands": ThrowWhatStands(),

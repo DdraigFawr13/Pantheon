@@ -22,8 +22,8 @@ class Length(NamedTuple):
         return f"{self.low} to {self.high} words"
 
 
-SHORT = Length(250, 350, 280)
-LONG = Length(400, 550, 430)
+SHORT = Length(160, 240, 190)
+LONG = Length(265, 375, 295)
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
 _BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})
 _THREATS = ("minion", "standard", "elite")  # Weakest first.

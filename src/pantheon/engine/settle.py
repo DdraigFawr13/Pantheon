@@ -17,7 +17,7 @@ from pantheon.engine.checks import Outcome
 from pantheon.engine.fight_tricks import check_told
 from pantheon.engine.offers import plain
 from pantheon.engine.state import Fight, Foe, GameState, settled_before
-from pantheon.engine.timeline import Rejected, Simulation
+from pantheon.engine.timeline import Rejected, Settlement, Simulation
 from pantheon.world.schemas import GameData
 
 PASSES = {Outcome.TRIUMPH: 2, Outcome.SUCCESS: 1, Outcome.SUCCESS_AT_COST: 1, Outcome.FAILURE: 0}
@@ -106,17 +106,10 @@ def _take(sim: Simulation, foe: Foe, hits: int, amount: int) -> int:
     amount = min(amount, foe.hp)
     left = foe.hp - amount
     again = not left and foe.creature is None and settled_before(sim.state, foe.name)
-    sim.emit(
-        "foe_settled",
-        {
-            "foe": foe.id,
-            "name": foe.name,
-            "hits": hits,
-            "damage": amount,
-            "left": left,
-            **({"again": True} if again else {}),
-        },
-    )
+    payload = Settlement(foe=foe.id, name=foe.name, hits=hits, damage=amount, left=left)
+    if again:
+        payload["again"] = True
+    sim.foe_settled(**payload)
     return amount
 
 

@@ -237,3 +237,65 @@ def test_the_game_before_a_change_has_neither_its_rule_nor_its_card(lab: Any, ru
         assert "dread_word" not in joined.RULES and "dread_word" not in skill_cards.whole_cards()
         assert "foreseen_blow" in joined.RULES
     assert "dread_word" in joined.RULES and "dread_word" in skill_cards.whole_cards()
+
+
+def test_all_playable_forms_get_a_combat_check(lab: Any) -> None:
+    from lab.play import MOVE_OF
+
+    assert set(lab.FIGHT_FORMS) == set(MOVE_OF)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "slip_the_knot",
+        "x_arcanist_counterspell",
+        "take_its_shape",
+        "call_them_back",
+        "mana_to_health",
+        "mending_tide",
+    ],
+)
+def test_prerequisites_are_replayed_separately(lab: Any, rules: Any, name: str) -> None:
+    hand = lab.hand_of(rules.data, name)
+    checked = lab.checks.check(rules, hand, lab.plans.start_plan(rules, hand), name, [])
+    assert checked.prepared == checked.cases == 10
+    assert checked.uses == 0 and not checked.refused and not checked.faults
+    if name in ("call_them_back", "mana_to_health"):
+        assert checked.companion_effects
+    if name == "mana_to_health":
+        skill = lab.skill_of(rules.data, name)
+        assert lab.same.kind_of(rules.data, skill, 0) != lab.same.PLAIN
+
+
+def test_ghost_form_selects_both_fields(lab: Any, rules: Any) -> None:
+    checked = _checked(lab, rules, "thin")
+    assert checked.uses >= lab.checks.FEW and not checked.faults
+
+
+def test_story_effects_require_a_separate_review(lab: Any, rules: Any) -> None:
+    checked = _checked(lab, rules, "pinned_in_light")
+    assert "light_reveal" in checked.story and "light_reveal" not in checked.idle
+
+
+def test_conditional_fights_keep_the_control_and_check_every_target(lab: Any, rules: Any) -> None:
+    opportunities = importlib.import_module("skill_opportunities")
+    assert opportunities.run(rules, opportunities.SPELL, "mundane", 1)["seen"] == 0
+    mixed = opportunities.run(rules, opportunities.SPELL, "mixed", 1)
+    assert mixed["usable"] == mixed["fights"] == 5
+    assert mixed["legal"] <= mixed["met"] <= mixed["moves"]
+    hunting = opportunities.run(rules, opportunities.SHAPE, "hunting", 1)
+    assert 0 < hunting["usable"] < hunting["fights"]
+    assert opportunities.run(rules, opportunities.REVIVE, "solo", 1)["seen"] == 0
+
+
+def test_rescue_comparison_counts_paired_outcomes(lab: Any, rules: Any) -> None:
+    study = importlib.import_module("skill_opportunities")
+    results = study.rescue_comparison(rules, "blade", 2)
+    assert results["pairs"] == 10
+    for mode in ("reserve", "ordinary"):
+        assert results[mode + " rescues"] <= results[mode + " attempts"] <= results["pairs"]
+    assert (
+        results["reserve wins"] - results["ordinary wins"]
+        == results["reserve alone won"] - results["ordinary alone won"]
+    )

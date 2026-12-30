@@ -118,7 +118,10 @@ def begin(sim: Simulation) -> None:
     thread = way_back(sim.state, sim.rules.data)
     sim.told_way = thread.id if thread is not None else ""
     led = _led_to(sim.state)
-    if led is not None and offers.says(led.label, sim.said):
+    # First-person credit belongs to the reminder only. Checks still use the unmodified input.
+    if led is not None and (
+        offers.says(led.label, sim.said) or offers.plain(sim.said) == f"i {offers.plain(led.label)}"
+    ):
         turn = {"turn": sim.turn} if str(led.leads_to).startswith("story:") else {}
         sim.emit("way_taken", {"thread": led.leads_to, **turn})
 

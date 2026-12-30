@@ -59,6 +59,31 @@ def dated(hook: Hook) -> str:
     return hook.shown if date in hook.shown else f"{hook.shown} (by {date})"
 
 
+def commitments(state: GameState, name: str) -> list[str]:
+    """Only open promises and companion matters already visible in Threads."""
+    return [
+        dated(h)
+        for h in state.hooks
+        if h.who.casefold() == name.casefold()
+        and (h.promise or h.companion_step is not None)
+        and h.shown
+        and not h.resolved
+        and not h.source_choice.startswith(_HIDDEN_SOURCES)
+    ]
+
+
+def deadlines(state: GameState) -> list[str]:
+    """All dated commitments in the player's words, including several to one person."""
+    lines = []
+    for h in sorted(state.hooks, key=lambda h: (h.deadline_day, h.id)):
+        if not h.deadline_day or h.resolved or not h.shown or h.source_choice.startswith(_HIDDEN_SOURCES):
+            continue
+        if h.job and (job := jobs.held(state, h.job)) is not None and not jobs.needs(job):
+            continue
+        lines.append(dated(h))
+    return lines
+
+
 def listed(said: Any) -> Any:
     """People given in one line, "Tam; Osk, the miller's boy", as the list they plainly are (MF17.S5). A line
     that could be read two ways, such as "Tam, Osk" or "Tam and Osk", is left as it is, to be refused."""

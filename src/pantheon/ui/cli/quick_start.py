@@ -44,5 +44,6 @@ def who_you_are(state: GameState, data: GameData, last_turn: int) -> list[list[s
         ["Work", (state.profession or "").capitalize()],
         ["Flaw", state.flaw],
         ["Debt", state.debt],
+        ["Experience", origin.memory.experience if origin.memory else ""],
     ]
     return [row for row in rows if row[1]]

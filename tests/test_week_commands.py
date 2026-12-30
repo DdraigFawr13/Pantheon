@@ -78,3 +78,39 @@ def test_play_week_shows_the_card_asks_after_a_warning_and_tells_it(tmp_path: Pa
     assert code == 0 and state.week is not None and state.day == 7
     assert "A week in Cinder Ford" in out and "To take it: week" in out
     assert out.count("bring the rope") >= 2 and "Nothing changed" in out
+
+
+def test_companion_search_and_promise_stay_visible_together(game: Game, tmp_path: Path) -> None:  # noqa: F811
+    from tests.test_home_commands import TAM
+
+    game.started()
+    pad(game.db)
+    record(
+        game.db,
+        TAM,
+        (
+            "hook_registered",
+            {
+                "id": 90,
+                "turn": 4,
+                "description": "private",
+                "known": "Return the rope",
+                "due_condition": "x",
+                "who": "Tam",
+                "promise": "return the rope",
+                "deadline_day": 3,
+            },
+        ),
+        (
+            "companion_joined",
+            {"npc": "tam", "name": "Tam", "style": "blade", "label": "Blade", "since_day": 0},
+        ),
+        ("companion_left_behind", {"name": "Tam", "npc": "tam", "until": 5}),
+    )
+    week = card(game, tmp_path)
+    page = json.loads((tmp_path / "screen.json").read_text())
+    assert page["deadlines"] == ["Return the rope (by 4 Seedtide)"]
+    assert page["search_until"] == "6 Seedtide"
+    person = next(n for n in page["cast"] if n["name"] == "Tam")
+    assert person["commitments"] == page["deadlines"]
+    assert any("6 Seedtide" in line for line in week["warns"])

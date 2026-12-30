@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import foe_hp, skill_growth
+from pantheon.engine import foe_hp, mastery, skill_growth
 from pantheon.engine.checks import Outcome
 from pantheon.engine.own import ways
 from pantheon.engine.skill_growth import FORGET, HALF, KEEP, MIX, REWRITE, SPARE, SPLIT, STRIKE_BACK
@@ -119,17 +119,22 @@ def grows_fact(state: GameState, data: GameData, skill_id: str) -> list[tuple[st
     done, wanted = found
     if state.growth_offer is not None and state.growth_offer.skill == skill_id:
         return [("[[growth|Growth]]", "You can choose now how it grows.")]
-    left = max(0, wanted - done)
+    if wanted is None:
+        return [("[[growth|Growth]]", "Too few ways fit for a choice now. Your uses still count.")]
+    return [("[[growth|Growth]]", _remaining(max(0, wanted - done)))]
+
+
+def _remaining(left: int) -> str:
     if not left:
-        return [("[[growth|Growth]]", "It is ready to grow. You choose how once no fight is on.")]
-    return [("[[growth|Growth]]", f"It grows after {count(left, 'more successful use')}.")]
+        return "Ready to grow. Choose between fights, after any earlier choices."
+    return f"It grows after {count(left, 'more successful use')}."
 
 
 def with_growth(state: GameState, data: GameData, skill_id: str, made: Card) -> Card:
     """The skill's card with how it has grown and when it grows next."""
     if skill_id not in state.skills:
         return made
-    does = [*made["does"], *grown_lines(state, data, skill_id)]
+    does = [*made["does"], *grown_lines(state, data, skill_id), *mastery.description(state, skill_id)]
     facts = [*made.get("facts", []), *grows_fact(state, data, skill_id)]
     return {**made, "does": does, **({"facts": facts} if facts else {})}
 
@@ -197,3 +202,21 @@ def naming(state: GameState, data: GameData) -> dict[str, Any] | None:
         "rarity": rarity.capitalize(),
         "optional": True,
     }
+
+
+def closest_growth(state: GameState, data: GameData) -> list[dict[str, str]]:
+    """A pending decision first, then the nearest attainable growths on usable skills."""
+    ranked = []
+    for key in state.usable_skills:
+        skill = plain_skill(state, data, key)
+        if not skill or key not in state.skills:
+            continue
+        if state.growth_offer and state.growth_offer.skill == key:
+            ranked.append((-1, skill.name, title(state, data)))
+            continue
+        progress = skill_growth.progress(state, data, skill)
+        if progress is None or progress[1] is None:
+            continue
+        remaining = max(0, progress[1] - progress[0])
+        ranked.append((remaining, skill.name, _remaining(remaining)))
+    return [{"name": name, "next": line} for _, name, line in sorted(ranked)[:3]]

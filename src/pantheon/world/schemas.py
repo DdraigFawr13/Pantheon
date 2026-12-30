@@ -1189,7 +1189,16 @@ class Evolution(_Strict):
     needs_title: str | None = None
 
 
+class HeritageFeat(_Strict):
+    id: str = Field(pattern=r"^heritage_[a-z][a-z0-9_]*$")
+    name: str = Field(min_length=1)
+    alternative: str = Field(pattern=_ID)
+    uses: dict[str, str] = Field(min_length=2, max_length=2)
+
+
 class People(_Strict):
+    feat: HeritageFeat
+    custom: str = Field(min_length=1)
     id: str = Field(pattern=_ID)
     name: str
     innate_affinity: tuple[str, ...]
@@ -1386,15 +1395,32 @@ class FlagRegistry(_Strict):
     flags: tuple[Flag, ...]
 
 
+class OriginMemory(_Strict):
+    experience: str = Field(min_length=1)
+    connection: str = Field(min_length=1)
+
+
 class Origin(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     stat: Stat
     skill: str
     standing: dict[str, int]
-    complication: str
+    complication: str = ""
+    memory: OriginMemory | None = None
     kit: dict[str, int] = Field(default_factory=dict)  # Item id to count (G-25).
     keepsakes: tuple[str, ...] = ()  # The kit's story items, which have no rules.
+
+    @model_validator(mode="after")
+    def one_past(self) -> "Origin":
+        if bool(self.complication.strip()) == bool(self.memory):
+            raise ValueError("An origin needs either a complication or an optional memory")
+        return self
+
+    def introduction(self) -> str:
+        if self.memory:
+            return f"{self.memory.experience} {self.memory.connection}"
+        return f"{self.complication}."
 
 
 class Origins(_Strict):

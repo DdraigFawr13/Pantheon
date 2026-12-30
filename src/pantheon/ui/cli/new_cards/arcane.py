@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from pantheon.engine import prices
 from pantheon.engine.own.parts import CAP
 from pantheon.ui.cli.new_cards.parts import Words
 
@@ -92,8 +93,7 @@ def _arcane_ward(use: Use) -> Card:
 
 def _mana_blade(use: Use, p: dict[str, Any]) -> list[str]:
     return [
-        f"You get {p['mana']} mana back.",
-        IF_BLOCKED,
+        f"When you hit, you recover up to {prices.now(use.state, p['mana'])} mana, even through a block.",
         "It costs no mana, so it doesn't count as a spell.",
     ]
 

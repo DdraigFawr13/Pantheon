@@ -1,6 +1,6 @@
 """The rival (M3.5 item 4, D-124): the other survivor of the fall, from `world/data/rival.yaml`.
 
-The engine introduces them when the character picks a profession, gives them a class, a Level that grows with
+The engine introduces them when the character picks a profession, gives them magic, a Level that grows with
 the days but stays near the character's, set scenes that fire once each, and a rumour every few days. They
 cannot be brought down before the Tier the data names.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine.state import GameState
+from pantheon.engine.state import GameState, rival_magic, rival_pairs
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Rival, RivalScene
 
@@ -18,19 +18,26 @@ _WITH_THEM = 5  # Turns: seen beside the character so lately, the rival still tr
 
 def rival_of(data: GameData, state: GameState) -> Rival | None:
     """The rival once introduced in this timeline; None before, or when canon has no rival."""
-    return data.rival if data.rival is not None and state.rival_class is not None else None
+    return data.rival if state.rival_class is not None or state.rival_affinities else None
 
 
 def introduce(sim: Simulation) -> None:
-    """At the profession choice (both roads): a class whose primary stat differs from the character's."""
+    """Use complementary affinities or a class with a different primary stat."""
     state, data = sim.state, sim.rules.data
     rival = data.rival
-    if rival is None or state.rival_class is not None:
+    if rival is None or rival_of(data, state) is not None:
         return
-    own = next((c for c in data.classes if c.id == state.class_id), None)
-    pool = [c for c in data.classes if own is None or c.primary != own.primary] or list(data.classes)
-    chosen = pool[sim.rng.roll("rival", len(pool)) - 1]
-    sim.emit("rival_introduced", {"class_id": chosen.id})
+    if state.ruleset == "affinity":
+        pairs = rival_pairs(state)
+        pair = pairs[sim.rng.roll("rival", len(pairs)) - 1]
+        sim.emit("rival_introduced", {"affinities": pair})
+        kind = rival_magic(state)
+    else:
+        own = next((c for c in data.classes if c.id == state.class_id), None)
+        pool = [c for c in data.classes if own is None or c.primary != own.primary] or list(data.classes)
+        chosen = pool[sim.rng.roll("rival", len(pool)) - 1]
+        sim.emit("rival_introduced", {"class_id": chosen.id})
+        kind = chosen.name
     if state.rival_god is None:  # A save from before D-124: read the god from the rival hook it already has.
         named = next(
             (
@@ -50,7 +57,7 @@ def introduce(sim: Simulation) -> None:
         {
             "id": rival.id,
             "name": rival.name,
-            "role": f"{rival.role}, {chosen.name}",
+            "role": f"{rival.role}, {kind}",
             "tier": rival.tier,
             "disposition": rival.disposition,
             "turn": sim.turn,

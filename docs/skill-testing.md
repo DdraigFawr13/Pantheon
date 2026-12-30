@@ -32,8 +32,15 @@ A YAML file shaped like those of `world/data/adapted/` (`skills`, `effects`, `ch
 
 ## What it can't tell
 
-- **Clever use outside a fight, or by the narrator.** A Shape or Sense skill gets no fight. For each skill write one sentence that starts "You could use this to…" with something its form alone does not do; a skill with no such sentence goes back.
+- **Clever use outside a fight, or by the narrator.** Sense can be tested in combat. Shape belongs outside combat. For each skill write one sentence that starts "You could use this to…" with something its form alone does not do; a skill with no such sentence goes back.
 - Whether it is fun, or its name and text are good.
-- Skills that need what a fight in the lab never has: a companion, a creature beaten before, long casts, orders given later to something you left standing, weaves, Talents or gear. It says "used 0 times".
+- Ordinary fights can miss prerequisites. A separate sample checks selected skills with a companion, an earlier victory, strain, a marked foe or enemy magic. Compare the ordinary and prepared counts separately. Neither can judge how often a player finds those situations in a campaign.
 - Paths: a path's band (D-199) is still held by its kit and `tests/test_balance_kits.py`, whose fights run with `uv run pytest -n auto -m kit_fights` (D-251 "S16 as built"). The lab's plan may be weaker or stronger than a kit's own.
 - Any one number: these are samples. Before a choice rests on a gap near its margin, test the skill in a kit at 200 seeds.
+
+
+## Reproducing the Table follow-up
+
+Run `.venv/bin/pytest @docs/audit/skill-trigger-tests.txt` from the root for the 28 skills that need a more specific test than removing a single effect row. The [lab sample](audit/skill-cases.md) gives the quick command. The automatic comparison watches events with the same seed. If removing an effect breaks the comparison, the lab now reports that uncertainty. Story effects need a separate check of the player card and narrator brief.
+
+When adding a prepared situation, use a fresh character for each seed. Set up the people and history the action needs, including an NPC record for a companion who can be hurt. Test acceptance and event replay. An accepted action can still miss on its roll.

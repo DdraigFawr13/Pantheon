@@ -43,6 +43,7 @@ from pantheon.engine import (
     talent_moves,
     talent_ways,
     talents,
+    turns_up,
     vows,
     way_out,
 )
@@ -108,7 +109,7 @@ _LANDED = {Outcome.SUCCESS_AT_COST, Outcome.FAILURE}
 GATHERED = ("count_changed", "shell_changed", "own_changed", "meal_eaten")
 
 
-def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
+def _draw_intent(sim: Simulation, kind: str | None = None, *, cautious: bool = False) -> str:
     """Draw an intent kind: from the foe kind's own weights when it has them (D-116), else the shared list."""
     data = sim.rules.data
     own = data.foe_of(kind)
@@ -118,6 +119,10 @@ def _draw_intent(sim: Simulation, kind: str | None = None) -> str:
     for intent_id, weight in weights:
         roll -= weight
         if roll <= 0:
+            # An exposed duellist guards on all but one of the ordinary strike faces.
+            # Keep the heavy blow and the same die. Guard counters and the next intent work as usual.
+            if cautious and intent_id == "strike" and roll < 0:
+                return next((i.id for i in data.combat.intents if i.guards), intent_id)
             return intent_id
     raise AssertionError("weights add up to the roll's range")  # pragma: no cover
 
@@ -145,6 +150,7 @@ def start_fight(
     was: Sequence[str | None] = (),
     trial: int | None = None,
     own_foes: Sequence[tuple[str, bool]] = (),
+    prepared: bool = False,
 ) -> dict[str, Any]:
     """`trial`: the fight way of a Trial (D-233), and the percent of its HP its foe starts with. The character
     is alone in it, and its foe counts for nothing else.
@@ -183,6 +189,14 @@ def start_fight(
         size = table.hit_hp_at(tier)
         return {"hp": hits * size, "max_hp": hits * size, "hit_hp": size}
 
+    # Only an even, unprepared opening against a generic lone foe. A group's last survivor never gets it.
+    cautious = (
+        len(listed) == 1
+        and listed[0][1:] == (state.tier, "standard")
+        and turns_up.early(state)
+        and not (ally or ambush or tracked or prepared or grudge or own_foes or any(was) or any(kinds))
+        and trial is None
+    )
     drawn = [
         {
             "id": f"f{number}",
@@ -190,7 +204,9 @@ def start_fight(
             "tier": tier,
             "threat": threat,
             **_full((table.threats[threat].hits + (grudge.extra_hits if grudge else 0)) * tougher, tier),
-            "intent": _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
+            "intent": _draw_intent(sim, cautious=True)
+            if cautious
+            else _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
             **(
                 {"affinity": affinities[number - 1]}
                 if number <= len(affinities) and affinities[number - 1]
@@ -481,13 +497,13 @@ def _then(data: GameData, intent_id: str) -> str | None:
     return next(i.then for i in data.combat.intents if i.id == intent_id)
 
 
-def _next_intent(sim: Simulation, foe: Foe, used: list[str]) -> str:
+def _next_intent(sim: Simulation, foe: Foe, used: list[str], lost_partner: bool = False) -> str:
     """A foe's next intent, once every rule has had its say."""
-    intent = own.means(sim.state, sim.rules.data, foe, _has_in_mind(sim, foe, used))
+    intent = own.means(sim.state, sim.rules.data, foe, _has_in_mind(sim, foe, used, lost_partner))
     return unique_kept.means(sim.state, foe, intent)  # D-261.
 
 
-def _has_in_mind(sim: Simulation, foe: Foe, used: list[str]) -> str:
+def _has_in_mind(sim: Simulation, foe: Foe, used: list[str], lost_partner: bool = False) -> str:
     """The first foreseen one if Omens drew any, else the one its intent leads to, else a
     fresh draw (Intent sight)."""
     if foe.intent_queue:
@@ -500,7 +516,13 @@ def _has_in_mind(sim: Simulation, foe: Foe, used: list[str]) -> str:
         return _angry_intent(sim, foe)
     if foe.intent_queue:
         return foe.intent_queue[0]
-    return _then(sim.rules.data, foe.intent) or _draw_intent(sim, foe.kind)
+    if planned := _then(sim.rules.data, foe.intent):
+        return planned
+    # Keep the same roll stream. A partner falling changes only a fresh ordinary attack.
+    drawn = _draw_intent(sim, foe.kind)
+    if lost_partner and drawn == "strike":
+        return "guard" if foe.threat == "standard" else casting.HEAVY
+    return drawn
 
 
 def _angry_intent(sim: Simulation, foe: Foe) -> str:
@@ -594,7 +616,13 @@ def _end_exchange(
     wall = {"wall": 0} if state.fight.wall and not walled else {}
     result = ended or (None if state.fight.standing else settle.won_as(state.fight))
     used: list[str] = []
-    intents = {} if result else {f.id: _next_intent(sim, f, used) for f in state.fight.standing}
+    lost_partner = bool(
+        dropped
+        and turns_up.paired(state)
+        and len(state.fight.standing) == 1
+        and len(state.fight.reachable) == 1
+    )
+    intents = {} if result else {f.id: _next_intent(sim, f, used, lost_partner) for f in state.fight.standing}
     regen = {pool: prices.back_percent(state, sim.rules.data, pool) for pool in ("mana", "stamina")}  # D-256.
     oath_regen = _oath_regen(sim, dropped, ended == "fled", regen)
     gifts = gifts_of(state, sim.rules.data) if oath_regen or struck else []
@@ -814,7 +842,7 @@ def _split(
     other = next((f for f in state.fight.others(first.id) if f.id == use.split), None)
     if other is None:
         return 0, ""
-    hits, _ = _struck_hits(state, data, other, outcome, skill, acts)
+    hits, _, _ = _struck_hits(state, data, other, outcome, skill, acts)
     percent = _percent(state, data, other, skill, outcome, split=True)
     got, why = _land(sim, other, hits, skill, {"source": "split"}, percent=percent)
     return int(bool(got.hits) and not other.hp), _taken(other.name, got.damage, other.hp, why)
@@ -858,13 +886,13 @@ def _struck_hits(
     skill: Skill | None,
     acts: list[effects.Active],
     act: str | None = None,
-) -> tuple[int, bool]:
+) -> tuple[int, bool, bool]:
     """An attack's hits on its target after the foe's guard, before its element and signatures. `act` is the
-    Talent called on with it. Returns (hits, whether Long Hunt's first strike doubled it)."""
+    Talent called on with it. Returns (hits, first strike, guard stopped all base hits)."""
     fight = state.fight
     assert fight is not None
     if own_paths.no_hit(data, skill):
-        return 0, False
+        return 0, False, False
     form = skill.form if skill is not None and outcome in CLEAN else None
     hits = data.combat.attack_hits[outcome.value]
     trait = trait_of(state, data)
@@ -879,13 +907,15 @@ def _struck_hits(
         hits += strike_plus(state, data, skill)  # After the ambush multiplier (magic S1).
     through = effects.ignores_guard(acts) or (outcome in CLEAN and own.ignores_guard(state, data, foe, skill))
     through = through or unique_kept.through(state)  # D-261.
+    before_guard = hits
     if form != "strike" and _guarded(data, foe) and not through:
         hits = max(0, hits - 1)
     if own_paths.guard_stops(data, skill) and _guarded(data, foe) and not through:
         hits = 0
+    stopped = before_guard > 0 and not hits
     hits = legend_fights.struck(state, data, outcome, hits, act)
     most = own.most_hits(state, data, skill)  # MF16.
-    return hits if most is None else min(hits, most), struck
+    return hits if most is None else min(hits, most), struck, stopped
 
 
 def _opening(state: GameState, data: GameData, outcome: Outcome, skill: Skill | None) -> int:
@@ -952,7 +982,7 @@ def would_spend(
     """What a success on this foe with this stat would spend, for the preview: the commit's own sums
     (GAME-02)."""
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
-    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
+    hits, _, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
     hits += _opening(state, data, Outcome.SUCCESS, skill)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
     size = skill_growth.part(foe_hp.hit(state, data, stat), _percent(state, data, foe, skill, split=True))
@@ -966,7 +996,7 @@ def would_pull(
     skill puts on (MP2.S8)."""
     assert state.fight is not None
     acts = effects.active(state, data, skill) if skill and skill.form in effects.HIT_FORMS else []
-    hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
+    hits, _, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts)
     hits += _opening(state, data, Outcome.SUCCESS, skill)
     made = effects.knot(state.fight, foe, acts, named)
     tie = made or state.fight.tie
@@ -1026,7 +1056,7 @@ def _attack(
     spends: list[effects.Spend] = []
     most = own.most_hits(state, data, skill)  # MF16.
     plus = effects.extra_hits(acts, seen) if most is None else 0
-    hits, struck = _struck_hits(state, data, foe, outcome, skill, acts, act)
+    hits, struck, stopped = _struck_hits(state, data, foe, outcome, skill, acts, act)
     if own_move and (more := _opening(state, data, outcome, skill)):
         hits += more
         sim.emit("opening_used", {})
@@ -1057,12 +1087,16 @@ def _attack(
         melted += effects.run_dry(sim) if base else []
     tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
     knot = state.fight.tie
+    guard_stopped = stopped and not hits and not plus
     struck_for, why = _land(sim, foe, hits, skill, plus_tag, plus, most, percent)
     hits, left = struck_for.hits, foe.hp
     dropped = 1 if hits and not left else 0
     unneeded = (struck_for.hits + struck_for.spare) * hit_hp - struck_for.damage if not left else 0
     words = [*melted, *tying, _taken(foe.name, struck_for.damage, left, why)]
     bare = own_paths.no_hit(data, skill) or most == 0  # MF7: only its rule works on the foe.
+    if own_move and guard_stopped and not bare and not hits and outcome is not Outcome.FAILURE:
+        sim.guard_stopped(foe=foe.id, name=foe.name)
+        words.append(f"{foe.name}'s guard stopped the hit.")
     spare = struck_for.spare
     if bare and skill is not None:
         words = [] if outcome in CLEAN else [f"{skill.name} fails to take hold of {foe.name}."]
@@ -2178,11 +2212,16 @@ def injure_stat(sim: Simulation, stat: str, reason: str) -> None:
     sim.emit("injury_gained", payload)
 
 
+def final_death(state: GameState, rules: Rules) -> bool:
+    """The same next-death rule for the warning and for resolution."""
+    permanent = rules.permadeath if state.permadeath is None else state.permadeath
+    return permanent or state.reckonings + 1 >= rules.data.combat.final_reckoning
+
+
 def _die(sim: Simulation) -> None:
-    state, table = sim.state, sim.rules.data.combat
+    state = sim.state
     count = state.reckonings + 1
-    permadeath = sim.rules.permadeath if state.permadeath is None else state.permadeath
-    if permadeath or count >= table.final_reckoning:
+    if final_death(state, sim.rules):
         sim.emit("died", {"reckonings": state.reckonings})
         if state.fight is not None:
             casting.over(sim, "over")

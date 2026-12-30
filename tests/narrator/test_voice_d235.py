@@ -25,10 +25,14 @@ TOLD = (
     "straightforward storyteller",
     "No italic thoughts",
     "People talk to each other",
-    "Nobody tries to be clever",
+    "Hybrid (D-272)",
+    "Leave new feelings",
+    "Let magic behave consistently",
     "The reader is never left to guess",
     "An example of the voice",
-    "End on something that leads on",
+    "stop at the first meaningful decision",
+    "A quiet ending is enough",
+    "Let a refusal stand",
     "Invent no belongings",
     "Never state the dice",
     "Gods have big personalities",
@@ -49,6 +53,9 @@ def test_d235_the_prompt_holds_the_voice_and_no_placeholder() -> None:
     for words in TOLD:
         assert words in text
     assert "{{" not in text and "How the gods talk" not in text  # A god's line comes with the turn.
+    assert "Hybrid" in latest and "Leave new feelings" in latest
+    assert "what the character already understands" in text
+    assert "Make the practical meaning clear" in latest
     assert REMINDER in latest and "[The last scene ran 6 words." in latest
 
 
@@ -112,6 +119,7 @@ def test_d235_session_play_brings_a_gods_line(tmp_path: Path, capsys: Any) -> No
     game.choose_start()
     code, brief = game("begin", "I ask Hurrow for a sign.")
     assert code == 0 and f"Hurrow: {gods()['Hurrow']}" in brief, brief
+    assert "Hybrid" in brief
 
 
 def test_mvs3_a_save_that_chose_the_dropped_voice_is_told_as_any_other() -> None:
@@ -141,17 +149,43 @@ def test_mvs3_a_fork_keeps_the_violence_chosen_last(tmp_path: Path, capsys: Any)
     assert game.state()[0].violence == "low"
 
 
-def test_d235_the_opening_starts_on_what_the_character_feels(tmp_path: Path, capsys: Any) -> None:
-    """The owner asked what a first sentence was for, and then found the explained one without passion."""
+def test_d292_the_opening_grows_from_the_characters_work(tmp_path: Path, capsys: Any) -> None:
+    """A concrete memory leads into playable work before the canonical Awakening."""
     game = Game(tmp_path, capsys)
     game.create()
     game.choose_start()
     code, brief = game("begin")
     brief = " ".join(brief.split())
     assert code == 0, brief
-    felt = [
-        brief.find(words)
-        for words in ("what the character feels about this morning", "every sentence makes sense by itself")
-    ]
-    assert -1 not in felt and max(felt) < brief.find("Tell the collapse")
-    assert "do not stop to explain" in brief
+    work = brief.index("Start with a short backstory")
+    present = brief.index("Carry the last action straight into this morning")
+    choice = brief.index("a real everyday choice before anything breaks")
+    assert work < present < choice
+    assert "Make every sentence make sense to a newcomer" in brief
+    assert "Tell the collapse" not in brief
+
+
+def test_hybrid_time_cue_survives_trimming_without_overriding_the_clock() -> None:
+    state, _ = sworn_state()
+    scenes = ["By noon it was over.", "It was about three in the afternoon. They ate."]
+    _, messages = assemble(state, WORLD, [], "Wait", scenes=scenes)
+    latest = messages[-1]["content"]
+    assert "previous scene: three in the afternoon" in latest
+    assert "sheet's date and hour" in latest
+    scenes.append("They left.")
+    assert "Last time mentioned" not in assemble_module.reminder(state, [], scenes=scenes)
+
+
+def test_hybrid_keeps_the_immediate_problem_in_both_turn_briefs(tmp_path: Path, capsys: Any) -> None:
+    move = "I ease the strap free."
+    text, latest = prompt(said=move)
+    game = Game(tmp_path, capsys)
+    game.started()
+    code, brief = game("begin", move)
+    assert code == 0
+    for delivered in (latest, " ".join(brief.split())):
+        assert "What still needs doing here?" in delivered
+        assert "Keep an unrelated thread quiet" in delivered
+        assert "unless the player pursues it or it changes what someone must do now" in delivered
+    assert "Why would this person say it now?" in text
+    assert "Let the player notice the connection" in text

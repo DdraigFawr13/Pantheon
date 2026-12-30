@@ -122,7 +122,7 @@ def test_eng07_a_skill_with_too_few_ways_waits_and_its_uses_go_on_counting(
     least: int, offered: list[str]
 ) -> None:
     """Two of the shared ways are left for it: enough to choose from, unless an offer needs three."""
-    shared = tuple(w for w in TABLE.rows if w.affinity is None)
+    shared = tuple(w for w in TABLE.rows if w.affinity is None and w.id not in skill_growth.ADVANCED)
     table = TABLE.model_copy(update={"rows": shared, "least": least})
     sim = with_ways(awake("short_fold"), "short_fold", "two", "quick")
     sim.rules = replace(sim.rules, data=DATA.model_copy(update={"skill_growth": table}))

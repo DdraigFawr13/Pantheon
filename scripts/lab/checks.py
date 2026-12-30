@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from lab import plan as plans
-from lab.choice import Moment, ready, staged
+from lab.choice import Moment, ready, situations, staged
 from lab.hand import Hand, skill_of
 from lab.plan import Plan
 from lab.play import moves_for, over, play
@@ -43,6 +43,10 @@ _STYLE = re.compile(r"\[/?[a-z ]+\]")
 @dataclass
 class Checked:
     uses: int = 0
+    prepared: int = 0
+    cases: int = 0
+    companion_effects: int = 0
+    story: list[str] = field(default_factory=list)
     faults: dict[str, str] = field(default_factory=dict)  # What went wrong, and the first example.
     refused: dict[str, int] = field(default_factory=dict)  # The engine's words, and how often.
     idle: list[str] = field(default_factory=list)  # Effects that never changed anything.
@@ -116,7 +120,9 @@ def check(rules: Rules, hand: Hand, plan: Plan, skill_id: str, seen: Sequence[Mo
         found.faults.setdefault(what, example)
 
     usable = []
-    for n, moment in enumerate(seen):
+    extra = situations(rules, hand, skill_id, FEW * 2)
+    found.cases = len(extra)
+    for n, moment in enumerate([*seen, *extra]):
         sim, rnd = ready(moment.fresh(), n + 1), random.Random(n + 1)
         try:
             for where, text in _read(sim, skill_id, hand.stat).items():
@@ -130,10 +136,18 @@ def check(rules: Rules, hand: Hand, plan: Plan, skill_id: str, seen: Sequence[Mo
             if not accepted:
                 if sim.events or sim.state != before:
                     fault("a refusal left a trace", said)
+                if n >= len(seen):
+                    fault("prepared use refused", said)
+                    continue
                 words = re.sub(r"\d+", "N", said)
                 found.refused[words] = found.refused.get(words, 0) + 1
                 continue
-            found.uses += 1
+            if n < len(seen):
+                found.uses += 1
+            else:
+                found.prepared += 1
+                if any(t == "ally_part" for t, _ in sim.events):
+                    found.companion_effects += 1
             usable.append((n + 1, moment))
             for where, text in (
                 ("the summary", "" if _CALL.search(said) else said),
@@ -149,16 +163,24 @@ def check(rules: Rules, hand: Hand, plan: Plan, skill_id: str, seen: Sequence[Mo
             fault(f"it crashed: {type(error).__name__}", str(error)[:200])
     stage: list[tuple[int, Moment]] | None = None
     for effect_id in () if found.crashed else skill_of(rules.data, skill_id).effects:
+        effect = rules.data.effect_of(effect_id)
+        if effect and effect.kind == "story":
+            found.story.append(effect_id)
+            continue
         mute = _without(rules, skill_id, effect_id)
 
-        def works(at: tuple[int, Moment], mute: Rules = mute) -> bool:
+        def works(at: tuple[int, Moment], mute: Rules = mute, effect_id: str = effect_id) -> bool:
             seed, moment = at
             try:
-                return _use(moment, hand, plan, skill_id, seed, rules) != _use(
-                    moment, hand, plan, skill_id, seed, mute
-                )
-            except Exception:  # Its rule reads its numbers from this row, so it does need it.
-                return True
+                events = _use(moment, hand, plan, skill_id, seed, rules)
+            except Exception as error:
+                fault(f"it crashed during comparison: {type(error).__name__}", str(error)[:200])
+                return False
+            try:
+                return events != _use(moment, hand, plan, skill_id, seed, mute)
+            except Exception as error:
+                fault(f"cannot isolate {effect_id}: {type(error).__name__}", str(error)[:200])
+                return False
 
         if len(usable) < FEW or any(map(works, usable)):
             continue

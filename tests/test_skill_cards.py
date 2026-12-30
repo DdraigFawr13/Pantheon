@@ -425,3 +425,21 @@ def test_d210_another_choice_says_what_it_does_to_the_spell() -> None:
     hidden = facing("noonfall", ambush=True)
     said = _choice(hidden, "attack", "noonfall", long="begin")
     assert "happens this turn" in said["does"][0] and "used up" in results(said)["Failure"]
+
+
+def test_skill_finder_uses_the_actual_actions_and_purposes() -> None:
+    for skill, expected in (
+        ("held_edge", {"Defend"}),
+        ("mana_blade", {"Attack", "Open"}),
+        ("study_an_item", {"Sense", "Find", "Persuade"}),
+        ("x_cutpurse_lift", {"Control", "Open"}),
+    ):
+        assert set(skill_cards.skill_uses(DATA, ROWS[skill])) == expected
+
+
+def test_companion_and_cleanse_filters_follow_the_rules() -> None:
+    for name in ("mana_to_health", "call_them_back", "side_by_side"):
+        assert "Companion" in skill_cards.skill_uses(DATA, ROWS[name])
+    for name in ("mending_tide", "end_all_curses", "clean_hands"):
+        assert "Cleanse" in skill_cards.skill_uses(DATA, ROWS[name])
+    assert "Cleanse" not in skill_cards.skill_uses(DATA, ROWS["mana_to_health"])

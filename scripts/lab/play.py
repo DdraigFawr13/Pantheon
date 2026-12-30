@@ -59,15 +59,19 @@ def play(sim: Simulation, move: Move, rnd: random.Random) -> tuple[bool, str]:
     """Play one move, naming a foe or a choice where the engine asks for one. Whether it was accepted, and the
     engine's words: the turn's summary or the refusal."""
     result = apply_tool(sim, "fight_move", move)
-    if not result.accepted and "target" not in move and "target" in result.reason:
-        move = {**move, "target": targets(sim.state)[0]}
-        result = apply_tool(sim, "fight_move", move)
-    if not result.accepted and "choice" not in move and (listed := _LISTED.search(result.reason)):
-        options = list(ast.literal_eval(listed.group(1)))
-        for choice in rnd.sample(options, min(len(options), MOST_CHOICES)):
-            result = apply_tool(sim, "fight_move", {**move, "choice": choice})
-            if result.accepted:
-                break
+    # A skill can require both fields in either order. Retry only a missing field.
+    pending = [move]
+    while not result.accepted:
+        trial = pending.pop()
+        if "target" not in trial and "target" in result.reason:
+            pending.extend({**trial, "target": t} for t in reversed(targets(sim.state)))
+        elif "choice" not in trial and (listed := _LISTED.search(result.reason)):
+            options = ast.literal_eval(listed.group(1))
+            picks = rnd.sample(options, min(len(options), MOST_CHOICES))
+            pending.extend({**trial, "choice": pick} for pick in reversed(picks))
+        if not pending:
+            break
+        result = apply_tool(sim, "fight_move", pending[-1])
     if not result.accepted:
         return False, result.reason
     said = [str(result.data.get("summary", ""))]

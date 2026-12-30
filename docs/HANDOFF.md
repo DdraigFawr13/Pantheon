@@ -2,7 +2,7 @@
 
 Updated: 2026-12-28. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
-## Phase
+## Phase · [ChatGPT consolidation queue](COORDINATION.md)
 M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" and "Open questions" name. In progress: **MF11** (written stories), **MF17** (faster turns, to be timed in play), **MF19** (ChatGPT's ideas) and **MF20** (fixes from the growth playtest). `docs/roadmap.md` has every slice, `docs/DECISIONS.md` every decision.
 
 ## Just done
@@ -18,7 +18,7 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 - 2026-12-28 **MF11.S14: the villain's story and the strange rift played blind** (D-263 "S14 as played", docs only, merged with its PR; `docs/playtests/2026-12-28-blind-villain-rift.md`, no spoilers): eleven testers, 321 turns. Both stories work and are the best loved so far. First to fix: pages whose choices can't be tapped, and a story that waits without saying where. **The PR holds story text, so never link it to the owner.** **The owner approved every recommendation the same day** (D-263 "S14's fixes", `docs/roadmap.md`). **S15 and S16 are built (above). S18 (a second look) waits on nothing; S17 (the page) comes after MF20.S6.**
 
 ## Next
-
+- **ChatGPT branch, D-272** Hybrid approved and active locally. See docs/CHATGPT.md for “Restore Hybrid”. MF20.S7 time cue and night warning added. Live evaluation deferred. Verify Table delivery on a requested play turn. D-273 adds MF11.S17 combat feedback. Original playtest saves still unavailable. See docs/COORDINATION.md.
 0. **Faster turns** (D-252, milestone MF17, `docs/specs/faster-turns.md`): **all four slices are built, and S5 (fewer refused saves).** The table thread updates to `main`, rereads the play skill and republishes the page once more. **Next: time the live page after the owner has played on it;** then the owner decides on an app, and MF17 gets its close-out round.
 0. **Closed, with an audit at the phase's end:** MF7 to MF10, MF12 to MF16 and MF18 (rounds `milestone-close-*`; their old lines are in the archive). MF5.S3 to S6 wait until the owner has played. **Next: MF17's timing, MF11, MF19, MF20, MV.S4 and the playtests left** (`docs/roadmap.md`).
 0. **MF3 a fated start** (D-206, D-207): S1 and S2 are built, all 19 Legendary Talents are on. The owner starts Garin and Ddraig (runs `newtest`, `MainB`) again from scratch and plays. Left: the milestone's close-out round; growth for Legendaries waits for the Talents' growth round.

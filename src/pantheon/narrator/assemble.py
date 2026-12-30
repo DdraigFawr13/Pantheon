@@ -26,6 +26,7 @@ from pantheon.engine import (
     gear,
     ground,
     grudges,
+    heritage,
     home,
     improve,
     jobs,
@@ -42,6 +43,7 @@ from pantheon.engine import (
     past,
     pointers,
     professions,
+    quiet,
     rare_finds,
     rare_use,
     rifts,
@@ -67,14 +69,14 @@ from pantheon.engine.combat import CAUGHT, intent_label
 from pantheon.engine.fight_tricks import left_note
 from pantheon.engine.loot import format_cp, scaled
 from pantheon.engine.oaths import oath_view, petition_due, petition_templates
-from pantheon.engine.state import GameState, Hook
+from pantheon.engine.state import GameState, Hook, rival_magic
 from pantheon.engine.talents_held import Held
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weave_takers
 from pantheon.engine.traits import can_do, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
-from pantheon.narrator import habits, lengths
+from pantheon.narrator import habits, lengths, opening
 from pantheon.narrator.notices import scene_words
 from pantheon.narrator.sitting import BEHIND, Kept
 from pantheon.narrator.voice import gods_line
@@ -97,20 +99,23 @@ VIOLENCE = {
 }
 # Small local models follow the end of the prompt best. Not stored with the turn (first live playtest).
 REMINDER = (
-    "[Narrator: write the scene once: third person, past tense, close on the character, in plain everyday "
-    "prose, told like a straightforward storyteller: concrete detail, and the scene's actions carry the "
-    "story. The player pictures only what you show: where everybody is, what the others do, what has "
-    "changed in the place. Choose the few things that matter now. No literary flourishes and no italic "
-    "thoughts, but let the reader feel what the character hopes, fears or enjoys, in a plain sentence or "
-    "two. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings and no "
-    "injury the result did not give. Move the scene forward with something new, and never reuse an image or "
-    "phrase from earlier turns. Say plainly, near the end, what could be done next, what each choice would "
-    "cost and, for one that could fail, what can be seen that makes it easy or hard; then end on something "
-    "that leads on. People want something and answer each other plainly, in whole thoughts, with their "
-    "reasons; nobody, the teller included, tries to be clever, and the reader always knows what is meant "
-    "and why it matters. No lists or headings. The character does only what the player typed: no other "
+    "[Narrator: Hybrid. Write once in third person, past tense, close on the character. Follow the "
+    "declared action through the place. Show what changed with a usable detail. Let people speak for "
+    "themselves. Leave new feelings and decisions to the player. Give ordinary scenes room even after "
+    "short replies. A quick exchange may end early. Keep established positions, promises and costs. "
+    "Ask privately: What still needs doing here? Keep an unrelated thread quiet unless the player "
+    "pursues it or it changes what someone must do now. Let the player notice connections. "
+    "Make the practical meaning clear before the choice. Separate what people saw from what they suspect. "
+    "Before writing, identify the player's aim and what each person would reasonably do here. "
+    "Before handing back, compare the outcomes of the choices. Can the player leave a side topic "
+    "and act on the situation? Picking from a narrow menu is weak evidence of interest. "
+    "Numbers only from the sheet or this turn's results. Never state dice or invent belongings or injuries. "
+    "Show what makes a choice risky and what it costs. Keep the action markers. "
+    "No lists or headings. The character does only what the player typed: no other "
     "deed, choice, promise or answer. When someone asks one of them, stop there and leave it open: the "
-    "choices are then mostly things to say.]"
+    "choices are then mostly things to say. Stop at the first meaningful decision after the result, even "
+    "mid-conversation. Compress agreed travel up to the first change in risk or terms. "
+    "Leave the next action to the player. A quiet ending is enough.]"
 )
 
 
@@ -126,7 +131,36 @@ def reminder(
     since the brief itself shows fewer; without them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
     length = f"[Length, the closing choices included: {lengths.rule(state, turn)}]"
-    told = "\n".join(filter(None, [REMINDER, habits.endings_line(past), length]))
+    pressure = (
+        "[Give the player a way to deal with the immediate danger when they can act. "
+        "Let an interruption come from something already happening here.]"
+        if quiet.danger(state)
+        else ""
+    )
+    focus = ""
+    if state.scene_need:
+        focus = f"[Still unresolved here (last reported): {state.scene_need}"
+        if state.aside_count:
+            focus += (
+                f" Consecutive asides: {state.aside_count}. Answer the player, then leave a natural way back."
+            )
+            if state.aside_count >= 2:
+                focus += " Check what changed while they talked. Respect a deliberate choice to keep talking."
+        focus += "]"
+    told = "\n".join(
+        filter(
+            None,
+            [
+                REMINDER,
+                pressure,
+                focus,
+                habits.hour_line(past),
+                habits.endings_line(past),
+                length,
+                opening.handoff(state, recent, turn),
+            ],
+        )
+    )
     if not recent:
         return told
     return f"{told}\n[The last scene ran {scene_words(recent[-1][1])} words.]"
@@ -204,12 +238,26 @@ def _one_talent(state: GameState, data: GameData, held: Held, said: dict[str, An
     return view
 
 
+def _heritage_view(state: GameState, data: GameData) -> dict[str, Any]:
+    feat = heritage.view(state, data)
+    assert feat
+    if feat["earned"]:
+        return {"speciality": feat["id"], "only_outside_combat": feat["uses"], "d20_bonus": feat["d20_bonus"]}
+    return {
+        "optional_training": feat["id"],
+        "progress": feat["progress"],
+        "required": feat["required"],
+        "uses_after_training": feat["uses"],
+    }
+
+
 def _speciality_view(state: GameState, data: GameData | None) -> dict[str, Any]:
     """Each speciality with its rank and the category a check naming it must be in (S6, D-105)."""
     found = {s.id: s for s in data.specialities} if data else {}
     return {
         k: {"rank": rank, **({"category": found[k].category} if k in found else {})}
         for k, rank in state.specialities.items()
+        if not data or not heritage.matches(state, data, k)
     }
 
 
@@ -330,13 +378,17 @@ def _weave_view(state: GameState, data: GameData) -> dict[str, Any]:
 
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
+    people = next((p for p in data.peoples if p.id == state.people), None) if data else None
+    past = next((o.memory for o in data.origins.origins if o.id == state.origin), None) if data else None
     return {
         "date": date_of(state.day).view(),
         "hour": story_loop.hour(state, data),  # In words; a new date starts at dawn (D-223).
         "day_count": state.day,  # Days since play began: what a hook's `due` reads as `day` (M4.S1).
         "name": state.name,
         "people": state.people,
+        **({"local_custom_if_relevant": people.custom} if people else {}),
         "origin": state.origin,
+        **({"past_experience": past.experience} if past else {}),
         "age": state.age,
         "flaw": state.flaw,
         "tier": state.tier,
@@ -371,7 +423,12 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"grown_talents": more} if data and (more := talent_ways.told(state, data)) else {}),  # D-257.
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
-        **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
+        **({"specialities": specs} if (specs := _speciality_view(state, data)) else {}),
+        **(
+            {"heritage": _heritage_view(state, data)}
+            if people and data and heritage.available(state, data)
+            else {}
+        ),
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
         **(_talent_view(state, data) if data else {}),
@@ -423,13 +480,15 @@ def _trust_lines(state: GameState, data: GameData) -> list[str]:
     coming = trust.visitor(state, data.rival.id if data.rival else None)
     if coming is not None:
         person, kind = coming
+        cause = next(d.text for d in reversed(person.deeds) if d.up == (kind == "help") and d.day < state.day)
         what = (
             "offers help the character did not ask for: a warning, a loan, a word in the right ear"
             if kind == "help"
             else "makes trouble, never a fight: a refused door, a bad word spread, a debt called in"
         )
         lines.append(
-            f"Unasked: {person.name} may come to the character over what they remember, and {what}. Only if "
+            f"Unasked: {person.name} may come to the character over what they remember, and {what}. "
+            f"The reason they have is this earlier deed: {cause}. Let it shape what they do. Only if "
             "this scene has room; then register_hook with visit true, who and wants. It can wait for a later "
             "turn."
         )
@@ -444,7 +503,7 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
     classes = {c.id: c.name for c in data.classes}
     gods = {g.id: g.name for g in data.gods}
     god = f"sworn to {gods[state.rival_god]}" if state.rival_god in gods else "sworn to no god yet"
-    kind = classes.get(state.rival_class or "", "")
+    kind = rival_magic(state) or classes.get(state.rival_class or "", "")
     lines = [
         f"Rival: {found.name}, {kind}, Level {rival.level(state, found)}, {god}; {found.sketch}; "
         f"talks {found.voice}; wants {found.wants}. "
@@ -473,6 +532,18 @@ def _pays(hook: Hook) -> str:
 
 def _rests(state: GameState, thread: str) -> str:
     return " (resting)" if thread in state.way_rests else ""
+
+
+def _stake(hook: Hook) -> str:
+    """Keep the person and their stake with a hook even if their sheet fell out of the brief."""
+    if not hook.who:
+        return ""
+    parts = []
+    if hook.wants:
+        parts.append(f"{hook.who} is waiting. {hook.wants}")
+    if hook.promise:
+        parts.append(f"The character promised {hook.who} to {hook.promise}")
+    return "".join(f" {part.rstrip('.')}." for part in parts)
 
 
 def _lead(hook: Hook) -> str:
@@ -611,6 +682,9 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             f"shows {intent_label(world.data, f.intent, f.kind)}"
             + "".join(f"; {c} for {n} more exchange{'s' if n > 1 else ''}" for c, n in f.conditions.items())
             + ("; sensed" if f.sense_bonus else "")
+            + ("; behind a wall, out of reach" if f.walled else "")
+            + ("; too far away to exchange attacks" if f.far else "")
+            + ("; gone from the fight for now" if f.away else "")
             + ("; blown far off, out of reach" if f.blown else "")
             + ("; under water, out of reach" if f.under else "")
             + ("; fights on the character's side, so it is no target" if f.ours else "")
@@ -619,6 +693,10 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             + (f" What it is like: {likeness[f.id]}" if f.id in likeness else "")
             for f in state.fight.standing
         ]
+        reachable = state.fight.reachable
+        if len(reachable) != len(state.fight.standing):
+            targets = ", ".join(f.id for f in reachable) or "none"
+            lines.append(f"Enemy targets within reach now: {targets}. Keep the separation visible.")
         if state.fight.caught:
             lines.append(CAUGHT)
         if used := fight_tricks.used_line(state):
@@ -693,13 +771,13 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
     due_now = [h for h in open_hooks if h.due_day is not None]  # The engine marked these due (M4.S1): first.
     lines += [
         f"- Hook {h.id} (turn {h.turn}, DUE){_rests(state, f'hook:{h.id}')}: {h.description}. "
-        f"Due: {h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}"
+        f"Due: {h.due_condition}{_by(h)}.{_stake(h)}{_lead(h)}{_pays(h)}"
         for h in sorted(due_now, key=lambda h: (h.due_day, h.id))
     ]
     lines += [
         Kept(
             f"- Hook {h.id} (turn {h.turn}): {h.description}. Due: "
-            f"{h.due_condition}{_by(h)}.{_lead(h)}{_pays(h)}",
+            f"{h.due_condition}{_by(h)}.{_stake(h)}{_lead(h)}{_pays(h)}",
             "open hooks",
             str(h.id),
         )
@@ -862,7 +940,14 @@ def offers_line(state: GameState, player_input: str) -> str:
     if player_input.startswith("["):
         return ""
     if offers.picked(state, player_input):
-        return "[The last scene offered this move with no roll, so nothing rolls for it.]"
+        kept = "[The last scene offered this move with no roll, so nothing rolls for it.]"
+        if state.in_trial or len(state.suggested) < 2:
+            return kept
+        menu = " / ".join(a.label for a in state.suggested)
+        return (
+            f"{kept}\n[Previous options: {menu}. If all pursued one side topic, answer this move "
+            "and reopen a local choice. Do not infer a longer commitment.]"
+        )
     return "\n".join(filter(None, [_free_line(state), _weighed_line(state)]))
 
 

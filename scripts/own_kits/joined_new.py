@@ -1,4 +1,4 @@
-"""The 12 joined skills between MF15's own affinities (MF15.S10, D-247), each added to a kit that already
+"""The joined skills between MF15's own affinities (MF15.S10, D-247), each added to a kit that already
 stands: it is held to that affinity's band, and beats the kit it was added to (`without`) in something."""
 
 from __future__ import annotations
@@ -30,6 +30,14 @@ def _left(sim: Simulation) -> int:
 
 def _danger(sim: Simulation, mode: str) -> bool:
     return mode == "defend" or (mode == "fight" and heavy(sim))
+
+
+def _edge(then: Policy) -> Policy:
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        found = then(sim, stat, mode)
+        return [guard(stat, "held_edge"), *found] if _danger(sim, mode) else found
+
+    return moves
 
 
 def _pendulum(then: Policy) -> Policy:
@@ -205,6 +213,7 @@ _DARTS = replace(
     policy=_dart(_HUNTER.policy), says="The same with Poison Dart in place of Bat Swarm",
 )  # fmt: skip
 KITS: tuple[Kit, ...] = (
+    _to(_THINGS, "Held Edge", "held_edge", _edge, "Hold an edge against heavy blows"),
     _to(_FORCE, "Pendulum", "pendulum", _pendulum, "Pendulum, and a block whenever it comes back"),
     _to(_DOUBLES, "Bursting Double", "bursting_double", _bursting, "Bursting Double once doubles stand"),
     _to(_THINGS, "Throw What Stands", "throw_what_stands", _thrown,

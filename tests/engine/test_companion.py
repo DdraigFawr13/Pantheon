@@ -219,6 +219,9 @@ def test_mf_s6_solo_fight_unchanged() -> None:
     """The event list was recorded at 3c710e2, before companions: with nobody along, nothing may move.
     Only the HP its four blows cost changed since (D-222), and a foe's hits are HP now, 35 for each."""
     recorded = json.loads((FIXTURES / "solo_fight.json").read_text(encoding="utf-8"))
+    # MF11.S17 added one notice between the successful check and the end of that exchange.
+    assert [recorded[i][0] for i in (35, 36)] == ["check_resolved", "exchange_ended"]
+    recorded.insert(36, ["guard_stopped", {"foe": "f3", "name": "Toll Captain"}])
     played = json.loads(json.dumps(solo_fight().events))
     for kind, p in played:
         if kind == "character_created":

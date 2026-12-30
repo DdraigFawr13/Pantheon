@@ -803,3 +803,23 @@ def test_the_same_seed_gives_the_same_week() -> None:
         weeks.spend(sim, "trade healing_tonic; thread")
         runs.append((sim.events, sim.rng.state()))
     assert runs[0] == runs[1]
+
+
+def test_week_hides_unknown_promises_and_their_dates() -> None:
+    from pantheon.engine.state import Hook
+
+    sim = ready()
+    sim.state.hooks.append(
+        Hook(
+            id=90,
+            turn=1,
+            who="Secret",
+            description="Hidden",
+            known="",
+            promise="private",
+            deadline_day=3,
+            due_condition="x",
+        )
+    )
+    lines = weeks.warnings(sim.state, DATA, 7)
+    assert weeks.HIDDEN in lines and "Secret" not in str(lines) and "4 Seedtide" not in str(lines)

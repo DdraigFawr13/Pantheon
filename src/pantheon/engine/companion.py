@@ -138,7 +138,7 @@ def _check_offer(sim: Simulation, person: Npc) -> None:
         raise Rejected("someone is already with the character; one companion at a time")
     if state.fight is not None or state.downed:
         raise Rejected("nobody joins in a fight or while the character is Downed")
-    if data.rival is not None and person.id == data.rival.id:
+    if not state.rival_affinities and data.rival is not None and person.id == data.rival.id:
         raise Rejected(f"{person.name} is the rival and walks their own road")
     past.refuse_joining(state, person)
     if person.role.strip().lower().startswith("vessel"):

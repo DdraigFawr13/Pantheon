@@ -40,7 +40,9 @@ def next_is(monkeypatch: pytest.MonkeyPatch, *intents: str) -> None:
     """What each standing foe shows at the end of every exchange, in fight order; the last for the rest."""
     left = list(intents)
     monkeypatch.setattr(
-        combat, "_next_intent", lambda sim, foe, used: left.pop(0) if len(left) > 1 else left[0]
+        combat,
+        "_next_intent",
+        lambda sim, foe, used, lost_partner=False: left.pop(0) if len(left) > 1 else left[0],
     )
 
 

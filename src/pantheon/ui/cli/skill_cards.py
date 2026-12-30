@@ -351,11 +351,16 @@ def _sustain(use: Use, a: Active) -> list[str]:
 
 
 def _cleanse(use: Use, a: Active) -> list[str]:
-    if int(a.params["count"]) == 1:
-        return ["If you are [[exhausted|Exhausted]], you no longer are. If you are not, but are "
-                "[[strained|Strained]], one of your stats no longer is."]  # fmt: skip
-    return [f"If you are [[exhausted|Exhausted]] or [[strained|Strained]], this ends it. It ends up to "
-            f"{a.params['count']} of these at once; each Strained stat counts as one."]  # fmt: skip
+    limit = int(a.params["count"])
+    now = effects.cleanse_order(use.state, limit)
+    names = ["exhaustion" if stat is None else f"{stat.capitalize()} strain" for stat in now]
+    rule = (
+        "Clear [[exhausted|exhaustion]] or, if rested, your worst [[strained|strain]]."
+        if limit == 1
+        else f"Clear up to {limit} effects. Start with [[exhausted|exhaustion]], "
+        "then your worst [[strained|strain]]."
+    )
+    return [rule, f"Would clear now: {listed(names)}."] if names else [rule]
 
 
 def _summon(use: Use, a: Active) -> list[str]:
@@ -1398,12 +1403,47 @@ def offer_text(state: GameState, data: GameData, skill_id: str) -> dict[str, Any
     return {"about": made, "detail": kind_words(state, data, skill)}
 
 
+def skill_uses(data: GameData, skill: Skill) -> list[str]:
+    """Table filters. These name rules the skill can use, not permission for a particular target."""
+    combat = {
+        "bolt": "Attack",
+        "strike": "Attack",
+        "guard": "Defend",
+        "ward": "Defend",
+        "wall": "Defend",
+        "sense": "Sense",
+        "move": "Move",
+        "mend": "Heal",
+        "bind": "Control",
+    }
+    role = combat.get(skill.form or "")
+    if role == "Attack" and own_paths.no_hit(data, skill):
+        role = "Control"
+    labels = [role] if role else []
+    ally = data.ally_skills.skills.get(skill.id)
+    if (ally and ally.part) or skill.id == "side_by_side":
+        labels.append("Companion")
+    if skill.id == "end_all_curses" or any(
+        (effect := data.effect_of(e)) and effect.kind == "cleanse" for e in skill.effects
+    ):
+        labels.append("Cleanse")
+    for purpose in data.purposes:
+        if purpose.serves(skill):
+            name = {"mend": "Heal", "pass": "Disguise", "speak": "Communicate"}.get(
+                purpose.id, purpose.id.capitalize()
+            )
+            if name not in labels:
+                labels.append(name)
+    return labels
+
+
 def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
     """What the list of the character's own skills says of one."""
     made = skill_card(state, data, skill.id)
+    uses = skill_uses(data, skill)
     if made is None:
-        return {"fx": sheet_words(state, data, skill)}
-    return {"about": {**made, **move_cards.noted(state, data, skill.id)}}
+        return {"fx": sheet_words(state, data, skill), "uses": uses}
+    return {"about": {**made, **move_cards.noted(state, data, skill.id)}, "uses": uses}
 
 
 def lessons_card(state: GameState, data: GameData, begun: bool = True) -> dict[str, Any] | None:
@@ -1428,6 +1468,7 @@ def lessons_card(state: GameState, data: GameData, begun: bool = True) -> dict[s
                     {
                         "id": s.id,
                         "name": s.name,
+                        "uses": skill_uses(data, s),
                         "price": format_cp(cost := lessons.price(data, s)),
                         "can_pay": state.purse_cp >= cost,
                         **offer_text(state, data, s.id),

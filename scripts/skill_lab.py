@@ -241,6 +241,15 @@ def report(results: Sequence[Result]) -> str:
         "every other move, too close to tell, or surely worse. Wins: without the skill, then with it. Adds: "
         "what it adds to a fight, where 1 is a whole HP bar, with its margin.",
     ]
+    if cases := [r for r in results if r.checked.cases]:
+        lines += ["", "Prerequisite cases, excluded from ordinary use counts and win rates", ""]
+        for r in cases:
+            count = r.checked.companion_effects
+            part = f", {count} with a companion effect" if count else ""
+            lines.append(f"- {r.name} · {r.checked.prepared}/{r.checked.cases} accepted{part}")
+    if stories := [r for r in results if r.checked.story]:
+        lines += ["", "Story effects need a narrative check outside the combat comparison", ""]
+        lines += [f"- {r.name} · {', '.join(r.checked.story)}" for r in stories]
     if wordless := [e for d in _DRAFTS for e in d.wordless]:
         lines += ["", f"The game needs a `says` in the params of: {', '.join(wordless)}."]
     if any(r.plan for r in results):
@@ -264,7 +273,7 @@ def world_at(ref: str, folder: Path) -> Path:
 def _as_it_works(data: GameData, skill: Skill) -> tuple[object, ...]:
     """All of a skill that is a rule: its row but for the words, and its effects' rows."""
     row = skill.model_dump(exclude={"name", "blurb", "fx"})
-    return row, *(data.effect_of(e) for e in skill.effects)
+    return row, data.ally_skills.skills.get(skill.id), *(data.effect_of(e) for e in skill.effects)
 
 
 def changed(now: GameData, before: GameData) -> tuple[list[str], set[str]]:

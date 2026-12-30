@@ -136,7 +136,8 @@ let sentAt = null, sentMsg = null, sentLabel = "", sentTurn = null, sentBack = f
 const posted = [], post = async (text) => { posted.push(text); if (fail) throw { code: fail }; };
 const busy = () => sentAt !== null, orderNow = () => "", traitNow = () => "", alongItems = () => [];
 const talentNow = () => [];
-const ownWords = () => "", setOwn = () => {}, status = () => {}, settled = () => {}, checkLink = () => {};
+const ownWords = () => "", setOwn = () => {}, status = () => {};
+const showSent = () => {}, settled = () => {}, checkLink = () => {};
 const moveDone = () => {}, render = () => renderUnsent();
 """
 
@@ -221,3 +222,12 @@ def test_d262_the_readme_leaves_the_state_to_the_handoff() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     status = readme.split("## Status\n")[1].split("\n## ")[0]
     assert "docs/HANDOFF.md" in status and not re.search(r"\bM\w?\d|PR #\d", status)
+
+
+@needs_node
+def test_late_error_cannot_unlock_another_move_on_the_same_screen() -> None:
+    assert on_the_page("""
+        fail = "upstream_error"; const first = send("Pantheon move: I look");
+        pass(11 * 60000); fail = null; const second = send("Pantheon move: I wait");
+        await Promise.all([first, second]); return [sentAt, sentMsg];
+    """) == ["v1", "Pantheon move: I wait"]

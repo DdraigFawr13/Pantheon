@@ -32,6 +32,7 @@ from pantheon.engine import (
     companion,
     foe_hp,
     gear,
+    heritage,
     home,
     jobs,
     lasting,
@@ -133,6 +134,8 @@ from pantheon.memory import scenes
 from pantheon.narrator.assemble import history_window
 from pantheon.narrator.loop import TurnOutcome, take_turn
 from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
+from pantheon.narrator.opening import OPENING_INPUT as OPENING_INPUT
+from pantheon.narrator.opening import workday
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
@@ -159,28 +162,6 @@ from pantheon.world.schemas import OATH_LEVELS, GameData, Item
 
 type Ask = Callable[[str], str]
 
-OPENING_INPUT = (
-    "[The game begins. Open with The Awakening. Start a little before anything breaks, at the Sunken "
-    "Stair (a rift, a tear in the ground with a dungeon in it, under a ruined mill), where the character "
-    "works for a crew of Rifters (people who go down into rifts for what can be won there). The first "
-    "sentence says outright, in plain and blunt words, what the character feels about this morning: what "
-    "they want and don't have, or what they are sick of. The next few show why, by what goes on in front "
-    "of them. Take it from the background, flaw, people and debts on the sheet, and make it matter; "
-    "invent no family and no past deed, and leave open what the sheet leaves open, such as who a favour "
-    "is owed to. Somebody of the crew they like says something to them, with a joke or a kindness in it. "
-    "The reader knows nothing yet, so every sentence makes sense by itself, the very first one too: "
-    "whatever is wanted, it says what it is, and whatever the character does, it is clear why. But do not"
-    " stop to explain: a new word gets a few words in passing when it comes up, and what the scene can do"
-    " without comes out later. Then the Stair breaks, in the middle of that talk. Tell the collapse, the "
-    "fall into the dark and the character surviving it as it is for the one falling: quick, close and "
-    "frightening, and then the plain joy of being alive, shown in this character's own way. No god "
-    "appears and no Oath is offered. The Ledger opens in the character's mind for the first time, at "
-    "Level 1: a page in their own handwriting that they do not remember writing, and the reader sees what"
-    " they make of it. End in the rubble with a rescuer near and one clear short-term goal that the "
-    "character has a reason to care about. This one scene may run to 450 words in all, the choices "
-    "included, so aim for 400. Count them before you hand the scene in, and cut extra dangers and "
-    "description before you cut the people or the feeling.]"
-)
 _REFUSE_TERMS = "No class or level. You grow through shards, gear, allies and reputation."
 _BAR_WIDTH = 10
 _COMMANDS = "[dim]Commands: sheet · hooks · use/equip/unequip <item> · help · quit[/dim]"
@@ -361,15 +342,22 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
         name = ask("Name: ").strip()
     age_text = ask("Age, 16 to 30 [22]: ").strip()
     age = int(age_text) if age_text.isdecimal() and 16 <= int(age_text) <= 30 else 22
-    people = _pick(ask, console, "Your people", [(p.id, p.name) for p in data.peoples])
+    people = _pick(
+        ask,
+        console,
+        "Your people",
+        [(p.id, f"{p.name} (+3 {p.stat if p.stat != 'any' else 'to any stat'})") for p in data.peoples],
+    )
+    chosen_people = next(p for p in data.peoples if p.id == people)
+    console.print(chosen_people.custom, markup=False)
     people_stat = None
-    if next(p for p in data.peoples if p.id == people).stat == "any":
+    if chosen_people.stat == "any":
         people_stat = _pick(ask, console, "Which stat gets your people's +3?", [(s, s) for s in STATS])
     origin = _pick(
         ask,
         console,
         "Your origin",
-        [(o.id, f"{o.name}: {o.stat} +2, {o.skill} 1. {o.complication}.") for o in data.origins.origins],
+        [(o.id, f"{o.name}: {o.stat} +2, {o.skill} 1. {o.introduction()}") for o in data.origins.origins],
     )
     stats = _assign_stats(ask, console, data.origins.stat_array)
     flaws = "; ".join(data.origins.flaws)
@@ -566,6 +554,13 @@ def _speciality_lines(state: GameState, data: GameData) -> list[str]:
         ]
         if held:
             lines.append(f"  {category.name}: " + ", ".join(f"{s.name} {r}" for s, r in held))
+    if feat := heritage.view(state, data):
+        status = "earned" if feat["earned"] else f"train {feat['id']} ({feat['progress']}/{feat['required']})"
+        lines.append(f"  Heritage · {feat['name']} ({status})")
+        lines.extend(
+            f"    {category.capitalize()} +{feat['d20_bonus']} on the d20 · {use}"
+            for category, use in feat["uses"].items()
+        )
     return (["Specialities:", *lines]) if lines else []
 
 
@@ -634,6 +629,9 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append("Backlash until a full rest: " + ", ".join(strain))
     for row in lasting.rows(state, world.data) + own.lasting(state, world.data):
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
+    past = next((o.memory for o in world.data.origins.origins if o.id == state.origin), None)
+    if past:
+        lines.extend([past.experience, f"Optional memory: {past.connection}"])
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
@@ -1118,6 +1116,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     skills = dict(names_of(data.skills)) if data is not None else {}
+    feats = {p.feat.id: p.feat.name for p in data.peoples} if data else {}
+    skills.update(feats)
     skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
 
     def skill(skill_id: str) -> str:
@@ -1352,6 +1352,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]New task:[/bold] {task_page.lower(p['name'])}")
             case "bars_changed":
                 lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
+            case "speciality_gained" if p["speciality"] in feats:
+                lines.append(f"[bold]Heritage feat:[/bold] {feats[p['speciality']]}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained" if not p.get("quiet"):  # Before D-258.
@@ -1767,6 +1769,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Odd Gift:[/bold] {p['purpose']}, {p['target']} (no roll)")
             case "talent_facet_gained" if data is not None:
                 lines.append(_facet_line(p, data))
+            case "guard_stopped":
+                lines.append(f"{escape(p['name'])} blocked the hit with guard. It dealt no damage.")
             case "foe_hit":
                 lines.append(foe_lines.hit_line(p, _hit_reason(p, data)))
             case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
@@ -2992,7 +2996,7 @@ class Game:
     def run(self) -> None:
         if self.db.last_turn(self.tid) == 0:
             self.console.print(_HELP)
-            self.turn(OPENING_INPUT)
+            self.turn(workday(self.state, self.db.seed(self.tid)))
         else:
             self.console.print(Panel(Markdown(self.db.last_scene(self.tid)), border_style="blue"))
             self.player_choices()  # A choice left open by quitting, or by forking at that turn.

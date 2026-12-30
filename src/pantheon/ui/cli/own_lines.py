@@ -50,6 +50,7 @@ MORE_WHEN = {
 
 # What a path does for one of its skills by the skill's id, which no effect of the skill says.
 BY_SKILL: dict[str, list[str]] = {
+    "pinned_in_light": ["The beam keeps the foe in sight. It can't hide or turn invisible in the light."],
     "slip_away": ["You are [[path_hidden|Hidden]] from next turn."],
     "push_away": [
         "Foes that are [[path_magnet|magnetised]] are thrown back.",

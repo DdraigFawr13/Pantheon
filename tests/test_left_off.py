@@ -251,3 +251,30 @@ def test_a_thread_with_a_deadline_shows_its_date() -> None:
     surprise = {**ship, **known, "description": "An ambush", "due": "day >= 5"}
     assert apply_tool(sim, "register_hook", surprise).accepted
     assert dated(sim.state.hooks[-1]) == known["known"]  # The engine's own day is never told.
+
+
+def test_journal_deadlines_include_repeat_contacts_and_only_public_words() -> None:
+    from pantheon.engine.leftoff import deadlines
+
+    state = _state(
+        _named("Tam", deadline_day=9, known="Mend the sail"),
+        _named("Tam", deadline_day=2, known="Return the skiff"),
+        _named("Tam", deadline_day=1, known=""),
+        _named("Lost", deadline_day=3, resolved=True),
+        _named("Hidden", deadline_day=4, source_choice="beat:hidden"),
+        _named("Secret", due_day=1),
+    )
+    assert deadlines(state) == ["Return the skiff (by 3 Seedtide)", "Mend the sail (by 10 Seedtide)"]
+
+
+def test_companion_commitments_are_current_and_known() -> None:
+    from pantheon.engine.leftoff import commitments
+
+    state = _state(
+        _named("Tam", deadline_day=2, known="Return the skiff", promise="private"),
+        _named("Tam", companion_step=1, known="Meet on the docks"),
+        _named("Tam", companion_step=2, known=""),
+        _named("Tam", promise="past", resolved=True),
+        _named("Other", promise="someone else"),
+    )
+    assert commitments(state, "Tam") == ["Return the skiff (by 3 Seedtide)", "Meet on the docks"]

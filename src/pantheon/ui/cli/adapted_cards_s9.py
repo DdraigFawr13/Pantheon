@@ -103,7 +103,7 @@ def _call_them_back(use: Use) -> Card:
         "Bring back someone who has just died.",
         [
             f"In a fight, you can only use this if your [[companion|companion]] is down. They get up with "
-            f"{companion_hits(1)}. This works once in each fight.",
+            f"{companion_hits(1)}. A companion can get up this way once per fight.",
             tired,
         ],
         ("In a fight, your [[roll|roll]] decides what happens:", rolls),

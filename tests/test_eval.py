@@ -59,7 +59,7 @@ class Suite:
         self.config.write_text(f'[paths]\ndata_dir = "{(tmp_path / "data").as_posix()}"\n', encoding="utf-8")
         self.folder = tmp_path / "data" / "eval" / "ferry"
         self.folder.mkdir(parents=True)
-        self.texts = [f"turn{n} " * 250 for n in range(1, 6)]
+        self.texts = [f"turn{n} " * 200 for n in range(1, 6)]
         self.fallbacks: tuple[int, ...] = ()
         self.summaries: tuple[Summary, ...] = ()
         self.answers: Any = CLEAN_ANSWERS
@@ -169,7 +169,7 @@ def test_eval_sees_only_the_planted_fault(
     assert code == 1
 
 
-@pytest.mark.parametrize(("words", "status"), [(249, "FAIL"), (250, "PASS"), (550, "PASS"), (551, "FAIL")])
+@pytest.mark.parametrize(("words", "status"), [(159, "FAIL"), (160, "PASS"), (375, "PASS"), (376, "FAIL")])
 def test_eval_scene_length_is_the_median_without_dice_and_odds(ferry: Suite, words: int, status: str) -> None:
     """E6: the engine's own words don't count, and one long scene does not fail the rest."""
     engine = "\n\n***Vigor check: likely, success***\n\n(Agility possible) (no roll)"

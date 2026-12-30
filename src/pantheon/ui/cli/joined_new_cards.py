@@ -71,6 +71,19 @@ def _teach_a_spell(use: Use) -> Card:
     ])  # fmt: skip
 
 
+def _held_edge(use: Use) -> Card:
+    p = numbers(use)
+    return block_card(
+        use,
+        "Block and hold a blade of mana for next turn.",
+        [
+            "Your first attack next turn gets past a [[blocking|block]]. If it hits, it deals "
+            f"{use.takes(p['hits'], later=True)} more. A miss spends the blade too.",
+            f"If you make no attack next turn, the blade dissolves and returns up to {p['mana']} mana.",
+        ],
+    )
+
+
 def _buried_spell(use: Use) -> Card:
     p = numbers(use)
     return block_card(use, "Block, and bury a spell for the next attacker.", [
@@ -168,6 +181,7 @@ def _take_its_turn(use: Use) -> Card:
 
 
 WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
+    "held_edge": _held_edge,
     "pendulum": _pendulum,
     "bursting_double": _bursting_double,
     "throw_what_stands": _throw_what_stands,

@@ -42,6 +42,7 @@ from pantheon.engine import (
     first_names,
     gear,
     grudges,
+    heritage,
     home,
     improve,
     jobs,
@@ -199,7 +200,7 @@ from pantheon.world.schemas import (
     Trade,
 )
 
-SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
+SPECIALITY_BONUS = heritage.SPECIALITY_BONUS
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
@@ -958,7 +959,8 @@ class Train(_Args):
     """The character spends whole days training one skill. The engine passes the time and sets the gain."""
 
     skill: str = Field(
-        description="A skill on the sheet, or an everyday skill or speciality to learn from nothing."
+        description="A skill on the sheet, an everyday skill or speciality, or the heritage id "
+        "when the player chooses that training."
     )
     days: int = Field(ge=1, description="Whole days spent training.")
     teacher: str | None = Field(
@@ -1640,6 +1642,20 @@ class SuggestActions(_Args):
     """Offer 3 to 4 next actions, differing in kind: one non-violent, and one with a visible cost or risk."""
 
     actions: list[SuggestedAction]
+    scene_need: str | None = Field(
+        default=None,
+        max_length=160,
+        description="Private continuity. What still needs doing here, from visible facts. "
+        "Carry it across side talk. Empty string when settled or left behind.",
+    )
+    aside: bool = Field(
+        default=False, description="The turn followed a side subject while the local problem still waits."
+    )
+    return_action: str = Field(
+        default="",
+        description="On an aside copy the exact label that lets the player resume "
+        "the local problem without pursuing the side subject.",
+    )
     now: str = Field(
         default="",
         max_length=140,
@@ -1862,7 +1878,18 @@ def _speciality_bonus(
     """A named speciality of the check's category adds 5 a rank on top of the category's own (S6, D-105)."""
     if args.speciality is None:
         return []
-    found = data.speciality_of(args.speciality.strip().lower())
+    key = args.speciality.strip().lower()
+    if heritage.matches(state, data, key):
+        feat = heritage.available(state, data)
+        assert feat is not None
+        if not state.specialities.get(key):
+            raise Rejected(f"train {feat.name} before using it")
+        if state.fight or category not in feat.uses or (args.skill and args.skill.lower() != category):
+            raise Rejected(
+                f"{feat.name} needs a matching everyday check outside combat: {', '.join(feat.uses)}"
+            )
+        return [(feat.name, SPECIALITY_BONUS)]
+    found = data.speciality_of(key)
     if found is None:
         raise Rejected(f"unknown speciality: {args.speciality}")
     if found.category != category:
@@ -3054,9 +3081,11 @@ def training_terms(
     if skill in state.forgotten:
         raise Rejected(f"{args.skill} was given up for good, and nobody can teach it again")
     fee = 0 if args.teacher is None else _teacher_fee(state, data, args, skill, days, funds)
-    is_speciality = (
-        data.speciality_of(skill) is not None
-    )  # No Skill row: its rank lives in state.specialities.
+    if heritage.matches(state, data, skill):
+        if state.specialities.get(skill):
+            raise Rejected("this heritage feat is at its cap of 1")
+        return skill, 0
+    is_speciality = data.speciality_of(skill) is not None
     held = state.specialities if is_speciality else state.skills
     if fee == 0 and skill not in held and skill not in data.everyday_ids() and not is_speciality:
         raise Rejected(
@@ -3074,6 +3103,10 @@ def training_terms(
 def training_gain(state: GameState, data: GameData, skill: str, days: int) -> tuple[int, int, int]:
     """What these days of training would leave: the rank now, the rank then and the points toward the next."""
     terms = data.rewards.training
+    if heritage.matches(state, data, skill):
+        rank = state.specialities.get(skill, 0)
+        points = state.skill_progress.get(skill, 0) + days + home.yard_points(state, data, days)
+        return (rank, 1, 0) if rank or points >= terms.points_per_rank else (0, 0, points)
     held = state.specialities if data.speciality_of(skill) is not None else state.skills
     rank = held.get(skill, 0)
     cap = rank_cap(state, data, skill_data(state, data, skill))
@@ -3090,7 +3123,7 @@ def train_skill(sim: Simulation, skill: str, days: int, reason: str) -> tuple[in
     state, data = sim.state, sim.rules.data
     rank, new_rank, progress = training_gain(state, data, skill, days)
     sim.emit("trained", {"skill": skill, "days": days, "progress": progress, "reason": reason})
-    if new_rank > rank and data.speciality_of(skill) is not None:
+    if new_rank > rank and (data.speciality_of(skill) is not None or heritage.matches(state, data, skill)):
         sim.emit("speciality_gained", {"speciality": skill, "rank": new_rank})
     elif new_rank > rank:
         used = skill_data(state, data, skill)
@@ -3130,7 +3163,9 @@ def train_days(sim: Simulation, args: Train) -> dict[str, Any]:
         "skill": skill,
         "rank": new_rank,
         "progress": progress,
-        "next_rank_at": terms.points_per_rank * (new_rank + 1),
+        "next_rank_at": None
+        if new_rank and heritage.matches(state, data, skill)
+        else terms.points_per_rank * (new_rank + 1),
         "xp": xp,
         **({"paid": format_cp(fee)} if fee else {}),
     }
@@ -3633,6 +3668,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         creatures,
         was=[f.was for f in args.foes],
         own_foes=story_loop.own_foes(sim.state, data, comers),
+        prepared=args.scouted or args.left is not None,
     )
 
 
@@ -3936,10 +3972,12 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
     }
 
 
-def can_attack(state: GameState, data: GameData, foe: Foe, skill: str) -> bool:
+def can_attack(state: GameState, data: GameData, foe: Foe, skill: str, *, choice: str | None = None) -> bool:
     """Whether an attack with this skill on this foe would be accepted now: known, rested, paid for."""
     try:
-        _fight_terms(state, data, FightMove(move="attack", target=foe.id, stat="vigor", skill=skill))
+        _fight_terms(
+            state, data, FightMove(move="attack", target=foe.id, stat="vigor", skill=skill, choice=choice)
+        )
     except Rejected:
         return False
     return True
@@ -5759,7 +5797,23 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("at least one action must name a visible cost or risk in its cost field")
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
-    sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled]})
+    menu: dict[str, Any] = {"actions": [a.model_dump() for a in settled]}
+    if args.scene_need is not None or args.aside:
+        need = sim.state.scene_need if args.scene_need is None else " ".join(args.scene_need.split())
+        if args.aside:
+            if not need:
+                raise Rejected("an aside needs a scene_need describing what remains undone here")
+            if not args.return_action.strip() or args.return_action not in {a.label for a in settled}:
+                raise Rejected(
+                    "give a way to resume the immediate situation and copy its label in return_action"
+                )
+            # Both narrator paths append the current draft to told before scribing. Only marked
+            # approaches are tappable in the prose. Check the surviving order after menu filters.
+            n = next(i for i, a in enumerate(settled, 1) if a.label == args.return_action)
+            if not sim.told or f"<<ODDS {n}>>" not in sim.told[-1]:
+                raise Rejected(f"mark the return_action in this scene with <<ODDS {n}>> so it is playable")
+        menu.update(scene_need=need, aside=args.aside)
+    sim.emit("actions_suggested", menu)
     if args.now.strip() or args.here:
         here = [p.model_dump() for p in present(sim.state, args.here)]
         sim.emit("moment_told", {"turn": sim.turn, "now": " ".join(args.now.split()), "here": here})
@@ -5872,7 +5926,7 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
     if not name or not re.match(r"^[a-z][a-z0-9_]*$", skill_id):
         raise Rejected("the name must start with a letter")
     used_ids = {*(s.id for s in data.skills), *state.invented, *data.everyday_ids()}
-    used_ids |= {sp.id for sp in data.specialities}
+    used_ids |= {sp.id for sp in data.specialities} | {p.feat.id for p in data.peoples}
     used_names = {s.name.lower() for s in (*data.skills, *state.invented.values())}
     if skill_id in used_ids or name.lower() in used_names:
         raise Rejected(f"{name} clashes with an existing skill; choose a new name")
@@ -6096,7 +6150,7 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     hints = {
         ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + ".",
         ("request_check", "category"): "One of: " + ", ".join(data.everyday_ids()) + ".",
-        ("request_check", "speciality"): "One of: "
+        ("request_check", "speciality"): "An earned heritage id for the exact use on the sheet, or one of: "
         + "; ".join(
             f"{c}: " + ", ".join(s.id for s in data.specialities if s.category == c)
             for c in data.everyday_ids()

@@ -6,7 +6,7 @@ shown move means, or which skills get past a guard. Every fact here is the engin
 
 from __future__ import annotations
 
-from pantheon.engine import answers, casting, effects, own, own_paths
+from pantheon.engine import answers, casting, effects, own, own_paths, turns_up
 from pantheon.engine.combat import blow_percent
 from pantheon.engine.magic import guarding, skill_affinities, weak_to
 from pantheon.engine.rare_foes import in_step
@@ -30,7 +30,11 @@ def _attacks(state: GameState, data: GameData, foe: Foe) -> list[Skill]:
 
 def _past_guard(state: GameState, data: GameData, foe: Foe, skill: Skill) -> bool:
     acts = effects.active(state, data, skill)
-    return skill.form == "strike" or effects.ignores_guard(acts) or own.ignores_guard(state, data, foe, skill)
+    return (
+        (skill.form == "strike" and not own_paths.guard_stops(data, skill))
+        or effects.ignores_guard(acts)
+        or own.ignores_guard(state, data, foe, skill)
+    )
 
 
 def _named(skills: list[Skill]) -> str:
@@ -43,10 +47,20 @@ def _answer(state: GameState, data: GameData, foe: Foe) -> str:
     intent = next(i for i in data.combat.intents if i.id == foe.intent)
     if guarding(data, foe) and not in_step(state):
         through = [s for s in ready if _past_guard(state, data, foe, s)]
+        counters = [_named(through)] if through else []
+        if own.ignores_guard(state, data, foe, None):
+            counters.append("a plain attack")
+        # Conjure Weapon cannot pass the generic probe without an explicit shape.
+        if "conjure_weapon" in state.usable_skills and can_attack(
+            state, data, foe, "conjure_weapon", choice="hammer"
+        ):
+            weapon = skill_data(state, data, "conjure_weapon")
+            if weapon is not None:
+                counters.append(f"{weapon.name} (conjure_weapon, choice hammer)")
         said.append("is on its guard: it strikes nobody this turn, and its guard weakens an attack")
         said.append(
-            f"these get past the guard: {_named(through)}"
-            if through
+            f"these get past the guard: {', '.join(counters)}"
+            if counters
             else "no attack skill ready now gets past it, so it is a turn to heal, study, get ready or go "
             "for another foe"
         )
@@ -63,6 +77,13 @@ def words(state: GameState, data: GameData) -> str:
     if state.fight is None or state.downed or answers.asked(state) or casting.building(state):
         return ""
     found = [a for f in state.fight.reachable if (a := _answer(state, data, f))]
+    if turns_up.paired(state) and len(state.fight.reachable) == 2:
+        leader = next(f for f in state.fight.foes if f.threat == "standard")
+        partner = next(f for f in state.fight.foes if f.threat == "minion")
+        found.append(
+            f"Show their different risks through their footing. Left alone, {leader.name} tends to brace "
+            f"and {partner.name} tends to rush. Keep the moves they show now."
+        )
     if not found:
         return ""
     return (

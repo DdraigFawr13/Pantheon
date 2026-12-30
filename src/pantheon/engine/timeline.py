@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NotRequired, TypedDict, Unpack
 
 from pydantic import BaseModel
 
@@ -20,6 +20,20 @@ from pantheon.world.schemas import GameData
 
 # What a skill may leave in a fight, each noted with the skill that left it (MF7, D-216).
 _LEFT = ("condition_applied", "own_changed", "self_effect_applied", "shell_changed", "ground_changed")
+
+
+class FoeRef(TypedDict):
+    foe: str
+    name: str
+
+
+class Settlement(FoeRef):
+    """New events always record HP. Replay also accepts historical hit-only records."""
+
+    hits: int
+    damage: int
+    left: int
+    again: NotRequired[bool]
 
 
 class Rejected(ValueError):
@@ -167,6 +181,12 @@ class Simulation:
             if name not in ("rng", "events"):
                 setattr(self, name, value)
         self.events[:] = mark["events"]
+
+    def guard_stopped(self, **payload: Unpack[FoeRef]) -> None:
+        self.emit("guard_stopped", dict(payload))
+
+    def foe_settled(self, **payload: Unpack[Settlement]) -> None:
+        self.emit("foe_settled", dict(payload))
 
     def emit(self, type_: str, payload: dict[str, Any]) -> None:
         if type_ == "skill_gained" and self._learned_changed(payload["skill"]):

@@ -270,3 +270,20 @@ def test_d236_a_toll_used_today_says_so() -> None:
     assert "used up for today" in phone.toll_spent(sim.state, DATA, [])
     paid = [("check_rerolled", {"toll": "Pay the Toll"})]
     assert phone.toll_spent(sim.state, DATA, paid) == ""  # That was this very roll.
+
+
+def test_night_warning_is_public_and_only_previews_blocked_sleep() -> None:
+    sim = under_way(evening())
+    before = sim.state.model_copy(deep=True)
+    warning = stories.night_warning(sim.state, sim.rules.data, sim.turn)
+    assert "full rest" in warning and "eve_b" not in warning
+    assert sim.state == before
+    sleeps(sim)
+    sim = later(settle(sim))
+    assert not stories.night_warning(sim.state, sim.rules.data, sim.turn)
+    sim = under_way(EVENING)
+    assert not stories.night_warning(sim.state, sim.rules.data, sim.turn)
+    sim = under_way(evening("happens"))
+    sleeps(sim)
+    sim = later(settle(sim))
+    assert stories.night_warning(sim.state, sim.rules.data, sim.turn)

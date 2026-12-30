@@ -26,6 +26,27 @@ def endings_line(scenes: Sequence[str]) -> str:
     before = [_paragraphs(scene) for scene in scenes[-SCENES:-1]]
     shown = " / ".join(_SENTENCE_END.split(paragraphs[-1])[-1] for paragraphs in before if paragraphs)
     return (
-        f"[The two scenes before the last one closed on: {shown} End this one on another kind of thing than "
-        "those and the last.]"
+        f"[The two scenes before the last one closed on: {shown} Vary the phrasing where it helps. "
+        "The same problem can carry several turns. Let the situation decide where to stop.]"
+    )
+
+
+_HOUR = re.compile(
+    r"\b(?:midnight|noon|dawn|dusk|sunrise|sunset|"
+    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) "
+    r"(?:o['\u2019]clock|in the (?:morning|afternoon|evening)|at night(?:, before dawn)?))\b",
+    re.IGNORECASE,
+)
+
+
+def hour_line(scenes: Sequence[str]) -> str:
+    """An advisory cue from the preceding scene only. A mention may be a plan or recollection."""
+    if not scenes:
+        return ""
+    mentions = _HOUR.findall(" ".join(_paragraphs(scenes[-1])))
+    if not mentions:
+        return ""
+    return (
+        f"[Last time mentioned in the previous scene: {mentions[-1]}. It may be a plan or a memory. "
+        "Use the sheet's date and hour for now. Respect elapsed time and any story clock.]"
     )

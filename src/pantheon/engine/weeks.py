@@ -18,12 +18,14 @@ from pantheon.engine import (
     arcs,
     companion,
     grudges,
+    heritage,
     home,
     improve,
     jobs,
     legend_people,
     own,
     professions,
+    quiet,
     rifts,
     tools,
     trust,
@@ -317,7 +319,10 @@ def _candidates(state: GameState, data: GameData, pick: str) -> list[str]:
                 if affinity.on(state)
             ]
             everyday = [s for s in data.everyday_ids() if s not in state.skills]
-            return [*state.skills, *state.specialities, *taught, *everyday]
+            candidates = [*state.skills, *state.specialities, *taught, *everyday]
+            if feat := heritage.available(state, data):
+                candidates.extend(s for s in (feat.id, feat.alternative) if s not in candidates)
+            return candidates
         case "trade":
             own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
             return own + improve.ids(state, data)
@@ -343,6 +348,8 @@ def _targets(state: GameState, data: GameData, pick: str, days: int, funds: int 
 
 
 def _skill_name(state: GameState, data: GameData, skill: str) -> str:
+    if (feat := heritage.available(state, data)) and feat.id == skill:
+        return f"{feat.name} (heritage)"
     speciality = data.speciality_of(skill)
     if speciality is not None:
         return speciality.name
@@ -371,7 +378,10 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
                 person = next(n for n in state.npcs if n.id == teacher)
                 fee = tools.training_terms(state, data, _train_args(state, target, days), days, None)[1]
                 name = f"{name} with {person.name} ({format_cp(fee)})"
-            rank, then, _ = tools.training_gain(state, data, skill, days)
+            rank, then, points = tools.training_gain(state, data, skill, days)
+            if heritage.matches(state, data, skill):
+                needed = data.rewards.training.points_per_rank
+                return f"{name} · learn this week" if then else f"{name} · reach {points}/{needed} practice"
             return f"{name}: rank {rank}, would reach rank {then}" if then > rank else name
         case "trade":
             recipe = professions.named_recipe(state, data, target)
@@ -508,11 +518,14 @@ def warnings(state: GameState, data: GameData, days: int) -> list[str]:
         for job in state.jobs
         if job.deadline_day < end and jobs.needs(job)  # A finished one waits to be paid (D-266).
     ]
-    out += [
-        _hook_warning(state, data, h)
-        for h in state.hooks
-        if not (h.resolved or h.job or h.grudge is not None) and h.deadline_day and h.deadline_day < end
-    ]
+    unseen = False
+    for h in state.hooks:
+        if h.resolved or h.job or h.grudge is not None or not h.deadline_day or h.deadline_day >= end:
+            continue
+        if h.shown:
+            out.append(_hook_warning(state, data, h))
+        else:
+            unseen = True
     for oath_id, made in state.offered_on.items():
         lapses = made + data.rewards.oath.offer_days
         oath = next((o for o in data.oaths if o.id == oath_id), None)
@@ -530,7 +543,7 @@ def warnings(state: GameState, data: GameData, days: int) -> list[str]:
     for _, beat in arcs.due_beats(state, data):
         left = arcs.days_left(state, beat)
         hidden = hidden or (left is not None and left < days)
-    return [*out, HIDDEN] if hidden else out
+    return [*out, HIDDEN] if hidden or unseen else out
 
 
 def _warns(state: GameState, data: GameData, span_: Span) -> list[str]:
@@ -556,10 +569,13 @@ def _cost_line(state: GameState, data: GameData, span_: Span) -> str:
 
 
 def in_the_middle(state: GameState, data: GameData, turn: int) -> bool:
-    """Whether the scene is in the middle of something, so the page does not hold out a week (D-242): a
-    thread or a story step is due and has not been left to rest, or a thread opened in the last
-    `SCENE_TURNS` turns is still open. In real play the narrator almost never writes a `due` the engine can
-    read, so a new thread is the sign that something is going on."""
+    """Whether the scene is in the middle of something, so the page does not hold out a week (D-242):
+    danger, an open story step (even if its reminder rests, D-263), a due thread that has not been
+    left to rest, or a thread opened in the last `SCENE_TURNS` turns that is still open. In real play
+    the narrator almost never writes a `due` the engine can read, so a new thread is the sign that
+    something is going on."""
+    if quiet.danger(state) or arcs.due_beats(state, data):
+        return True
     if state.story_closing is not None:  # The next scene tells how a written story ends (MF11.S5a).
         return True
     due = wayback.way_back(state, data)

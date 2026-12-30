@@ -101,6 +101,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         raise Rejected("a wild rite rolls every affinity: choose neither the innate one nor the second")
     if innate == RANDOM:  # The dice pick one of the people's common ones (D-150), but not the second.
         rolled = tuple(a for a in options if a not in (*data.affinity_rules.choosable_rare, second))
+        if not rolled:
+            raise Rejected("choose a different second affinity so the first can be rolled")
         innate = rolled[sim.rng.roll("world", len(rolled)) - 1]
     if innate not in options:
         raise Rejected(f"innate affinity must be one of {list(options)} or {RANDOM}")
@@ -151,7 +153,11 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         item = data.item_of(item_id)
         if item is not None and item.equippable and item.kind not in sim.state.equipped:
             sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
-    threads = [debt_hook(choices.debt), f"Complication: {origin.complication}", *([SIGN] if fated else [])]
+    threads = [debt_hook(choices.debt)]
+    if origin.complication:
+        threads.append(f"Complication: {origin.complication}")
+    if fated:
+        threads.append(SIGN)
     for description in threads:
         sim.emit(
             "hook_registered",

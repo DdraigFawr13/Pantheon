@@ -1255,7 +1255,18 @@ def _check_references(data: GameData, folder: Path) -> None:
     problems += _basic_problems(data, affinities)
     problems += _beast_problems(data, affinities, classes)
     special = {"any_basic", "birth_rift"}
+    everyday = set(data.everyday_ids())
+    occupied = everyday | {s.id for s in data.skills} | {s.id for s in data.specialities}
     for people in data.peoples:
+        feat = people.feat
+        if feat.id in occupied:
+            problems.append(f"heritage {feat.id}: duplicate training id")
+        occupied.add(feat.id)
+        if not set(feat.uses) <= everyday or not all(line.strip() for line in feat.uses.values()):
+            problems.append(f"heritage {feat.id}: expected two everyday categories with examples")
+        alternative = data.speciality_of(feat.alternative)
+        if alternative is None or alternative.category not in feat.uses:
+            problems.append(f"heritage {feat.id}: expected a speciality in one of its categories")
         problems += [
             f"people {people.id}: unknown affinity {a}"
             for a in people.innate_affinity
@@ -1271,7 +1282,6 @@ def _check_references(data: GameData, folder: Path) -> None:
             problems.append(f"trait {trait.name}: unknown class {class_id}")
         problems += [f"trait {trait.name}: unknown affinity {a}" for a in trait.attunements if a not in affinities]
     problems += _magic_problems(data, affinities, classes)
-    everyday = set(data.everyday_ids())
     regions = {r.id for r in data.regions.regions}
     gods = set(data.god_ids())
     for faction in data.factions:

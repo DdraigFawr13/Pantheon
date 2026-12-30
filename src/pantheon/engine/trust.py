@@ -246,7 +246,12 @@ def person_line(person: Npc, day: int | None = None) -> str:
             "dream, and do not know."
         )
     if person.betrayed:
-        line += " Holds a betrayal not made right."
+        # Keep the reason available after recent favors displace it. Never infer it from ordinary harm.
+        latest = next((d for d in reversed(person.deeds) if d.kind == "betrayal"), None)
+        if latest is not None and latest not in person.deeds[-SHOWN:]:
+            line += f" Earlier betrayal still unresolved (background only): {latest.text}"
+        else:
+            line += " Holds a betrayal not made right."
     return line
 
 

@@ -21,7 +21,7 @@ from pantheon.engine.usable import MARKS, _asks_for, attacks
 from pantheon.world.lookup import row_of
 from pantheon.world.schemas import GameData, Skill
 
-FIGHT_FORMS = ("bolt", "strike", "ward", "guard", "wall", "mend", "bind", "move")
+FIGHT_FORMS = ("bolt", "strike", "ward", "guard", "wall", "mend", "bind", "sense", "move")
 GUARDS = ("ward", "guard", "wall")
 MARTIAL_STAT = "vigor"
 

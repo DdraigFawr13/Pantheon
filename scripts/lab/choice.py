@@ -17,11 +17,12 @@ from dataclasses import dataclass, field
 import balance_sim as bench
 
 from lab import plan as plans
-from lab.hand import Hand, character
+from lab.hand import Hand, character, skill_of
 from lab.plan import Plan, fight_skills
 from lab.play import FIGHTS, Move, foe_hp, moves_for, over, plain_moves, play, start, worth
 from pantheon.engine.own.parts import fight_of
 from pantheon.engine.rng import RngStreams
+from pantheon.engine.state import Ally, Companion, Creature, Npc
 from pantheon.engine.timeline import Rules, Simulation
 
 SHOWN = ("1 elite", "2 elites")  # Hard enough to tell hands apart.
@@ -84,6 +85,51 @@ def moments(
         random.Random(n).shuffle(mine)
         found += [m for m in mine if m.usable][: 2 * each]
         found += [m for m in mine if not m.usable][: (each + 1) // 2]
+    return found
+
+
+def situations(rules: Rules, hand: Hand, skill_id: str, count: int) -> list[Moment]:
+    """Deterministic prerequisite cases. Never include these in win rates or natural use counts."""
+    data = rules.data
+    effects = [data.effect_of(e) for e in skill_of(data, skill_id).effects]
+    cleanse = any(e and e.kind == "cleanse" for e in effects) or skill_id == "end_all_curses"
+    if not cleanse and skill_id not in (
+        "slip_the_knot",
+        "x_arcanist_counterspell",
+        "call_them_back",
+        "mana_to_health",
+        "take_its_shape",
+        "side_by_side",
+    ):
+        return []
+    found = []
+    for seed in range(1, count + 1):
+        sim = character(rules, hand, seed)
+        start(sim, FIGHTS[SHOWN[1]])
+        fight, state = fight_of(sim.state), sim.state
+        if cleanse:
+            state.wounds = state.max_hp // 2
+            state.exhausted = True
+            state.strains["vigor"] = 2
+        elif skill_id == "slip_the_knot":
+            fight.foes[1].conditions["blinded"] = 3
+        elif skill_id == "x_arcanist_counterspell":
+            fight.foes[0].affinity = "flame"
+            fight.foes[0].intent = "strike"
+        elif skill_id == "take_its_shape":
+            state.creatures["cinder-hound"] = Creature(
+                name="Cinder Hound", affinity="flame", tier=1, met=1, down=1
+            )
+        else:
+            left = 0 if skill_id == "call_them_back" else 1
+            state.npcs.append(
+                Npc(id="scout", name="Scout", role="guide", tier=1, disposition="friendly", trust=20, turn=1)
+            )
+            state.companion = Companion(npc="scout", style="blade", since_day=state.day)
+            fight.ally = Ally(npc="scout", name="Scout", style="blade", tier=1, hits_left=left, act="strike")
+            if skill_id == "mana_to_health":
+                state.wounds = state.max_hp // 2
+        found.append(_moment(sim, rules, hand, SHOWN[1], skill_id))
     return found
 
 
