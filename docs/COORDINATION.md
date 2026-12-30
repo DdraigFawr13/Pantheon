@@ -2,6 +2,14 @@
 
 Coordinator • this ChatGPT conversation • branch `codex/chatgpt-table`
 
+## D-304 · Testing and Table performance
+
+Start with the [testing guide](TESTING.md) for regression commands, simulation scope and live checks. The timing report accepts three anonymous CSV fields. Android sampling, cross-platform handoff checks and live campaigns are still open. Keep the owner's campaign isolated.
+
+## D-303 · Paid quests
+
+[One hundred board samples](playtests/paid-routes-d303.md) yielded 80 payouts. Backup summaries now distinguish proof from payment, failure and expiry. Keep current rewards while assessing longer routes with similar costs.
+
 ## D-302 · Progression and memory
 
 [Three 260-turn routes](playtests/campaign-recall-d302.md) reached Tier 2 and passed 47 reloads. A repeated generic opponent name blocked settlement XP in a control. The GM now gets identity guidance. An extra paid work route added 14 reloads and a net 1,322 copper over eight work weeks. Check paid quests before adjusting rewards. Live campaigns and Android timing remain open.

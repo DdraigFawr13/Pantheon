@@ -96,6 +96,13 @@ def _clause(type_: str, payload: Mapping[str, Any]) -> str | None:
             return f"met {payload['name']}"
         case "hook_registered":
             return str(payload["description"]).rstrip(".")
+        case "job_progressed" if payload.get("proved") and payload.get("name"):
+            return f"job {payload['name']} is awaiting payment"
+        case "beat_recorded" if payload.get("job") and payload.get("name"):
+            result = {"done": "was paid", "failed": "failed", "lapsed": "expired"}.get(
+                payload.get("outcome", "")
+            )
+            return f"job {payload['name']} {result}" if result else None
         case "deed_remembered" if payload.get("npc") and payload.get("text"):
             return f"{payload['npc']} remembers: {payload['text'].rstrip('.')}"
         case "injury_gained":
@@ -119,13 +126,21 @@ def template(events: list[dict[str, Any]], start: int, end: int, max_words: int)
     """The engine's summary when the narrator's was refused three times (GAME-03): one clause per event."""
     head = f"Turns {start} to {end}: "
     clauses = []
-    for event in events:
-        if start <= int(event["turn"]) <= end:
-            clause = _clause(event["type"], event["payload"])
-            # Repeated state transitions matter. A second injury can undo a recovery.
-            change = event["type"] in {"injury_gained", "injury_cured", "deed_remembered"}
-            if clause and (change or clause not in clauses):
-                clauses.append(clause)
+    # The closure carries the posted job id in beat. Its job field is a reusable template id.
+    span = [e for e in events if start <= int(e["turn"]) <= end]
+    closed = {
+        e["payload"]["beat"]
+        for e in span
+        if e["type"] == "beat_recorded" and e["payload"].get("job") and "beat" in e["payload"]
+    }
+    for event in span:
+        if event["type"] == "job_progressed" and event["payload"].get("job") in closed:
+            continue
+        clause = _clause(event["type"], event["payload"])
+        # Repeated state transitions matter. A second injury can undo a recovery.
+        change = event["type"] in {"injury_gained", "injury_cured", "deed_remembered"}
+        if clause and (change or clause not in clauses):
+            clauses.append(clause)
     # An old obligation must not crowd out the words that settle it at the end.
     # Drop whole older clauses before cutting a sentence in the middle.
     used = len(head.split()) + sum(len(c.split()) for c in clauses)

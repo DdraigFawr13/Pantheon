@@ -37,7 +37,7 @@ Build 3 began with the [Stone and Life rehearsal](../playtests/stone-life-d296.m
 
 ### Branch verification
 
-The full local run reached 95.10% coverage and identified three outdated test setups. The Table test now supplies the pending message and checks the note acknowledgement. The opening attack supplies a combat menu and the returning hook carries its required action. All 27 tests in those files passed after correction. A combined 342-test selection, including those files, passed. All 93 separate combat kit tests passed. The full suite has not been repeated since those corrections.
+The full local run reached 95.10% coverage and identified three outdated test setups. The Table test now supplies the pending message and checks the note acknowledgement. The opening attack supplies a combat menu and the returning hook carries its required action. All 27 tests in those files passed after correction. A combined 342-test selection, including those files, passed. All 93 separate combat kit tests passed. Subsequent full runs passed. See the [testing guide](../TESTING.md) and the verification entries below.
 
 Build 3 now covers all three starting rival pairs and the Trusted order. [The 650-fight trial](../playtests/paired-orders-d297.md) also starts the Build 4 comparison. Test live order changes and later relationship scenes before treating campaign pacing as verified.
 
@@ -53,4 +53,18 @@ Build 5 continued with [two 150-turn histories](../playtests/changed-recall-d301
 
 The original 150-turn baseline still retained the promise exactly once at turns 60, 100 and 150 after the reminder changed. It peaked at 19,143 estimated message tokens, with 119 turns trimmed. The focused memory, session, narrator and trust selection passed 180 tests. All five new checks passed together after adding the partial return.
 
-Build 5 [progression checks](../playtests/campaign-recall-d302.md) used three scripted 260-turn histories, earned XP, normal Trials and two purchases. All 47 reloads and 44 post-resolution recall comparisons passed. The NPC naming guidance addresses a repeated settlement control. A fourth Wayfinder route with eight weeks of work and training added 14 reloads and 13 recall comparisons. Paid quests still need checking. The automatic summaries and synthetic input pressure leave live voice, retries and cost unmeasured.
+Build 5 [progression checks](../playtests/campaign-recall-d302.md) used three scripted 260-turn histories, earned XP, normal Trials and two purchases. All 47 reloads and 44 post-resolution recall comparisons passed. The NPC naming guidance addresses a repeated settlement control. A fourth Wayfinder route with eight weeks of work and training added 14 reloads and 13 recall comparisons. Paid jobs are checked separately below. The automatic summaries and synthetic input pressure leave live voice, retries and cost unmeasured.
+
+### Builds 5 and 6 · D-303 and D-304
+
+The [paid route check](../playtests/paid-routes-d303.md) covers 100 fresh boards, replay, premature and duplicate claims and fallback job summaries. Four cases reproduced missing outcome text before the fix. The five job memory cases include an additional check for two simultaneous jobs. The 50-test selection passed.
+
+The [testing guide](../TESTING.md) now collects setup, automated checks, manual procedures and the remaining release checks. The local timing smoke run reached a committed screen and a pending tap, with an expected refusal before the talent selection. The tap took 3,028.8 ms on a shared worker during the coverage run. This is a functional check only. It excludes phone rendering, the network and narration. The offline timing report has synthetic coverage. Android sample sizes, actual provider use, independent voice review and remote restore checks remain outstanding.
+
+Reproduction starts at `fcfea34` with the D-303 changes applied. The pre-change main run passed 10,450 tests with one skip at 95.87% coverage in 399.02 seconds. The focused run of Table timing, waiting, Cloud delivery, finished jobs and job summaries passed 57 tests. Reproduce it with the following selection.
+
+```bash
+.venv/bin/python -m pytest -o addopts='' -q tests/test_table_metrics_d304.py tests/test_table_wait_s17.py tests/test_cloud_table.py tests/test_finished_jobs_d266.py tests/narrator/test_job_memory_d303.py --tb=short
+```
+
+The main suite rerun with D-303 passed 10,455 tests with one skip at 95.94% coverage in 366.52 seconds on the two-CPU worker. This exceeds the 90-second reference target. The missing-effect case in `tests/engine/test_magic_branches.py` skipped because Shaken is live. The D-304 timing utility was added after collection. All 15 new cases passed separately with `.venv/bin/python -m pytest -o addopts='' -q tests/test_table_metrics_d304.py tests/narrator/test_job_memory_d303.py --tb=short`. Lint, format, package type checks and master sync passed. Sync warned of oversized onboarding text and unavailable upstream release tags. No kit rules changed. Hosted CI and the separate kit suite were not run here.

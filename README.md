@@ -14,6 +14,7 @@ An open-ended, AI-narrated LitRPG. The player controls one life in a medieval fa
 
 | Path | Purpose |
 |---|---|
+| [Testing guide](docs/TESTING.md) | Setup, regression suites, disposable experiments and live checks |
 | `AGENTS.md` | Agent instructions: read order, local checks, project rules (read first) |
 | `CLAUDE.md` | Loads `AGENTS.md` and the shared rules from AI-Master-Instructions |
 | `docs/SPEC.md` | Build specification: requirement IDs and working agreements |

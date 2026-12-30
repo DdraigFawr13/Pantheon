@@ -2985,3 +2985,13 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 
 - **Status** Assumed. Use stable names for returning people and recognizable details for distinct opponents. A repeat settlement gets a reminder to honor D-189. No change to XP, loot or existing names.
 - **Scope** Shared referee and scribe guidance, settlement narration and [three scripted routes](playtests/campaign-recall-d302.md). Identity still relies on the name recorded by the GM.
+
+## D-303 Remember the outcome of paid work
+
+- **Status** Assumed. Record proof awaiting payment separately from paid, failed and expired jobs. Within one backup summary, a closing event replaces the waiting status for its own posted ID.
+- **Scope** New fallback summaries only. [Paid route results](playtests/paid-routes-d303.md) give no reason to change rewards yet. Keep ordinary scene pacing independent of when payment becomes available.
+
+## D-304 Table timing samples
+
+- **Status** Assumed. Use separate tap and move samples. Count failures outside the successful sample and report how many more successes are needed. Use nearest-rank p90 and the usual median.
+- **Scope** [Offline measurement procedure](TESTING.md). No tracking added to the Table. The 5 and 35 second targets remain provisional.
