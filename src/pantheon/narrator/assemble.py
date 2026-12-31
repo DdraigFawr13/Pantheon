@@ -437,7 +437,10 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "purse_cp": state.purse_cp,
         "carried": state.inventory,
         **({"called": state.own_names} if state.own_names else {}),  # The only name to use for that item.
-        "equipped": state.equipped,
+        "equipped": {**state.equipped, "weapon": f"conjured {state.conjured}"}
+        if state.conjured
+        else state.equipped,
+        **({"mana_blade_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
         "standing": state.standing,
         "region": state.region,
         **({"place": state.place} if state.place else {}),

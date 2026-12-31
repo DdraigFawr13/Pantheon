@@ -92,7 +92,12 @@ def _arcane_ward(use: Use) -> Card:
 
 
 def _mana_blade(use: Use, p: dict[str, Any]) -> list[str]:
+    from pantheon.engine import weapon_magic
+
     return [
+        f"When you hit, your weapon deals {weapon_magic.EDGE} more damage per hit for the next "
+        f"{weapon_magic.DURATION} attacks, even on a conjured weapon. A miss uses one attack.",
+        "Only the initial cut gets through a block and returns mana. A new cut refreshes the edge.",
         f"When you hit, you recover up to {prices.now(use.state, p['mana'])} mana, even through a block.",
         "It costs no mana, so it doesn't count as a spell.",
     ]

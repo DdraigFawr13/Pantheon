@@ -477,6 +477,16 @@ def _heeds(state: GameState, data: GameData, check: dict[str, Any], skill: Skill
         said.append("Time stands still, so no foe attacks you after this move.")
     elif fight.free_move:
         said.append("You get one more move after this one. Foes attack only after that.")
+    if move == "attack" and state.edge_attacks:
+        if skill and skill.id == "conjure_weapon":
+            said.append("Making a new weapon removes the Mana Blade edge from the old one.")
+        else:
+            from pantheon.engine import weapon_magic
+
+            said.append(
+                f"Mana Blade adds {weapon_magic.EDGE} damage per hit. Already included. "
+                f"Attacks left before this move: {state.edge_attacks}."
+            )
     return said + own.warnings(state, data, move, skill, check.get("target"))
 
 

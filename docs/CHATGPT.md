@@ -78,3 +78,7 @@ If an interruption is reported, stop the preview writer. Run `.venv/bin/python s
 For an explicit export request, use `.venv/bin/pantheon chronicle --db data/cloud/game.db --format novel --out PATH` in the private workspace. Check the active timeline and preview the cleaned prose before giving the player the requested Markdown. Keep the database and narrator notes private.
 
 In the private Cloud Table, open **Journal → Story so far → Read chapters & export** to read the current story. Select an earlier chapter or download the whole book as Markdown. Wait until the current move settles. Anyone with access to this Table can read the book, so keep the preview private. The reader does not post anything to GitHub.
+
+### A conjured weapon in play · D-306
+
+Use the weapon shown in Gear. A spell can leave a weapon in hand after the attack. Keep the shape through ordinary conversation and movement. A plain thrust with a glowing spear already includes the Mana Blade bonus while attacks remain. Explain whether the player is spending stamina on a fresh activation or using the existing edge. On a Triumph, show the intended target and the path of the extra hit in a single motion. Return to the immediate decision after the fight.

@@ -150,7 +150,12 @@ def bonuses(
             if gift.kind == "check_bonus" and gift.params.get("flag") in flags:
                 found.append((oath.name, int(gift.params["amount"])))
     weapon = data.item_of(state.equipped.get("weapon", ""))
-    if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
+    if move == _ATTACK and state.fight is not None and (state.conjured or skill == "conjure_weapon"):
+        from pantheon.engine import weapon_magic
+
+        label = "Conjure Weapon" if skill == "conjure_weapon" else weapon_magic.name(str(state.conjured))
+        found.append((label, weapon_magic.HIT_BONUS))
+    elif weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
         found.append((yours(state, weapon), weapon.attack_bonus + boon_growth(state, data, weapon.id)))
     if category:  # A title's +5 on one kind of check (world/power_tiers.md, Titles; D-118).
         found += [

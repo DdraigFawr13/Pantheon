@@ -81,6 +81,13 @@ def _conjure_weapon(use: Use) -> Card:
         "foe that is blocking loses HP only on a Triumph.",
         f"Spear: {_spear(use)}.",
     ]
+    from pantheon.engine import weapon_magic
+
+    does.append(
+        f"Keep it after the attack (+{weapon_magic.HIT_BONUS} to hit, {weapon_magic.DAMAGE} extra damage). "
+        "It replaces your weapon until you dismiss it, switch weapons, fall unconscious or rest fully. "
+        "The special move applies only when you make it."
+    )
     lead = "Make a weapon and attack with it."
     return _weapons(use, lead, does, "An axe does no more than that")
 

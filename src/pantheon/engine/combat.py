@@ -1386,6 +1386,10 @@ def _attack_move(
     acting: list[Foe],
 ) -> tuple[list[str], int, int, int, bool, list[Foe]]:
     """The whole of an attack, and which of the `acting` foes it leaves their own move."""
+    from pantheon.engine import weapon_magic
+
+    if skill and skill.id == "conjure_weapon" and sim.choice in weapon_magic.SHAPES:
+        weapon_magic.ready(sim, sim.choice, 0)
     own.steps_to(sim, target)  # MF16.
     words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act, own_move=True)
     if outcome is Outcome.FAILURE:
@@ -1404,6 +1408,7 @@ def _attack_move(
     words += legend_fights.after_attack(sim, outcome)
     if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
         words, acting = [*words, *back], []
+    weapon_magic.finish_attack(sim, skill.id if skill else None, hits > 0)
     return words, hits, left, dropped, struck, acting
 
 

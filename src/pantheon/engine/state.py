@@ -1508,6 +1508,8 @@ class GameState(BaseModel):
     coin: int = 0  # Whole silver.
     coin_cp: int = 0  # Copper beyond the silver, 0 to 99 (100 cp = 1 sp, D-150).
     inventory: dict[str, int] = Field(default_factory=dict)  # Item id to count.
+    conjured: str | None = None
+    edge_attacks: int = 0
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
@@ -2411,6 +2413,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.downed = False
                 state.last_breath = 0
                 if payload["source"] == "rest":
+                    state.conjured, state.edge_attacks = None, 0
                     state.trial_recovery = False
                     state.mana_spent = state.stamina_spent = 0
                     state.cooldowns = {}
@@ -2660,6 +2663,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if count > 0:
                 state.inventory[payload["item"]] = count
             else:
+                if not state.conjured and state.equipped.get("weapon") == payload["item"]:
+                    state.edge_attacks = 0
                 state.inventory.pop(payload["item"], None)
                 state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
@@ -2682,9 +2687,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             weapon_history.improved(state, payload)
         case "gear_improved":
             pass  # A failed try: what it cost follows as its own events.
+        case "weapon_ready":
+            state.conjured = payload["shape"]
+            state.edge_attacks = payload["attacks"]
         case "item_equipped":
+            if payload["slot"] == "weapon":
+                state.conjured, state.edge_attacks = None, 0
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":
+            if payload["slot"] == "weapon":
+                state.conjured, state.edge_attacks = None, 0
             state.equipped.pop(payload["slot"], None)
         case "weapon_remembers" | "move_noted":
             pass  # A line for the Ledger; the foe's fall, or the move, has been noted already.
@@ -3160,6 +3172,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for stat, loss in payload["losses"].items():
                 state.stats[stat] -= loss
         case "reckoning":
+            state.conjured, state.edge_attacks = None, 0
             state.left_fight = None
             state.reckonings = payload["count"]
             if "place" in payload:  # Reckonings before G-45 named no place.
@@ -3216,6 +3229,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stats[payload["stat"]] += payload["bonus"]
             state.needs_evolution = False
         case "downed":
+            state.conjured, state.edge_attacks = None, 0
             state.downed = True
         case "xp_gained":
             state.xp += payload["amount"]

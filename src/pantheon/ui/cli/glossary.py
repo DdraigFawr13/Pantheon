@@ -80,6 +80,11 @@ def _hits(state: GameState, data: GameData) -> list[str]:
     own, unit = (f"Level {state.level}", "level") if state.level else ("your Renown", "step")
     step = f"{own} ({each} more each {unit})"
     more = [f"plus {held} for your {gear.called(state, worn)}"] if held and worn is not None else []
+    if state.conjured or state.edge_attacks:
+        more = [
+            f"plus {held} for your {state.conjured or 'weapon'}"
+            + (" including Mana Blade" if state.edge_attacks else "")
+        ]
     more += [f"plus {grown} for {step}"] if grown else []
     talk = f", plus {grown} for {step.split(' (')[0]}" if grown else ""
     return [

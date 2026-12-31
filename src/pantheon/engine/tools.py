@@ -1537,7 +1537,7 @@ class Cast(_Warned, _Paid):
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
         "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
-        "effect."
+        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -5186,20 +5186,37 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
         raise Rejected(f"{args.skill} is cooling down")
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
+    if skill.id == "conjure_weapon":
+        _field_shape(args.target)
     if args.lasts:
         skill_growth.check_lasts(state, data, skill, offers.OTHER)
     return skill, *_outside_price(state, data, skill, args)
 
 
+def _field_shape(target: str) -> str:
+    shapes: set[str] = set(re.findall(r"\b(axe|hammer|spear)\b", target.lower()))
+    if len(shapes) != 1:
+        raise Rejected("Name one shape in target: axe, hammer or spear")
+    return shapes.pop()
+
+
 def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
-    """A skill used outside a fight where nothing could fail and no purpose fits: it is paid for, and what it
-    does is only told (D-242)."""
+    """A paid field use with no roll. Weapon preparation persists. Other effects
+    are narrated (D-242)."""
     skill, pool, cost = _other_terms(sim.state, sim.rules.data, args)
+    from pantheon.engine import weapon_magic
+
     _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
+    if skill.id == "conjure_weapon":
+        weapon_magic.ready(sim, _field_shape(args.target), 0)
+    if skill.id == "mana_blade" and (sim.state.conjured or "weapon" in sim.state.equipped):
+        weapon_magic.ready(sim, sim.state.conjured, weapon_magic.DURATION)
     limits.use(sim, skill, None)
     rare_field.wish_over(sim, skill.id)
     skill_growth.did_outside(sim, skill, offers.OTHER, args.target)
     said = f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."
+    if skill.id in ("conjure_weapon", "mana_blade") and (sim.state.conjured or sim.state.edge_attacks):
+        said += " " + weapon_magic.describe(sim.state.conjured, sim.state.edge_attacks)
     if args.lasts:
         said = f"{said} {lasting.all_day(sim, offers.OTHER, skill.id, args.target)}"
     return {"summary": said}
@@ -5410,12 +5427,17 @@ def equip_item(sim: Simulation, item_id: str) -> None:
         raise Rejected(f"{item.name} cannot be worn or wielded")
     if state.fight is not None:
         raise Rejected("there is no time to change gear in a fight")
-    if state.equipped.get(item.kind) == item.id:
+    if state.equipped.get(item.kind) == item.id and not (state.conjured and item.kind == "weapon"):
         raise Rejected(f"{gear.called(state, item)} is already in use")
     sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
 
 
 def unequip_item(sim: Simulation, slot: str) -> None:
+    if slot == "weapon" and sim.state.conjured and sim.state.fight is None:
+        from pantheon.engine import weapon_magic
+
+        weapon_magic.ready(sim, None, 0)
+        return
     if slot not in sim.state.equipped:
         raise Rejected(f"nothing is in the {slot} slot")
     if sim.state.fight is not None:

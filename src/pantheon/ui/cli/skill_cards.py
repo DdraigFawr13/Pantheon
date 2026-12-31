@@ -977,6 +977,8 @@ RUSH = "The next attack of one foe becomes a [[heavy|heavy attack]]."
 
 
 def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Use:
+    if skill.id == "conjure_weapon":
+        state = state.model_copy(update={"conjured": "spear", "edge_attacks": 0})
     acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
     if stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
         stat = rolled_stat(state, data, skill.id, "")

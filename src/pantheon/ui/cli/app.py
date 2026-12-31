@@ -632,13 +632,17 @@ def sheet(state: GameState, world: World) -> Panel:
     past = next((o.memory for o in world.data.origins.origins if o.id == state.origin), None)
     if past:
         lines.extend([past.experience, f"Optional memory: {past.connection}"])
+    if state.conjured or state.edge_attacks:
+        from pantheon.engine import weapon_magic
+
+        lines.append(weapon_magic.describe(state.conjured, state.edge_attacks))
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
         lines.append("From the story: " + escape("; ".join(f"{g.name} ({g.what})" for g in state.given)))
     if state.inventory:
         carried = {k: gear.carried_as(state, i) for k in state.inventory if (i := world.data.item_of(k))}
-        worn = set(state.equipped.values())
+        worn = {i for slot, i in state.equipped.items() if slot != "weapon" or not state.conjured}
         lines.append(
             "Gear: "
             + ", ".join(
@@ -1609,6 +1613,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "trait_used":
                 target = f" on {p['foe']}" if p.get("foe") else ""
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
+            case "weapon_ready":
+                from pantheon.engine import weapon_magic
+
+                lines.append(
+                    weapon_magic.describe(p["shape"], p["attacks"])
+                    if p["shape"] or p["attacks"]
+                    else "Weapon magic ended"
+                )
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
             case "guest_arrived":

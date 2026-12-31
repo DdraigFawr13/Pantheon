@@ -2868,6 +2868,8 @@ class Session:
 
     def screen(self) -> dict[str, Any]:
         """Everything the game page shows, as plain data (D-041). The page renders it; it decides nothing."""
+        from pantheon.engine import weapon_magic
+
         assert self.world.data is not None
         tid = self.db.latest_timeline()
         state = self.db.load_state(tid) if tid is not None else None
@@ -3112,13 +3114,15 @@ class Session:
             "paths": path_cards.screen(state, data) if affinity.on(state) else None,
             "lessons": lessons_card(state, data, begun=self.begun()),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
-            "gear": [
+            "gear": weapon_magic.rows(state)
+            + [
                 {
                     "id": k,
                     "name": name,
                     "kind": item.kind if item else "",
                     "count": n,  # Of that name: beside a named copy, the name counts the others.
-                    "in_use": k in state.equipped.values(),
+                    "in_use": k in state.equipped.values()
+                    and not (state.conjured and item and item.kind == "weapon"),
                     "about": item_card(state, data, item) if item else None,
                     "bound": bool(item and item.oath_item),
                 }
