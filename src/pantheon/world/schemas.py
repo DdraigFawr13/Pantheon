@@ -909,6 +909,10 @@ class Talent(_Strict):
     offered: bool = True  # False: never drawn, but kept for a character who holds it (D-197).
 
     @property
+    def inventive_formula(self) -> bool:
+        return self.id.startswith("unique_inventive_formula_")
+
+    @property
     def rule_key(self) -> str:
         """Its kind, or `once:<act>`: Talents with one key work alike and grow alike (D-257)."""
         return f"once:{self.params['act']}" if self.kind == "once" else self.kind
@@ -1046,6 +1050,11 @@ class UniqueTalents(_Strict):
         once = self.works_once(moment, change)
         said = f"When {when.text}, {then.text}{' This works once a fight.' if once else ''}"
         outside = f"Once a day, outside a fight, you can {self.gift(gift)}."
+        if (moment, change) == ("inventive", "formula"):
+            once = True
+            said = ("Cast two different spells together. Pay both costs and roll once if needed. "
+                    "Both effects resolve together and can interact.")
+            outside = "Once per fight and once every hour outside fights, tracked separately."
         return Talent(
             id=talent_id,
             name=f"{when.name} {then.name}",

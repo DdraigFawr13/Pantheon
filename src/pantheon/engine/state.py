@@ -1416,6 +1416,7 @@ class HeldTalent(BaseModel):
         False  # It was the Talent until a unique one took its place, so no level brought it (D-261).
     )
     gift: str | None = None  # The gift a Legendary has, by its affinity and place: `flame1` (D-261).
+    formula_until: int = 0
     gift_on: int | None = None  # The day a gift from the character's mix was last used.
 
     def used_on(self, day: int) -> int:
@@ -2897,6 +2898,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             _fold_unique(state, payload)
         case "unique_came":
             pass  # A Ledger line; what it does has events of its own (D-261).
+        case "formula_cast":
+            _held(state, payload).formula_until = state.minutes + 60
         case "unique_gift_used":
             _held(state, payload).gift_on = state.day
         case "talent_gift_given":

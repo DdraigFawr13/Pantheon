@@ -1514,6 +1514,14 @@ USE = "use"  # The purpose of a skill whose own rule works outside fights with n
 CHECK = "check"  # On `skill_spent`: a skill paid for by the plain check that named it (D-242).
 
 
+class FormulaSpell(_Args):
+    """Second spell of Inventive Formula. The primary spell sets the shared check."""
+
+    skill: str
+    purpose: str
+    target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
 class Cast(_Warned, _Paid):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
@@ -1524,6 +1532,10 @@ class Cast(_Warned, _Paid):
     hidden). Speak, scout, endure and pass last until a full rest or a new day. The engine sets every effect.
     """
 
+    formula: FormulaSpell | None = Field(
+        default=None,
+        description="Inventive Formula second spell. Put the harder check first.",
+    )
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
         "roll, no cost, its own purpose only, and only where its words fit) or, with purpose other, for the "
@@ -1970,6 +1982,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
         more = (*more, *settle.offer_bonus(data, move.offer))
         return _rolled_terms(state, data, args, move.move, move.target, activating, more, in_fight=True)
+    if "purpose" in check and check.get("formula"):
+        _pair(state, data, Cast.model_validate(check))
     if "purpose" in check and _is_unique_gift(state, data, check.get("skill"), check["purpose"]):
         unique_parts.check_gift(state, data)
         return _never_rolls(Outcome.SUCCESS, None, "your gift never fails")
@@ -5222,7 +5236,62 @@ def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
     return {"summary": said}
 
 
+def _pair(state: GameState, data: GameData, args: Cast) -> tuple[Held, Cast, Cast]:
+    talent = unique_parts.held(state, data)
+    if not talent or not talent.row.inventive_formula or state.fight:
+        raise Rejected("This cast requires Inventive Formula outside combat")
+    left = talent.own.formula_until - state.minutes
+    if left > 0:
+        raise Rejected(f"Inventive Formula needs {left} more minutes outside combat")
+    assert args.formula
+    first = args.model_copy(update={"formula": None})
+    second = Cast(**args.formula.model_dump(), stat=args.stat, challenge_tier=args.challenge_tier)
+    if first.skill.lower() == second.skill.lower():
+        raise Rejected("Choose two different spells")
+    if args.weave:
+        raise Rejected("Use a plain pair for Inventive Formula")
+    levels = []
+    costs: dict[str, int] = {}
+    for spell in (first, second):
+        purpose = spell.purpose.lower()
+        level = -1
+        if purpose in (USE, offers.OTHER):
+            terms = _use_terms if purpose == USE else _other_terms
+            row, pool, cost = terms(state, data, spell)
+        else:
+            request, row, _ = _cast_terms(state, data, spell)
+            level = list(Difficulty).index(Difficulty(request.difficulty))
+            pool, cost = _cast_price(state, data, row, spell)
+        if not row.affinity or row.pool is None:
+            raise Rejected("Inventive Formula needs two affinity spells")
+        levels.append(level)
+        if pool in ("mana", "stamina"):
+            costs[pool] = costs.get(pool, 0) + cost
+            if costs[pool] > getattr(state, pool):
+                raise Rejected(f"Not enough {pool} for both spells")
+    if levels[1] > levels[0]:
+        raise Rejected("Put the harder check first in Inventive Formula")
+    if second.skill == "conjure_weapon" and first.skill == "mana_blade":
+        first, second = second, first
+    return talent, first, second
+
+
+def _combine(sim: Simulation, args: Cast) -> dict[str, Any]:
+    talent, first, second = _pair(sim.state, sim.rules.data, args)
+    result = _single_cast(sim, first)
+    extra = _single_cast(sim, second, result)
+    sim.emit("formula_cast", {"talent": talent.id, "skills": [first.skill, second.skill]})
+    summaries = [str(r["summary"]) for r in (result, extra) if r.get("summary")]
+    return {**result, "second_spell": extra, "summary": " ".join([talent.label + ".", *summaries])}
+
+
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
+    if args.formula is not None:
+        return _undone_if_refused(sim, lambda: _combine(sim, args))
+    return _single_cast(sim, args)
+
+
+def _single_cast(sim: Simulation, args: Cast, shared: dict[str, Any] | None = None) -> dict[str, Any]:
     """A skill used outside a fight (magic S5, J7): spend, roll at the purpose's difficulty, then its effect.
 
     No cooldown is set; the daily limits replace it. A failed Mend or persuade still uses the day's attempt.
@@ -5257,7 +5326,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     more = {"affinity": skill.affinity, "form": skill.form, **({"npc": npc.id} if npc else {})}
     pool, cost = _pay_outside(sim, skill, args, pool, cost, purpose.id, **more)
     limits.use(sim, skill, None)
-    checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
+    checked = shared if shared is not None else roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome, outside=True)
