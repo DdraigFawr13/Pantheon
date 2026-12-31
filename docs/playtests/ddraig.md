@@ -966,6 +966,46 @@ He could use that on his dagger.
 
 Beyond the bend, the stairs continued down into the dark. He could go on with Sorrel (no roll), rest his leg on the dry shelf (no roll), or head back up to the cellar (no roll).
 
+## Turn 32 · The Cistern Hall
+
+**Player**
+
+Do I know what the enchantment does? I will keep it for now and continue on
+
+**Narrator**
+
+Ddraig turned the brass plate over. On the back, all six channels ended in little sockets, each about the size of a pinhead.
+
+“What does it do?” Sorrel asked.
+
+“Depends what I fit it to.”
+
+He showed her how neatly the plate sat against the butt of his dagger.
+
+“I could run mana from here right down to the point. Give it about as much bite as a sword.”
+
+“And if you put it on a sword?”
+
+He looked at the little plate in his palm. “I’d need a bigger one.”
+
+The channels were beautifully cut, but the sockets were empty. Whoever finished the enchantment would decide what it did. He wrapped the plate in a scrap of cloth and tucked it away.
+
+A dozen steps farther down, the water pouring over their boots spilled through a grate in the floor. By the time they reached the bottom, Ddraig could hear the squeak his wet boot made with every other step.
+
+The stairs ended on a stone walk along the wall of an enormous cistern. Two rows of square pillars rose out of the still water to support the roof. Halfway up each pillar, a white crust marked how high the water used to reach.
+
+The walk ran left, just wide enough for the two of them abreast. A narrow bridge led straight across the reservoir between the pillars.
+
+Sorrel caught his sleeve and pointed up.
+
+An iron gate hung directly over the near end of the bridge. The chain holding it up ran over a wheel and down the side of the nearest pillar, where a single link sat hooked over an iron peg.
+
+“Look how far that peg’s come out of the stone,” she whispered.
+
+Ddraig could see a gap between the iron and the crumbling edge of the hole.
+
+He could take a closer look at the peg from this side (no roll), follow the walk along the wall (no roll), or cross the bridge one at a time (Agility +3).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
