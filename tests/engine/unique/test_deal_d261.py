@@ -270,3 +270,14 @@ def test_d261_somebody_without_one_has_nothing_of_it_in_the_save() -> None:
     assert apply_tool(plain, "start_fight", {"foes": [HOUND], "reason": "a hound"}).accepted
     move(plain, **HIT_AT)
     assert kept.of(plain.state) is None and not of(plain.events, kept.CHANGED)
+
+
+def test_arcane_light_on_existing_inventive_formula() -> None:
+    sim = holder("arcane1", "unique_inventive_formula_{}")
+    done = apply_tool(sim, "cast", {**CAST, "target": "my spear tip"})
+    assert done.accepted, done.reason
+    (used,) = [p for t, p in sim.events if t == "unique_gift_used"]
+    assert used["text"] == (
+        "make the tip of one object you hold glow as brightly as a candle for one minute. "
+        "The light goes out if you let go"
+    )

@@ -405,7 +405,7 @@ affinities:
       - {id: wonder, name: Wonder, text: "something happens that isn't yours. The game shows you two changes from any affinity in the world, and you choose one.", strong: true}
       - {id: formula, name: Formula, text: "next turn you may use two skills as one move. You pay for both, roll once, and both do what they do.", strong: true}
     gifts:
-      - "make one small impossible thing happen for a minute, such as rain that falls up or a teapot that sings"
+      - "make the tip of one object you hold glow as brightly as a candle for one minute. The light goes out if you let go"
       - "tell an ordinary tool, such as a broom, an oar or a pen, to work by itself for an hour"
   poison:
     moments:
