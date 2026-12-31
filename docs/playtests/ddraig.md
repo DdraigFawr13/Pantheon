@@ -1006,6 +1006,32 @@ Ddraig could see a gap between the iron and the crumbling edge of the hole.
 
 He could take a closer look at the peg from this side (no roll), follow the walk along the wall (no roll), or cross the bridge one at a time (Agility +3).
 
+## Turn 33 · The lower peg
+
+**Player**
+
+Examine the peg without stepping under the gate
+
+**Narrator**
+
+Ddraig went round to the side of the pillar facing the stairs. From there he could get his eyes level with the peg and still have a good yard of stone between him and the gate.
+
+Sorrel had been right. A band of clean iron as wide as his thumb showed where the peg had worked its way out of the hole. The weight of the gate was pulling the chain straight up, and the peg had already cracked the stone above it.
+
+He followed the loose end of the chain down to the floor. Most of it lay in a rusty heap against the pillar.
+
+“Hold the light down here a moment.”
+
+Sorrel lowered it. A second peg stuck out of the stone just above his ankle. This one sat snug against the pillar, and the underside was worn bright where a chain link had rubbed against it.
+
+He'd seen porters do much the same thing with the hoist at the mill. Leave a little slack between two hooks. If the first tore loose, the second caught the load.
+
+“How far would it fall?” Sorrel asked.
+
+With the nearest link he could slip over the lower peg, about two inches. There’d still be plenty of room to walk under it.
+
+He could hook the spare chain and cross with Sorrel (no roll), follow the wall walk instead (no roll), or cross as it stood and leave the gate easy to drop behind them (Agility +3).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
