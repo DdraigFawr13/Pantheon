@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–24
+Open campaign · ChatGPT Table · Turns 1–25
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -718,7 +718,57 @@ A second brown head cut through the water between the broken gears and the stair
 
 He could thrust at the torn-eared rat (Agility +4), use Mana Blade against the swimmer (Intellect +6), brace the spear across his body to guard (Vigor +3), or fall back up the steps (Agility +3).
 
+## Turn 25 · The returning blade
+
+**Player**
+
+Cut at Swimmer with Mana Blade
+
+**Narrator**
+
+Ddraig let Torn-ear have the sackcloth.
+
+As the rat tumbled backwards onto the hub, he swung the spear round to his right. Swimmer was close enough now that he could see its hind feet kicking beneath the surface.
+
+He used Mana Blade.
+
+***Intellect check: 16 + 6 = 22, needed 13: triumph (Your dagger +1)***
+
+The blue edge caught Swimmer just behind the jaw. Ddraig drew the blade towards him, the same short pull that had parted the grass stem outside. The rat’s head came away in a wash of blood.
+
+“Left!”
+
+Torn-ear sprang off the hub. Ddraig was already pulling the spear back across his body, and the rat met the returning blade belly first. He felt its weight drag the point down. Then it slid off into the water, trailing a loop of pale gut.
+
+For a few seconds the only sound in the cellar was the steady hiss of water through the gate.
+
+“Did you see the second one coming?” Sorrel asked.
+
+“I heard you.”
+
+She let out a long breath. “Good. I thought I’d left it too late.”
+
+A thin blue line still ran along the spearhead. Ddraig turned it towards the light. The edge would hold for two more attacks.
+
+They searched the cellar together. Sorrel kept her shield up while Ddraig lifted the rest of the sacking away with the spear. Underneath, copper coins lay wedged in the greasy hollow where the axle had once fitted. The other nests were empty. They found a healing tonic and a shard among the scraps.
+
+Water stirred in his Ledger. Ddraig read the new line twice.
+
+“Wand Maker of Rivers.”
+
+“Still no wand?” Sorrel asked.
+
+He held up the spear. “Getting closer.”
+
+On the far side of the gear they found another staircase. Water ran down it in a thin sheet, loud enough that Ddraig had to lean close to hear Sorrel.
+
+“You know, I’ve spent two years wanting to be the first one down here. Turns out I quite like having you along.”
+
+They could take their haul back to the crew (no roll), talk about going into business together as Rifters (no roll), or risk the wet stairs down to the next floor (no roll).
+
 ## Voice notes for Claude
+
+- **Follow the weapon.** In turn 25 the player picked Swimmer. A Triumph sent a second hit to Torn-ear. Show the return stroke so the reader can follow both hits from one activation. The old roll kept its dagger modifier. Follow the current Gear panel for future attacks.
 
 - **Let a shared activity play out.** Turns 17 through 20 show how a single request to try skills together can get split across too many choices. Let the friends improvise, compare results and adjust their footing in one scene. Turn 22 gives control back when Sorrel asks whether Ddraig wants to go with her.
 
