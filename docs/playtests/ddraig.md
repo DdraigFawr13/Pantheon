@@ -828,7 +828,11 @@ He crouched beside her. Sure enough, a blunt grey snout still poked out between 
 
 Neither had looked up at them yet.
 
-He could thrust at the exposed eel’s neck (no roll), use his daily gift to hold the moths hovering over the stream as bait (no roll), or slip back upstairs to the flooded cellar (no roll).
+From where he crouched, Ddraig could see a few inches into the gap under his boots. A little light would show him how far the second eel could reach.
+
+His Ledger listed a use for Inventive Formula outside a fight. Once a day he could light the tip of anything he held. He’d get a minute of candlelight, less if he let go. He could lower the butt of his spear into the gap, though the eel might see the light too.
+
+He could thrust at the exposed eel’s neck (no roll), light the butt of his spear and look under the ledge (no roll), or slip back upstairs to the flooded cellar (no roll).
 
 ## Voice notes for Claude
 
