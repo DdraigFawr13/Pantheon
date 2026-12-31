@@ -1062,6 +1062,42 @@ Sorrel took a step back against him. The man had a hatchet tucked through his be
 
 Ddraig could ask whose name he was looking for (no roll), watch quietly from behind the pillar (no roll), or try to take the hatchet before he turned (no roll).
 
+## Turn 35 · The first load
+
+**Player**
+
+Tell sorrel to wait out of sight and Ask who he is looking for so he only sees me and not sorrel
+
+**Narrator**
+
+“Wait behind that pillar,” Ddraig whispered. “Let him see just me.”
+
+Sorrel slipped back around the corner of the bridge, taking the lamp with her. Enough light spilled across the flagstones for Ddraig to see the book.
+
+“Who are you looking for?”
+
+The man twisted round on the step.
+
+Ddraig had never seen him before. It was the layout of the tally book he’d recognised. Now that he could see the man’s whole face, he understood what had happened to his cheek. The flesh had rotted away from the jaw. A little grey shrimp wriggled out from between his teeth and fell into his lap.
+
+He was looking at a dead man.
+
+“My boy,” the man said. “Kit.”
+
+His voice came out surprisingly clear. He brushed the shrimp off the page.
+
+“Sent him up with the first load. Told him he could go home once he’d handed it over.”
+
+He held the book out towards Ddraig, keeping a thumb on the page.
+
+“Can you read the little bit they write beside the weight? My eyes are gone to hell.”
+
+Ddraig knew the space he meant. When a load reached the surface, the clerk who took it in would put his initials there.
+
+From here he could make out a smudge of ink. To read it he’d have to step within reach of the hatchet.
+
+He could go closer (no roll), ask the man to slide the book across the floor (no roll), or ask what Kit had carried (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
