@@ -938,6 +938,34 @@ From where he sat, Ddraig could see all the way down to the first turn in the st
 
 He could drink the tonic while Sorrel eased his boot off (no roll), keep it for later and let her examine the bite (no roll), or stay seated and check the ledge for anything the eels had dragged up here (no roll).
 
+## Turn 31 · The brass plate
+
+**Player**
+
+Drink the healing tonic and then search the area
+
+**Narrator**
+
+Ddraig drank the tonic. By the time Sorrel had worked the knot out of his laces, the bleeding had stopped.
+
+“Give it a minute,” she said.
+
+He stood up to see how much weight the leg would take.
+
+“Or you could do that.”
+
+It hurt a little when he put his heel down. He laced the boot back up.
+
+They started at opposite ends of the shelf and met over the crack where the eel had braced its tail. Up close, Ddraig could see a pair of blue crystals wedged side by side among the fish bones. He pried them loose with the tip of his dagger. Two Water affinity fragments, each about the size of a grain of barley.
+
+The best find was down on the stairs. Sorrel spotted a glint of brass in a hollow worn into one of the steps and held her hand upstream of it to divert the water while he fished it out.
+
+A little brass plate, curved to fit the heel of his hand. Under the grit he found half a dozen hair-fine channels cut for an enchantment. Whoever had done the work had even rounded the corners of each turn so the mana would flow smoothly.
+
+He could use that on his dagger.
+
+Beyond the bend, the stairs continued down into the dark. He could go on with Sorrel (no roll), rest his leg on the dry shelf (no roll), or head back up to the cellar (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
