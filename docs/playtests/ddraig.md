@@ -1140,6 +1140,44 @@ Ddraig had written those words beside a hundred names. A porter had to collect h
 
 Ddraig could tell him Kit had made it out and explain how he knew (no roll), bring the page over and show him the words (no roll), or ask Sorrel to come out with the lamp so Benn could see for himself (no roll).
 
+## Turn 37 · Kit paid
+
+**Player**
+
+Bring the book over and show Benn the words
+
+**Narrator**
+
+“He made it, Benn.”
+
+Ddraig carried the book over and knelt beside him on the top step. He felt the blunt end of the hatchet press against his knee as Benn leaned in to see.
+
+“Here’s Kit’s name. Follow my finger across.”
+
+He ran his nail along the faint blue line to the two words under the clerk’s signature.
+
+“Kit paid. They’d have counted the money out into his hand at the surface. He was already up there when the water came in.”
+
+“You’re sure that’s his line?”
+
+Ddraig covered the rows above and below with his fingers, the way he used to do for the old carters who’d left their spectacles at home.
+
+Benn bent so close his nose touched the paper.
+
+“Kit paid,” he read aloud.
+
+For a while the two of them sat like that. Ddraig’s fingers began to cramp.
+
+“He’d have gone straight to the baker’s,” Benn said at last. “His mother used to send him for a loaf and he’d eat the whole heel on the walk home.”
+
+He took the book in both hands and tucked it inside his coat.
+
+“Thank you, lad.”
+
+Benn shifted over to let him past. From the step below came a soft slap of water against stone.
+
+Ddraig could ask Benn how deep the water got (no roll), call Sorrel over to join him (no roll), or lean down alone to look under the landing (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
