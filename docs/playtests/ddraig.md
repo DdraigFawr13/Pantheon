@@ -834,6 +834,42 @@ He shifted his grip on the spear. The blue edge still had two strikes left. If h
 
 He could thrust at the exposed eel’s neck (no roll), nod to Sorrel to flush the moths out (no roll), or slip back upstairs to the flooded cellar (no roll).
 
+## Turn 28 · The first swing
+
+**Player**
+
+Conjure and apply mana blade to a. Ace then indicate for sorrel to flush out the moths and attack the one underneath you as it comes out then prepare to attack the second one as it is distracted
+
+**Narrator**
+
+Ddraig let the spear dissolve and held out his hand for an axe.
+
+Usually he’d have to wait until he had a weapon in hand to use Mana Blade. This time, as the haft took shape against his palm, he fed the second spell into the first. He felt the familiar pull in his forearm. By the time the axe had any weight to it, a fine blue line ran along the curve of the blade.
+
+So that was how Inventive Formula worked.
+
+He nodded to Sorrel.
+
+She scraped the rim of her shield along the underside of the ledge. White moths flew up in such numbers that for a moment Ddraig lost sight of the water. One got caught between his cheek and his collar, fluttering madly.
+
+The eel under his boots shot out after them. For the first time he saw the whole length of it, grey and thick as his thigh.
+
+Ddraig swung down with both hands.
+
+***Vigor check: 18 + 3 = 21, needed 13: triumph***
+
+The axe bit halfway through the thick muscle behind its head. As the eel twisted free, a flap of grey skin peeled back from the cut. Blood ran down the steps in long red streaks.
+
+Ddraig brought the axe back up for the second eel. It had its head in the air and a mouthful of moths. By the time he had his feet set for the swing, it had slipped beneath the white water a few steps below.
+
+Sorrel grabbed the back of his belt.
+
+“Watch your feet!”
+
+The wounded eel had wedged its tail into a crack in the step. It drew its body back into a tight S, jaws open level with his ankle. If it got hold of him, it had enough leverage to pull him off the ledge.
+
+The axe had one empowered swing left. He could chop down at the wounded eel before it lunged (Vigor +3), brace against the pull with Sorrel’s help (Vigor +3), or spend more stamina to cast Mana Blade through the lower eel’s guard and leave his ankle exposed (Intellect +5).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
