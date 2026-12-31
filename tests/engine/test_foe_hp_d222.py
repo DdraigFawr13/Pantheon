@@ -337,3 +337,17 @@ def test_eng12_needs_counts_hits_of_a_size() -> None:
     sim = fight(character(), foes=(BOAR,))
     foe = sim.state.fight.foes[0]  # type: ignore[union-attr]
     assert [foe_hp.needs(foe, n) for n in (34, 35, 53, 105, 200)] == [4, 3, 2, 1, 1]
+
+
+def test_game04_one_attack_can_drop_two_foes_without_a_second_use(force: Any) -> None:
+    sim = fight(character(), "strike", "strike", foes=({**RAT, "name": "Bank"}, {**RAT, "name": "Brook"}))
+    sized(sim, value=35)
+    check = {"move": "attack", "target": "f2", "stat": "presence"}
+    preview = foe_lines.promise(sim.state, sim.rules, check)
+    assert "Brook" in preview.full and "extra hit can reach Bank" in preview.full
+    force(Outcome.TRIUMPH)
+    events = move(sim, **check)["events"]
+    lines = ledger_lines([(k, p) for k, p in events if k == "foe_hit"])
+    assert len(lines) == 2
+    assert "Brook loses 35 HP" in lines[0] and "bonus" not in lines[0]
+    assert "Bank loses 35 HP" in lines[1] and "Triumph bonus hit from the same attack" in lines[1]

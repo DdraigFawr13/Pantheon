@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, gear, own, settle, talent_ways
+from pantheon.engine import foe_hp, gear, own, settle, skill_growth, talent_ways
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, final_death, foretell
 from pantheon.engine.own.adapted_s8 import snowing
@@ -163,7 +163,19 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
     if n != one:  # It takes more than one hit's worth, or the foe's guard takes some off.
         parts += f" for each hit. A Success does {n}" if n else ". This foe is blocking: a Success does none"
     parts += f". A Triumph does {top}."
-    if 0 < n < top:
+    if (
+        fight
+        and n == one
+        and not skill_growth.has(state, skill, skill_growth.CARRY)
+        and top == 2 * n
+        and 0 < foe.hp <= n
+        and (others := fight.others(foe.id, check.get("also") or ()))
+    ):
+        parts += (
+            f" If the first hit drops {foe.name}, the extra hit can reach {others[0].name}"
+            " automatically at no extra cost. A guard can block it."
+        )
+    elif 0 < n < top:
         parts += (
             f" If {n} is enough to beat the foe, the other {top - n} goes to the next foe."
             if n == one and top == 2 * n
