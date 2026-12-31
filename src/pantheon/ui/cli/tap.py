@@ -202,7 +202,7 @@ def read(session: Session, kind: str, rest: str) -> Steps:
             return [["beast", "name", "--", unquoted(said.removeprefix("name "))]]
         case "beast" | "home", what if what:
             return [[kind, "--", *what.split()]]
-        case "gear", what if what.split()[0:1] in (["use"], ["equip"], ["unequip"]):
+        case "gear", what if what.split()[0:1] in (["use"], ["equip"], ["unequip"], ["tune"]):
             return [what.split()]
         case "set violence", level if level:
             return [["set", "violence", level]]

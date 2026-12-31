@@ -271,7 +271,12 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .subtabs button { font: 600 .78rem var(--mono); color: var(--muted); background: var(--page); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 .subtabs button[aria-selected="true"] { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .codexlist { display: grid; gap: 14px; }
-.gear { display: grid; gap: 4px; }
+.gear { display: grid; gap: 4px; min-width: 0; }
+.itemwork { padding: 6px 12px; border-left: 2px solid var(--brass-soft); overflow-wrap: anywhere; min-width: 0; }
+.itemwork summary { color: var(--brass); cursor: pointer; padding: 10px 0; }
+.itemwork select { width: 100%; min-height: 44px; margin: 8px 0; background: var(--page); color: inherit; border: 1px solid var(--line); border-radius: 6px; }
+.itemwork .gearbtn { margin-top: 6px; }
+.itemwork .gearbtn:disabled { opacity: .6; cursor: default; }
 .list .about li { border: 0; padding: 0; list-style: disc; } /* A card inside a list row: its bullets are not rows. */
 .gearhead { display: grid; grid-template-columns: 1fr 1.2em; }
 .gearhead > * { grid-column: 1; }
@@ -3288,6 +3293,44 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const row = el("div", "gearhead"); row.append(head, el("div", "sub", a.lead));
     return row;
   }
+  function gearWork(s, g, li) {
+    const copies = s.workshop && s.workshop[g.id];
+    if (!copies || !copies.length) return;
+    const locked = s.fight || s.dead || s.retired || s.downed || s.in_progress;
+    const action = (text, key) => {
+      const b = el("button", "gearbtn", text);
+      b.type = "button";
+      b.disabled = Boolean(locked || busy() || sendState !== "available");
+      b.addEventListener("click", () => send("Pantheon gear: tune " + key, b));
+      return b;
+    };
+    copies.forEach((piece) => {
+      const area = el("div", "itemwork");
+      if (copies.length > 1) area.append(el("strong", null, piece.index ? (piece.count > 1 ? "Spare copies ×" + piece.count : "Spare copy") : "Selected copy"));
+      area.append(el("div", "sub", piece.summary));
+      if (!locked && piece.select) area.append(action(g.in_use ? "Switch to this copy" : "Select this copy", piece.select));
+      if (!locked && piece.actions.length) {
+        const more = el("details"), pick = el("select"), result = el("div", "sub"), foot = el("div");
+        more.append(el("summary", null, "Improve or enchant"));
+        more.append(el("div", "sub", "Stars cost salvage. At three stars you can raise the tier up to your own. One enchantment fits each piece. Replacing it removes the old effect."));
+        pick.setAttribute("aria-label", "Improvement for " + g.name);
+        piece.actions.forEach((a) => pick.append(el("option", null, a.label)));
+        const preview = () => {
+          const a = piece.actions[pick.selectedIndex];
+          result.textContent = "After · " + a.after;
+          const price = a.cost + " " + a.material;
+          const pay = action("Spend " + price, a.key);
+          pay.disabled = pay.disabled || a.have < a.cost;
+          foot.replaceChildren(el("div", "sub", "Cost · " + price + " · You have " + a.have), pay);
+        };
+        pick.addEventListener("change", preview);
+        more.append(pick, result, foot);
+        area.append(more);
+        preview();
+      }
+      li.append(area);
+    });
+  }
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
     const purse = card("Purse", "", "There are six coins, from smallest to largest: copper (cp), large copper (lcp), silver (sp), large silver (lsp), gold (gp), large gold (lgp). Each is worth 10 of the one before it.");
@@ -3308,7 +3351,24 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if (g.in_use) head.append(el("span", "pill", "in use"));
       if (g.bound) head.append(el("span", "pill lvlpill", "bound to your Oath"));
       li.append(g.about ? cardRow(`item:${g.id}`, itemHead(head, g.about), g.about, false) : head);
+      gearWork(s, g, li);
       const verb = g.kind === "consumable" ? "use" : ["weapon", "armour", "charm"].includes(g.kind) ? (g.in_use ? "unequip" : "equip") : null;
+      if (verb === "use" && s.fight && !s.dead && !s.retired && !s.downed) {
+        const prep = el("button", "gearbtn", "Prepare as my move");
+        prep.type = "button";
+        prep.disabled = busy() || sendState !== "available";
+        const cost = el("div", "sub", "Takes your action. Enemies can still strike.");
+        prep.addEventListener("click", () => {
+          if (ownWords()) {
+            cost.textContent = "You already have a move drafted. Edit it in Story before preparing this one.";
+            return;
+          }
+          showTab("story");
+          setOwn("Use my " + g.name);
+          $("ownText").focus();
+        });
+        li.append(cost, prep);
+      }
       if (verb && !(screen && screen.fight)) {
         const b = el("button", "gearbtn", verb === "use" ? "Use" : verb === "equip" ? "Equip" : "Take off"); b.type = "button";
         b.disabled = Boolean(s.dead || s.retired) || busy() || sendState !== "available";

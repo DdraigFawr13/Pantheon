@@ -1501,6 +1501,9 @@ class LootEntry(_Strict):
     coin_cp: tuple[int, int] | None = None  # An inclusive range in copper.
     item: str | None = None
     fragment: bool = False
+    stars: int = Field(default=0, ge=0, le=5)
+    rune: Literal["", "mana", "stamina", "vigor", "agility", "intellect", "resolve", "presence"] = ""
+    scale_tier: bool = False
 
     @model_validator(mode="after")
     def _pays_one_thing(self) -> LootEntry:

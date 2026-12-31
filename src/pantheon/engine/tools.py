@@ -38,6 +38,7 @@ from pantheon.engine import (
     companion,
     deeds,
     effects,
+    equipment,
     fight_tricks,
     first_names,
     gear,
@@ -2372,6 +2373,10 @@ def roll_check(
             brought = in_steps(named_parts(state, data, args, request, found))
             event["bonus_steps"] = [[name, n] for name, n in brought if name in named]
     sim.emit("check_resolved", event)
+    if category and state.finishes and not result.automatic:
+        charm = data.item_of(state.equipped.get("charm", ""))
+        if charm and charm.check == category:
+            equipment.trigger(sim, "charm")
     if seen is not None and not result.automatic:
         adapted_talents.roll_used(sim)
     doubled = second.get("second", {}).get("name") == unique_kept.DOUBLE

@@ -82,3 +82,7 @@ In the private Cloud Table, open **Journal → Story so far → Read chapters & 
 ### A conjured weapon in play · D-306
 
 Use the weapon shown in Gear. A spell can leave a weapon in hand after the attack. Keep the shape through ordinary conversation and movement. A plain thrust with a glowing spear already includes the Mana Blade bonus while attacks remain. Explain whether the player is spending stamina on a fresh activation or using the existing edge. On a Triumph, show the intended target and the path of the extra hit in a single motion. Return to the immediate decision after the fight.
+
+## Equipment
+
+Use the [shared equipment rules and test procedure](specs/equipment.md) for all campaigns. Check the active weapon and selected copy before describing a hit or quoting charges.

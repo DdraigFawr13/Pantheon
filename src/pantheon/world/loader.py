@@ -1275,6 +1275,11 @@ def _check_references(data: GameData, folder: Path) -> None:
     items = {i.id for i in data.items}
     for name, table in data.rewards.loot.items():
         problems += [f"loot {name}: unknown item {e.item}" for e in table.entries if e.item and e.item not in items]
+        for entry in table.entries:
+            if entry.rune or entry.stars or entry.scale_tier:
+                piece = data.item_of(entry.item or "")
+                if not piece or not piece.equippable or piece.oath_item or piece.keepsake:
+                    problems.append(f"loot {name}: stars and runes require ordinary equipment")
     problems += _evolution_problems(data, affinities, classes, set(oaths))
     evolved = {e.id for e in data.evolutions}
     for class_id, trait in data.combat.traits.items():

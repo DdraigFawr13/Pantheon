@@ -285,7 +285,7 @@ def finish_improve(
             "own_name": shown if shown != step.name else None,
             "in_use": old is not None and state.equipped.get(kind) == old.id,
             "was": None if old is None else gear.gives(state, data, old),
-            "now": gear.gives(state, data, step),
+            "now": gear.gives(state, data, step, old.id if old else ""),
             "outcome": outcome.value,
             "reason": reason,
         },

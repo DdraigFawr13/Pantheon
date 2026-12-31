@@ -3,7 +3,7 @@
 from typing import Any
 
 from pantheon.engine import foe_hp
-from pantheon.engine.checks import Outcome
+from pantheon.engine.checks import STEP, Outcome
 from pantheon.engine.state import GameState
 from pantheon.engine.tools import apply_tool, equip_item
 from pantheon.engine.traits import bonuses, rolled_stat
@@ -35,7 +35,7 @@ def test_eng12_attack_follow_through_and_technique(force: Any) -> None:
     move(sim, move="attack", skill="conjure_weapon", choice="spear", target="f1")
     s = sim.state
     assert s.conjured == "spear" and foe_hp.weapon(s, DATA) == 6
-    assert ("Conjured spear", 1) in bonuses(s, DATA, "agility", None, "attack")
+    assert ("Conjured spear", STEP) in bonuses(s, DATA, "agility", None, "attack")
     assert rolled_stat(s, DATA, None, "agility") == "agility"
     assert rolled_stat(s, DATA, "mana_blade", "agility") == "intellect"
     move(sim, move="attack", skill="mana_blade", target="f1")

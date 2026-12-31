@@ -19,6 +19,7 @@ from pantheon.engine import (
     comeback,
     companion,
     effects,
+    equipment,
     fight_tricks,
     foe_hp,
     gear,
@@ -81,7 +82,7 @@ from pantheon.engine.magic import (
     wake,
     weak_to,
 )
-from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
+from pantheon.engine.oaths import gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import (
@@ -372,8 +373,7 @@ def _whole_blow(state: GameState, data: GameData, foe: Foe) -> int:
         percent = max(0, percent - trait.curse_damage_percent)  # Malediction: the cursed foe's blows weaken.
     armour = data.item_of(state.equipped.get("armour", ""))
     if armour is not None and not own.unarmoured(state, data):
-        block = armour.block_percent + boon_growth(state, data, armour.id)
-        percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
+        percent = gear.after_armour(state, data, armour, percent)
     if fight and fight.wall:
         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
     if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
@@ -444,6 +444,8 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
     if amount and state.hp == 0:
         sim.emit("downed", {"reason": reason})
         effects.stance_falls(sim)
+    if amount and source == "exchange" and state.finishes and not own.unarmoured(state, sim.rules.data):
+        equipment.trigger(sim, "armour")
     if source in ("exchange", effects.HARM):
         new_talents.hurt(sim, amount)  # Mana from Pain (D-257).
     return amount
@@ -1408,6 +1410,8 @@ def _attack_move(
     words += legend_fights.after_attack(sim, outcome)
     if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
         words, acting = [*words, *back], []
+    if hits > 0 and sim.state.finishes and not (skill and skill.id == "conjure_weapon"):
+        equipment.trigger(sim, "weapon")
     weapon_magic.finish_attack(sim, skill.id if skill else None, hits > 0)
     return words, hits, left, dropped, struck, acting
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from pantheon.engine import equipment
 from pantheon.engine.oaths import boon_growth
 from pantheon.engine.state import Fight, Foe, GameState, settled_before
 from pantheon.engine.timeline import Simulation
@@ -24,6 +25,18 @@ from pantheon.world.schemas import GameData, Item
 
 def number(state: GameState, data: GameData, item: Item) -> int:
     """What an item is measured by on its ladder: a weapon's damage, armour's block, with an Oath's growth."""
+    return base_number(state, data, item) + equipment.bonus(item, equipment.copy_at(state, item.id))
+
+
+def after_armour(state: GameState, data: GameData, item: Item, points: int) -> int:
+    """Extra work cannot erase the last three points. Preserve native protection and later active guards."""
+    left = max(0, points - base_number(state, data, item))
+    extra = equipment.bonus(item, equipment.copy_at(state, item.id))
+    return max(min(3, left), left - extra)
+
+
+def base_number(state: GameState, data: GameData, item: Item) -> int:
+    """Removable work never disqualifies a base piece from a better crafting step."""
     return (item.damage if item.kind == "weapon" else item.block_percent) + boon_growth(state, data, item.id)
 
 
@@ -36,7 +49,7 @@ def _ladder(data: GameData, kind: str) -> list[Item]:
 def place(state: GameState, data: GameData, kind: str) -> int:
     """How many steps the best item owned equals or beats, also one that is no step itself."""
     owned = (data.item_of(i) for i in state.inventory)
-    best = max((number(state, data, i) for i in owned if i is not None and i.kind == kind), default=0)
+    best = max((base_number(state, data, i) for i in owned if i is not None and i.kind == kind), default=0)
     return _steps_met(data, kind, best)
 
 
@@ -193,19 +206,31 @@ def find(sim: Simulation, source: str) -> dict[str, Any]:
             "quantity": 1,
             "reason": source,
             "step": state.steps,
-            **beside(state, data, item),
+            **beside(state, data, item, new=True),
         },
     )
     return {"better_gear": f"{item.name}, now in the pack"}
 
 
-def beside(state: GameState, data: GameData, item: Item) -> dict[str, Any]:
+def beside(state: GameState, data: GameData, item: Item, *, new: bool = False) -> dict[str, Any]:
     """What a piece does for the character, and what the one in use does, as an event keeps them."""
     worn = data.item_of(state.equipped.get(item.kind, ""))
     used = None
     if worn is not None:
         used = {"item": worn.id, "called": called(state, worn), "gives": gives(state, data, worn)}
-    return {"gives": gives(state, data, item), "in_use": used}
+    if item.kind == "weapon" and state.conjured:
+        from pantheon.engine import weapon_magic
+        from pantheon.engine.checks import STEP
+
+        used = {
+            "item": "active_weapon_magic",
+            "called": weapon_magic.name(state.conjured),
+            "gives": {
+                "chance": weapon_magic.HIT_BONUS * STEP,
+                "damage": weapon_magic.DAMAGE + (weapon_magic.EDGE if state.edge_attacks else 0),
+            },
+        }
+    return {"gives": gives(state, data, item, "" if new else None), "in_use": used}
 
 
 def _find_part(sim: Simulation, source: str) -> dict[str, Any]:
@@ -245,7 +270,7 @@ def offers(state: GameState, data: GameData) -> list[Offer]:
         old = piece(state, data, kind)
         was = None if old is None else gives(state, data, old)
         name = None if old is None else called(state, old)
-        found.append(Offer(kind, name, was, step.name, gives(state, data, step)))
+        found.append(Offer(kind, name, was, step.name, gives(state, data, step, old.id if old else "")))
     return found
 
 
@@ -262,12 +287,13 @@ def carried_as(state: GameState, item: Item) -> tuple[str, int]:
     return f"{called(state, item)} and {n - 1} {item.name}", 1
 
 
-def gives(state: GameState, data: GameData, item: Item) -> dict[str, int]:
+def gives(state: GameState, data: GameData, item: Item, source: str | None = None) -> dict[str, int]:
     """What a weapon or armour does for this character now, as the player reads it."""
     grown = boon_growth(state, data, item.id)
+    added = equipment.bonus(item, equipment.copy_at(state, source if source is not None else item.id))
     if item.kind == "weapon":
-        return {"chance": item.attack_bonus + grown, "damage": item.damage + grown}
-    return {"less_hp": data.combat.blow_cost(state.tier, item.block_percent + grown)}
+        return {"chance": item.attack_bonus + grown, "damage": item.damage + grown + added}
+    return {"less_hp": data.combat.blow_cost(state.tier, item.block_percent + grown + added)}
 
 
 def _earns(state: GameState, foe: Foe) -> bool:
@@ -289,7 +315,7 @@ def counted(state: GameState, data: GameData, item: Item) -> dict[str, int]:
     """For an item bought, given or made: it counts as the last step when it lifts the character's place."""
     if item.kind not in ("weapon", "armour"):
         return {}
-    better = _steps_met(data, item.kind, number(state, data, item)) > place(state, data, item.kind)
+    better = _steps_met(data, item.kind, base_number(state, data, item)) > place(state, data, item.kind)
     return {"step": state.steps} if better else {}
 
 
