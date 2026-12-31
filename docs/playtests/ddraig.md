@@ -898,6 +898,46 @@ The eel still had its tail wedged in the crack. It was already drawing back for 
 
 The fresh casting had left two empowered swings on the axe. Ddraig could use one to split the eel’s head (Vigor +3), tuck his leg behind Sorrel’s shield and brace (Vigor +3), or risk a bite trying to scramble back upstairs (Agility +3).
 
+## Turn 30 · One boot
+
+**Player**
+
+Split the ledge eel’s head with the empowered axe
+
+**Narrator**
+
+Ddraig tucked his bitten leg under him. The eel came up over the lip of the ledge after it, mouth wide enough for him to see the second row of teeth.
+
+He put both hands on the axe and brought it straight down.
+
+***Vigor check: 14 + 4 = 18, needed 13: success (Conjured axe +1)***
+
+The blade split the eel’s skull between the eyes. Its lower jaw slapped flat against the rock and a handful of little white teeth skittered past Ddraig’s knee.
+
+For a moment he had to lean on the axe to keep the head pinned. The rest of the eel was still thrashing about below them. Then its tail came free of the crack and the weight of it pulled the whole carcass off the ledge.
+
+Sorrel let go of his belt. Ddraig sat down hard.
+
+“Sorry,” she said. “I thought you were holding yourself up.”
+
+So had he.
+
+He eased his leg out in front of him. Blood had soaked through the leather around the tooth holes. When he flexed his ankle, a thin red line ran down the side of his boot.
+
+Sorrel crouched beside him and started on the knot in his laces. Halfway through, she stopped.
+
+“Have you still got that tonic we found upstairs?”
+
+He could feel the little bottle against his hip.
+
+“Good. Because if I take this off and your foot swells up, you’re going home in one boot.”
+
+A pale moth landed on the toe of the other one. A few more fluttered up from under the shelf, quite safe now to come out and settle wherever they pleased.
+
+From where he sat, Ddraig could see all the way down to the first turn in the stairs. The water ran ankle deep there. Getting back to the cellar meant an uphill walk against it.
+
+He could drink the tonic while Sorrel eased his boot off (no roll), keep it for later and let her examine the bite (no roll), or stay seated and check the ledge for anything the eels had dragged up here (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
