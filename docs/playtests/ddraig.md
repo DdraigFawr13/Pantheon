@@ -828,13 +828,15 @@ He crouched beside her. Sure enough, a blunt grey snout still poked out between 
 
 Neither had looked up at them yet.
 
-From where he crouched, Ddraig could see a few inches into the gap under his boots. A little light would show him how far the second eel could reach.
+Sorrel pointed at the moths under the lip of the ledge, then raised the rim of her shield until it almost touched them. One good scrape would send the whole lot flying out over the steps. If both eels went after them, Ddraig would have a clear shot.
 
-His Ledger listed a use for Inventive Formula outside a fight. Once a day he could light the tip of anything he held. He’d get a minute of candlelight, less if he let go. He could lower the butt of his spear into the gap, though the eel might see the light too.
+He shifted his grip on the spear. The blue edge still had two strikes left. If he needed a shorter weapon in the cramped space, his Talent, Inventive Formula, let him cast Conjure Weapon and Mana Blade together. An axe would come into his hand already sharp with magic. He’d pay for both spells, but he could do it in the time it took to cast one.
 
-He could thrust at the exposed eel’s neck (no roll), light the butt of his spear and look under the ledge (no roll), or slip back upstairs to the flooded cellar (no roll).
+He could thrust at the exposed eel’s neck (no roll), nod to Sorrel to flush the moths out (no roll), or slip back upstairs to the flooded cellar (no roll).
 
 ## Voice notes for Claude
+
+- **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
 
 - **Current affinity names.** Conjuring and Arcane give Spellwright. Keep the stronger pair’s name and add the lesser affinity as a suffix, as in Spellwright of Chains. Ddraig awakened Binding in the Millrace. The Water fragment is loot. Older dialogue preserves the previous wording. Use the current names going forward.
 
