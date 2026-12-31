@@ -806,7 +806,7 @@ From the shelf he’d have room to use the spear and solid footing if the eel lu
 
 ## Voice notes for Claude
 
-- **Current affinity names.** Conjuring and Arcane give Spellwright. Adding Water gives Tideforger. Older dialogue preserves the previous wording. Use the current names going forward.
+- **Current affinity names.** Conjuring and Arcane give Spellwright. Keep the stronger pair’s name and add the lesser affinity as a suffix, as in Spellwright of Water. Older dialogue preserves the previous wording. Use the current names going forward.
 
 - **Follow the weapon.** In turn 25 the player picked Swimmer. A Triumph sent a second hit to Torn-ear. Show the return stroke so the reader can follow both hits from one activation. The old roll kept its dagger modifier. Follow the current Gear panel for future attacks.
 
