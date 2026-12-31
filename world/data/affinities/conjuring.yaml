@@ -30,8 +30,6 @@ mixes:   # With each affinity before it.
   poison: Venomsmith
   sand: Dune Architect
   illusion: Counterfeiter
-trios:
-  - [[tide, arcane, conjuring], Tideforger]
 stat: intellect
 about: "Things made out of nothing. Let swords, shields and nets stand beside you, or make a new weapon for each attack."
 backlash: "The fingers go on shaping the air and will not stop."
