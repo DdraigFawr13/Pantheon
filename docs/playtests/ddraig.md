@@ -752,13 +752,13 @@ A thin blue line still ran along the spearhead. Ddraig turned it towards the lig
 
 They searched the cellar together. Sorrel kept her shield up while Ddraig lifted the rest of the sacking away with the spear. Underneath, copper coins lay wedged in the greasy hollow where the axle had once fitted. The other nests were empty. They found a healing tonic and a shard among the scraps.
 
-Water stirred in his Ledger. Ddraig read the new line twice.
+A third line appeared beneath Conjuring and Arcane in his Ledger.
 
-“Wand Maker of Rivers.”
+“Binding,” Ddraig read aloud. “That makes me a Spellwright of Chains.”
 
-“Still no wand?” Sorrel asked.
+Sorrel glanced at the spear. “Any better luck making chains than you had with wands?”
 
-He held up the spear. “Getting closer.”
+“I’ve had about three seconds, Sorrel.”
 
 On the far side of the gear they found another staircase. Water ran down it in a thin sheet, loud enough that Ddraig had to lean close to hear Sorrel.
 
@@ -806,7 +806,7 @@ From the shelf he’d have room to use the spear and solid footing if the eel lu
 
 ## Voice notes for Claude
 
-- **Current affinity names.** Conjuring and Arcane give Spellwright. Keep the stronger pair’s name and add the lesser affinity as a suffix, as in Spellwright of Water. Older dialogue preserves the previous wording. Use the current names going forward.
+- **Current affinity names.** Conjuring and Arcane give Spellwright. Keep the stronger pair’s name and add the lesser affinity as a suffix, as in Spellwright of Chains. Ddraig awakened Binding in the Millrace. The Water fragment is loot. Older dialogue preserves the previous wording. Use the current names going forward.
 
 - **Follow the weapon.** In turn 25 the player picked Swimmer. A Triumph sent a second hit to Torn-ear. Show the return stroke so the reader can follow both hits from one activation. The old roll kept its dagger modifier. Follow the current Gear panel for future attacks.
 
