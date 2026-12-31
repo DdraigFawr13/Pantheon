@@ -804,6 +804,32 @@ The eel was as thick as Ddraig’s thigh. When it settled back into the chute he
 
 From the shelf he’d have room to use the spear and solid footing if the eel lunged. He could take that ground with Sorrel (no roll), try to draw the eel up the steps into reach (no roll), or turn back while it was still feeding (no roll).
 
+## Turn 27 · Under the ledge
+
+**Player**
+
+Take the dry shelf with Sorrel
+
+**Narrator**
+
+Ddraig stepped out of the stream onto the dry ledge and gave Sorrel a hand up beside him. She let go as soon as both feet were on solid rock.
+
+They walked along the ledge until they were directly above the eel. From here Ddraig could see why it had picked that particular step.
+
+Dozens of little white moths clung to the underside of the ledge. Every so often a few broke loose and flew out over the water. The eel had only to lift its head to catch one.
+
+A second set of jaws snapped shut so close to his boots that he felt the spray on his shins.
+
+Ddraig drew back. Sorrel caught his sleeve and leaned in close to his ear.
+
+“There's another one right under us. I saw it come out from under the ledge.”
+
+He crouched beside her. Sure enough, a blunt grey snout still poked out between the rock and the water. The rest of that eel was hidden. The first lay fully exposed a spear’s length away, facing down the stairs.
+
+Neither had looked up at them yet.
+
+He could thrust at the exposed eel’s neck (no roll), use his daily gift to hold the moths hovering over the stream as bait (no roll), or slip back upstairs to the flooded cellar (no roll).
+
 ## Voice notes for Claude
 
 - **Current affinity names.** Conjuring and Arcane give Spellwright. Keep the stronger pair’s name and add the lesser affinity as a suffix, as in Spellwright of Chains. Ddraig awakened Binding in the Millrace. The Water fragment is loot. Older dialogue preserves the previous wording. Use the current names going forward.
