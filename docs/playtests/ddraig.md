@@ -870,6 +870,34 @@ The wounded eel had wedged its tail into a crack in the step. It drew its body b
 
 The axe had one empowered swing left. He could chop down at the wounded eel before it lunged (Vigor +3), brace against the pull with Sorrel’s help (Vigor +3), or spend more stamina to cast Mana Blade through the lower eel’s guard and leave his ankle exposed (Intellect +5).
 
+## Turn 29 · The lower step
+
+**Player**
+
+Cast Mana Blade through the lower eel’s guard
+
+**Narrator**
+
+The lower eel had tucked its head against the face of a step. Ddraig could see the tip of its snout through the bubbles, but the angle was terrible. An ordinary swing would bury the axe in the stone.
+
+He cast Mana Blade again. The blue edge extended past the curve of the axe, just far enough to reach under the lip of the step.
+
+***Intellect check: 16 + 5 = 21, needed 13: triumph***
+
+The axe head stopped against the stair. The magic cut clean through the lower eel’s skull. Its body rolled over in the current, white belly up.
+
+Then the wounded eel got him.
+
+Its teeth sank through his boot into the meat of his calf. Ddraig hit the ledge on one knee. Sorrel hauled on his belt so hard the buckle cut into his stomach, and for a horrible second he could feel his skin tearing as the eel pulled the other way.
+
+It lost its grip first.
+
+“Get your foot back!” Sorrel shouted.
+
+The eel still had its tail wedged in the crack. It was already drawing back for another lunge.
+
+The fresh casting had left two empowered swings on the axe. Ddraig could use one to split the eel’s head (Vigor +3), tuck his leg behind Sorrel’s shield and brace (Vigor +3), or risk a bite trying to scramble back upstairs (Agility +3).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
