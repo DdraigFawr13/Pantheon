@@ -878,6 +878,15 @@ def _with_stat(use: Use, made: Card) -> Card:
 
 
 def _stat_words(use: Use) -> str:
+    if use.skill.id in ("mana_blade", "conjure_weapon"):
+        from pantheon.engine import weapon_magic
+
+        part = "weapon" if use.skill.id == "conjure_weapon" else "edge"
+        return (
+            f"Vigor for force or Agility for precision, including the first swing. "
+            f"Your {use.state.stats['intellect']} Intellect adds {weapon_magic.quality(use.state)} "
+            f"to the {part} damage shown. Gain 1 at 35 and every 15 after, up to +8."
+        )
     of = use.data.affinity_rules.stat_of
     mine = {a: of[a] for a in use.skill.affinities if a in of}
     if not mine or use.stat is None:
@@ -887,6 +896,8 @@ def _stat_words(use: Use) -> str:
     if len(set(mine.values())) > 1:
         each = listed([f"{stat.capitalize()} for {names[a]}" for a, stat in mine.items()])
         return f"{now} This skill uses the higher of two stats: {each}."
+    if set(mine) & {"arcane", "conjuring"}:
+        return f"{now} Weapon attacks with Conjure Weapon or Mana Blade use Vigor or Agility."
     return f"{now} All {listed(list(names.values()))} skills use it."
 
 
@@ -980,7 +991,9 @@ def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = No
     if skill.id == "conjure_weapon":
         state = state.model_copy(update={"conjured": "spear", "edge_attacks": 0})
     acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
-    if stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
+    if skill.id in ("conjure_weapon", "mana_blade"):
+        stat = rolled_stat(state, data, skill.id, stat or "", "attack")
+    elif stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
         stat = rolled_stat(state, data, skill.id, "")
     return Use(state, data, skill, acts, stat)
 

@@ -484,7 +484,7 @@ def _heeds(state: GameState, data: GameData, check: dict[str, Any], skill: Skill
             from pantheon.engine import weapon_magic
 
             said.append(
-                f"Mana Blade adds {weapon_magic.EDGE} damage per hit. Already included. "
+                f"Mana Blade adds {weapon_magic.edge(state)} damage per hit. Already included. "
                 f"Attacks left before this move: {state.edge_attacks}."
             )
     return said + own.warnings(state, data, move, skill, check.get("target"))

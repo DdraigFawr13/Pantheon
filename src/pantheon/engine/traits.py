@@ -101,10 +101,20 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     return own.price(state, data, skill, cost)
 
 
-def rolled_stat(state: GameState, data: GameData, skill: str | None, named: str) -> str:
+def rolled_stat(
+    state: GameState, data: GameData, skill: str | None, named: str, move: str | None = None
+) -> str:
     """The stat a check with this skill rolls: its affinity's own, as the stats' cards say, whatever stat the
     call names (MF11.S5b, D-236); a joined skill's better one. Any other check rolls the stat named, and so
     does every check on the class rules."""
+    # A weapon spell still needs a physical swing. Older moves supplied the affinity stat.
+    if move == _ATTACK and (
+        (skill or "").lower() in ("mana_blade", "conjure_weapon")
+        or (not skill and (state.conjured or state.edge_attacks))
+    ):
+        return (
+            named if named in ("vigor", "agility") else max(("vigor", "agility"), key=state.stats.__getitem__)
+        )
     used = skill_data(state, data, skill) if skill and affinity.on(state) else None
     stat_of = data.affinity_rules.stat_of
     own = [stat_of[a] for a in used.affinities if a in stat_of] if used is not None else []

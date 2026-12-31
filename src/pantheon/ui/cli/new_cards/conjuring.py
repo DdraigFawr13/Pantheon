@@ -84,7 +84,8 @@ def _conjure_weapon(use: Use) -> Card:
     from pantheon.engine import weapon_magic
 
     does.append(
-        f"Keep it after the attack (+{weapon_magic.HIT_BONUS} to hit, {weapon_magic.DAMAGE} extra damage). "
+        f"Keep it after the attack (+{weapon_magic.HIT_BONUS} to hit, "
+        f"{weapon_magic.damage(use.state)} extra damage). "
         "It replaces your weapon until you dismiss it, switch weapons, fall unconscious or rest fully. "
         "The special move applies only when you make it."
     )

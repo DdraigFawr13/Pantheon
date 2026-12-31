@@ -227,7 +227,8 @@ def beside(state: GameState, data: GameData, item: Item, *, new: bool = False) -
             "called": weapon_magic.name(state.conjured),
             "gives": {
                 "chance": weapon_magic.HIT_BONUS * STEP,
-                "damage": weapon_magic.DAMAGE + (weapon_magic.EDGE if state.edge_attacks else 0),
+                "damage": weapon_magic.damage(state)
+                + (weapon_magic.edge(state) if state.edge_attacks else 0),
             },
         }
     return {"gives": gives(state, data, item, "" if new else None), "in_use": used}

@@ -56,3 +56,11 @@ node .claude/master/sync.mjs --check
 ```
 
 On a disposable campaign, grant two daggers, salvage and stairglass. At 375 px width, preview a stamina enchantment and check the price and charges without sending. Confirm once and verify a single receipt, unchanged story turn, changed screen version and persisted stats. Switch to the plain copy and back. Spend a charge while tired, reload, then rest fully. In a fight, confirm that equipment changes are unavailable. Prepare a tonic, check that nothing was sent, change the draft and try again. The edited draft must survive.
+
+## Conjured weapon quality and Mana Blade
+
+Choose Vigor to drive a blow home or Agility to place it precisely. Both skills use the physical technique even on their first attack. Preparing magic outside combat still uses the affinity stat.
+
+A conjured weapon starts at +1 to hit and 6 damage. Mana Blade adds 3 damage per hit for the next two attacks after a successful activation. At 35 Intellect, each gains 1 damage. Each further 15 Intellect adds another 1, up to +8 each. Current Intellect determines quality. This bonus leaves accuracy and duration unchanged. A weapon with an edge already active benefits from both. Reapplying the edge refreshes its duration and never stacks a second edge.
+
+Check with `pytest tests/engine/test_weapon_magic.py tests/test_skill_cards.py tests/test_clear_cards_d266.py tests/test_story_words_d236.py`. Change only Intellect and compare the modifier, damage preview and actual hit. A change to another affinity spell's roll is a regression.

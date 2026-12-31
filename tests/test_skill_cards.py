@@ -53,7 +53,9 @@ def use(sim: Simulation, skill: str | None, outcome: Outcome | None, move: str =
     """The move made at this result, on the stat its skill rolls or on `stat`."""
     row = skill_data(sim.state, DATA, skill)
     how = move or FORM_MOVES[str(row.form)]  # type: ignore[union-attr]
-    resolve_exchange(sim, how, "f1", outcome, row, stat=stat or rolled_stat(sim.state, DATA, skill, "vigor"))
+    resolve_exchange(
+        sim, how, "f1", outcome, row, stat=stat or rolled_stat(sim.state, DATA, skill, "vigor", how)
+    )
 
 
 def lost_hp(sim: Simulation, since: int) -> int:
@@ -340,7 +342,7 @@ def test_d211_a_card_written_whole_is_the_one_a_fight_shows(uncounted: None) -> 
         if ROWS[skill].form == "shape":  # For life outside fights.
             continue
         sim = facing(skill)
-        rolls = rolled_stat(sim.state, DATA, skill, "vigor")  # What `_choice` rolls.
+        rolls = rolled_stat(sim.state, DATA, skill, "vigor", FORM_MOVES[str(ROWS[skill].form)])
         there = skill_cards.rule_card(sim.state, DATA, ROWS[skill], rolls)
         card = _choice(sim, FORM_MOVES[str(ROWS[skill].form)], skill)
         assert set(there["does"]) <= set(card["does"]), skill

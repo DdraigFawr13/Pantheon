@@ -71,10 +71,8 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
     if item.kind == "weapon" and state.conjured:
         from pantheon.engine import weapon_magic
 
-        return [
-            f"In hand now: {weapon_magic.describe(state.conjured, state.edge_attacks)}. "
-            "Equipping this ends the conjuration and its edge."
-        ]
+        held = weapon_magic.describe(state.conjured, state.edge_attacks, weapon_magic.quality(state))
+        return [f"In hand now: {held}. Equipping this ends the conjuration and its edge."]
     if item.kind not in ("weapon", "armour") or in_use == item.id:
         return []
     worn = data.item_of(in_use or "")

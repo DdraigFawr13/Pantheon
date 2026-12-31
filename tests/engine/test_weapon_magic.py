@@ -37,7 +37,7 @@ def test_eng12_attack_follow_through_and_technique(force: Any) -> None:
     assert s.conjured == "spear" and foe_hp.weapon(s, DATA) == 6
     assert ("Conjured spear", STEP) in bonuses(s, DATA, "agility", None, "attack")
     assert rolled_stat(s, DATA, None, "agility") == "agility"
-    assert rolled_stat(s, DATA, "mana_blade", "agility") == "intellect"
+    assert rolled_stat(s, DATA, "mana_blade", "agility", "attack") == "agility"
     move(sim, move="attack", skill="mana_blade", target="f1")
     assert s.edge_attacks == 2
     for left in (1, 0):
@@ -117,7 +117,38 @@ def test_eng12_new_spear_replaces_weapon_before_damage_and_replays(force: Any) -
     force(Outcome.SUCCESS)
     events = move(sim, move="attack", skill="conjure_weapon", target="f1", choice="spear")["events"]
     hit = next(p for k, p in events if k == "foe_hit")
-    assert hit["damage"] == s.stats["intellect"] + foe_hp.for_level(s, DATA) + 6
+    assert hit["damage"] == max(s.stats["agility"], s.stats["vigor"]) + foe_hp.for_level(s, DATA) + 6
     restored = replay(events, start=before)
     assert restored.conjured == "spear" and restored.edge_attacks == 0
     assert restored.equipped == s.equipped and restored.mana == s.mana
+
+
+def test_eng12_intellect_improves_damage_only(force: Any) -> None:
+    from pantheon.engine.tools import check_preview, own_stat
+    from pantheon.ui.cli.foe_lines import promise
+
+    force(Outcome.SUCCESS)
+    sim = facing(*SKILLS, hits=100)
+    s = sim.state
+    s.stats.update(vigor=18, agility=20, intellect=39)
+    for action, stat in [
+        (dict(skill="conjure_weapon", choice="spear", stat="agility"), "agility"),
+        (dict(skill="mana_blade", stat="vigor"), "vigor"),
+        (dict(stat="intellect"), "agility"),
+    ]:
+        check = dict(move="attack", target="f1", **action)
+        assert own_stat(s, DATA, check)["stat"] == stat
+        chance = check_preview(s, DATA, check).chance
+        s.stats["intellect"] = 200
+        assert check_preview(s, DATA, check).chance == chance
+        s.stats["intellect"] = 39
+        expected = promise(s, sim.rules, check)
+        events = move(sim, **check)["events"]
+        assert next(p["stat"] for k, p in events if k == "check_resolved") == stat
+        damage = next(p["damage"] for k, p in events if k == "foe_hit")
+        if expected.short:
+            assert expected.short == f"{damage} damage"
+        assert damage == s.stats[stat] + foe_hp.for_level(s, DATA) + 7 + (4 if "skill" not in check else 0)
+    assert foe_hp.weapon(s, DATA) == 11
+    s.stats["intellect"] = 999
+    assert foe_hp.weapon(s, DATA) == 25

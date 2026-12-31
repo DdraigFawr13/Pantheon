@@ -112,11 +112,11 @@ def _parts(state: GameState, data: GameData, stat: str, armed: bool) -> str:
         from pantheon.engine import weapon_magic
 
         if state.conjured:
-            said.append(f"{weapon_magic.name(state.conjured)} {weapon_magic.DAMAGE}")
+            said.append(f"{weapon_magic.name(state.conjured)} {weapon_magic.damage(state)}")
         elif worn and (base := gear.number(state, data, worn)):
             said.append(f"{gear.called(state, worn)} {base}")
         if state.edge_attacks:
-            said.append(f"Mana Blade {weapon_magic.EDGE}")
+            said.append(f"Mana Blade {weapon_magic.edge(state)}")
     step = f"Level {state.level}" if state.level else f"Renown {state.renown}"
     if grown := foe_hp.for_level(state, data):
         said.append(f"{grown} for {step}")

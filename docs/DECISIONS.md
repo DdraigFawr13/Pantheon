@@ -3015,3 +3015,9 @@ The companion row previews Call Them Back at one hit or down. Use the current pr
 - **Status.** Assumed balance values for the requested equipment system. See [rules and verification](specs/equipment.md).
 - **Progression.** Five stars, up to Tier 8, one replaceable rune per ordinary piece. Higher tiers come from tempering or scaled drops. Existing Oath and keepsake rules stay separate.
 - **Compatibility.** Store work per copy alongside the old counts. Preserve recorded outcomes. Apply D-306's +1 to hit as a full d20 step on future rolls. Upgrades alone cannot remove the last three points of an incoming blow.
+
+## D-308 · Aim and weapon magic
+
+- **Status.** Physical accuracy requested by the player. Damage scaling and legacy fallback assumed. This supersedes the activation rule in D-306 for attacks with these two skills.
+- **Attack.** Name Vigor for force or Agility for precision, including the first strike with Conjure Weapon or Mana Blade. When an older attack supplies a mental stat, use the stronger physical stat, with Vigor on a tie. Field preparation and other affinity spells keep their usual stat.
+- **Quality.** At 35 Intellect and every 15 thereafter through 140, add one damage to a conjured weapon and one to an active Mana Blade edge. The current stat determines both. The weapon's fixed +1 accuracy is independent of Intellect. Preserve resolved attacks and charges. Show current modifiers on interactive choices even when the prose was saved before a rules change.

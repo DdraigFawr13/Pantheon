@@ -347,7 +347,10 @@ _CHALLENGE = (  # An anchor of its own: narrators gave a town's ordinary gate Ti
 )
 
 
-_STAT = "With a skill of an affinity the engine rolls that affinity's own stat, whatever stands here."
+_STAT = (
+    "Use vigor for powerful or agility for precise weapon attacks, including mana_blade and conjure_weapon. "
+    "Other affinity skills use their affinity stat."
+)
 
 
 class RequestCheck(_Warned, _Paid):
@@ -1718,7 +1721,7 @@ class SetTrial(_Args):
 
 def _on_own_stat[A: (FightMove, Cast, RequestCheck)](state: GameState, data: GameData, args: A) -> A:
     """The call on the stat it rolls (`traits.rolled_stat`)."""
-    stat = rolled_stat(state, data, args.skill, args.stat)
+    stat = rolled_stat(state, data, args.skill, args.stat, args.move if isinstance(args, FightMove) else None)
     return args if stat == args.stat else args.model_copy(update={"stat": stat})
 
 
@@ -1726,7 +1729,7 @@ def own_stat(state: GameState, data: GameData, check: dict[str, Any]) -> dict[st
     """The same for a check as a dict, such as one an older save holds."""
     if "stat" not in check:
         return check
-    return {**check, "stat": rolled_stat(state, data, check.get("skill"), check["stat"])}
+    return {**check, "stat": rolled_stat(state, data, check.get("skill"), check["stat"], check.get("move"))}
 
 
 def _named_bonuses(
@@ -5235,7 +5238,9 @@ def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
     skill_growth.did_outside(sim, skill, offers.OTHER, args.target)
     said = f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."
     if skill.id in ("conjure_weapon", "mana_blade") and (sim.state.conjured or sim.state.edge_attacks):
-        said += " " + weapon_magic.describe(sim.state.conjured, sim.state.edge_attacks)
+        said += " " + weapon_magic.describe(
+            sim.state.conjured, sim.state.edge_attacks, weapon_magic.quality(sim.state)
+        )
     if args.lasts:
         said = f"{said} {lasting.all_day(sim, offers.OTHER, skill.id, args.target)}"
     return {"summary": said}

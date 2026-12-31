@@ -862,7 +862,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         while (node.nodeType === 3 && i < list.length && node.data.includes(`(${list[i].mark})`)) {
           const o = list[i++], at = node.data.indexOf(`(${o.mark})`), rest = node.splitText(at);
           node = rest.splitText(o.mark.length + 2); rest.remove();
-          const b = el("button", "mark", `(${o.mark})`); b.type = "button"; b.setAttribute("aria-expanded", "false");
+          const b = el("button", "mark", `(${o.sum || o.mark})`); b.type = "button"; b.setAttribute("aria-expanded", "false");
           b.addEventListener("click", () => {
             const was = oddsOpen && oddsOpen.b === b;
             if (oddsOpen) { oddsOpen.box.remove(); oddsOpen.b.setAttribute("aria-expanded", "false"); oddsOpen = null; }

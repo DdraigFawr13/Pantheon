@@ -343,7 +343,11 @@ def _paired_spell(sim: Simulation, second: str, target: str | None, outcome: Out
             words.append(f"No foe remains in reach for {row.name}.")
         if second == "mana_blade" and (sim.state.conjured or "weapon" in sim.state.equipped):
             weapon_magic.ready(sim, sim.state.conjured, weapon_magic.DURATION)
-            words.append(weapon_magic.describe(sim.state.conjured, sim.state.edge_attacks))
+            words.append(
+                weapon_magic.describe(
+                    sim.state.conjured, sim.state.edge_attacks, weapon_magic.quality(sim.state)
+                )
+            )
         return words
 
 

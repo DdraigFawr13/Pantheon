@@ -636,7 +636,7 @@ def sheet(state: GameState, world: World) -> Panel:
     if state.conjured or state.edge_attacks:
         from pantheon.engine import weapon_magic
 
-        lines.append(weapon_magic.describe(state.conjured, state.edge_attacks))
+        lines.append(weapon_magic.describe(state.conjured, state.edge_attacks, weapon_magic.quality(state)))
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
@@ -1628,7 +1628,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 from pantheon.engine import weapon_magic
 
                 lines.append(
-                    weapon_magic.describe(p["shape"], p["attacks"])
+                    weapon_magic.describe(p["shape"], p["attacks"], p.get("quality", 0))
                     if p["shape"] or p["attacks"]
                     else "Weapon magic ended"
                 )

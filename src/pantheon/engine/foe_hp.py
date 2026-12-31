@@ -41,9 +41,9 @@ def for_level(state: GameState, data: GameData) -> int:
 def weapon(state: GameState, data: GameData) -> int:
     """What the weapon in hand adds to a hit, an Oath's growth with it."""
     held = data.item_of(state.equipped.get("weapon", ""))
-    edge = weapon_magic.EDGE if state.edge_attacks else 0
+    edge = weapon_magic.edge(state) if state.edge_attacks else 0
     if state.conjured:
-        return weapon_magic.DAMAGE + edge
+        return weapon_magic.damage(state) + edge
     return gear.number(state, data, held) + edge if held is not None else 0
 
 
