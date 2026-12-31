@@ -1098,6 +1098,48 @@ From here he could make out a smudge of ink. To read it he’d have to step with
 
 He could go closer (no roll), ask the man to slide the book across the floor (no roll), or ask what Kit had carried (no roll).
 
+## Turn 36 · The salvage crew
+
+**Player**
+
+Ask him to slide the book across the floor
+
+**Narrator**
+
+“Slide it over to me, would you? There’s more light here.”
+
+The man folded the cover back to keep his place and pushed the book across the flagstones. It stopped against Ddraig’s boot. He crouched to read it, keeping an eye on the man’s hands.
+
+At the top of the page someone had written *Salvage crew, Cistern Hall*. Below it were six names in the same square hand.
+
+“Which one’s you?”
+
+“Benn Vale. I ran the crew. We were pulling copper pipe out of the water down here.”
+
+Ddraig found Kit Vale on the very next line.
+
+“Kit took this book up with the copper?”
+
+“Aye. The next lad down brought it back. I’d just put it in my coat when the water came in.”
+
+Benn touched the breast of his coat.
+
+“I got as far as this step. I remember trying to get my head up high enough to breathe.”
+
+Ddraig glanced up at the white line the flood had left on the pillars. Even standing on the landing, he couldn’t have reached it with his fingertips.
+
+The Stair sometimes kept the people who drowned in it. Here was one of them, still waiting to hear whether his son had got out.
+
+Ddraig tilted the page towards the lamp. The ink had run where the clerk had signed for the copper. Two smaller words beneath the signature were perfectly legible.
+
+*Kit paid.*
+
+Ddraig had written those words beside a hundred names. A porter had to collect his money in person at the surface.
+
+“Did he make it?” Benn asked.
+
+Ddraig could tell him Kit had made it out and explain how he knew (no roll), bring the page over and show him the words (no roll), or ask Sorrel to come out with the lamp so Benn could see for himself (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
