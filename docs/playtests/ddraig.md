@@ -1032,6 +1032,36 @@ With the nearest link he could slip over the lower peg, about two inches. There�
 
 He could hook the spare chain and cross with Sorrel (no roll), follow the wall walk instead (no roll), or cross as it stood and leave the gate easy to drop behind them (Agility +3).
 
+## Turn 34 · The reader on the landing
+
+**Player**
+
+Hook the spare chain and cross with Sorrel
+
+**Narrator**
+
+Ddraig slipped a link over the lower peg and pulled up hard on the chain with both hands. The peg held.
+
+Sorrel went through first. Halfway across the bridge she glanced back at him.
+
+“Did you duck too?”
+
+He had, by a good foot.
+
+There was barely room to walk single file between the pillars. For the rest of the crossing Ddraig kept his eyes on the heels of Sorrel’s boots. Every so often a drop of water fell from her pack, and for three or four steps he could hear it strike the stone again and again all the way down the hall.
+
+At the far end they stepped out onto a broad landing. A man sat on the top step of the next flight down, his back to them, a little book open on his knee.
+
+Ddraig knew the ruling on those pages. He’d spent whole mornings copying out the same three columns. Names, loads carried, pay due.
+
+The man ran a finger down the first column. At the bottom of the page he licked his thumb to turn it.
+
+Through the hole in his cheek, Ddraig saw the tip of his tongue.
+
+Sorrel took a step back against him. The man had a hatchet tucked through his belt, well within reach.
+
+Ddraig could ask whose name he was looking for (no roll), watch quietly from behind the pillar (no roll), or try to take the hatchet before he turned (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
