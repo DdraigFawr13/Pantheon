@@ -1,6 +1,6 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–25
+Open campaign · ChatGPT Table · Turns 1–26
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
@@ -766,7 +766,47 @@ On the far side of the gear they found another staircase. Water ran down it in a
 
 They could take their haul back to the crew (no roll), talk about going into business together as Rifters (no roll), or risk the wet stairs down to the next floor (no roll).
 
+## Turn 26 · The Weeping Steps
+
+**Player**
+
+Take the stairs down to the next floor
+
+**Narrator**
+
+“Come on, then,” Ddraig said. “You can be first down the next one.”
+
+Sorrel got three steps ahead of him before she turned round.
+
+“If I shout, will you hear me?”
+
+He caught the last two words. She must have seen it in his face, because she came back up and took his free hand.
+
+“Like we do when we’re carrying a load together.” She squeezed once. “Stop.” Twice. “Put it down.”
+
+“What am I putting down?”
+
+“Me, most likely.”
+
+They went down the Weeping Steps together.
+
+The light from the Millrace dwindled behind them. Ddraig could still see the white froth where the water spilled over each step, but he had to feel for the stone underneath with the butt of his spear. In places the current had worn the middle of the stair into a smooth, deep chute.
+
+Halfway down, Sorrel squeezed his hand.
+
+A shelf of rock ran along the wall to their right. Here at the upper end it was level with their feet. Farther down, as the stairs continued to fall away, it made a dry platform high enough to stand on and look down into the chute.
+
+Sorrel pointed at a grey length of something caught across the steps below them. Water poured over it in a little curtain.
+
+Then the curtain parted. A broad, flat head lifted into the air, jaws working, and snapped a pale moth out of the dark.
+
+The eel was as thick as Ddraig’s thigh. When it settled back into the chute he could barely tell it from the wet stone, even knowing where to look.
+
+From the shelf he’d have room to use the spear and solid footing if the eel lunged. He could take that ground with Sorrel (no roll), try to draw the eel up the steps into reach (no roll), or turn back while it was still feeding (no roll).
+
 ## Voice notes for Claude
+
+- **Current affinity names.** Conjuring and Arcane give Spellwright. Adding Water gives Tideforger. Older dialogue preserves the previous wording. Use the current names going forward.
 
 - **Follow the weapon.** In turn 25 the player picked Swimmer. A Triumph sent a second hit to Torn-ear. Show the return stroke so the reader can follow both hits from one activation. The old roll kept its dagger modifier. Follow the current Gear panel for future attacks.
 
