@@ -57,6 +57,16 @@ class Summary:
 
 
 @dataclass(frozen=True)
+class StoryNote:
+    """What the player told the narrator about the telling, outside play (D-291). `n` counts from 1."""
+
+    n: int
+    turn: int
+    text: str
+    followed: bool
+
+
+@dataclass(frozen=True)
 class TurnRecord:
     turn: int
     player_input: str
@@ -96,6 +106,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS summary_span ON summary (timeline_id, level, s
 CREATE TABLE IF NOT EXISTS rng_checkpoint (
     timeline_id TEXT NOT NULL REFERENCES timeline(id), turn INTEGER NOT NULL, stream TEXT NOT NULL,
     state TEXT NOT NULL, PRIMARY KEY (timeline_id, turn, stream)
+);
+CREATE TABLE IF NOT EXISTS story_note (
+    timeline_id TEXT NOT NULL REFERENCES timeline(id), n INTEGER NOT NULL, turn INTEGER NOT NULL,
+    text TEXT NOT NULL, followed INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (timeline_id, n), UNIQUE (timeline_id, turn, text)
 );
 """
 
@@ -176,6 +191,7 @@ _FORK_COPIES = (  # Fixed names, never input: table, columns, and the column tha
     ("turn", "turn, player_input, narration, is_fallback, tokens_in, tokens_cached, tokens_out", "turn"),
     ("summary", "level, span_start, span_end, text", "span_end"),
     ("rng_checkpoint", "turn, stream, state", "turn"),
+    ("story_note", "n, turn, text, followed", "turn"),
 )
 # One step per schema version. Each runs in one transaction, so a failure leaves the save as it was (ENG-10).
 UPGRADES: dict[int, Callable[[sqlite3.Connection], None]] = {
@@ -614,6 +630,31 @@ class Database:
             (timeline_id,),
         ).fetchall()
         return [Summary(r[0], int(r[1]), int(r[2]), r[3]) for r in rows]
+
+    def story_notes(self, timeline_id: str) -> list[StoryNote]:
+        """Every note of a timeline, oldest first. They are no events: nothing in the game reads them."""
+        rows = self.conn.execute(
+            "SELECT n, turn, text, followed FROM story_note WHERE timeline_id = ? ORDER BY n", (timeline_id,)
+        ).fetchall()
+        return [StoryNote(int(r[0]), int(r[1]), str(r[2]), bool(r[3])) for r in rows]
+
+    def add_story_note(self, timeline_id: str, turn: int, text: str) -> None:
+        """Keep a note. The same words on the same turn, as when a message arrives twice, are kept once."""
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO story_note (timeline_id, n, turn, text)"
+                " SELECT ?, COALESCE(MAX(n), 0) + 1, ?, ? FROM story_note WHERE timeline_id = ?",
+                (timeline_id, turn, text, timeline_id),
+            )
+
+    def follow_story_note(self, timeline_id: str, n: int, followed: bool) -> bool:
+        """Whether the narrator keeps to a note from now on. False when there is no such note."""
+        with self.conn:
+            done = self.conn.execute(
+                "UPDATE story_note SET followed = ? WHERE timeline_id = ? AND n = ?",
+                (int(followed), timeline_id, n),
+            )
+        return done.rowcount == 1
 
     def turn_rows(self, timeline_id: str, first: int, last: int) -> list[tuple[int, str, str]]:
         """Turns `first` to `last` as (turn, player_input, narration), as the narrator reads them."""

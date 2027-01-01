@@ -2799,6 +2799,14 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** (1) The screen's version counts dropped turns while a preview waits, so an old tab can't roll a preview that was closed and opened again. (2) A foe's row on the fight page says what its state opens up now: a follow-up skill with its price, an attack that gets through a block, or the best bonus for talking it down. The bonus is the number the roll gets (+2, D-259), where the branch said +10. The engine must allow the move, and the choice stays with the player.
 - **Left for MF21.S2:** the Compass. Its practice tips hold the same +10 and must use `checks.adds`.
 
+## D-291 Story notes stay with the save
+
+- **Status:** Assumed (from ChatGPT's branch, changed by MF21.S1b, D-309; that notes persist is the owner's word, 2027-01-01).
+- **Decision:** Under the scene the player can write the narrator a note about the telling. It takes no turn and changes no rule. Notes are kept in the save's own database (table `story_note`), not as events and no longer in a file beside it, so the export, the `saves` branch and every copy of the save hold them, and a rewound story keeps those up to that turn. Every note reaches the narrator and is followed until it is stopped: it is printed once a sitting and then named (MF17.S3). An unfinished note stays on the device until the save holds it.
+- **Assumed:** at most 20 notes are followed at once, of up to 1,000 characters each. One more is refused with a reason, so none drops out unseen. A new character starts with none.
+- **Changed from ChatGPT's entry:** there, notes never left the machine, and only the last three from five turns were read. The `saves` branch is public on GitHub, and a run kept there takes its notes along, as it does the player's moves.
+- **Notes from ChatGPT's version** (its file `<save>.story-notes.db`, table `feedback`) fit row by row: timeline, turn, text, in `rowid` order. MF21.S7 brings them over.
+
 ## D-294 A scene cut off before its changes were recorded
 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
@@ -2836,4 +2844,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** most of the work is sound, but 229 files with no PR can't be reviewed in one go, and parts were built twice.
 - **S1 as built** (2027-01-01, `RULES_VERSION` 2026.12.245, since the branch used 243 and 244; own tests in `tests/test_safety_d309.py`): D-274, D-276, D-294, D-295, D-301, D-303 and D-305 above, as far as they say. Also: a Triumph's extra hit, damage carried on by Carry Through and the second target of a split attack are each named on the fight page, an ally's row shows the price of Call Them Back before the last hit falls, and Mana Blade's card says that the mana comes back on any hit, also through a block. F20 and finding 9 of the second report are fixed. No roll, reward or price changes.
 - **S1, old saves:** every save on the `saves` branch loads the same as before, also with its snapshots removed or broken.
+- **S1b as built** (2027-01-01, no rules change, so `RULES_VERSION` stays 2026.12.245; tests in `tests/test_story_notes_d291.py`): D-291 above. Findings 1, 2 and 3 of the second report were first shown on ChatGPT's version, then fixed, but for the list on the page. `session story-notes` lists, stops and follows notes meanwhile.
+- **S1b left:** the list of earlier notes on the page, each with its switch. It is a new control, so a mock-up goes to the owner first (MF21.S1c).
 - **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).

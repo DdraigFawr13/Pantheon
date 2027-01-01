@@ -236,6 +236,7 @@ from pantheon.ui.cli import (
     standing_text,
     start_picks,
     story_cards,
+    story_notes,
     talent_growth_cards,
     task_page,
     tier_cards,
@@ -1110,6 +1111,7 @@ class Session:
         told, _ = sitting.tell(lasting, extras=False)  # `prompt` has just listed what each skill can do.
         if told:
             self.console.print(escape("[Lasting material: " + "\n".join(told) + "]"))
+        self.tell_story_notes(sitting, tid)
         sitting.save()
 
     def brief(self, pending: Pending, run: Replay) -> None:
@@ -1132,6 +1134,7 @@ class Session:
         out(f"[Due: {escape(chr(10).join(told))}]")
         if left:
             out(escape(left_line(left)))
+        self.tell_story_notes(sitting, pending.timeline)
         sitting.save()
         out(escape(violence_line(state, self.config.violence)))
         if offered := offers_line(state, pending.player_input):
@@ -1148,6 +1151,23 @@ class Session:
             cap = self.config.max_input_tokens_per_turn
             out(escape(f"[over_budget: still over the {cap}-token cap after trimming; sent as it is.]"))
         self.next_step(pending, run, scribe=True)
+
+    def tell_story_notes(self, sitting: Sitting, tid: str) -> None:
+        """The player's notes on the telling that this narrator has not read yet (D-291)."""
+        told, left = sitting.tell(story_notes.lines(self.db.story_notes(tid)))
+        if told:
+            self.console.print(escape("\n" + "\n".join(told) + "]"))
+        if left:
+            self.console.print(escape(left_line(left)))
+
+    def story_notes(self, stop: int | None = None, follow: int | None = None) -> None:
+        """`session story-notes`: list them, or stop or follow one again. No turn passes."""
+        tid = self.timeline()
+        for n, on in ((stop, False), (follow, True)):
+            if n is not None and not self.db.follow_story_note(tid, n, on):
+                raise SessionError(f"There is no story note {n}.")
+        for line in story_notes.listed(self.db.story_notes(tid)):
+            self.console.print(line, markup=False, highlight=False, soft_wrap=True)
 
     def last_scenes(self, pending: Pending) -> list[str]:
         """The last scenes that stand, to say how they closed: the brief itself shows fewer (D-235)."""
@@ -1170,6 +1190,7 @@ class Session:
             turn=pending.turn,
             scenes=self.last_scenes(pending),
         )
+        rest = "\n".join((*story_notes.lines(self.db.story_notes(pending.timeline)), rest))
         return budget.fit(recent, layers, rest, self.config.max_input_tokens_per_turn)
 
     def tell_talent(self, pending: Pending, run: Replay) -> None:
@@ -3053,6 +3074,7 @@ class Session:
             "clocks": clocks,
             "story": phone.story_so_far(self.db.summaries(tid), scenes.owed_spans(self.db, tid)),
             "timeline": tid[:8],
+            "story_notes": story_notes.page_rows(self.db.story_notes(tid)),
             "branch": self.branch_label(tid),
             "turn": rows[-1][0] if rows else last,  # The scene on the page.
             "version": self.screen_version(tid, changes),
@@ -4044,6 +4066,11 @@ def add_parser(sub: Any) -> None:
     came.add_argument("folder", help="a folder of saves as text, one <run>.sql each")
     said = steps.add_parser("note", help="a question or a refusal on the page, which unlocks it (D-232)")
     said.add_argument("words")
+    told = steps.add_parser(
+        "story-notes", help="the player's notes on the telling; stop or follow one (D-291)"
+    )
+    told.add_argument("--stop", type=int, metavar="N")
+    told.add_argument("--follow", type=int, metavar="N")
     steps.add_parser("sheet", help="the character sheet")
     steps.add_parser("invented", help="skills invented in play, one skills.yaml line each, for a canon: PR")
     steps.add_parser("hooks", help="consequences that may come back")
@@ -4159,6 +4186,8 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
             session.abandon()
         case "fork":
             session.fork(args.turn)
+        case "story-notes":
+            session.story_notes(args.stop, args.follow)
         case "timelines":
             session.timelines()
         case "go":
