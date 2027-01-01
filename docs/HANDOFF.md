@@ -30,7 +30,7 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 2. **Skill designs and reworks start at `docs/specs/skill-design.md`** (D-253, built 2026-12-26 and merged with its PR, tools and docs only). Its `fight` command plays a design's paths. Left: time the first real design whole; practice ones took about 7 min 30 s against 13 min 30 s before.
 
 ## Open questions
-- **MF21.S6 waits only on S3 now:** the owner answered its veto list (S6a, 2027-01-01, merged with its PR; D-309 "S6a, the answers"): everything stays but three pair names, which become Storm Wizard, Veil Caller and Echo Caller, and the three pictures, which stay out. **Then S6b:** the older peoples' traits become real rules (D-309 "S6b"); open: do the three new peoples get one too?
+- **MF21.S6 waits only on S3 now:** the owner answered its veto list (S6a, 2027-01-01, merged with its PR; D-309 "S6a, the answers"): everything stays but three pair names, which become Storm Wizard, Veil Caller and Echo Caller, and the three pictures, which stay out. **Then S6b:** the older peoples' traits become real rules (D-309 "S6b"); the three new peoples get one each too; which ones is out as round `questions-people-traits-1`.
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
