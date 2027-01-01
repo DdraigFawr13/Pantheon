@@ -1178,6 +1178,52 @@ Benn shifted over to let him past. From the step below came a soft slap of water
 
 Ddraig could ask Benn how deep the water got (no roll), call Sorrel over to join him (no roll), or lean down alone to look under the landing (no roll).
 
+## Turn 38 · Benn’s map
+
+**Player**
+
+Call sorrel over and ask ben about what is below and see if we can get a layout of the dungeon
+
+**Narrator**
+
+“Sorrel, come have a look. Benn used to work down here.”
+
+She came round the pillar with the lamp. Benn squinted past her at the bridge.
+
+“Any more of you?”
+
+“Just us,” she said.
+
+“Benn, could you draw us a map?” Ddraig asked. “How far down have you been?”
+
+“As far as the chapel. Give me a bit of light.”
+
+He fished a stub of grease pencil from the spine of his tally book and turned to a blank page at the back.
+
+“Here’s the mill cellar, and here’s that long wet stair you came down.” He drew a square for the cistern and a line across it for the bridge. “We’re sitting here.”
+
+Sorrel held the lamp over the edge. The next three steps disappeared into black water.
+
+“Do we have to swim?”
+
+“Keep your left hand on the wall. The steps turn under this landing. You’ll feel the bottom all the way to the chapel.”
+
+He sketched two rows of pews and put a cross at the far end.
+
+“That’s the altar. We used to leave our boots on the step there. Only dry spot in the place.”
+
+Beyond it he drew a pair of wavering lines.
+
+“The lads who swam those tunnels called them the Undertow. Said they came out in a round pool at the bottom. I’d ask how they got back against the current before I tried it myself.”
+
+He tore the page out and handed it to Ddraig.
+
+“Who could we ask?” Sorrel said.
+
+Benn looked out across the reservoir. “Well, you’ve got me there.”
+
+Ddraig could ask Benn where his crew kept their ropes (no roll), have Sorrel light the submerged turn while he probed it with the axe (no roll), or rest on the landing before going any farther (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
