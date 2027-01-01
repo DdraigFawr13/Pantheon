@@ -687,6 +687,16 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .pastmore { justify-self: start; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
 .noted { color: var(--brass); font: 600 .92rem/1.45 var(--prose); }
 .loose { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+/* MF21.S1b (D-291): a note to the narrator about the telling. */
+.storynotes { border: 1px solid var(--line); border-radius: 10px; }
+.storynotes summary { min-height: 44px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; color: var(--brass); font: 600 1rem var(--display); }
+.storynotes summary span { color: var(--muted); font: .92rem var(--prose); }
+.storynotes form { padding: 0 14px 14px; display: grid; gap: 10px; grid-template-columns: 1fr auto; align-items: center; }
+.storynotes label, .storynotes output { color: var(--muted); font: .95rem/1.4 var(--prose); }
+.storynotes label, .storynotes textarea { grid-column: 1 / -1; }
+.storynotes textarea { width: 100%; padding: 10px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.45 var(--prose); }
+.storynotes button { min-height: 44px; padding: 0 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
+.storynotes button:disabled { opacity: .55; cursor: default; }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -719,6 +729,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   <div class="newturn" id="newturn" hidden></div>
   <section class="roll" id="roll" hidden aria-live="polite"></section>
   <section class="story" id="story" aria-live="polite"><p class="empty">The story appears here once the narrator writes the first scene. Open this page beside the Claude Code session that runs the game.</p></section>
+  <details class="storynotes" id="storyNotes" hidden>
+    <summary>Story notes <span id="storyNoteTurn"></span></summary>
+    <form id="storyNoteForm" autocomplete="off">
+      <label for="storyNoteText">Tell the narrator what worked, or what was hard to follow. The narrator follows it from then on. Sending a note takes no turn.</label>
+      <textarea id="storyNoteText" rows="3" maxlength="1000" placeholder="I couldn’t picture how the lever held the gate shut." aria-describedby="storyNoteCount"></textarea>
+      <output id="storyNoteCount" for="storyNoteText"></output>
+      <button id="storyNoteSend" type="submit" disabled>Send note</button>
+    </form>
+  </details>
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
   <section class="moment" id="awoke" hidden aria-label="A new affinity"></section>
@@ -1134,6 +1153,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
+    fillStoryNote(s);
     const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() || isNew(s) : !sameTurn, heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
@@ -2341,6 +2361,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const waiting = busy();
     document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
+    updateStoryNote();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
     st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
@@ -2383,6 +2404,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (screen.check_move) return CHECK_SAYS;
     const long = longWait(), saving = settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg);
     if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) return long ? "Your opening is still being written. It can take longer than a minute. This page updates by itself." : "The narrator is writing your opening. This page updates by itself when it is ready.";
+    if (sentMsg.startsWith("Pantheon feedback:")) return long ? "Your story note is still being saved. No turn passes." : "Saving your story note. No turn passes.";
     if (saving) return long ? "The narrator is still saving it. This page updates by itself, and no turn passes." : "The narrator is saving it. This page updates by itself, and no turn passes.";
     if (screen.blows) return long ? "The result is above. The story is still being written. This page updates by itself." : "The result is above. This page updates by itself when the story is ready.";
     return long ? "The story is still being written. Some scenes take longer than a minute. This page updates by itself." : "The narrator has it. This page updates by itself when the next turn is ready.";
@@ -2421,7 +2443,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     // What takes a turn says which turn it was sent from, so one that arrives twice is played once (D-262).
-    const fromTurn = screen && screen.created && /^Pantheon (move|week):/.test(message) ? `; turn: ${screen.turn}` : "";
+    const fromTurn = screen && screen.created && /^Pantheon (move|week|feedback):/.test(message) ? `; turn: ${screen.turn}` : "";
     // Saying yes to a story opens its first scene, so it is the next move for what goes along (MF11.S5d).
     const extra = /^Pantheon (move:|choose: offer story:yes$)/.test(message) ? alongItems(screen) : [];
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (own.length ? `; talent: ${own.join(" ")}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
@@ -2555,6 +2577,40 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const text = ownWords();
     if (!text || tooLong() > 0) return;
     send(`Pantheon move: ${text}`, null).then(() => { if (sentAt !== null) setOwn(""); });
+  });
+
+  // A half-typed story note is kept the same way, until the save holds the very words that were sent from `sent`,
+  // the turn. A new turn, a reload or a refusal leaves it alone (D-291).
+  const STORY_NOTE_KEY = "pantheon-story-note";
+  function storyDrafts() { try { return JSON.parse(localStorage.getItem(STORY_NOTE_KEY) || "{}") || {}; } catch { return {}; } }
+  function keepStoryNote(text, sent) {
+    if (!screenPath) return;
+    const all = storyDrafts();
+    if (text.trim()) all[screenPath] = { text, sent }; else delete all[screenPath];
+    try { localStorage.setItem(STORY_NOTE_KEY, JSON.stringify(all)); } catch {}
+  }
+  function fillStoryNote(s) {
+    const box = $("storyNotes"), input = $("storyNoteText");
+    box.hidden = !s.created || !s.turn;
+    $("storyNoteTurn").textContent = `Turn ${s.turn}`;
+    const kept = storyDrafts()[screenPath] || { text: "" };
+    const saved = (s.story_notes || []).some((x) => x.turn === kept.sent && x.text === kept.text.trim());
+    if (saved || !s.created) { keepStoryNote(""); input.value = ""; box.open = false; }
+    else if (input.value !== kept.text) input.value = kept.text;
+  }
+  function updateStoryNote() {
+    const input = $("storyNoteText"), sending = !!sentMsg && sentMsg.startsWith("Pantheon feedback:");
+    input.readOnly = sending;
+    $("storyNoteSend").disabled = busy() || sendState !== "available" || !input.value.trim();
+    $("storyNoteCount").textContent = `${input.value.length} of 1,000 characters`;
+  }
+  $("storyNoteText").addEventListener("input", () => { keepStoryNote($("storyNoteText").value); updateStoryNote(); });
+  $("storyNoteForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const text = $("storyNoteText").value;
+    if ($("storyNoteSend").disabled || !screen || !screen.created) return;
+    keepStoryNote(text, screen.turn);
+    send(`Pantheon feedback: ${screen.timeline} ${JSON.stringify(text.trim())}`, $("storyNoteSend"), `Story note, turn ${screen.turn}`);
   });
 
   let tab = "story";
