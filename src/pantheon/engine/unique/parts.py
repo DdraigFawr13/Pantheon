@@ -30,7 +30,10 @@ def held(state: GameState, data: GameData) -> Held | None:
 def giver(state: GameState, data: GameData) -> Held | None:
     """The Talent whose gift the character can use: a unique one, or a Legendary with a gift of the mix. A
     Legendary that is silent keeps its gift, which is no part of its terms."""
-    return next((t for t in every(state, data) if t.own.gift or t.kind == KIND), None)
+    return next(
+        (t for t in every(state, data) if (t.own.gift or t.kind == KIND) and not t.row.inventive_formula),
+        None,
+    )
 
 
 def says_only(state: GameState, data: GameData, says: Collection[str]) -> bool:
@@ -253,6 +256,9 @@ def now(state: GameState, data: GameData, talent: Held) -> str:
     """What it has ready for the next fight, after its rule on the sheet."""
     if talent.kind != KIND or state.fight is not None:
         return ""
+    if talent.row.inventive_formula:
+        left = talent.own.formula_until - state.minutes
+        return f" Ready again outside combat in {left} min." if left > 0 else " Ready outside combat."
     said, kept = [], talent.own.kept
     if change := kept.get(CHANGE):
         said.append(

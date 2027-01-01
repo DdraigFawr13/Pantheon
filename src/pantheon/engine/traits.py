@@ -6,7 +6,7 @@ an option before the player picks it.
 
 from __future__ import annotations
 
-from pantheon.engine import affinity, new_talents, prices, skill_growth, talents
+from pantheon.engine import affinity, equipment, new_talents, prices, skill_growth, talents
 from pantheon.engine.oaths import boon_growth, gifts_of
 from pantheon.engine.state import GameState
 from pantheon.world.lookup import once, row_of
@@ -101,10 +101,20 @@ def skill_cost(state: GameState, data: GameData, skill: Skill) -> int:
     return own.price(state, data, skill, cost)
 
 
-def rolled_stat(state: GameState, data: GameData, skill: str | None, named: str) -> str:
+def rolled_stat(
+    state: GameState, data: GameData, skill: str | None, named: str, move: str | None = None
+) -> str:
     """The stat a check with this skill rolls: its affinity's own, as the stats' cards say, whatever stat the
     call names (MF11.S5b, D-236); a joined skill's better one. Any other check rolls the stat named, and so
     does every check on the class rules."""
+    # A weapon spell still needs a physical swing. Older moves supplied the affinity stat.
+    if move == _ATTACK and (
+        (skill or "").lower() in ("mana_blade", "conjure_weapon")
+        or (not skill and (state.conjured or state.edge_attacks))
+    ):
+        return (
+            named if named in ("vigor", "agility") else max(("vigor", "agility"), key=state.stats.__getitem__)
+        )
     used = skill_data(state, data, skill) if skill and affinity.on(state) else None
     stat_of = data.affinity_rules.stat_of
     own = [stat_of[a] for a in used.affinities if a in stat_of] if used is not None else []
@@ -149,8 +159,16 @@ def bonuses(
         for oath, gift in gifts_of(state, data):
             if gift.kind == "check_bonus" and gift.params.get("flag") in flags:
                 found.append((oath.name, int(gift.params["amount"])))
+    found += equipment.stat_bonuses(state, data, stat, skill == "conjure_weapon")
     weapon = data.item_of(state.equipped.get("weapon", ""))
-    if weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
+    if move == _ATTACK and state.fight is not None and (state.conjured or skill == "conjure_weapon"):
+        from pantheon.engine import weapon_magic
+
+        label = "Conjure Weapon" if skill == "conjure_weapon" else weapon_magic.name(str(state.conjured))
+        from pantheon.engine.checks import STEP
+
+        found.append((label, weapon_magic.HIT_BONUS * STEP))
+    elif weapon is not None and weapon.attack_bonus and move == _ATTACK and state.fight is not None:
         found.append((yours(state, weapon), weapon.attack_bonus + boon_growth(state, data, weapon.id)))
     if category:  # A title's +5 on one kind of check (world/power_tiers.md, Titles; D-118).
         found += [
@@ -159,7 +177,12 @@ def bonuses(
         charm = data.item_of(state.equipped.get("charm", ""))  # A worn charm (D-123).
         in_reach = charm is not None and not (charm.keepsake and state.fight is not None)  # MF.S11.
         if charm is not None and in_reach and charm.check == category:
-            found.append((yours(state, charm), charm.check_bonus))
+            found.append(
+                (
+                    yours(state, charm),
+                    charm.check_bonus + equipment.bonus(charm, equipment.active(state, "charm")),
+                )
+            )
         perk = data.crafts.perks.get(state.profession or "")  # The profession's signature perk (D-123).
         if perk is not None and perk.check == category:
             found.append((perk.name, perk.bonus))

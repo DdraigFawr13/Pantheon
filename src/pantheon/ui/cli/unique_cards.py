@@ -41,6 +41,15 @@ def _card(t: Held) -> Card:
     table = t.data.unique_talents
     assert table is not None
     when, then = (str(t.p[part]) for part in ("moment", "change"))
+    if t.talent.inventive_formula:
+        return card(
+            "Cast two different spells together.",
+            ["Pay both costs and roll once if needed. Both effects resolve together and can interact."],
+            facts=[
+                ("Combat", "Once per fight, starting on your first move."),
+                ("Outside a fight", "Once every hour, tracked separately."),
+            ],
+        )
     text = f"When {table.moments[when][1].text}, {table.changes[then][1].text}"
     lead, _, rest = text.partition(". ")
     once = [(LIMIT, "Once in each fight.")] if t.p["once"] else []

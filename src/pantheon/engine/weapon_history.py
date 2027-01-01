@@ -117,7 +117,7 @@ def improved(state: GameState, payload: dict[str, Any]) -> None:
 def foe_fell(state: GameState, foe: Foe, source: str | None) -> None:
     """A loss of HP has brought this foe down. It counts for the weapon in use if the character did it."""
     weapon = state.equipped.get("weapon")
-    if weapon is None or source in NOT_THEIRS:
+    if state.conjured or weapon is None or source in NOT_THEIRS:
         return
     history = state.weapons.setdefault(weapon, WeaponHistory())
     kind, elite = foe.creature or foe.name.casefold(), foe.worth == "elite"

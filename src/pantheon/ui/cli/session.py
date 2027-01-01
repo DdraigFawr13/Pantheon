@@ -39,6 +39,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    equipment,
     fight_tricks,
     first_names,
     foe_hp,
@@ -353,6 +354,7 @@ SCREEN_STEPS = frozenset(
         "use",
         "equip",
         "unequip",
+        "tune",
         "fuse",
         "pick",
         "absorb",
@@ -2659,7 +2661,7 @@ class Session:
         """Player commands for gear: use a consumable, equip a weapon or armour, or take one off (D-047)."""
         self.no_pending()
         sim = self.command_sim()
-        handlers = {"use": use_item, "equip": equip_item, "unequip": unequip_item}
+        handlers = {"use": use_item, "equip": equip_item, "unequip": unequip_item, "tune": equipment.tune}
         try:
             handlers[verb](sim, what)
         except Rejected as exc:
@@ -2892,6 +2894,8 @@ class Session:
 
     def screen(self) -> dict[str, Any]:
         """Everything the game page shows, as plain data (D-041). The page renders it; it decides nothing."""
+        from pantheon.engine import weapon_magic
+
         assert self.world.data is not None
         tid = self.db.latest_timeline()
         state = self.db.load_state(tid) if tid is not None else None
@@ -3130,13 +3134,16 @@ class Session:
             "paths": path_cards.screen(state, data) if affinity.on(state) else None,
             "lessons": lessons_card(state, data, begun=self.begun()),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
-            "gear": [
+            "workshop": equipment.workshop(state, data),
+            "gear": weapon_magic.rows(state)
+            + [
                 {
                     "id": k,
                     "name": name,
                     "kind": item.kind if item else "",
                     "count": n,  # Of that name: beside a named copy, the name counts the others.
-                    "in_use": k in state.equipped.values(),
+                    "in_use": k in state.equipped.values()
+                    and not (state.conjured and item and item.kind == "weapon"),
                     "about": item_card(state, data, item) if item else None,
                     "bound": bool(item and item.oath_item),
                 }
@@ -4052,6 +4059,7 @@ def add_parser(sub: Any) -> None:
         ("use", "use a consumable item"),
         ("equip", "wield or wear an item"),
         ("unequip", "take off a slot"),
+        ("tune", "work on item:copy:upgrade"),
     ):
         wear = steps.add_parser(verb, help=about)
         wear.add_argument("what", help="an item id, or for unequip a slot (weapon, armour, charm)")
@@ -4248,7 +4256,7 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
             session.learn(args.skill)
         case "vow":
             session.vow_step(args.words)
-        case "use" | "equip" | "unequip":
+        case "use" | "equip" | "unequip" | "tune":
             session.gear(args.step, args.what)
         case "home":
             return session.home(args.what)

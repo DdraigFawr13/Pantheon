@@ -30,6 +30,7 @@ from pantheon.engine import (
     beasts,
     casting,
     companion,
+    equipment,
     foe_hp,
     gear,
     home,
@@ -634,13 +635,17 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append("Backlash until a full rest: " + ", ".join(strain))
     for row in lasting.rows(state, world.data) + own.lasting(state, world.data):
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
+    if state.conjured or state.edge_attacks:
+        from pantheon.engine import weapon_magic
+
+        lines.append(weapon_magic.describe(state.conjured, state.edge_attacks, weapon_magic.quality(state)))
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
         lines.append("From the story: " + escape("; ".join(f"{g.name} ({g.what})" for g in state.given)))
     if state.inventory:
         carried = {k: gear.carried_as(state, i) for k in state.inventory if (i := world.data.item_of(k))}
-        worn = set(state.equipped.values())
+        worn = {i for slot, i in state.equipped.items() if slot != "weapon" or not state.conjured}
         lines.append(
             "Gear: "
             + ", ".join(
@@ -649,6 +654,10 @@ def sheet(state: GameState, world: World) -> Panel:
                 for name, n in [carried.get(k, (k, held))]
             )
         )
+    for key, rows in state.finishes.items():
+        if item := world.data.item_of(key):
+            for copy_index, work in enumerate(rows):
+                lines.append(f"{item.name} #{copy_index + 1} · {equipment.describe(item, work)}")
     if state.shards:
         lines.append("Shards: " + ", ".join(shard_label(s, world.data) for s in state.shards))
     return Panel(
@@ -1603,6 +1612,12 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "move_noted":  # D-265.
                 on = f" on {listed(p['skills'])}" if p["skills"] else f": the {p['thing']}"
                 lines.append(f"Clever move noted{on}")
+            case "gear_tuned":
+                lines.append(f"{p['name']} · {p['summary']}")
+            case "gear_selected":
+                lines.append(f"Selected another copy of {p['item']}.")
+            case "gear_triggered":
+                lines.append(f"{p['name']} restores {p['amount']} {p['pool']} · {p['left']} charges left")
             case "item_equipped":
                 lines.append(f"Equipped: {_piece(p)} ({p['slot']})")
             case "item_unequipped":
@@ -1612,6 +1627,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
             case "trait_used":
                 target = f" on {p['foe']}" if p.get("foe") else ""
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
+            case "weapon_ready":
+                from pantheon.engine import weapon_magic
+
+                lines.append(
+                    weapon_magic.describe(p["shape"], p["attacks"], p.get("quality", 0))
+                    if p["shape"] or p["attacks"]
+                    else "Weapon magic ended"
+                )
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
             case "guest_arrived":
@@ -2724,7 +2747,7 @@ class Game:
 
     def _gear(self, verb: str, what: str) -> None:
         """Use, equip or unequip through the engine, with no turn (D-047); a refusal changes nothing."""
-        handlers = {"use": use_item, "equip": equip_item, "unequip": unequip_item}
+        handlers = {"use": use_item, "equip": equip_item, "unequip": unequip_item, "tune": equipment.tune}
         sim = self._command_sim()
         try:
             handlers[verb](sim, what)
@@ -2965,7 +2988,7 @@ class Game:
                 self.console.print("Use the numbers on the list to swear an Oath.")
             case "/refuse":
                 return self._settle_offer(f"refuse:{rest.strip()}" if rest.strip() else "refuse")
-            case "/use" | "/equip" | "/unequip":
+            case "/use" | "/equip" | "/unequip" | "/tune":
                 self._gear(command[1:].lower(), rest.strip())
             case "/home":
                 return self._home(rest.split())

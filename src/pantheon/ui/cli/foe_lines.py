@@ -108,8 +108,15 @@ def _parts(state: GameState, data: GameData, stat: str, armed: bool) -> str:
     """What one hit is the sum of, in the character's own numbers."""
     worn = data.item_of(state.equipped.get("weapon", ""))
     said = [f"{stat.capitalize()} {state.stats.get(stat, 0)}"]
-    if armed and worn is not None and (does := foe_hp.weapon(state, data)):
-        said.append(f"{gear.called(state, worn)} {does}")
+    if armed and (state.conjured or worn is not None):
+        from pantheon.engine import weapon_magic
+
+        if state.conjured:
+            said.append(f"{weapon_magic.name(state.conjured)} {weapon_magic.damage(state)}")
+        elif worn and (base := gear.number(state, data, worn)):
+            said.append(f"{gear.called(state, worn)} {base}")
+        if state.edge_attacks:
+            said.append(f"Mana Blade {weapon_magic.edge(state)}")
     step = f"Level {state.level}" if state.level else f"Renown {state.renown}"
     if grown := foe_hp.for_level(state, data):
         said.append(f"{grown} for {step}")
