@@ -254,7 +254,7 @@ def test_stars_and_runes_open_with_levels_and_none_at_level_1() -> None:
     assert seen == {1: (False, False), 2: (True, False), 3: (True, True), 10: (True, True)}
     sim.state.level = 1
     (row,) = eq.workshop(sim.state, DATA)["dagger"]
-    assert row["later"] == "The next star opens at Level 2, and runes open at Level 3."
+    assert row["later"] == "The next star opens at Level 2, and runes open at Level 5."
 
 
 def test_a_found_piece_has_no_more_work_than_the_level_allows() -> None:

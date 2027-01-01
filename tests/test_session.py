@@ -2387,17 +2387,23 @@ def test_equipment_workshop_tap_saves_without_advancing_story(game: Game, tmp_pa
             tid,
             db.last_turn(tid) + 1,
             [
-                ("item_changed", {"item": key, "quantity": 1, "reason": "test"})
-                for key in ("dagger", "salvage")
+                ("level_up", {"level": 2, "xp_spent": 0, "gains": {}, "free_points": 0}),  # The first star.
+                *(
+                    ("item_changed", {"item": key, "quantity": 1, "reason": "test"})
+                    for key in ("dagger", "salvage")
+                ),
             ],
             db.rng_state(tid),
         )
     page = tmp_path / "screen.json"
     assert game("screen", str(page))[0] == 0
     before = json.loads(page.read_text())
-    code, out = game("tap", "Pantheon gear: tune dagger:0:star")
+    star = next(a for a in before["workshop"]["dagger"][0]["actions"] if a["label"] == "Add a star")
+    code, out = game("tap", f"Pantheon gear: tune {star['key']}")
     assert code == 0, out
     after = json.loads(page.read_text())
-    assert after["turn"] == before["turn"]
+    assert after["turn"] == before["turn"] and after["version"] != before["version"]
+    code, _ = game("tap", f"Pantheon gear: tune {star['key']}")  # The same button once more (F4).
+    assert code and game.state()[0].finishes["dagger"][0].stars == 1
     assert after["workshop"]["dagger"][0]["stars"] == 1
     assert game.state()[0].finishes["dagger"][0].stars == 1

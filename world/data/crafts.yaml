@@ -21,7 +21,7 @@ improve:
 work:
   glass: stairglass
   star_level: [2, 4, 6, 8, 10]
-  rune_level: 3
+  rune_level: 5
   star_cost: [1, 2, 3, 4, 5]
   raise_from: 3
   raise: {weapon: 6, armour: 2, charm: 5}
