@@ -35,7 +35,7 @@
 | 6 | 3 | 42.2 | 55.8 | 50.7 |
 | 9 | 4 | 21.9 | 37.2 | 30.8 |
 
-It adds 14 to 15 points with an attack second and 8 to 9 with another skill. D-261 deals no pair that adds more than 10. The strongest kits at Level 1 go from 53 to 86 without it to 61 to 91 with it (8 kits, 100 fights each), and four of them then win over 85. The owner asked for this Talent and was told these numbers on 2027-01-01.
+It adds 14 to 15 points with an attack second and 8 to 9 with another skill. D-261 deals no pair that adds more than 10. The strongest kits at Level 1 go from 53 to 86 without it to 61 to 91 with it (8 kits, 100 fights each), and four of them then win over 85. The owner saw the 14 and the 91 on a card on 2027-01-01 and kept it as it is.
 
 ## Not measured
 
