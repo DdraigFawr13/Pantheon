@@ -35,7 +35,10 @@ def danger(state: GameState) -> bool:
 
 
 def settle(sim: Simulation) -> None:
-    """At the end of a story turn: count the scenes in a row that ended in danger outside a fight."""
+    """At the end of a story turn: count the scenes in a row that ended in danger outside a fight, and note
+    the turn when a fight ended, as its scene goes on after it (MF11.S17)."""
+    if sim.state.fight is None and any(type_ == "fight_ended" for type_, _ in sim.events):
+        sim.emit("fight_over", {"turn": sim.turn})
     count = sim.state.pressed + 1 if sim.pressing and sim.state.fight is None else 0
     if count != sim.state.pressed:
         sim.emit("scene_pressed", {"count": count})

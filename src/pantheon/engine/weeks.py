@@ -24,6 +24,7 @@ from pantheon.engine import (
     legend_people,
     own,
     professions,
+    quiet,
     rifts,
     tools,
     trust,
@@ -60,7 +61,7 @@ _ASK = {
     "heal": "Which Injury",
 }
 HEALERS = ("shrine_priest", "physician")
-SCENE_TURNS = 3  # How long a thread that has just opened keeps the page from offering a week (D-242).
+SCENE_TURNS = 3  # How long what has just happened keeps the page from offering a week (D-242, D-263).
 HIDDEN = "Something in the story will not wait a week."  # For a deadline the page does not show.
 
 
@@ -259,10 +260,15 @@ def _check_person(state: GameState, data: GameData, target: str, days: int, fund
 def _open_threads(state: GameState) -> list[Hook]:
     """Story threads a week may follow. A god's, a bounty, a job, a grudge, a companion's own story and a
     hunt are not among them, nor one already led, nor one the character knows nothing of (D-183)."""
+    return [h for h in _story_threads(state) if not (h.resolved or h.lead or h.bounty or h.job)]
+
+
+def _story_threads(state: GameState) -> list[Hook]:
+    """Every thread the story opened, jobs and bounties too, open or closed, that the player has read of."""
     return [
         h
         for h in state.hooks
-        if not (h.resolved or h.lead or h.petition_god or h.bounty or h.job or h.oath_hook)
+        if not (h.petition_god or h.oath_hook)
         and h.grudge is None
         and h.companion_step is None
         and not h.past
@@ -555,17 +561,36 @@ def _cost_line(state: GameState, data: GameData, span_: Span) -> str:
     return f"Bed and board: {cost}. You have {format_cp(state.purse_cp)}{must}."
 
 
+def _stirred(state: GameState) -> list[int]:
+    """The turns in which something happened that a scene may still be about (MF11.S17): a thread, a job or a
+    bounty opened, even one that has closed since, a written story moved, parted or ended, a fight ended."""
+    runs = [r for r in (state.story, state.story_apart) if r is not None]
+    return [
+        *(h.turn for h in _story_threads(state)),
+        *(t for r in runs for t in (r.moved, r.apart) if t is not None),
+        *(p.turn for p in state.stories.values() if p.result != "refused"),
+        *([state.fought] if state.fought is not None else []),
+    ]
+
+
 def in_the_middle(state: GameState, data: GameData, turn: int) -> bool:
-    """Whether the scene is in the middle of something, so the page does not hold out a week (D-242): a
-    thread or a story step is due and has not been left to rest, or a thread opened in the last
-    `SCENE_TURNS` turns is still open. In real play the narrator almost never writes a `due` the engine can
-    read, so a new thread is the sign that something is going on."""
+    """Whether the scene is in the middle of something, so the page does not hold out a week (D-242, D-263).
+
+    It always is in danger, while a written story asks or ends, and while a thread or a story step is due and
+    has not been left to rest. Else the narrator's word that the scene ended calmly settles it: only they can
+    see who waits for an answer, or that the character has walked out of the town. Without that word the
+    scene must have been quiet for `SCENE_TURNS` turns."""
+    if quiet.danger(state) or state.story_offer is not None:
+        return True
     if state.story_closing is not None:  # The next scene tells how a written story ends (MF11.S5a).
         return True
     due = wayback.way_back(state, data)
     if due is not None and not due.id.startswith("clock:"):  # A clock runs for weeks, not for a scene.
         return True
-    return any(turn - 1 - h.turn <= SCENE_TURNS for h in _open_threads(state))
+    told = state.moment
+    if told is not None and told.calm and told.turn == turn - 1:
+        return False
+    return any(turn - 1 - t <= SCENE_TURNS for t in _stirred(state))
 
 
 def offer(state: GameState, data: GameData, turn: int) -> dict[str, Any] | None:

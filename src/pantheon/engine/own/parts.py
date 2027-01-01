@@ -134,6 +134,7 @@ class Path:
     gives = ""  # What the `Spend` of its extra hits is called, if a hit that takes them uses it up.
     on_top = False  # A skill's `use` also works in a fight, on top of the turn's move.
     may_leave_out = False  # Its choice may be left out, which means its first option (MF16).
+    waits_down = ""  # The mark on a foe (`foe_marks`) whose turns stand still while the character is Downed.
     through_walls = False  # What it `reaches` may also be behind a wall or under water (MF16).
     before = ""  # A skill's rule: the path it goes just before at an exchange's end (`own.AT_END`), if any.
 

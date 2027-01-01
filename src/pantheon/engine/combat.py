@@ -782,6 +782,8 @@ def _bolt_extras(
         hits = 0 if _guarded(sim.rules.data, other) else 1
         percent = _percent(state, data, other, skill, outcome)
         got, why = _land(sim, other, hits, skill, {"source": "bolt"}, percent=percent)
+        if not hits:
+            _blocked_all(sim, other, got)
         dropped += 1 if got.hits and not other.hp else 0
         words.append(_taken(other.name, got.damage, other.hp, f" from {skill.name}{why}"))
         words += effects.leave_marks(sim, other, skill) if marked else []  # The first of them (D-257).
@@ -818,7 +820,10 @@ def _split(
         return 0, ""
     hits, _ = _struck_hits(state, data, other, outcome, skill, acts)
     percent = _percent(state, data, other, skill, outcome, split=True)
+    past = _past_guard(state, data, other, outcome, skill, acts)
     got, why = _land(sim, other, hits, skill, {"source": "split"}, percent=percent)
+    if not past and data.combat.attack_hits[outcome.value]:
+        _blocked_all(sim, other, got)
     return int(bool(got.hits) and not other.hp), _taken(other.name, got.damage, other.hp, why)
 
 
@@ -846,10 +851,35 @@ def _carry(sim: Simulation, felled: Foe, spare: int, percent: int = 100) -> tupl
     hits = max(0, spare - (1 if _guarded(sim.rules.data, other) else 0))
     got, _ = _land(sim, other, hits, None, {"source": "carry"}, percent=percent)
     if not got.hits:
+        _blocked_all(sim, other, got)
         return 0, f"{other.name}'s guard turns the Triumph's carry."
     if not other.hp:
         return 1, f"{other.name} falls to the Triumph's carry."
     return 0, _taken(other.name, got.damage, other.hp, " from the Triumph's carry")
+
+
+def _blocked_all(sim: Simulation, foe: Foe, landed: foe_hp.Landed) -> None:
+    """The Ledger's word that an attack which got through the roll took nothing from a foe because it blocks
+    (MF11.S17). The caller knows that the block took its hit."""
+    if not landed.damage and foe.hp and not foe_hp.outside(foe):
+        sim.emit("attack_blocked", {"foe": foe.id, "name": foe.name})
+
+
+def _past_guard(
+    state: GameState,
+    data: GameData,
+    foe: Foe,
+    outcome: Outcome,
+    skill: Skill | None,
+    acts: list[effects.Active],
+) -> bool:
+    """Whether the foe's guard takes nothing off this attack: it does not block, or a rule goes through."""
+    if not _guarded(data, foe) or effects.ignores_guard(acts) or unique_kept.through(state):  # D-261.
+        return True
+    if outcome in CLEAN and own.ignores_guard(state, data, foe, skill):
+        return True
+    strike = skill is not None and skill.form == "strike" and outcome in CLEAN
+    return strike and not own_paths.guard_stops(data, skill)
 
 
 def _struck_hits(
@@ -879,12 +909,8 @@ def _struck_hits(
         struck = True
     if form == "strike":
         hits += strike_plus(state, data, skill)  # After the ambush multiplier (magic S1).
-    through = effects.ignores_guard(acts) or (outcome in CLEAN and own.ignores_guard(state, data, foe, skill))
-    through = through or unique_kept.through(state)  # D-261.
-    if form != "strike" and _guarded(data, foe) and not through:
-        hits = max(0, hits - 1)
-    if own_paths.guard_stops(data, skill) and _guarded(data, foe) and not through:
-        hits = 0
+    if not _past_guard(state, data, foe, outcome, skill, acts):
+        hits = 0 if own_paths.guard_stops(data, skill) else max(0, hits - 1)
     hits = legend_fights.struck(state, data, outcome, hits, act)
     most = own.most_hits(state, data, skill)  # MF16.
     return hits if most is None else min(hits, most), struck
@@ -1059,12 +1085,15 @@ def _attack(
         melted += effects.run_dry(sim) if base else []
     tying = effects.tie_first(sim, foe, acts)  # Before the hit, so this one goes through it too (MP2.S8).
     knot = state.fight.tie
+    blocks = not _past_guard(state, data, foe, outcome, skill, acts)
     struck_for, why = _land(sim, foe, hits, skill, plus_tag, plus, most, percent)
     hits, left = struck_for.hits, foe.hp
     dropped = 1 if hits and not left else 0
     unneeded = (struck_for.hits + struck_for.spare) * hit_hp - struck_for.damage if not left else 0
     words = [*melted, *tying, _taken(foe.name, struck_for.damage, left, why)]
     bare = own_paths.no_hit(data, skill) or most == 0  # MF7: only its rule works on the foe.
+    if blocks and not bare and table.attack_hits[outcome.value]:
+        _blocked_all(sim, foe, struck_for)
     spare = struck_for.spare
     if bare and skill is not None:
         words = [] if outcome in CLEAN else [f"{skill.name} fails to take hold of {foe.name}."]
@@ -2250,6 +2279,26 @@ def leave_fight(sim: Simulation, reason: str) -> None:
         loop_foes.fight_over(sim, fight)
     rare_story.fight_ending(sim)
     settle_levels(sim)
+
+
+def last_breath_brings(state: GameState, rules: Rules) -> str:
+    """What the last mark brings this character, for the page while they are Downed (MF11.S17): `_die`'s own
+    rules, in words. Empty in a Trial's fight, where nobody dies."""
+    if not state.downed or state.fight is None or state.in_trial_fight:
+        return ""
+    table, count = rules.data.combat, state.reckonings + 1
+    at = f"At Last Breath {table.last_breath_marks} you die"
+    if (rules.permadeath if state.permadeath is None else state.permadeath) or count >= table.final_reckoning:
+        return f"{at}, and this death is final."
+    shrine = rules.data.regions.place_of(state.last_shrine)
+    lost = ["the XP you have toward your next Level"] if state.xp else []
+    lost += ["the things you carry but don't wear"] if count >= 2 else []
+    lost += (["a Level"] if state.level > 1 else []) if count >= 3 else []
+    listed = f"{', '.join(lost[:-1])} and {lost[-1]}" if len(lost) > 1 else "".join(lost)
+    rift = ", outside the rift," if state.rift is not None else ""
+    where = f"{at} and wake at {shrine.name if shrine else 'your last shrine'}{rift} with full HP."
+    price = f" You lose {listed}." if listed else ""
+    return where + price + (" You also get an Injury." if count >= 3 else "")
 
 
 def downed_exchange(sim: Simulation) -> dict[str, Any]:

@@ -67,7 +67,7 @@ from pantheon.engine.checks import (
     risk_band,
     sum_words,
 )
-from pantheon.engine.combat import foresee, intent_label
+from pantheon.engine.combat import foresee, intent_label, last_breath_brings
 from pantheon.engine.commands import (
     CharacterChoices,
     allocate_point,
@@ -1774,6 +1774,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(_facet_line(p, data))
             case "foe_hit":
                 lines.append(foe_lines.hit_line(p, _hit_reason(p, data)))
+            case "attack_blocked":
+                lines.append(f"{p['name']} blocks, so this attack takes no HP from it")
             case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")
             case "foe_healed":
@@ -2247,7 +2249,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         shown = f"{ally['state']}) {ally['next']}" if ally["next"] else f"{ally['state']})"
         console.print(f"  [green]{escape(ally['name'])}[/green] ({ally['style']}, {shown}")
     if state.downed:
-        console.print(f"  [red bold]You are Downed.[/red bold] Last Breaths: {state.last_breath}")
+        brings = last_breath_brings(state, rules_for(world))
+        console.print(f"  [red bold]You are Downed.[/red bold] Last Breaths: {state.last_breath}. {brings}")
 
 
 def _show_actions(state: GameState, world: World, console: Console) -> None:

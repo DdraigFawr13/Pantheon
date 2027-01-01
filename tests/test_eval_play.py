@@ -59,7 +59,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_forty_seven_scenes_and_those_with_tricks_are_longer() -> None:
+def test_the_suite_is_forty_eight_scenes_and_those_with_tricks_are_longer() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     tricks = {"taproom": 7, "mill": 7, "footbridge": 7, "innyard": 8}  # MF16.S4: six typed ideas each.
@@ -93,7 +93,8 @@ def test_the_suite_is_forty_seven_scenes_and_those_with_tricks_are_longer() -> N
         "bargain",  # MF16.S18.
         "norest",
         "errand",
-        "race",  # MF20.S7.
+        "race",
+        "waking",  # MF20.S7.
     }
     assert {i: s.turns for i, s in suite.items() if s.turns != 5} == tricks
     assert suite["talk"].create["ruleset"] == "affinity" and suite["mercy"].create["violence"] == "low"

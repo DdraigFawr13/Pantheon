@@ -94,6 +94,8 @@ def _hour_words(foe: Foe, turns: int) -> str:
 
 
 class Hour(Path):
+    waits_down = "its hour"
+
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         """Set the Hour sets it on a foe without one. Any clean hit on a foe with one brings it closer, but
         never takes the last turn."""
