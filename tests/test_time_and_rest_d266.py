@@ -89,6 +89,27 @@ def test_d266_another_day_or_a_plan_is_no_hour_of_the_scene(scene: str) -> None:
     assert told_time.hour_in(scene) == ""
 
 
+LOOKS_BACK = (
+    "“It's twenty-five past two,” she said. “My first line in here has six in the morning beside it.”"
+)
+
+
+def test_d266_an_hour_that_the_scene_only_looks_back_at_is_not_the_last_one() -> None:
+    afternoon, morning = 8 * 60 + 25, 10
+    assert "twenty-five past two" in told_time.hour_in(LOOKS_BACK, afternoon)
+    assert told_time.hour_in("“I wrote six in the morning.”", afternoon) == ""
+    assert told_time.hour_in("It was noon when they came up.", afternoon + 60) == ""
+    for kept in ("It was six in the morning.", "It was nearly noon.", "“Two in the afternoon,” she said."):
+        assert told_time.hour_in(kept, morning)  # The calendar may lag behind the story.
+    for kept in (
+        "It was three o'clock.",
+        "The bell struck midnight.",
+        "It was eleven at night.",
+        "It was half past two.",
+    ):
+        assert told_time.hour_in(kept, afternoon)
+
+
 def test_d266_a_long_sentence_is_cut_around_its_hour() -> None:
     said = told_time.hour_in(f"{'and so ' * 40}it was half past two {'and on ' * 40}")
     assert "half past two" in said and len(said.split()) == told_time.MOST_WORDS

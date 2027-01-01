@@ -9,18 +9,21 @@ from __future__ import annotations
 
 import re
 
-from pantheon.engine.calendar import MINUTES_PER_DAY, hour_of
+from pantheon.engine.calendar import DAWN_HOUR, MINUTES_PER_DAY, hour_of
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
 
 MOST_WORDS = 30  # Of the sentence that is kept.
+SLACK = 90  # Minutes that a told hour may lie behind the calendar and still be this scene's.
 _NUMBER = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _PART = r"half|(?:a )?quarter|five|ten|twenty(?:[- ]five)?"
 # Noon and midnight name an hour only where it has come: "the noon boat" and "before noon" name none.
 _HOUR = re.compile(
-    rf"(?<!from )\b(?:(?:{_NUMBER}) o[\u2019']clock|(?:{_PART})(?: minutes)? (?:past|to) (?:{_NUMBER}|noon|midnight)"
+    rf"(?<!from )\b(?:(?:{_NUMBER}) o[\u2019']clock"
+    rf"|(?:{_PART})(?: minutes)? (?:past|to) (?:{_NUMBER}|noon|midnight)"
     rf"|(?:{_NUMBER}) (?:in the (?:early |late )?(?:morning|afternoon|evening)|at night)"
-    r"|(?:it was|was|just|past|nearly|almost|struck|rang) (?:noon|midnight))\b(?! (?:start|boat|ferry|shift))",
+    r"|(?:it was|was|just|past|nearly|almost|struck|rang) (?:noon|midnight))\b"
+    r"(?! (?:start|boat|ferry|shift))",
     re.IGNORECASE,
 )
 # A sentence about another day, or about what is still to come, is no hour of this scene.
@@ -38,11 +41,27 @@ _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 _DAYS = ("today", "yesterday", *(f"{n} days ago" for n in _NUMBER.split("|")[1:]))
 
 
-def hour_in(scene: str) -> str:
-    """The last sentence of a scene that names an hour of its own, cut to `MOST_WORDS`, or nothing."""
+def _behind(named: str, now: int) -> bool:
+    """Whether an hour, as named, lies well behind the calendar, so that the scene only looks back at it:
+    "my first line has six in the morning beside it", said in the afternoon."""
+    words = named.casefold()
+    if "noon" in words.split():
+        hours = [12]
+    elif "midnight" in words:
+        hours = [0]
+    else:
+        hour = (_NUMBER.split("|").index(re.findall(rf"\b(?:{_NUMBER})\b", words)[-1]) + 1) % 12
+        hours = [hour] if "morning" in words else [hour + 12] if "in the" in words else [hour, hour + 12]
+    told = max((h - DAWN_HOUR) % 24 * 60 for h in hours)
+    return told < now % MINUTES_PER_DAY - SLACK
+
+
+def hour_in(scene: str, now: int | None = None) -> str:
+    """The last sentence of a scene that names an hour of its own, cut to `MOST_WORDS`, or nothing. An hour
+    far behind the calendar's `now` is none."""
     for sentence in reversed(_SENTENCE.findall(scene)):
         found = _HOUR.search(sentence)
-        if found is None or _OTHER.search(sentence):
+        if found is None or _OTHER.search(sentence) or (now is not None and _behind(found[0], now)):
             continue
         words = sentence.split()
         first = max(0, len(sentence[: found.start()].split()) - MOST_WORDS // 2)
@@ -60,8 +79,9 @@ def settle(sim: Simulation, scene: str) -> None:
     """At the end of a story turn, whose prose is `scene` (empty when the engine wrote it)."""
     if any(type_ in ("pass_begun", "rift_entered", "rift_left") for type_, _ in sim.events):
         return  # The scene's hour may belong to the other side of that door.
-    if said := hour_in(scene):
-        payload = {"said": said, "minutes": sim.state.minutes, "pass": _pass(sim.state)}
+    within = _pass(sim.state)  # The hours of a loop story are not the calendar's.
+    if said := hour_in(scene, None if within else sim.state.minutes):
+        payload = {"said": said, "minutes": sim.state.minutes, "pass": within}
         sim.emit("hour_told", payload)
 
 
