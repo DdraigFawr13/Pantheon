@@ -12,7 +12,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, weapon_magic
 from pantheon.engine.checks import Outcome, outcome_for
 from pantheon.engine.magic import guarding
 from pantheon.engine.state import (
@@ -68,7 +68,7 @@ def starts(sim: Simulation) -> None:
     waited = str(before.get(keeps.CHANGE, ""))
     if before:
         sim.emit("talent_kept", {"talent": held.id, "keeps": {}})
-    if waited and not held.row.inventive_formula:
+    if waited and held.row.pair is None:
         _comes(sim, held, waited)
 
 
@@ -127,13 +127,13 @@ def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
     kept = keeps.of(state)
     if kept is None or state.fight is None:
         return {}
-    if held.row.inventive_formula:
+    if held.row.pair:
         if kept.fired:
             return {}
         return {
             f"formula:{s.id}": f"combine with {s.name} ({s.pool} {skill_cost(state, data, s)})"
             for s in changes.seconds(state, data)
-            if s.affinity and s.id != "conjure_weapon"
+            if s.affinity and not weapon_magic.makes(s)
         }
     found: dict[str, str] = {}
     for change in kept.ready:
@@ -183,17 +183,18 @@ def begins(sim: Simulation, args: FightMove, said: Sequence[str]) -> None:
         keeps.save(sim, ready=[])
     by_kind = {w.partition(":")[0]: w.partition(":")[2].split(":") for w in said}
     holder = parts.held(sim.state, sim.rules.data)
-    if "formula" in by_kind and holder and holder.row.inventive_formula:
+    if "formula" in by_kind and holder and holder.row.pair:
         if args.move not in ("attack", "cast", "guard", "study") or not args.skill:
-            raise Rejected("Inventive Formula needs a spell as the main move")
-        if by_kind["formula"] == ["conjure_weapon"]:
-            raise Rejected("Choose Conjure Weapon first so you can pick its shape")
+            raise Rejected(f"{holder.label} needs a spell as the move itself")
         from pantheon.engine import limits, own
 
         second = skill_data(sim.state, sim.rules.data, by_kind["formula"][0])
+        if weapon_magic.makes(second):
+            assert second is not None
+            raise Rejected(f"Choose {second.name} first, so you can pick what it makes")
         first = skill_data(sim.state, sim.rules.data, args.skill)
         if not first or not first.affinity or not second or not second.affinity:
-            raise Rejected("Inventive Formula needs two affinity spells")
+            raise Rejected(f"{holder.label} takes two affinity spells")
         if reason := own.forbidden(sim.state, sim.rules.data, second):
             raise Rejected(reason)
         limits.check(sim.state, second, args.target)
@@ -336,18 +337,16 @@ def _paired_spell(sim: Simulation, second: str, target: str | None, outcome: Out
                     f"{row.name} targets {goal.name} too." if target else f"{row.name} targets {goal.name}."
                 )
             if row.form in ("bolt", "strike"):
-                words += combat._attack(sim, goal.id, outcome, row)[0]
+                with weapon_magic.attacking(sim, row):
+                    said, hits, *_ = combat._attack(sim, goal.id, outcome, row)
+                words += said
+                weapon_magic.finish_attack(sim, row, hits > 0)
+                if weapon_magic.sharpens(row) and hits > 0 and weapon_magic.armed(sim.state):
+                    words.append(f"{weapon_magic.describe(sim.state, sim.rules.data)}.")
             else:
                 words += combat._cast(sim, goal.id, outcome, row)
         else:
             words.append(f"No foe remains in reach for {row.name}.")
-        if second == "mana_blade" and (sim.state.conjured or "weapon" in sim.state.equipped):
-            weapon_magic.ready(sim, sim.state.conjured, weapon_magic.DURATION)
-            words.append(
-                weapon_magic.describe(
-                    sim.state.conjured, sim.state.edge_attacks, weapon_magic.quality(sim.state)
-                )
-            )
         return words
 
 
@@ -361,7 +360,7 @@ def on_top(sim: Simulation, opened: int, target: str | None, skill: Skill | None
     if move.move == "attack" and move.outcome is not None:
         words += _attacked(sim, opened, move, target, skill)
     if moments.worked(move) and (second := keeps.word(sim.state, "formula")):
-        if found[0].row.inventive_formula:
+        if found[0].row.pair:
             assert move.outcome is not None
             words += _paired_spell(sim, second, target, Outcome(move.outcome))
         else:
@@ -747,7 +746,7 @@ def closes(sim: Simulation, result: str | None) -> None:
     if found is None:
         return
     held, _, moment, change = found
-    if not held.row.inventive_formula and state.hp and result in (None, *WON):
+    if held.row.pair is None and state.hp and result in (None, *WON):
         now_kept = keeps.of(state)
         assert now_kept is not None
         turn = moments.Turn(state, sim.rules.data, now_kept, row, before)

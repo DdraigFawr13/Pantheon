@@ -25,13 +25,13 @@ from pantheon.world.schemas import GameData, Item
 
 def number(state: GameState, data: GameData, item: Item) -> int:
     """What an item is measured by on its ladder: a weapon's damage, armour's block, with an Oath's growth."""
-    return base_number(state, data, item) + equipment.bonus(item, equipment.copy_at(state, item.id))
+    return base_number(state, data, item) + equipment.bonus(data, item, equipment.copy_at(state, item.id))
 
 
 def after_armour(state: GameState, data: GameData, item: Item, points: int) -> int:
     """Extra work cannot erase the last three points. Preserve native protection and later active guards."""
     left = max(0, points - base_number(state, data, item))
-    extra = equipment.bonus(item, equipment.copy_at(state, item.id))
+    extra = equipment.bonus(data, item, equipment.copy_at(state, item.id))
     return max(min(3, left), left - extra)
 
 
@@ -220,15 +220,13 @@ def beside(state: GameState, data: GameData, item: Item, *, new: bool = False) -
         used = {"item": worn.id, "called": called(state, worn), "gives": gives(state, data, worn)}
     if item.kind == "weapon" and state.conjured:
         from pantheon.engine import weapon_magic
-        from pantheon.engine.checks import STEP
 
         used = {
             "item": "active_weapon_magic",
             "called": weapon_magic.name(state.conjured),
             "gives": {
-                "chance": weapon_magic.HIT_BONUS * STEP,
-                "damage": weapon_magic.damage(state)
-                + (weapon_magic.edge(state) if state.edge_attacks else 0),
+                "chance": weapon_magic.hit_bonus(state, data),
+                "damage": weapon_magic.damage(state, data),
             },
         }
     return {"gives": gives(state, data, item, "" if new else None), "in_use": used}
@@ -291,7 +289,7 @@ def carried_as(state: GameState, item: Item) -> tuple[str, int]:
 def gives(state: GameState, data: GameData, item: Item, source: str | None = None) -> dict[str, int]:
     """What a weapon or armour does for this character now, as the player reads it."""
     grown = boon_growth(state, data, item.id)
-    added = equipment.bonus(item, equipment.copy_at(state, source if source is not None else item.id))
+    added = equipment.bonus(data, item, equipment.copy_at(state, source if source is not None else item.id))
     if item.kind == "weapon":
         return {"chance": item.attack_bonus + grown, "damage": item.damage + grown + added}
     return {"less_hp": data.combat.blow_cost(state.tier, item.block_percent + grown + added)}

@@ -320,9 +320,9 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     for held in every(state, data):
         gift = (
             held.kind == unique_kept.KIND or held.own.gift is not None
-        ) and not held.row.inventive_formula  # A Legendary's (D-261).
+        ) and held.row.pair is None  # A Legendary's (D-261).
         row: dict[str, Any] = {"gift": parts.gift_text(data, held)} if gift else {}
-        if held.row.inventive_formula and state.fight is None:
+        if held.row.pair and state.fight is None:
             row["formula_minutes_left"] = max(0, held.own.formula_until - state.minutes)
             row["cast"] = (
                 "Add formula={skill, purpose, target} for the second spell. Pay both, share one check."

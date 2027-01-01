@@ -38,19 +38,21 @@ def for_level(state: GameState, data: GameData) -> int:
     return data.combat.hit_grown(state.steps)
 
 
-def weapon(state: GameState, data: GameData) -> int:
-    """What the weapon in hand adds to a hit, an Oath's growth with it."""
+def weapon(state: GameState, data: GameData, edged: bool = False) -> int:
+    """What the weapon in hand adds to a hit, an Oath's growth with it. `edged`: the hit is a weapon attack's
+    own, so an edge a skill put on the weapon counts too (D-306)."""
     held = data.item_of(state.equipped.get("weapon", ""))
-    edge = weapon_magic.edge(state) if state.edge_attacks else 0
+    edge = weapon_magic.edge(state, data) if edged else 0
     if state.conjured:
-        return weapon_magic.damage(state) + edge
+        return weapon_magic.damage(state, data) + edge
     return gear.number(state, data, held) + edge if held is not None else 0
 
 
-def hit(state: GameState, data: GameData, stat: str | None = None) -> int:
+def hit(state: GameState, data: GameData, stat: str | None = None, edged: bool = False) -> int:
     """The HP one of the character's hits takes: the stat rolled (the highest if nothing was), the weapon and
     the levels."""
-    return max(1, state.stats.get(stat or best_stat(state), 0) + weapon(state, data) + for_level(state, data))
+    own = state.stats.get(stat or best_stat(state), 0)
+    return max(1, own + weapon(state, data, edged) + for_level(state, data))
 
 
 def next_hit(state: GameState, data: GameData, gains: Mapping[Any, int]) -> list[int]:
@@ -125,7 +127,7 @@ def land(
     """The foe loses `hits` hits. With no `size` they are the character's, of the stat rolled for the move
     under way (`sim.rolled`). `said` goes on the event: its source, its tag; with `over`, so do the hits it
     did not need, for the sim (D-112)."""
-    size = hit(sim.state, sim.rules.data, sim.rolled) if size is None else size
+    size = hit(sim.state, sim.rules.data, sim.rolled, sim.edged) if size is None else size
     done = min(hits, needs(foe, size))
     if done <= 0:
         return Landed(spare=max(0, hits))

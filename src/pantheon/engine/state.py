@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pantheon.engine import clever_moves, equipment, rare_story_state, weapon_history
+from pantheon.engine import clever_moves, equipment, rare_story_state, weapon_history, weapon_magic
 from pantheon.engine.rare_story_state import Wonders
 from pantheon.engine.weapon_history import Came, WeaponHistory
 from pantheon.world.schemas import Rift, Skill, VowKind, VowSize
@@ -1527,8 +1527,10 @@ class GameState(BaseModel):
     coin_cp: int = 0  # Copper beyond the silver, 0 to 99 (100 cp = 1 sp, D-150).
     finishes: dict[str, list[equipment.Finish]] = Field(default_factory=dict)
     inventory: dict[str, int] = Field(default_factory=dict)  # Item id to count.
-    conjured: str | None = None
-    edge_attacks: int = 0
+    conjured: str | None = None  # The shape of the weapon a skill made, until something ends it (D-306),
+    conjured_by: str | None = None  # and the skill. None on a save from before it was kept.
+    edge_attacks: int = 0  # How many more weapon attacks the edge on the weapon in hand lasts,
+    edge_by: str | None = None  # and the skill that put it there.
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
@@ -2421,7 +2423,6 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.downed = False
                 state.last_breath = 0
                 if payload["source"] == "rest":
-                    state.conjured, state.edge_attacks = None, 0
                     state.trial_recovery = False
                     state.mana_spent = state.stamina_spent = 0
                     state.cooldowns = {}
@@ -2677,7 +2678,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 and not state.conjured
                 and state.equipped.get("weapon") == payload["item"]
             ):
-                state.edge_attacks = 0
+                weapon_magic.blunt(state)
         case "gear_triggered":
             key = payload["item"]
             work = equipment.copy_at(state, key)
@@ -2690,14 +2691,16 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             count = state.inventory.get(payload["item"], 0) + payload["quantity"]
             if count > 0:
                 state.inventory[payload["item"]] = count
+                if payload.get("copy") == 0 and state.equipped.get("weapon") == payload["item"]:
+                    weapon_magic.blunt(state)
             else:
                 if not state.conjured and state.equipped.get("weapon") == payload["item"]:
-                    state.edge_attacks = 0
+                    weapon_magic.blunt(state)
                 state.inventory.pop(payload["item"], None)
                 state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
             if payload["item"] in state.finishes and payload["quantity"] < 0:
-                equipment.remove(state, payload["item"], max(0, count))
+                equipment.remove(state, payload["item"], max(0, count), payload.get("copy"))
             weapon_history.item_changed(state, payload)
             state.gear_step = payload.get("step", state.gear_step)
             if "improves" in payload or "gives" in payload:  # A step that was found, not bought or made.
@@ -2720,14 +2723,15 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             pass  # A failed try: what it cost follows as its own events.
         case "weapon_ready":
             state.conjured = payload["shape"]
-            state.edge_attacks = payload["attacks"]
+            state.conjured_by = payload.get("by")
+            state.edge_attacks, state.edge_by = payload["attacks"], payload.get("edge_by")
         case "item_equipped":
             if payload["slot"] == "weapon":
-                state.conjured, state.edge_attacks = None, 0
+                weapon_magic.clear(state)
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":
             if payload["slot"] == "weapon":
-                state.conjured, state.edge_attacks = None, 0
+                weapon_magic.clear(state)
             state.equipped.pop(payload["slot"], None)
         case "weapon_remembers" | "move_noted":
             pass  # A line for the Ledger; the foe's fall, or the move, has been noted already.
@@ -2929,7 +2933,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "unique_came":
             pass  # A Ledger line; what it does has events of its own (D-261).
         case "formula_cast":
-            _held(state, payload).formula_until = state.minutes + 60
+            _held(state, payload).formula_until = state.minutes + payload.get("minutes", 60)
         case "unique_gift_used":
             _held(state, payload).gift_on = state.day
         case "talent_gift_given":
@@ -3207,7 +3211,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for stat, loss in payload["losses"].items():
                 state.stats[stat] -= loss
         case "reckoning":
-            state.conjured, state.edge_attacks = None, 0
+            weapon_magic.clear(state)
             state.left_fight = None
             state.reckonings = payload["count"]
             if "place" in payload:  # Reckonings before G-45 named no place.
@@ -3265,7 +3269,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stats[payload["stat"]] += payload["bonus"]
             state.needs_evolution = False
         case "downed":
-            state.conjured, state.edge_attacks = None, 0
+            weapon_magic.clear(state)
             state.downed = True
         case "xp_gained":
             state.xp += payload["amount"]
@@ -3435,6 +3439,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if behind and (payload.get("span") == "rest" or state.minutes - behind.minutes >= 24 * 60):
                 state.left_fight = None  # Nobody waits that long (MF16.S10c).
             if payload.get("span") == "rest":
+                weapon_magic.clear(state)
                 equipment.recharge(state)
                 state.short_rests = 0
                 state.meals = 0

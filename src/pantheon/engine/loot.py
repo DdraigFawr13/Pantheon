@@ -157,10 +157,11 @@ def roll_loot(
             if entry.stars or entry.rune or entry.scale_tier:
                 item = data.item_of(entry.item)
                 assert item
-                work = equipment.Finish(
-                    stars=entry.stars, rune=entry.rune, tier=min(8, sim.state.tier) if entry.scale_tier else 0
-                )
-                detail = equipment.describe(item, work)
+                tier = min(8, sim.state.tier) if entry.scale_tier else 0
+                work = equipment.found(sim.state, data, entry.stars, entry.rune, tier)
+                if work == equipment.PLAIN:  # Nothing of it is open at this level.
+                    continue
+                detail = equipment.describe(data, item, work)
                 sim.emit(
                     "gear_tuned",
                     {

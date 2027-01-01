@@ -16,10 +16,12 @@ from tests.engine.test_magic import DATA, fight, force, move
 from tests.engine.test_own import awake
 
 __all__ = ["force"]
+EDGE, MADE = (next(s for s in DATA.skills if s.id == i) for i in ("mana_blade", "conjure_weapon"))
 
 
 def kit() -> Simulation:
     sim = awake("mana_blade", "conjure_weapon")
+    sim.state.level = 10  # Every star and rune is open (D-309).
     for key, count in (
         ("dagger", 2),
         ("chain_shirt", 1),
@@ -87,16 +89,17 @@ def test_physical_runes_and_edge_do_not_leak_into_a_conjuration() -> None:
     eq.tune(sim, "dagger:0:vigor")
     assert eq.stat_bonuses(s, DATA, "vigor", False)
     assert not eq.stat_bonuses(s, DATA, "vigor", True)
-    weapon_magic.ready(sim, None, 2)
-    assert foe_hp.weapon(s, DATA) == 9
-    weapon_magic.ready(sim, "axe", 2)
-    assert foe_hp.weapon(s, DATA) == 9 and not eq.stat_bonuses(s, DATA, "vigor", False)
+    weapon_magic.sharpen(sim, EDGE)
+    assert foe_hp.weapon(s, DATA, edged=True) == 9
+    weapon_magic.make(sim, MADE, "axe")
+    weapon_magic.sharpen(sim, EDGE)
+    assert foe_hp.weapon(s, DATA, edged=True) == 9 and not eq.stat_bonuses(s, DATA, "vigor", False)
     eq.tune(sim, "dagger:0:mana")
     s.mana_spent = 10
     eq.trigger(sim, "weapon")
     assert s.mana_spent == 10
     equip_item(sim, "dagger")
-    assert foe_hp.weapon(s, DATA) == 6 and not s.edge_attacks
+    assert foe_hp.weapon(s, DATA, edged=True) == 6 and not s.edge_attacks
 
 
 def test_sale_removes_spares_and_then_clears_every_bonus() -> None:
@@ -106,7 +109,7 @@ def test_sale_removes_spares_and_then_clears_every_bonus() -> None:
     while s.inventory["dagger"] > 1:
         sim.emit("item_changed", {"item": "dagger", "quantity": -1, "reason": "sold"})
     assert eq.active(s, "weapon").stars == 1
-    weapon_magic.ready(sim, None, 2)
+    weapon_magic.sharpen(sim, EDGE)
     sim.emit("item_changed", {"item": "dagger", "quantity": -1, "reason": "sold"})
     assert not s.edge_attacks and "dagger" not in s.finishes and "weapon" not in s.equipped
     sim.emit("item_changed", {"item": "dagger", "quantity": 1, "reason": "bought"})
@@ -140,7 +143,7 @@ def test_weapon_and_armour_fire_only_on_their_trigger(force: Any) -> None:
     sim = kit()
     eq.tune(sim, "dagger:0:mana")
     eq.tune(sim, "chain_shirt:0:stamina")
-    sim.state.mana_spent = sim.state.stamina_spent = 10
+    sim.state.mana_spent = sim.state.stamina_spent = 30  # More than comes back in a turn.
     fight(sim, "strike", "strike")
     with pytest.raises(Rejected):
         eq.tune(sim, "dagger:0:star")
@@ -184,7 +187,7 @@ def test_armour_upgrades_keep_guard_relevant() -> None:
     assert armour and gear.after_armour(s, DATA, armour, 15) == 10
     eq.set_copy(s, armour.id, 0, eq.Finish(stars=5, tier=8))
     assert gear.after_armour(s, DATA, armour, 15) == 3
-    assert gear.after_armour(s, DATA, armour, 30) == 6
+    assert gear.after_armour(s, DATA, armour, 30) == 10
     assert gear.after_armour(s, DATA, armour, 6) == 1
     assert gear.after_armour(s, DATA, armour, 0) == 0
 

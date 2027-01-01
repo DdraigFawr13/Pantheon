@@ -621,6 +621,26 @@ class Long(_Strict):
     lands: LongPart
 
 
+class WeaponMagic(_Strict):
+    """What a skill does to the weapon in hand, beyond its own attack (D-306, D-308): it makes one, or it
+    sharpens the one there is. Every rule reads it from here, so a third such skill is a row of data."""
+
+    makes: tuple[str, ...] = ()  # The shapes the player chooses from; none: it sharpens.
+    hit: int = Field(default=0, ge=0)  # Hundredths to hit with what it makes, as an item's `attack_bonus`.
+    damage: int = Field(gt=0)  # What the made weapon, or the edge, adds to a hit.
+    attacks: int = Field(default=0, ge=0)  # How many more weapon attacks an edge lasts.
+    grows_with: Literal["vigor", "agility", "intellect", "resolve", "presence"]
+    grows_from: int = Field(gt=0)  # 1 more damage here, and 1 more for each `grows_each` after it,
+    grows_each: int = Field(gt=0)
+    grows_most: int = Field(ge=0)  # up to this much.
+
+    @model_validator(mode="after")
+    def _makes_or_sharpens(self) -> WeaponMagic:
+        if bool(self.makes) == bool(self.attacks):
+            raise ValueError("a weapon skill makes a weapon or sharpens one: give makes or attacks")
+        return self
+
+
 class Skill(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -646,6 +666,7 @@ class Skill(_Strict):
     leans: str | None = None  # The path to have started before a joined skill is offered (MP3, D-199).
     limit: Literal["fight", "foe", "day", "week"] | None = None  # Used once in each: `engine/limits.py` (D-216).
     long: Long | None = None  # What it does when cast over two turns instead of now (MF5, D-210).
+    weapon: WeaponMagic | None = None  # It makes or sharpens a weapon that lasts past the attack (D-306).
 
     @property
     def affinities(self) -> tuple[str, ...]:
@@ -896,6 +917,17 @@ GIFT_PURPOSES = ("open", "find", "cross")
 RIDER_ADDS = ("ward", "sense")  # The forms a `rider` Talent can add (D-079).
 
 
+class UniquePair(_Strict):
+    """A moment and a change that make one rule together, in place of their own two and of a gift (D-309)."""
+
+    moment: str
+    change: str
+    rule: Literal["two_spells"]  # Two spells with one move: `unique/fights.py` and `tools._combine`.
+    minutes: int = Field(gt=0)  # How long it waits outside fights. In a fight it works once.
+    text: str  # What the player reads,
+    limit: str  # and how often.
+
+
 class Talent(_Strict):
     """One rule of a character's own that changes how their skills work (docs/specs/magic.md A3, A4; D-056)."""
 
@@ -908,9 +940,7 @@ class Talent(_Strict):
     excludes_trait: str | None = None  # A class id: not offered to that class (its trait already does this).
     offered: bool = True  # False: never drawn, but kept for a character who holds it (D-197).
 
-    @property
-    def inventive_formula(self) -> bool:
-        return self.id.startswith("unique_inventive_formula_")
+    pair: UniquePair | None = None  # A unique Talent whose two parts have one rule of their own (D-309).
 
     @property
     def rule_key(self) -> str:
@@ -1007,6 +1037,7 @@ class UniqueTalents(_Strict):
     once: tuple[str, ...] = ()  # Pairs that work once a fight.
     never: tuple[str, ...] = ()  # Pairs that are not dealt.
     repeats: dict[str, str] = Field(default_factory=dict)  # A gift, and the feat that does the same.
+    pairs: tuple[UniquePair, ...] = ()  # Pairs with a rule of their own.
     affinities: dict[str, TalentParts]
 
     @cached_property
@@ -1050,11 +1081,9 @@ class UniqueTalents(_Strict):
         once = self.works_once(moment, change)
         said = f"When {when.text}, {then.text}{' This works once a fight.' if once else ''}"
         outside = f"Once a day, outside a fight, you can {self.gift(gift)}."
-        if (moment, change) == ("inventive", "formula"):
-            once = True
-            said = ("Cast two different spells together. Pay both costs and roll once if needed. "
-                    "Both effects resolve together and can interact.")
-            outside = "Once per fight and once every hour outside fights, tracked separately."
+        pair = next((p for p in self.pairs if (p.moment, p.change) == (moment, change)), None)
+        if pair is not None:
+            once, said, outside = True, pair.text, pair.limit
         return Talent(
             id=talent_id,
             name=f"{when.name} {then.name}",
@@ -1062,6 +1091,7 @@ class UniqueTalents(_Strict):
             kind="unique",
             params={**named, "once": int(once), "text": f"{said} {outside}"},
             offered=False,
+            pair=pair,
         )
 
 
@@ -2674,6 +2704,28 @@ class Improve(_Strict):
     fine_salvage: int = Field(gt=0)  # On top of a consumable's recipe: a success then makes the fine one.
 
 
+class GearWork(_Strict):
+    """What can be done to one piece of gear, what it costs and what it adds (D-307, `engine/equipment.py`)."""
+
+    glass: str  # An item id: what a higher tier and a rune take.
+    star_level: tuple[int, ...] = Field(min_length=5, max_length=5)  # The level (or Renown step) for each star,
+    rune_level: int = Field(ge=1)  # and for a rune.
+    star_cost: tuple[int, ...] = Field(min_length=5, max_length=5)  # Salvage for each star, times the tier.
+    raise_from: int = Field(ge=1, le=5)  # The stars a piece needs before its tier can go up.
+    raise_: dict[Literal["weapon", "armour", "charm"], int] = Field(alias="raise")  # What each tier adds.
+    stars: dict[Literal["weapon", "armour", "charm"], tuple[int, ...]]  # What 1 to 5 stars add in all.
+    rune: int = Field(gt=0)  # Hundredths on the rolls of its stat.
+
+    @model_validator(mode="after")
+    def _five_each(self) -> GearWork:
+        kinds = {"weapon", "armour", "charm"}
+        if set(self.stars) != kinds or set(self.raise_) != kinds or {len(v) for v in self.stars.values()} != {5}:
+            raise ValueError("gear work says what 5 stars and a tier add to a weapon, an armour and a charm")
+        if any(list(v) != sorted(v) for v in self.stars.values()):
+            raise ValueError("a piece never gets worse with one more star")
+        return self
+
+
 class Recipe(_Strict):
     id: str = Field(pattern=_ID)
     profession: str
@@ -2717,6 +2769,7 @@ class Crafts(_Strict):
     gathering: tuple[Gathering, ...] = ()
     town_materials: tuple[str, ...] = ()  # What a board town sells a crafter as they work (D-238).
     improve: Improve | None = None
+    work: GearWork | None = None
 
     def recipe_of(self, recipe_id: str) -> Recipe | None:
         return next((r for r in self.recipes if r.id == recipe_id), None)

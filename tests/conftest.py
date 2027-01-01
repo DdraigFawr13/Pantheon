@@ -87,7 +87,7 @@ def even_hits(monkeypatch: pytest.MonkeyPatch) -> None:
     one the foe still needs): there `hits_left` goes down by the hits the rule gives. How big a hit really is
     has its own tests, in `tests/engine/test_foe_hp_d222.py`."""
 
-    def even(state: GameState, data: GameData, stat: str | None = None) -> int:
+    def even(state: GameState, data: GameData, stat: str | None = None, edged: bool = False) -> int:
         return state.fight.foes[0].hit_hp if state.fight is not None else data.combat.hit_hp_at(state.tier)
 
     monkeypatch.setattr(foe_hp, "hit", even)

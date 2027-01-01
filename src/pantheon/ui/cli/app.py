@@ -55,6 +55,7 @@ from pantheon.engine import (
     trials,
     trust,
     vows,
+    weapon_magic,
     weeks,
 )
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
@@ -636,9 +637,7 @@ def sheet(state: GameState, world: World) -> Panel:
     for row in lasting.rows(state, world.data) + own.lasting(state, world.data):
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.conjured or state.edge_attacks:
-        from pantheon.engine import weapon_magic
-
-        lines.append(weapon_magic.describe(state.conjured, state.edge_attacks, weapon_magic.quality(state)))
+        lines.append(weapon_magic.describe(state, world.data))
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
@@ -657,7 +656,7 @@ def sheet(state: GameState, world: World) -> Panel:
     for key, rows in state.finishes.items():
         if item := world.data.item_of(key):
             for copy_index, work in enumerate(rows):
-                lines.append(f"{item.name} #{copy_index + 1} · {equipment.describe(item, work)}")
+                lines.append(f"{item.name} #{copy_index + 1} · {equipment.describe(world.data, item, work)}")
     if state.shards:
         lines.append("Shards: " + ", ".join(shard_label(s, world.data) for s in state.shards))
     return Panel(
@@ -1628,13 +1627,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 target = f" on {p['foe']}" if p.get("foe") else ""
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "weapon_ready":
-                from pantheon.engine import weapon_magic
-
-                lines.append(
-                    weapon_magic.describe(p["shape"], p["attacks"], p.get("quality", 0))
-                    if p["shape"] or p["attacks"]
-                    else "Weapon magic ended"
-                )
+                lines.append(weapon_magic.said(p))
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
             case "guest_arrived":

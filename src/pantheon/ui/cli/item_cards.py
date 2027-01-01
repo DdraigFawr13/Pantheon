@@ -71,8 +71,8 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
     if item.kind == "weapon" and state.conjured:
         from pantheon.engine import weapon_magic
 
-        held = weapon_magic.describe(state.conjured, state.edge_attacks, weapon_magic.quality(state))
-        return [f"In hand now: {held}. Equipping this ends the conjuration and its edge."]
+        held = weapon_magic.describe(state, data)
+        return [f"In hand now: {held}. If you equip this, that weapon is gone, and its edge with it."]
     if item.kind not in ("weapon", "armour") or in_use == item.id:
         return []
     worn = data.item_of(in_use or "")
@@ -110,7 +110,7 @@ def _armour(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
     return (
         (
             f"Armour. Reduces a blow by up to about {less} HP."
-            if equipment.bonus(item, equipment.copy_at(state, item.id))
+            if equipment.bonus(data, item, equipment.copy_at(state, item.id))
             else f"Armour. Each attack on you does about {less} HP less damage."
         ),
         ["This works for as long as you wear it. You don't need to [[block|block]]."],
@@ -119,7 +119,7 @@ def _armour(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
 
 def _charm(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
     assert item.check is not None  # The schema checks that a charm names one.
-    total = item.check_bonus + equipment.bonus(item, equipment.copy_at(state, item.id))
+    total = item.check_bonus + equipment.bonus(data, item, equipment.copy_at(state, item.id))
     does = [f"While you wear it, you get {adds(total)} {when(item.check)}."]
     if item.keepsake:
         does.append("It works only outside fights.")

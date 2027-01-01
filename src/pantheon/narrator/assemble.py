@@ -383,7 +383,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **(
             {
                 "equipment_details": {
-                    key: [equipment.describe(item, r) for r in rows]
+                    key: [equipment.describe(data, item, r) for r in rows]
                     for key, rows in state.finishes.items()
                     if (item := data.item_of(key))
                 }
@@ -395,7 +395,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "equipped": {**state.equipped, "weapon": f"conjured {state.conjured}"}
         if state.conjured
         else state.equipped,
-        **({"mana_blade_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
+        **({"weapon_edge_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
         "standing": state.standing,
         "region": state.region,
         **({"place": state.place} if state.place else {}),

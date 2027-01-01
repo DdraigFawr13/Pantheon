@@ -3135,7 +3135,7 @@ class Session:
             "lessons": lessons_card(state, data, begun=self.begun()),
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "workshop": equipment.workshop(state, data),
-            "gear": weapon_magic.rows(state)
+            "gear": weapon_magic.rows(state, data)
             + [
                 {
                     "id": k,

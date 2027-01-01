@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import prices
+from pantheon.engine import prices, weapon_magic
 from pantheon.engine.own.parts import CAP
 from pantheon.ui.cli.new_cards.parts import Words
 
@@ -92,12 +92,14 @@ def _arcane_ward(use: Use) -> Card:
 
 
 def _mana_blade(use: Use, p: dict[str, Any]) -> list[str]:
-    from pantheon.engine import weapon_magic
-
+    assert use.skill.weapon is not None
+    more = weapon_magic.worth(use.state, use.skill)
     return [
-        f"When you hit, your weapon deals {weapon_magic.edge(use.state)} more damage per hit for the next "
-        f"{weapon_magic.DURATION} attacks, even on a conjured weapon. A miss uses one attack.",
-        "Only the initial cut gets through a block and returns mana. A new cut refreshes the edge.",
+        f"When you hit with a weapon in hand, it also gets an edge: each hit of your next "
+        f"{use.skill.weapon.attacks} weapon attacks does {more} more damage. An attack that misses counts as "
+        "one of them. Spells don't.",
+        "Only this first cut gets through a block and gives mana back. If you hit with it again, the edge is "
+        "as new.",
         f"When you hit, you get up to {prices.now(use.state, p['mana'])} mana back, even through a block.",
         "It costs no mana, so it doesn't count as a spell.",
     ]

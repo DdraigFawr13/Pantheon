@@ -24,9 +24,9 @@ def test_eng12_field_weapon_and_edge_round_trip() -> None:
         result = apply_tool(sim, "cast", dict(args, skill=skill))
         assert result.accepted, result.reason
     assert s.conjured == "spear" and s.edge_attacks == 2
-    assert foe_hp.weapon(GameState.model_validate_json(s.model_dump_json()), DATA) == 9
+    assert foe_hp.weapon(GameState.model_validate_json(s.model_dump_json()), DATA, edged=True) == 9
     equip_item(sim, "dagger")
-    assert not s.conjured and not s.edge_attacks and foe_hp.weapon(s, DATA) == 5
+    assert not s.conjured and not s.edge_attacks and foe_hp.weapon(s, DATA, edged=True) == 5
 
 
 def test_eng12_attack_follow_through_and_technique(force: Any) -> None:
@@ -34,17 +34,17 @@ def test_eng12_attack_follow_through_and_technique(force: Any) -> None:
     force(Outcome.SUCCESS)
     move(sim, move="attack", skill="conjure_weapon", choice="spear", target="f1")
     s = sim.state
-    assert s.conjured == "spear" and foe_hp.weapon(s, DATA) == 6
+    assert s.conjured == "spear" and foe_hp.weapon(s, DATA, edged=True) == 6
     assert ("Conjured spear", STEP) in bonuses(s, DATA, "agility", None, "attack")
     assert rolled_stat(s, DATA, None, "agility") == "agility"
     assert rolled_stat(s, DATA, "mana_blade", "agility", "attack") == "agility"
     move(sim, move="attack", skill="mana_blade", target="f1")
     assert s.edge_attacks == 2
     for left in (1, 0):
-        assert foe_hp.weapon(s, DATA) == 9
+        assert foe_hp.weapon(s, DATA, edged=True) == 9
         move(sim, move="attack", stat="agility", target="f1")
         assert s.edge_attacks == left
-    assert foe_hp.weapon(s, DATA) == 6
+    assert foe_hp.weapon(s, DATA, edged=True) == 6
 
 
 def test_eng12_physical_edge_refresh_and_miss(force: Any) -> None:
@@ -54,13 +54,13 @@ def test_eng12_physical_edge_refresh_and_miss(force: Any) -> None:
     force(Outcome.SUCCESS)
     for _ in range(2):
         move(sim, move="attack", skill="mana_blade", target="f1")
-        assert s.edge_attacks == 2 and foe_hp.weapon(s, DATA) == 8
+        assert s.edge_attacks == 2 and foe_hp.weapon(s, DATA, edged=True) == 8
     force(Outcome.FAILURE)
     move(sim, move="attack", stat="vigor", target="f1")
     assert s.edge_attacks == 1
     move(sim, move="attack", skill="conjure_weapon", choice="axe", target="f1")
     assert s.conjured == "axe" and not s.edge_attacks
-    assert foe_hp.weapon(s, DATA) == 6
+    assert foe_hp.weapon(s, DATA, edged=True) == 6
 
 
 def test_eng12_no_spend_for_ambiguous_shape_and_dismissal() -> None:
@@ -149,6 +149,6 @@ def test_eng12_intellect_improves_damage_only(force: Any) -> None:
         if expected.short:
             assert expected.short == f"{damage} damage"
         assert damage == s.stats[stat] + foe_hp.for_level(s, DATA) + 7 + (4 if "skill" not in check else 0)
-    assert foe_hp.weapon(s, DATA) == 11
+    assert foe_hp.weapon(s, DATA, edged=True) == 11
     s.stats["intellect"] = 999
-    assert foe_hp.weapon(s, DATA) == 25
+    assert foe_hp.weapon(s, DATA, edged=True) == 25
