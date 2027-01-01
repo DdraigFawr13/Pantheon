@@ -583,3 +583,21 @@ def test_a_fight_goes_on_from_an_elite_that_waits_for_its_order(force: Any) -> N
     said = "Take Control works: choose now (attack itself or attack Brute)"
     assert answers.chips(sim.state, DATA) == [said]
     assert "waits for the player's choice" in no(armed(sim), "fight_move", move="guard", stat="vigor")
+
+
+def test_revive_budget_is_a_preview_only() -> None:
+    from pantheon.ui.cli.foe_lines import revive_budget
+
+    sim = tough("call_them_back")
+    state, data = sim.state, sim.rules.data
+    assert not revive_budget(state, data)
+    ally = the(sim).ally = Ally(name="Dog", style="blade", tier=1, hits_left=1, act="strike")
+    before = state.model_copy(deep=True)
+    assert "mana" in revive_budget(state, data).lower()
+    assert before == state
+    ally.hits_left = 0
+    state.mana_spent = state.max_mana
+    assert "overspend" in revive_budget(state, data)
+    assert state.mana == 0
+    ally.raised = True
+    assert not revive_budget(state, data)

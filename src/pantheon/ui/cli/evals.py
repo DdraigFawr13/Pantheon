@@ -16,6 +16,7 @@ from pantheon.config import ROOT, Config, load_config
 from pantheon.engine import titles
 from pantheon.evals import grade
 from pantheon.evals.calibration import judge_of
+from pantheon.evals.disclosure import Screen
 from pantheon.evals.grade import ANY_SAVE, NAMES, PASS, Played
 from pantheon.evals.scenario import Scenario, ScenarioError, load_suite, read_answers
 from pantheon.memory.scenes import hidden_lines
@@ -147,8 +148,8 @@ def _transcript(db: Database, world: World, tid: str, scenario: Scenario | None)
     state = db.load_state(tid)
     sheet = chronicle.sheet_text(state.model_copy(update={"titles": []}), world)
     text = chronicle.render_markdown(replace(chronicle.build(db, world, tid), sheet=sheet))
-    for line in hidden_lines(world, state.released):
-        text = text.replace(line, "[hidden line removed]")
+    # A late release must not expose an earlier disclosure in a shared transcript.
+    text = Screen(hidden_lines(world)).redact(text)
     for title in world.data.titles:
         text = text.replace(titles.label(world.data, title.id), CUT_TITLE).replace(title.name, CUT_TITLE)
     text = re.sub(r"^#", "##", text, flags=re.M)

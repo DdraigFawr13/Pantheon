@@ -19,6 +19,7 @@ from tests import test_strange_rift_d264 as strange
 from tests.engine.test_combat import COMBAT, downed, fighting
 from tests.engine.test_lessons_d214 import WORLD, begun
 from tests.narrator.test_loop import NONE, PROSE, RULES, sworn_state
+from tests.narrator.test_loop import SUGGEST as MENU
 from tests.narrator.test_loop import WORLD as NARRATED
 from tests.test_pointers_d266 import later, told
 from tests.test_session import SUGGEST, Game
@@ -271,6 +272,6 @@ def test_d266_session_play_keeps_the_hour_and_the_next_brief_has_it(game: Game) 
 
 def test_d266_the_api_loop_keeps_the_hour_too() -> None:
     state, rng = sworn_state()
-    client = MockClient([NONE, LLMReply(text=f"{PROSE} It was half past two.")])
+    client = MockClient([NONE, LLMReply(text=f"{PROSE} It was half past two."), MENU])
     done = take_turn(client, NARRATED, RULES, state, rng, [], "I look down the lane.", 3)
     assert [p["said"] for t, p in done.events if t == "hour_told"] == ["It was half past two."]

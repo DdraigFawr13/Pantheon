@@ -52,6 +52,7 @@ def stored(db: Database) -> list[tuple[Any, ...]]:
     "drop",
     [
         lambda old: old.pop("profession_level"),
+        lambda old: old.update(profession_level="invalid"),
         lambda old: old["npcs"][0].pop("betrayed"),  # Inside a person, as well as at the top.
     ],
 )
@@ -74,3 +75,21 @@ def test_eng06_a_snapshot_from_this_build_is_still_used(tmp_path: Path) -> None:
         db.conn.commit()
         state: GameState = db.load_state(tid)
         assert state.profession_level == 1 and state.npcs[0].name == "Tam"
+
+
+def test_unreadable_cache_and_history(tmp_path: Path) -> None:
+    from pantheon.storage.db import SaveError
+
+    with Database.open(tmp_path / "p.db") as db:
+        tid = saved(db)
+        db.conn.execute("UPDATE snapshot SET state_json = '{'")
+        before = stored(db)
+        assert db.load_state(tid) == replay(EVENTS + LATER)
+        assert stored(db) == before
+        db.conn.execute("UPDATE event SET payload_json = '{' WHERE seq = 0")
+        with pytest.raises(SaveError):
+            db.load_state(tid)
+        db.conn.execute("DELETE FROM event WHERE seq = 0")
+        with pytest.raises(SaveError, match="incomplete"):
+            db.load_state(tid)
+        assert stored(db) == before

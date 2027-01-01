@@ -38,7 +38,6 @@ from pantheon.engine import (
     big_deeds,
     casting,
     changes,
-    clever_moves,
     companion,
     fight_tricks,
     first_names,
@@ -48,7 +47,6 @@ from pantheon.engine import (
     jobs,
     lasting,
     legend_back,
-    legend_people,
     lessons,
     level_pace,
     limits,
@@ -56,15 +54,12 @@ from pantheon.engine import (
     offers,
     own,
     past,
-    pointers,
     prices,
     quick,
     quiet,
     rare,
     rare_field,
-    rare_finds,
     rare_foes,
-    rare_story,
     rerolls,
     rifts,
     skill_growth,
@@ -72,15 +67,12 @@ from pantheon.engine import (
     talent_growth,
     talents,
     tasks,
-    threads,
     titles,
-    told_time,
     trial_fight,
     trials,
     trust,
     vows,
     wayback,
-    weapon_history,
     weeks,
     written,
 )
@@ -215,6 +207,7 @@ from pantheon.narrator.loop import (
     numbers_in,
     referee_prompt,
     scribe_prompt,
+    settle_turn,
     trial_notes,
     trial_opening,
     turn_tools,
@@ -239,6 +232,7 @@ from pantheon.ui.cli import (
     remake,
     rolls,
     shard_cards,
+    skill_links,
     standing_text,
     start_picks,
     story_cards,
@@ -1707,26 +1701,7 @@ class Session:
         tokens_in = self.fit(pending, self.db.load_state(pending.timeline)).estimate
         record = TurnRecord(pending.turn, pending.player_input, narration, fallback, tokens_in, 0, 0)
         stored = self.summaries_to_store(pending, run)
-        wayback.settle(run.sim)  # A thread left alone on three menus rests (D-225).
-        beasts.settle(run.sim)
-        legend_people.settle(run.sim)
-        rare_story.settle(run.sim)
-        companion.settle(run.sim)
-        vows.settle(run.sim)
-        stories.settle(run.sim)
-        threads.settle(run.sim)  # After all that pays by itself (D-226).
-        home.settle(run.sim)
-        past.settle(run.sim)
-        quiet.settle(run.sim)
-        rare_finds.settle(run.sim)
-        tasks.settle(run.sim)  # Counts what the whole turn recorded (D-256).
-        titles.settle(run.sim)
-        clever_moves.settle(run.sim)
-        weapon_history.settle(run.sim)
-        told_time.settle(run.sim, pending.narration or "")  # The last hour the story named (D-266).
-        pointers.settle(run.sim, pending.narration or "")  # Unused gear, a town's teachers (D-266).
-        mark_due(run.sim)
-        release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).
+        settle_turn(run.sim, pending.narration or "")
         self.db.commit_turn(
             pending.timeline, record, run.sim.events, run.sim.rng.state(), run.sim.state, stored
         )
@@ -2025,7 +2000,9 @@ class Session:
         refused move) leaves nothing else behind, so dropped turns are counted.
         """
         try:
-            turn = hashlib.sha256(self.pending_path.read_bytes()).hexdigest()[:12]
+            # A preview closed and opened again has the same bytes, and an old tab must not roll it (D-276).
+            opened = f"{self.dropped(tid)}:".encode()
+            turn = hashlib.sha256(opened + self.pending_path.read_bytes()).hexdigest()[:12]
         except OSError:
             turn = f"-{self.dropped(tid) or ''}"
         return f"{tid[:8]}:{events}:{turn}"
@@ -3450,7 +3427,11 @@ class Session:
     def companion_row(self, state: GameState) -> dict[str, Any] | None:
         assert self.world.data is not None
         row = companion.fight_card(state, self.world.data)
-        return {**row, **ally_parts.card(state, self.world.data)} if row is not None else None
+        if row is None:
+            return None
+        if costs := foe_lines.revive_budget(state, self.world.data):
+            row["revive_budget"] = costs
+        return {**row, **ally_parts.card(state, self.world.data)}
 
     def _foe_magic(self, state: GameState, foe: Foe) -> dict[str, Any]:
         """What the fight panel shows of a foe's element and conditions (magic S3, mock-up approved D-078)."""
@@ -3464,6 +3445,8 @@ class Session:
                 "weak_to": [data.affinities.label(a).lower() for a in weak_to(data, foe)],
                 "resists": [data.affinities.label(a).lower() for a in row.resists] if row else [],
             }
+        if openings := skill_links.openings(state, data, foe):
+            shown["openings"] = openings
         listed = [(data.condition_of(c), left) for c, left in sorted(foe.conditions.items()) if left > 0]
         shown["condition_list"] = [
             {"name": k.name, "left": left, "line": condition_line(k, left)}

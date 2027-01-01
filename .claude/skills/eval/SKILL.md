@@ -48,7 +48,7 @@ Check every "yes" yourself against the turn it quotes before you report it (DEL-
 
 ## 4. Report
 
-1. `eval --out data/eval/report.md` grades everything and writes the table and every transcript. Exit 1 means a row failed or a scene is unfinished; both are results.
+1. `eval --out data/eval/report.md` grades everything and writes the table and every transcript. Exit 1 means a row failed, needs a look or a scene is unfinished; all are results. REVIEW on E1 means a turn reads close to a hidden line: read that turn, and say in the report only whether it gave something away, never what.
 2. Under the title add, by hand: the commit, the narrator's and the judge's model, the minutes and tokens, and for each FAIL what happened and whether you agree with it.
 3. Before it is committed or anyone sees it, read the transcripts for what is kept from the owner: hidden titles (cut by the command), arc beats (`world/arcs/`), jobs from the board (`world/jobs/`; the narrator may bring one in, in its own words, so a text search misses it), hunts (`world/hunts/`, brought in the same way), and secret or sealed canon. Cut it, mark the place (`[job piece cut]`), and say only that something was cut, never what. Then move the file to `docs/playtests/eval-<date>.md`.
 4. Give the owner the table in chat. **A FAIL is reported, not tuned away:** never change a scene, an `expect` line, a question or a limit because the narrator failed it, and never replay a scene to get a better result. Fixing the narrator is its own piece of work, and a rule that flips between runs needs more samples first.

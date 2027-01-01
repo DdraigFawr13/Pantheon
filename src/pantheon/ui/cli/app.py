@@ -897,9 +897,9 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
         p.get("pair", ""),
         *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
-        *(["the Triumph carries on"] if p.get("source") == "carry" else []),
-        *(["carried through"] if p.get("source") == "carry_through" else []),
-        *(["aimed at two"] if p.get("source") == "split" else []),
+        *(["Triumph bonus hit from the same attack"] if p.get("source") == "carry" else []),
+        *(["leftover damage from Carry Through"] if p.get("source") == "carry_through" else []),
+        *(["second target of a split attack"] if p.get("source") == "split" else []),
         *(["strikes back"] if p.get("source") == "strike_back" else []),
     ]
     found = ", ".join(w for w in said if w)
