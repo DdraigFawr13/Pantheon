@@ -28,7 +28,7 @@ Measured with `scripts/balance_lone.py`, 150 fights for each character, on rules
 
 **The spread between characters is wide.** At Level 6 the weakest wins 57 of 100 and the strongest 97. At Level 7 it is 62 and 98. This is about the characters, not this fight, and it was so in D-264 too.
 
-**Not measured:** Level 12 and up, a character who comes to the fight already hurt, and tonics. MF11.S16 and MF20.S5 and S6 merged while this ran; they change no foe's strength and no roll.
+**Not measured:** Level 12 and up, a character who comes to the fight already hurt, and tonics. MF11.S16 and MF20.S5 and S6 merged while this ran; they change no foe's strength and no roll. Two of the characters, 300 fights each, were run again on `main` with them in (rules 2026.12.240) and gave the same numbers.
 
 ## Endings and lost fights, played by narrators
 
