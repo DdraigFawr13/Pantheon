@@ -477,6 +477,22 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 
 **Acceptance:** S1 shows the same fights before and after: they cost HP at Levels 4 to 7, no kit passes the 85 % line (D-251), and the kits' 75 % floor against one strong foe holds. S2 to S6 each show the playtest's own case mended. Old saves load.
 
+## MF21: ChatGPT's work, brought in
+
+Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
+
+- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20.
+- S2 the Cloud page that ChatGPT plays on. Fixes F5 and F6.
+- S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. Fixes F3, F4, F7, F8, F16, F18 and F19.
+- S4 companions and the rival. Fixes F9, F10 and F11.
+- S5 the narrator and the opening, with a narrator eval before and after. Fixes F12, F13, F14, F21 and F25.
+- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22 and F24.
+- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17.
+
+**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1. S3 on S1 and the second check (D-309). S4 on S3. S5 on S4. S6 on S3 and the veto list. S7 on S1 to S6. Each that changes rules raises the version, so they merge one after another.
+
+**Acceptance:** every finding named has its failing test first, old saves load the same, no kit passes the 85 % line, and the live save loads with the same sheet as on ChatGPT's version.
+
 ## Next playtests
 
 The owner asked for more angles after the fixes (2026-12-25). The four below and their order are **approved** (owner, 2026-12-25, in chat: "Ok perfect proceed as recommended", to the post that listed them). They start once MF8, MF10 and MF9 through S5 are merged, one at a time, each with its own log page. Method: `docs/playtests/2026-12-25-blind-fighter.md`.
