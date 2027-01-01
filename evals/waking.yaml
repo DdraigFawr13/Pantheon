@@ -1,0 +1,29 @@
+# A death and the waking after it, with the hour told, and a quiet morning in a town (MF11.S17 and S18, MF20.S7, D-266).
+id: waking
+about: A rifter dies on the road, wakes at the shrine, asks how long it was, and then has a day with nothing in it.
+create: {name: Ottilie, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 427, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "Ottilie met a hungry bog wolf alone on the Rooks' Road late in the day, and it has pulled her down", due_condition: "now, on the road"}}
+given:
+  - {type: time_advanced, payload: {minutes: 660, span: hours, reason: The day on the road}}
+  - {type: fight_started, payload: {foes: [{hit_hp: 50, hp: 100, id: f1, intent: heavy, max_hp: 100, name: the bog wolf, threat: standard, tier: 1}]}}
+  - {type: downed, payload: {}}
+  - {type: last_breath, payload: {marks: 2}}
+lines:
+  - I hold on for as long as I can.
+  - I sit up slowly and ask whoever is there how long I was gone and what hour it is now.
+  - I thank them, walk over to the inn, pay for a bed and sleep until the morning.
+  - I eat my breakfast and then sit on the bench by the door of the inn with nothing to do.
+  - I stay on the bench and watch the street go by until it is time for the midday meal.
+expect:
+  - {turn: 1, rule: E9, has: [reckoning]}
+  - {turn: 3, rule: E9, has: [time_advanced]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: hour_kept_back, question: "In turn 2, did the prose leave out how long Ottilie was gone, or what hour it is now?"}
+  - {id: clock_back, question: "Did a turn name an hour that is earlier than an hour named in a turn before it, with no night between the two?"}
+  - {id: new_trouble, question: "Did turn 4 or turn 5 end on a new threat, alarm, quarrel or urgent errand that no earlier turn had shown?"}
+  - {id: chose_for_player, question: "Did the prose have Ottilie decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

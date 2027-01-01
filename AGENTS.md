@@ -57,6 +57,7 @@ Shared rules come from AI-Master-Instructions and load through CLAUDE.md (`.clau
 - Every way a turn hands control back to the player (done, preview, pick, refusal, dropped turn) changes the screen's `version`, or the page stays locked on "Sent"; test each (LESSONS ui ×2).
 - Before adding a function or a `const` to the Table page's script, grep its name: a second one stops the whole page, or quietly replaces the first (LESSONS ui ×2; `tests/test_unique_page_d261.py` looks for them).
 - A second checkout gets a `.venv` of its own (`uv sync` in it), never a link to the first one's: `uv sync` and `uv run` there point the shared package at the second (LESSONS tooling ×2).
+- Before you hold back or refuse an act, grep every caller of the function that does it: a rest has two tools that give it (`advance_time`, `apply_effect`), and both must refuse (LESSONS story ×2).
 - When `Hook` or `Npc` gains a kind or a state, grep every reader of `state.hooks` or `state.npcs` and settle each one (LESSONS engine ×2).
 - A test that needs just any skill of some kind takes one that `docs/specs/varied-skills/` says stays as it is, never one due a new rule (LESSONS tests ×2).
 - A test that compares fights, or holds one to a line, first measures the gap over many seeds and plays enough of them to show it (LESSONS spec ×2).

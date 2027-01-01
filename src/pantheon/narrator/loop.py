@@ -41,6 +41,7 @@ from pantheon.engine import (
     tasks,
     threads,
     titles,
+    told_time,
     trial_fight,
     trials,
     vows,
@@ -1342,6 +1343,7 @@ def take_turn(
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
+    told_time.settle(sim, "" if engine_wrote else narration or "")  # The last hour the story named (D-266).
     pointers.settle(sim, "" if engine_wrote else narration or "")  # Unused gear, a town's teachers (D-266).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

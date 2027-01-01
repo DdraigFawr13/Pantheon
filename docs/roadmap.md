@@ -468,7 +468,7 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 - S4 choices wait until the danger is over; an Epic turned down does not come back the next turn (`engine/rare_finds.py`). **Built 2026-12-28** (D-266 "S4 as built").
 - S5 skill cards say which stat they roll; the small word faults; a card for a new affinity. **Built 2026-12-28** (D-266 "S5 as built").
 - S6 the Ledger points once at gear, a part or a charm that can help, and somebody in town mentions the teachers. **Built 2026-12-28** (D-266 "S6 as built").
-- S7 after those: the last hour told goes to the narrator, some foes are simply cruel, some people say no and mean it, a page may end quietly (both from MF11.S14), a warning before a night without rest. One narrator eval run.
+- S7 after those: the last hour told goes to the narrator, some foes are simply cruel, some people say no and mean it, a page may end quietly (both from MF11.S14), a warning before a night without rest. One narrator eval run. **Built 2027-01-01** (D-266 "S7 as built").
 - S8 after those: one of three feats fits an affinity.
 
 **Waits on:** S1 and S2 on nothing. S3 on MF19.S2b (both change the Table page and fight events). S4, S5 and S6 one after another after S3, as all four change the page. S7 on S6, S8 on S4.

@@ -74,6 +74,7 @@ from pantheon.engine import (
     tasks,
     threads,
     titles,
+    told_time,
     trial_fight,
     trials,
     trust,
@@ -1722,6 +1723,7 @@ class Session:
         titles.settle(run.sim)
         clever_moves.settle(run.sim)
         weapon_history.settle(run.sim)
+        told_time.settle(run.sim, pending.narration or "")  # The last hour the story named (D-266).
         pointers.settle(run.sim, pending.narration or "")  # Unused gear, a town's teachers (D-266).
         mark_due(run.sim)
         release(run.sim)  # Last, after every other event of the turn (D-086 (6): no notice).

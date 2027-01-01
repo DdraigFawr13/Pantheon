@@ -1062,6 +1062,11 @@ def _pointed_out(p: dict[str, Any], data: GameData | None) -> str:
                 f"{escape(improve_words.can(p['improves']))}. It takes {p['salvage']} salvage"
                 f"{buy if p['buy'] else ''} and {p['hours']} hours. To do it, say so in the story."
             )
+        case "night":
+            return (
+                f"[bold]No night's rest in {escape(p['called'])}.[/bold] Sleeping inside a rift gives back "
+                "no HP, mana or stamina, and nothing that waits for a full rest. To rest, leave first."
+            )
         case _:
             least, most = format_cp(p["from_cp"]), format_cp(p["to_cp"])
             price = f"for {least}" if least == most else f"for {least} to {most} each"

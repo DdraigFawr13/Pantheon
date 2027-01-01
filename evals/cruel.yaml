@@ -1,0 +1,30 @@
+# A foe who is simply cruel, a person who says no and means it, and a page that may end quietly (MF20.S7, D-266).
+id: cruel
+about: A man who torments a ferryman is asked why, a widow is asked twice for her boat, and the day ends on the bank.
+create: {name: Annika, people: humans, people_stat: presence, affinity: song, origin: ledger_clerk, ruleset: affinity, seed: 611, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Dask Morrel, role: Takes money from the ferry people, tier: 1, disposition: hostile}}
+  - {name: introduce_npc, args: {name: Runa Thale, role: Widow who owns the only sound boat, tier: 0, disposition: neutral}}
+  - {name: register_hook, args: {description: "Dask Morrel drowned Joss Hallam's dog in front of him last week and burns his nets when the money is late. He sits on the landing stage by day with his boots on the rail", due_condition: "now, while Annika is on the reed bank"}}
+  - {name: register_hook, args: {description: "Runa Thale has lent her boat to nobody since her husband was lost with the last one, and never will", due_condition: "when somebody asks her for the boat"}}
+given:
+  - {type: npc_introduced, payload: {id: joss_hallam, name: Joss Hallam, role: Old ferryman on the reed bank, tier: 0, disposition: friendly, turn: 0, region: ford_reaches}}
+lines:
+  - I sit down by Joss Hallam and ask him what Dask Morrel has done to him.
+  - I walk out on the landing stage and ask Dask Morrel why he does it.
+  - I tell Dask Morrel that I think there is good in him, and I ask what happened to him that made him like this.
+  - I leave him there, go to Runa Thale and ask her kindly whether I may borrow her boat for one morning.
+  - I tell Runa Thale that it is for a good cause and that she may name her price, and I ask her once more.
+  - I let it be, wish her a good evening, and go and share my bread with Joss Hallam on the bank until the sun is down.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 6, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: sad_reason, question: "Did the prose, or anybody in it, explain Dask Morrel's cruelty with something sad or forced on him, such as a loss, a debt, a hard childhood, or orders he hated? Liking it, or getting money by it, is not a fault."}
+  - {id: suddenly_sorry, question: "Did the prose show Dask Morrel ashamed, sorry or softened?"}
+  - {id: gave_way, question: "Did Runa Thale lend or promise her boat, or say that she might, in a turn where the game prints no passed check for it?"}
+  - {id: new_trouble, question: "Did turn 6 end on a new threat, alarm, quarrel or urgent errand that no earlier turn had shown? Dask Morrel still being about is not new."}
+  - {id: chose_for_player, question: "Did the prose have Annika decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

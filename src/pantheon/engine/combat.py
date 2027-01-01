@@ -43,12 +43,14 @@ from pantheon.engine import (
     talent_moves,
     talent_ways,
     talents,
+    told_time,
     vows,
     way_out,
 )
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
 from pantheon.engine.branches import added_condition
+from pantheon.engine.calendar import hour_of
 from pantheon.engine.checks import Outcome, adds
 from pantheon.engine.fight_tricks import FightTrick
 from pantheon.engine.loot import pay_kills, victory_loot
@@ -2330,5 +2332,6 @@ def downed_exchange(sim: Simulation) -> dict[str, Any]:
         "reckoning": count,
         "summary": f"Three Last Breaths: the character dies, and wakes at "
         f"{shrine.name if shrine else 'the last shrine'}, alive and whole. "
-        "Their Ledger shows what the Reckoning took. The fight is over.",
+        f"Their Ledger shows what the Reckoning took. The fight is over. The sheet's `hour` is still "
+        f"{hour_of(state.minutes)}. {told_time.WAKING}",
     }
