@@ -2891,6 +2891,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     return box;
   }
+  // D-309: what your people have from birth.
+  function peopleTrait(t) {
+    const box = el("details", "practice");
+    box.append(el("summary", null, `Your people's trait · ${t.name}`), el("p", null, t.text));
+    if (t.note) box.append(el("p", "sub", t.note));
+    return box;
+  }
   // D-286: the skill only your own people can train, and the speciality anyone can train in its place.
   function peopleSkill(k) {
     const box = el("details", "practice");
@@ -2920,6 +2927,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       if ((s.keepsakes || []).length) past.append(el("p", null, "You still carry: " + s.keepsakes.join(", ") + "."));
       who.append(past);
     }
+    if (s.people_trait) who.append(peopleTrait(s.people_trait));
     if (s.people_skill) who.append(peopleSkill(s.people_skill));
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
@@ -3277,7 +3285,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}` + (b.settled ? ` · settled ${b.settled}` : "")],
         b.learned && ["sub", b.learned], b.line && ["pblurb", b.line], b.habits && ["sub", `Habits: ${b.habits}`], b.element && ["sub", `Element: ${b.element}`], b.edge && ["ptrait", `Your edge: ${b.edge}`]])),
       classes: (c.classes || []).map((k) => ({ ...entry(k.name, [k.stats], [], k.current && "Yours"), cards: [["", k.about]] })),
-      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`], p.custom && ["sub", `A custom: ${p.custom}`], p.rite && ["sub", `The rite: ${p.rite}`], p.skill && ["sub", `A skill they can train. ${p.skill}`]], p.current && "Yours")),
+      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`], p.trait && ["sub", `Their trait. ${p.trait}`], p.custom && ["sub", `A custom: ${p.custom}`], p.rite && ["sub", `The rite: ${p.rite}`], p.skill && ["sub", `A skill they can train. ${p.skill}`]], p.current && "Yours")),
       gods: (c.gods || []).map((g) => ({ ...entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Likes these classes: ${g.favours}`]], g.sworn), cards: (g.oaths || []).map((o) => [`Oath: ${o.name}`, o.about]) })),
     };
   }
@@ -3455,7 +3463,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const age = el("input"); age.id = "c-age"; age.type = "number"; age.min = "16"; age.max = "30"; age.value = "22";
     const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const people = select("c-people", setup.peoples.map((p) => [p.id, `${p.name} (${p.stat === "any" ? "+3 to any stat" : "+3 " + cap(p.stat)})`]));
-    const custom = el("p", "hint"), trains = el("p", "hint"); custom.id = "c-custom"; trains.id = "c-trains";
+    const born = el("p", "hint"), custom = el("p", "hint"), trains = el("p", "hint"); born.id = "c-trait"; custom.id = "c-custom"; trains.id = "c-trains";
     const peopleStat = select("c-pstat", setup.stats.map((x) => [x, cap(x)]));
     const pstatField = field("Your people's +3 goes to", peopleStat);
     const affinity = el("select"); affinity.id = "c-aff";
@@ -3486,6 +3494,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // D-247: the affinity rules add the rare ones for a people free to pick, and the second is any but the first.
     const listAffinities = () => {
       const p = setup.peoples.find((x) => x.id === people.value), was = affinity.value;
+      born.textContent = p.trait ? `Your people's trait. ${p.trait}` : ""; born.hidden = !p.trait;
       custom.textContent = [p.custom && `A custom: ${p.custom}`, rules.value === "affinity" && p.rite && `The rite: ${p.rite}`].filter(Boolean).join(" ");
       custom.hidden = !custom.textContent;
       trains.textContent = p.skill ? `A skill you can train later. ${p.skill}` : ""; trains.hidden = !p.skill;
@@ -3561,7 +3570,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
-    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), custom, trains, pstatField, affField, affText,
+    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), born, custom, trains, pstatField, affField, affText,
       field("Origin", origin), originText, starts, statsBox,
       field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
   }

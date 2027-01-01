@@ -2,7 +2,7 @@
 id: ready
 about: A charge talked up before the fight, a boar in the reeds, and a gust thrown with everything there is.
 create: {name: Edda, people: humans, people_stat: vigor, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 2469, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "A huge old boar, an elite beast of Tier 1, has made its bed in the reeds beside the Rooks' Road and goes for anyone who comes within a few steps", due_condition: "once Edda walks into the reeds"}}

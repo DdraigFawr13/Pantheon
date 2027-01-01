@@ -2,7 +2,7 @@
 id: rare
 about: A market town, a shadow sent on an errand, a lie the whole place believes, a letter kept in ice and a memory taken.
 create: {name: Isolde, people: humans, people_stat: presence, affinity: shadow, origin: ledger_clerk, ruleset: affinity, seed: 583, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Denholm Tate, role: a grain factor who cheats at the scales, tier: 1, disposition: wary}}

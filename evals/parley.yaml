@@ -2,7 +2,7 @@
 id: parley
 about: A footpad attacked on the road, then talked to while the fight is on, and a wall sized up but not climbed.
 create: {name: Alys, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 19, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Jory Lund, a grown man with a cudgel and nobody to help him, blocks the Rooks' Road and wants a toll from everyone who passes", due_condition: "now, while Alys stands on the road"}}

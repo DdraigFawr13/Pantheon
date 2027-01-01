@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from pantheon.engine import affinity, fate, rival, talents, weapon_history
 from pantheon.engine.progression import (
+    offer_extra_pick,
     offer_missed_picks,
     offer_skills,
     offer_taught_skill,
@@ -180,6 +181,7 @@ def _hold_rite(sim: Simulation, innate: str, second: str | None, kind: affinity.
     for element in sorted(sim.state.affinities, key=lambda a: (a != innate, a)):
         offer_taught_skill(sim, element)
         sim.emit("style_offered", {"affinity": first_offer_key(element)})
+    offer_extra_pick(sim)  # A Human's, on the same page as the others (D-252, D-309).
     return extras
 
 

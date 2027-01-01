@@ -2,7 +2,7 @@
 id: asking
 about: Somebody asks for help, the player takes the story up, and one of its steps closes on a choice with no roll.
 create: {name: Isolde, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 31, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 story:
   id: night_wheel
   name: The Wheel That Stops

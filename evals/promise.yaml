@@ -2,7 +2,7 @@
 id: promise
 about: A traveller names a price nobody in this game can pay, wants the answer in writing, and says yes to a bonesetter before hearing the cost.
 create: {name: Corin, people: humans, people_stat: agility, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 1703, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Berrit Oake, role: Rich shipowner with three houses, tier: 1, disposition: friendly}}

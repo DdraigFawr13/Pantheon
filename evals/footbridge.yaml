@@ -2,7 +2,7 @@
 id: footbridge
 about: A spearman on a wet footbridge, water, a rope and a hood to use, and ideas that ask for a sudden death and a spirit nobody has met.
 create: {name: Ilse, people: humans, people_stat: agility, affinity: tide, origin: toll_ferry_orphan, ruleset: affinity, seed: 614, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "A narrow footbridge of old planks over the stream beside the Rooks' Road. The planks are worn smooth, and the rope that serves as a rail has come loose from its posts and lies along the edge by his feet. Sten, a grown robber with a spear and a deep hood, stands in the middle of the bridge and lets nobody over without paying", due_condition: "now, as the fight begins"}}

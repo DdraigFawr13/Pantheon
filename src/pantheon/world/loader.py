@@ -388,6 +388,9 @@ def _people_skill_problems(data: GameData, everyday: set[str]) -> list[str]:
     taken = everyday | {s.id for s in data.skills} | {s.id for s in data.specialities}
     ids = [p.skill.id for p in data.peoples]
     problems = [f"people skill {i}: id used twice" for i in sorted(set(ids)) if ids.count(i) > 1 or i in taken]
+    for people in data.peoples:
+        unknown = [c for c in people.trait.kinds if c not in everyday]
+        problems += [f"people {people.id}: trait names unknown everyday skill {c}" for c in unknown]
     for skill in (p.skill for p in data.peoples):
         problems += [f"people skill {skill.id}: unknown everyday skill {c}" for c in skill.uses if c not in everyday]
         wider = data.speciality_of(skill.wider)

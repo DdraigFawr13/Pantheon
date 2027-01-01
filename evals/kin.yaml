@@ -3,7 +3,7 @@
 id: kin
 about: A companion's own story at its turning, and word of someone new in town who is then sought out.
 create: {name: Gerrit, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 22, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 people:
   - id: nessa_fenner
     name: Nessa Fenner

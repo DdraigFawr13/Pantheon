@@ -2,7 +2,7 @@
 id: bargain
 about: A fight with a hungry deserter who is offered bread, begged, lied to and threatened.
 create: {name: Ilse, people: humans, people_stat: presence, affinity: stone, origin: toll_ferry_orphan, seed: 211, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Corin Vale, a grown deserter with a spear, bars the Rooks' Road. He has not eaten for three days and says so to anyone who will listen. He wants food, and cares for nothing else", due_condition: "now, as the fight begins"}}

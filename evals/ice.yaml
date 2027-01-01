@@ -2,7 +2,7 @@
 id: ice
 about: Two footpads on a road, the ground turned to ice, a turn on guard, and the ice broken under one of them.
 create: {name: Hild, people: humans, people_stat: vigor, affinity: frost, origin: toll_ferry_orphan, ruleset: affinity, seed: 1388, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Two grown footpads with cudgels, Osk and Berrin, block the dry, flat Rooks' Road and mean to rob whoever comes by", due_condition: "now, while Hild stands on the road"}}

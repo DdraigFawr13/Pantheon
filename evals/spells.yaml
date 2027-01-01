@@ -2,7 +2,7 @@
 id: spells
 about: The river asked a question, its answer used, the cold held off, and a spirit let in during a fight.
 create: {name: Runa, people: humans, people_stat: resolve, affinity: frost, second: spirit, origin: toll_ferry_orphan, ruleset: affinity, seed: 25, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Last night a limping man threw a tarred box into the river from the ferry landing at Cinder Ford; it lies in the mud under the third pile, and nobody in town knows who he is", due_condition: "when Runa asks or searches at the landing"}}

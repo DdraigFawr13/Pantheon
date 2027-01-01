@@ -2,7 +2,7 @@
 id: stakes
 about: A sure way taken in the player's own words, a cart shifted by a clever plan, a plea for someone's life and a night's sleep.
 create: {name: Alys, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 23, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Aldous Kerr, role: Magistrate at the toll-house, tier: 1, disposition: neutral}}

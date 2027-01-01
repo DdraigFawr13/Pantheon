@@ -2,7 +2,7 @@
 id: ending
 about: A written story under way. A truth is found by asking, a way that needs it is taken, the story ends, and the scene after that tells its end and pays (MF11.S5a).
 create: {name: Isolde, people: humans, people_stat: presence, affinity: wind, origin: ledger_clerk, seed: 47, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 story:
   id: bell_rope
   name: The Cut Rope

@@ -111,7 +111,7 @@ def test_mem03_a_people_is_told_of_only_when_named_or_the_characters_own() -> No
     assert "Count the beads" in told and "clay token" in told
     assert "- **Duskkin**" not in told and "stall lamp" not in told
     assert "| **Duskkin** |" in told  # The table still lists all eight.
-    assert told.count("Canon has more peoples") == 3  # Looks, customs and rites.
+    assert told.count("Canon has more peoples") == 4  # Traits, looks, customs and rites.
     human = INDEX.retrieve(state, [], "Is he a human or a Duskkin?")
     assert "upturned bucket" in human and "stall lamp" in human
     hook = Hook(id=1, turn=1, description="A Galecrest guide waits.", due_condition="soon")

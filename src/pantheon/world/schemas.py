@@ -1237,6 +1237,29 @@ class PeopleSkill(_Strict):
     uses: dict[str, str] = Field(min_length=2, max_length=2)  # Everyday skill to what it is good for.
 
 
+class PeopleTrait(_Strict):
+    """What every character of a people can do from birth (MF21.S6b, D-309; `engine/people_trait.py`)."""
+
+    name: str = Field(min_length=1)
+    text: str = Field(min_length=1)  # For the player; `{adds}` is the bonus as the d20 has it.
+    can: str = ""  # What they can simply do, for the narrator: it has no number and takes no roll.
+    picks: int = Field(default=0, ge=0, le=1)  # More starting skills than others pick.
+    bonus: int = Field(default=0, ge=0, le=10)  # In hundredths, outside fights and Trials.
+    where: Literal["rift"] | None = None  # It counts on every roll there.
+    about: str = ""  # Or only on a check about this, which the check itself says.
+    kinds: tuple[str, ...] = ()  # The everyday skills such a check may be; none: any check.
+
+    @model_validator(mode="after")
+    def _one_rule(self) -> PeopleTrait:
+        if (self.picks > 0) + (self.where is not None) + bool(self.about) != 1:
+            raise ValueError(f"trait {self.name}: give it one of picks, where and about")
+        if (self.bonus > 0) == (self.picks > 0) or ("{adds}" in self.text) != (self.bonus > 0):
+            raise ValueError(f"trait {self.name}: a trait that adds to rolls has a bonus and says it")
+        if self.kinds and not self.about:
+            raise ValueError(f"trait {self.name}: kinds belong to what it is about")
+        return self
+
+
 class People(_Strict):
     id: str = Field(pattern=_ID)
     name: str
@@ -1244,6 +1267,7 @@ class People(_Strict):
     stat: Stat | Literal["any"]
     rite: str = Field(min_length=1)  # The affinity ruleset's rite, one spoiler-light sentence (MA.S1, D-136).
     custom: str = Field(min_length=1)  # Something anyone may know or try, never a bonus (D-285).
+    trait: PeopleTrait
     skill: PeopleSkill
 
 

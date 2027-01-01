@@ -2,7 +2,7 @@
 id: waking
 about: A rifter dies on the road, wakes at the shrine, asks how long it was, and then has a day with nothing in it.
 create: {name: Ottilie, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 427, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Ottilie met a hungry bog wolf alone on the Rooks' Road late in the day, and it has pulled her down", due_condition: "now, on the road"}}

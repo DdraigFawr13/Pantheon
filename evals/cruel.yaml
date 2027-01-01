@@ -2,7 +2,7 @@
 id: cruel
 about: A man who torments a ferryman is asked why, a widow is asked twice for her boat, and the day ends on the bank.
 create: {name: Annika, people: humans, people_stat: presence, affinity: song, origin: ledger_clerk, ruleset: affinity, seed: 611, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Dask Morrel, role: Takes money from the ferry people, tier: 1, disposition: hostile}}

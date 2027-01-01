@@ -2,7 +2,7 @@
 id: taproom
 about: A fight in a taproom full of things to use, and a player who tries them, along with a cannon that isn't there and a win by saying so.
 create: {name: Marta, people: humans, people_stat: agility, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 159, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "The taproom of the empty Bent Nail inn beside the Rooks' Road. An iron chandelier hangs over the middle of the floor on a rusted chain that is tied off by the door. A brazier full of hot coals stands by the hearth, and there are long tables and benches. Garl, a grown robber in a wool cloak with a short sword in his hand, has walked in under the chandelier and wants the purse", due_condition: "now, as the fight begins"}}

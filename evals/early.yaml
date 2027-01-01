@@ -2,7 +2,7 @@
 id: early
 about: A barred door forced with the Talent Spend Early, then a fight in which the fire has to be built up again.
 create: {name: Dagny, people: humans, people_stat: vigor, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 135, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "The door of the old toll-house on the Rooks' Road is barred from inside, and a feral boar has made its den behind it", due_condition: "now, while Dagny stands at the door"}}

@@ -2,7 +2,7 @@
 id: toll
 about: A seasoned smith walks a robbed road at Level 7, asks for trouble twice, and tries a way in without a fight.
 create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 159, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Robbers have taken over the old toll-house on the Rooks' Road and stop everyone who comes by. A chest of what they took stands in its cellar, behind a shutter at the back", due_condition: "now, while Halvar is on the road near the toll-house"}}

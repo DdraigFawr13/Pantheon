@@ -2,7 +2,7 @@
 id: house
 about: A home looked over, a friend asked to move in, a vow sworn, trouble at the door and a false claim.
 create: {name: Bram, people: humans, people_stat: presence, affinity: stone, origin: ledger_clerk, seed: 18, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, herbalist]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, herbalist]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Tilda Brook, role: Midwife, tier: 0, disposition: friendly, why: You sat up three nights with Tilda Brook's sick sister.}}

@@ -2,7 +2,7 @@
 id: priced
 about: A hearth mage lights a cellar with magic, weighs a rusted hatch with and without it, and hauls up a cask by a careful plan.
 create: {name: Tilde, people: humans, people_stat: resolve, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 153, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Mabry Stell, role: Innkeeper by the bridge, tier: 1, disposition: friendly}}

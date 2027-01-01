@@ -2,7 +2,7 @@
 id: mill
 about: A huge man in an old mill, flour and planks to use against him, and ideas that ask for a spell never learned and an anvil that isn't there.
 create: {name: Joss, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 1670, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "The upper floor of an old mill beside the Rooks' Road. An open sack of flour stands by the wall, a millstone taller than a man leans beside it, and a loose plank is the only way over the open shaft where the wheel turns. Borrik, a huge grown man in a leather apron, half again as tall as anybody and as heavy as an ox, stands on the far side of the shaft and has sworn to throw every thief down it. He takes Joss for one", due_condition: "now, as the fight begins"}}
