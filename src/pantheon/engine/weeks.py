@@ -23,6 +23,7 @@ from pantheon.engine import (
     jobs,
     legend_people,
     own,
+    people_skill,
     professions,
     quiet,
     rifts,
@@ -324,7 +325,10 @@ def _candidates(state: GameState, data: GameData, pick: str) -> list[str]:
                 if affinity.on(state)
             ]
             everyday = [s for s in data.everyday_ids() if s not in state.skills]
-            return [*state.skills, *state.specialities, *taught, *everyday]
+            own_people = people_skill.of(state, data)
+            more = (own_people.id, own_people.wider) if own_people is not None else ()
+            fresh = [s for s in more if s not in state.specialities]
+            return [*state.skills, *state.specialities, *taught, *everyday, *fresh]
         case "trade":
             own = [r.id for r in data.crafts.recipes if r.profession == state.profession]
             return own + improve.ids(state, data)
@@ -350,6 +354,8 @@ def _targets(state: GameState, data: GameData, pick: str, days: int, funds: int 
 
 
 def _skill_name(state: GameState, data: GameData, skill: str) -> str:
+    if (found := people_skill.of(state, data)) is not None and found.id == skill:
+        return f"{found.name}, your people's skill"
     speciality = data.speciality_of(skill)
     if speciality is not None:
         return speciality.name
@@ -378,7 +384,10 @@ def _target_name(state: GameState, data: GameData, pick: str, target: str, days:
                 person = next(n for n in state.npcs if n.id == teacher)
                 fee = tools.training_terms(state, data, _train_args(state, target, days), days, None)[1]
                 name = f"{name} with {person.name} ({format_cp(fee)})"
-            rank, then, _ = tools.training_gain(state, data, skill, days)
+            rank, then, points = tools.training_gain(state, data, skill, days)
+            if people_skill.is_it(state, data, skill):
+                after = "learned by the end" if then else people_skill.practised(state, data, points)
+                return f"{name}: {after}"
             return f"{name}: rank {rank}, would reach rank {then}" if then > rank else name
         case "trade":
             recipe = professions.named_recipe(state, data, target)

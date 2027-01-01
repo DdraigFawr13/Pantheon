@@ -2891,6 +2891,18 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     return box;
   }
+  // D-286: the skill only your own people can train, and the speciality anyone can train in its place.
+  function peopleSkill(k) {
+    const box = el("details", "practice");
+    box.append(el("summary", null, `Your people's skill · ${k.name} · ${k.earned ? "trained" : `${k.practised} of ${k.days} days`}`));
+    for (const [name, use] of k.uses) { const p = el("p"); p.append(el("strong", null, `${name} ${k.adds}: `), use); box.append(p); }
+    box.append(el("p", "sub", "It counts outside fights only, and one speciality counts for each roll."));
+    if (!k.earned) box.append(
+      el("p", null, `It takes ${k.days} days to learn. Say that you practise it, or choose it when you train in a week in town.`),
+      el("p", "sub", `Anyone can train ${k.wider.name} instead, which helps more often and can grow further: ${k.wider.covers[0].toLowerCase()}${k.wider.covers.slice(1)}.`));
+    return box;
+  }
+
   function renderCharacter(s) {
     const named = $("tab-character").contains(namingBox); // Rebuilding the tab must not lose this box: no move can be sent without it.
     const box = $("tab-character"); box.replaceChildren();
@@ -2901,6 +2913,14 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       ["Tier", s.tier], ["Level", s.level || "Unwritten"], ["Flaw", s.flaw], ["Debt", s.debt]]));
     // D-223: the Tier says where the next one starts, and opens the road there.
     if (s.tier_row) [...who.querySelectorAll("dt")].find((d) => d.textContent === "Tier").nextSibling.replaceWith(rich("dd", null, s.tier_row));
+    if (s.origin_memory || (s.keepsakes || []).length) {
+      const past = el("details", "practice"), m = s.origin_memory;
+      past.append(el("summary", null, `Before the fall · ${s.origin_name}`));
+      if (m) past.append(el("p", null, m.experience), el("p", null, m.connection), el("p", "sub", "It comes into the story only if you bring it up."));
+      if ((s.keepsakes || []).length) past.append(el("p", null, "You still carry: " + s.keepsakes.join(", ") + "."));
+      who.append(past);
+    }
+    if (s.people_skill) who.append(peopleSkill(s.people_skill));
     const mine = s.class_card ? card(s.class, "Your class") : null;
     if (mine) mine.append(about(s.class_card.about));
     const stats = card("Stats"), point = pointWaits(s).find((g) => g.kind === "point");
@@ -3257,7 +3277,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       bestiary: (c.bestiary || []).map((b) => entry(b.name, [`Tier ${b.tier}`, b.level || b.threat], [["sub", `Met ${b.met} · brought down ${b.down}` + (b.settled ? ` · settled ${b.settled}` : "")],
         b.learned && ["sub", b.learned], b.line && ["pblurb", b.line], b.habits && ["sub", `Habits: ${b.habits}`], b.element && ["sub", `Element: ${b.element}`], b.edge && ["ptrait", `Your edge: ${b.edge}`]])),
       classes: (c.classes || []).map((k) => ({ ...entry(k.name, [k.stats], [], k.current && "Yours"), cards: [["", k.about]] })),
-      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`]], p.current && "Yours")),
+      peoples: (c.peoples || []).map((p) => entry(p.name, [p.stat], [["sub", `Innate affinity: ${p.affinity}`], p.custom && ["sub", `A custom: ${p.custom}`], p.rite && ["sub", `The rite: ${p.rite}`], p.skill && ["sub", `A skill they can train. ${p.skill}`]], p.current && "Yours")),
       gods: (c.gods || []).map((g) => ({ ...entry(g.name, [g.affinities], [["pblurb", g.line], ["sub", `Likes these classes: ${g.favours}`]], g.sworn), cards: (g.oaths || []).map((o) => [`Oath: ${o.name}`, o.about]) })),
     };
   }
@@ -3435,6 +3455,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const age = el("input"); age.id = "c-age"; age.type = "number"; age.min = "16"; age.max = "30"; age.value = "22";
     const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const people = select("c-people", setup.peoples.map((p) => [p.id, `${p.name} (${p.stat === "any" ? "+3 to any stat" : "+3 " + cap(p.stat)})`]));
+    const custom = el("p", "hint"), trains = el("p", "hint"); custom.id = "c-custom"; trains.id = "c-trains";
     const peopleStat = select("c-pstat", setup.stats.map((x) => [x, cap(x)]));
     const pstatField = field("Your people's +3 goes to", peopleStat);
     const affinity = el("select"); affinity.id = "c-aff";
@@ -3451,7 +3472,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       secondText.textContent = also || ""; secondText.hidden = !also || secondField.hidden;
     };
     const origin = select("c-origin", setup.origins.map((o) => [o.id, o.name]));
-    const originText = el("p", "hint");
+    const originText = el("p", "hint"), starts = el("p", "hint"); starts.id = "c-starts";
     const order = [...setup.stats], statsBox = statOrder(order, setup.stat_array, setup.stat_words || {});
     const flaw = select("c-flaw", [...setup.flaws.map((f) => [f, f]), ["", "My own…"]]);
     const ownFlaw = el("input"); ownFlaw.id = "c-ownflaw"; ownFlaw.placeholder = "Your own flaw"; ownFlaw.hidden = true;
@@ -3465,6 +3486,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // D-247: the affinity rules add the rare ones for a people free to pick, and the second is any but the first.
     const listAffinities = () => {
       const p = setup.peoples.find((x) => x.id === people.value), was = affinity.value;
+      custom.textContent = [p.custom && `A custom: ${p.custom}`, rules.value === "affinity" && p.rite && `The rite: ${p.rite}`].filter(Boolean).join(" ");
+      custom.hidden = !custom.textContent;
+      trains.textContent = p.skill ? `A skill you can train later. ${p.skill}` : ""; trains.hidden = !p.skill;
       const ids = [...p.affinities, ...(rules.value === "affinity" ? p.rare_affinities || [] : [])];
       const options = ids.map((a) => { const o = el("option", null, (affWords[a] || [cap(a)])[0]); o.value = a; return o; });
       // Random: the engine rolls a common one of these at creation (questions-coins-1).
@@ -3515,7 +3539,10 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       affinity.disabled = false; showSecond();
     }
     function tellOrigin() { // An origin changes no affinity, so the one picked stays (D-242).
-      originText.textContent = setup.origins.find((o) => o.id === origin.value).text;
+      const o = setup.origins.find((x) => x.id === origin.value);
+      originText.textContent = o.text + (o.memory ? " It comes into the story only if you bring it up." : "");
+      const rows = [["You carry", [...(o.kit || []), ...(o.keepsakes || [])]], ["Standing", o.standing || []]].filter(([, l]) => l.length);
+      starts.textContent = rows.map(([label, l]) => `${label}: ${l.join(", ")}.`).join(" "); starts.hidden = !rows.length;
     }
     people.addEventListener("change", sync); origin.addEventListener("change", tellOrigin);
     flaw.addEventListener("change", () => { ownFlaw.hidden = flaw.value !== ""; });
@@ -3534,8 +3561,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         ...(past && past.dataset.value ? [`past=${past.dataset.value}`] : [])];
       send("Pantheon create: " + parts.join(" | "), go);
     });
-    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), pstatField, affField, affText,
-      field("Origin", origin), originText, statsBox,
+    (setup.quick ? quickStart(box, setup.quick, field) : box).append(field("Name", name), field("Age, 16 to 30", age), field("People", people), custom, trains, pstatField, affField, affText,
+      field("Origin", origin), originText, starts, statsBox,
       field("Flaw", flaw), ownFlaw, field("Debt", debt), rulesField, fate || "", rite || "", secondField, secondText, death, violence, past, err, go);
   }
 

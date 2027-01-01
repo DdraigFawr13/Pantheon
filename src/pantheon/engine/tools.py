@@ -63,6 +63,7 @@ from pantheon.engine import (
     own_story,
     own_talents,
     past,
+    people_skill,
     professions,
     rare_field,
     rare_finds,
@@ -153,6 +154,7 @@ from pantheon.engine.oaths import (
 )
 from pantheon.engine.own import ways
 from pantheon.engine.own.parts import Path
+from pantheon.engine.people_skill import SPECIALITY_BONUS
 from pantheon.engine.progression import (
     gain_xp,
     offer_deed_skill,
@@ -201,7 +203,6 @@ from pantheon.world.schemas import (
     Trade,
 )
 
-SPECIALITY_BONUS = 5  # A speciality's check bonus for each rank (skills rework S6, D-105).
 MAX_REJECTION_DETAIL = 3
 MAX_STANDING_PER_TURN = 2
 MAX_TIME_CALLS_PER_TURN = 2
@@ -963,7 +964,8 @@ class Train(_Args):
     """The character spends whole days training one skill. The engine passes the time and sets the gain."""
 
     skill: str = Field(
-        description="A skill on the sheet, or an everyday skill or speciality to learn from nothing."
+        description="A skill on the sheet, or an everyday skill, a speciality or the skill of the "
+        "character's people to learn from nothing."
     )
     days: int = Field(ge=1, description="Whole days spent training.")
     teacher: str | None = Field(
@@ -1889,7 +1891,14 @@ def _speciality_bonus(
     """A named speciality of the check's category adds 5 a rank on top of the category's own (S6, D-105)."""
     if args.speciality is None:
         return []
-    found = data.speciality_of(args.speciality.strip().lower())
+    key = args.speciality.strip().lower()
+    if (skill := people_skill.of(state, data)) is not None and skill.id == key:
+        if not state.specialities.get(key):
+            raise Rejected(f"train {skill.name} before using it")
+        if state.fight is not None or category not in skill.uses:
+            raise Rejected(f"{skill.name} helps only outside a fight, with {' or '.join(skill.uses)}")
+        return [(skill.name, SPECIALITY_BONUS)]
+    found = data.speciality_of(key)
     if found is None:
         raise Rejected(f"unknown speciality: {args.speciality}")
     if found.category != category:
@@ -3099,6 +3108,10 @@ def training_terms(
     if skill in state.forgotten:
         raise Rejected(f"{args.skill} was given up for good, and nobody can teach it again")
     fee = 0 if args.teacher is None else _teacher_fee(state, data, args, skill, days, funds)
+    if people_skill.is_it(state, data, skill):
+        if state.specialities.get(skill):
+            raise Rejected(f"{skill} is at its cap of 1")
+        return skill, fee
     is_speciality = (
         data.speciality_of(skill) is not None
     )  # No Skill row: its rank lives in state.specialities.
@@ -3119,6 +3132,10 @@ def training_terms(
 def training_gain(state: GameState, data: GameData, skill: str, days: int) -> tuple[int, int, int]:
     """What these days of training would leave: the rank now, the rank then and the points toward the next."""
     terms = data.rewards.training
+    if people_skill.is_it(state, data, skill):  # One rank, and no more (D-286).
+        known = state.specialities.get(skill, 0)
+        points = state.skill_progress.get(skill, 0) + days + home.yard_points(state, data, days)
+        return (known, 1, 0) if known or points >= terms.points_per_rank else (0, 0, points)
     held = state.specialities if data.speciality_of(skill) is not None else state.skills
     rank = held.get(skill, 0)
     cap = rank_cap(state, data, skill_data(state, data, skill))
@@ -3135,7 +3152,8 @@ def train_skill(sim: Simulation, skill: str, days: int, reason: str) -> tuple[in
     state, data = sim.state, sim.rules.data
     rank, new_rank, progress = training_gain(state, data, skill, days)
     sim.emit("trained", {"skill": skill, "days": days, "progress": progress, "reason": reason})
-    if new_rank > rank and data.speciality_of(skill) is not None:
+    its_people = people_skill.is_it(state, data, skill)
+    if new_rank > rank and (its_people or data.speciality_of(skill) is not None):
         sim.emit("speciality_gained", {"speciality": skill, "rank": new_rank})
     elif new_rank > rank:
         used = skill_data(state, data, skill)
@@ -3175,7 +3193,9 @@ def train_days(sim: Simulation, args: Train) -> dict[str, Any]:
         "skill": skill,
         "rank": new_rank,
         "progress": progress,
-        "next_rank_at": terms.points_per_rank * (new_rank + 1),
+        "next_rank_at": None
+        if new_rank and people_skill.is_it(state, data, skill)
+        else terms.points_per_rank * (new_rank + 1),
         "xp": xp,
         **({"paid": format_cp(fee)} if fee else {}),
     }
@@ -6005,8 +6025,9 @@ def _invent_skill(sim: Simulation, args: InventSkill) -> dict[str, Any]:
     if not name or not re.match(r"^[a-z][a-z0-9_]*$", skill_id):
         raise Rejected("the name must start with a letter")
     used_ids = {*(s.id for s in data.skills), *state.invented, *data.everyday_ids()}
-    used_ids |= {sp.id for sp in data.specialities}
+    used_ids |= {sp.id for sp in data.specialities} | {p.skill.id for p in data.peoples}
     used_names = {s.name.lower() for s in (*data.skills, *state.invented.values())}
+    used_names |= {p.skill.name.lower() for p in data.peoples}
     if skill_id in used_ids or name.lower() in used_names:
         raise Rejected(f"{name} clashes with an existing skill; choose a new name")
     affinity = args.affinity.strip().lower()
@@ -6229,7 +6250,7 @@ def _canon_hints(data: GameData) -> dict[tuple[str, str], str]:
     hints = {
         ("introduce_location", "region"): "One of: " + ", ".join(r.id for r in data.regions.regions) + ".",
         ("request_check", "category"): "One of: " + ", ".join(data.everyday_ids()) + ".",
-        ("request_check", "speciality"): "One of: "
+        ("request_check", "speciality"): "The trained skill of the character's people, or one of: "
         + "; ".join(
             f"{c}: " + ", ".join(s.id for s in data.specialities if s.category == c)
             for c in data.everyday_ids()

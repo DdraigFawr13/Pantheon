@@ -1228,12 +1228,23 @@ class Evolution(_Strict):
     needs_title: str | None = None
 
 
+class PeopleSkill(_Strict):
+    """A speciality that only this people can train, for two uses outside fights (D-286)."""
+
+    id: str = Field(pattern=r"^heritage_[a-z][a-z0-9_]*$")
+    name: str = Field(min_length=1)
+    wider: str = Field(pattern=_ID)  # The speciality anyone can train in its place.
+    uses: dict[str, str] = Field(min_length=2, max_length=2)  # Everyday skill to what it is good for.
+
+
 class People(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     innate_affinity: tuple[str, ...]
     stat: Stat | Literal["any"]
     rite: str = Field(min_length=1)  # The affinity ruleset's rite, one spoiler-light sentence (MA.S1, D-136).
+    custom: str = Field(min_length=1)  # Something anyone may know or try, never a bonus (D-285).
+    skill: PeopleSkill
 
 
 class ExtraAffinities(_Strict):
@@ -1425,15 +1436,36 @@ class FlagRegistry(_Strict):
     flags: tuple[Flag, ...]
 
 
+class OriginMemory(_Strict):
+    """A past with no thread in it: the narrator knows the experience, the player the rest (D-287)."""
+
+    experience: str = Field(min_length=1)
+    connection: str = Field(min_length=1)
+
+
 class Origin(_Strict):
     id: str = Field(pattern=_ID)
     name: str
     stat: Stat
     skill: str
     standing: dict[str, int]
-    complication: str
+    complication: str = ""  # Opens a story thread; an origin has this or a memory.
+    memory: OriginMemory | None = None
     kit: dict[str, int] = Field(default_factory=dict)  # Item id to count (G-25).
     keepsakes: tuple[str, ...] = ()  # The kit's story items, which have no rules.
+
+    @model_validator(mode="after")
+    def _one_past(self) -> Origin:
+        if bool(self.complication.strip()) == (self.memory is not None):
+            raise ValueError("an origin has either a complication or a memory")
+        return self
+
+    @property
+    def past(self) -> str:
+        """Its complication or its memory, as the player reads it."""
+        if self.memory is not None:
+            return f"{self.memory.experience} {self.memory.connection}"
+        return f"{self.complication}."
 
 
 class Origins(_Strict):

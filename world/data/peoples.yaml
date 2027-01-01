@@ -1,6 +1,107 @@
 # world/peoples.md. innate_affinity "any_basic" and "birth_rift" mean the player chooses, on the affinity rules a rare one too (D-247). `rite`: the affinity ruleset's rite (MA.S1, D-136).
-- {id: humans, name: Humans, innate_affinity: [any_basic], stat: any, rite: "A village elder sets your palm on a rift-touched stone and waits to see what answers."}
-- {id: riftborn, name: Riftborn, innate_affinity: [birth_rift], stat: intellect, rite: "You walk to the edge of your birth rift and let its current read you back."}
-- {id: fenfolk, name: Fenfolk, innate_affinity: [beast, growth], stat: agility, rite: "The clan moot sinks you to the shoulders in the fen and listens for what stirs."}
-- {id: saltborn, name: Saltborn, innate_affinity: [tide], stat: presence, rite: "A pilot pours seawater over your head at the tide's turn and names what rises."}
-- {id: stonekin, name: Stonekin, innate_affinity: [stone, iron], stat: vigor, rite: "In the deep mine you hold your breath in the dark until the stone hums."}
+# `custom`: something anyone may know, never a bonus (D-285). `skill`: one speciality that only this people can train, good for
+# its two `uses` outside fights; `wider` is the speciality that anyone can train in its place (D-286).
+- id: humans
+  name: Humans
+  innate_affinity: [any_basic]
+  stat: any
+  rite: "A village elder sets your palm on a rift-touched stone and waits to see what answers."
+  custom: "At many village wells, an upturned bucket means the water is suspect. Ask who turned it before you drink."
+  skill:
+    id: heritage_common_ground
+    name: Common Ground
+    wider: etiquette
+    uses:
+      persuasion: "Arrange a truce between strangers who share a practical need."
+      streetwise: "Find a neutral meeting place between rival groups."
+- id: riftborn
+  name: Riftborn
+  innate_affinity: [birth_rift]
+  stat: intellect
+  rite: "You walk to the edge of your birth rift and let its current read you back."
+  custom: "Some rift families chalk the waterline on a stone each morning. A dry mark can tell you when a current shifted."
+  skill:
+    id: heritage_rift_echo
+    name: Rift Echo
+    wider: appraisal
+    uses:
+      perception: "Spot a repeating pulse in a rift current before crossing it."
+      ritual: "Time a ward to the lull between rift pulses."
+- id: fenfolk
+  name: Fenfolk
+  innate_affinity: [beast, growth]
+  stat: agility
+  rite: "The clan moot sinks you to the shoulders in the fen and listens for what stirs."
+  custom: "At fen crossings, a loose braid of reeds marks a path safe on foot. A tight braid means a laden cart can follow."
+  skill:
+    id: heritage_reed_step
+    name: Reed Step
+    wider: tracking
+    uses:
+      survival: "Read a trail through reeds after the water rises."
+      stealth: "Hide a crossing by moving with the sway of reeds."
+- id: saltborn
+  name: Saltborn
+  innate_affinity: [tide]
+  stat: presence
+  rite: "A pilot pours seawater over your head at the tide's turn and names what rises."
+  custom: "On the coast, pilots hang a broken oar over a door where a stranded crew can ask for a bed."
+  skill:
+    id: heritage_current_reader
+    name: Current Reader
+    wider: swimming
+    uses:
+      athletics: "Ride a current to pull someone out of the water."
+      survival: "Pick a safe landing by reading surface eddies."
+- id: stonekin
+  name: Stonekin
+  innate_affinity: [stone, iron]
+  stat: vigor
+  rite: "In the deep mine you hold your breath in the dark until the stone hums."
+  custom: "In Ironmarch mines, crews leave a bead on a wire for each worker below. Count the beads before sealing a shaft."
+  skill:
+    id: heritage_hollow_sound
+    name: Hollow Sound
+    wider: masonry
+    uses:
+      perception: "Tap stone to find a void behind it."
+      craft: "Shore up a cracked stone arch before it falls."
+- id: galecrest
+  name: Galecrest
+  innate_affinity: [wind, storm]
+  stat: resolve
+  custom: "On high passes, a white strip tied below a bridge asks the far bank to send a guide. Tie it above the rail to warn them off."
+  rite: "You stand on a rope bridge with a bell in each hand. The bridge keeper cuts the windbreak loose."
+  skill:
+    id: heritage_wind_line
+    name: Wind Line
+    wider: climbing
+    uses:
+      athletics: "Cross a swaying span in time with the gusts."
+      survival: "Pick a sheltered route by reading wind off a ridge."
+- id: duskkin
+  name: Duskkin
+  innate_affinity: [light, shadow]
+  stat: presence
+  custom: "In the night markets, turn a stall lamp toward the wall to ask for a private price. The seller can turn it back."
+  rite: "At dusk you walk between two rows of lamps. Your family watches to see which way your shadow falls when the last wick dies."
+  skill:
+    id: heritage_borrowed_light
+    name: Borrowed Light
+    wider: disguise
+    uses:
+      stealth: "Cross a lit room behind the moving shadow of a screen."
+      perception: "Locate a hidden watcher by the shadow they cast."
+- id: kilnborn
+  name: Kilnborn
+  innate_affinity: [flame, stone]
+  stat: vigor
+  custom: "Some potters split a clay token before firing a load. Fit your half to the one on the rack to claim the goods, even if you cannot read the tally."
+  rite: "You press your thumb into wet clay. At dawn the potter breaks the kiln seal and lets you take the first tile out."
+  skill:
+    id: heritage_kiln_memory
+    name: Kiln Memory
+    wider: pottery
+    uses:
+      craft: "Seal a cracked vessel before it cools."
+      lore: "Trace fired clay to its workshop by the maker's marks."

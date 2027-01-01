@@ -383,6 +383,19 @@ def _basic_problems(data: GameData, affinities: set[str]) -> list[str]:
     return problems
 
 
+def _people_skill_problems(data: GameData, everyday: set[str]) -> list[str]:
+    """Each people's skill has an id of its own, two everyday uses and a wider speciality for one (D-286)."""
+    taken = everyday | {s.id for s in data.skills} | {s.id for s in data.specialities}
+    ids = [p.skill.id for p in data.peoples]
+    problems = [f"people skill {i}: id used twice" for i in sorted(set(ids)) if ids.count(i) > 1 or i in taken]
+    for skill in (p.skill for p in data.peoples):
+        problems += [f"people skill {skill.id}: unknown everyday skill {c}" for c in skill.uses if c not in everyday]
+        wider = data.speciality_of(skill.wider)
+        if wider is None or wider.category not in skill.uses:
+            problems.append(f"people skill {skill.id}: {skill.wider} is no speciality of its two uses")
+    return problems
+
+
 def _speciality_problems(data: GameData, everyday: set[str]) -> list[str]:
     """Every speciality sits under a real category and has an id of its own (skills rework S6)."""
     ids = [s.id for s in data.specialities]
@@ -1302,6 +1315,7 @@ def _check_references(data: GameData, folder: Path) -> None:
         problems += [f"origin {origin.id}: unknown kit item {i}" for i in origin.kit if i not in items]
         problems += [f"origin {origin.id}: unknown Standing {e}" for e in origin.standing if e not in entities]
     problems += _speciality_problems(data, everyday)
+    problems += _people_skill_problems(data, everyday)
     for trait in data.combat.traits.values():
         problems += [f"trait {trait.name}: unknown category {c}" for c in trait.category_bonus if c not in everyday]
     problems += _rift_problems(data, items)
