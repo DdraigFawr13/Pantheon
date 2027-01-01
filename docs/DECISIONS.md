@@ -1640,6 +1640,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Why:** 969 trios and 3,876 fours are too many to name well by hand, and a rule built on the pair's name still says what the character is. A name that followed every change in value would flicker between two close affinities.
 - **As built** (MF6.S1, 2026-12-24): `engine/mixes.py` builds a name from `world/data/mixes.yaml`; `GameState.mix` keeps the awake values it was last set from, so an older save gets its name when its events are replayed. The event that changes a name carries the new one for the turn's line, and a turn that changes it twice says only the last. No rules version: on copies of the seven saves (two of them deleted runs), everything but the name loads as before. Narrator check: one of the seventeen scenes (`talk`, an Ice Sailor among strangers) played on the new prompt: every scripted row passed and one judge, not calibrated in this run, found no fault; the name rightly went unused; no scene yet has someone who knows the character's magic.
 - **Assumed in the build:** a past character (D-179) made on the affinity rules is called by their mix in place of "adventurer". They are the only person met whose affinities the game knows, so the narrator is told to give nobody else such a name. The rolls card says under the name that it changes no rule.
+- **Amended (owner, 2027-01-01, D-309 "S6a, the answers"):** 13 pairs with Arcane or Conjuring have new names, and a lesser Water reads "of Water", no longer "of Rivers".
 
 ## D-216 Pathfinder's ideas, mapped and adapted (milestone MF7)
 
@@ -2815,6 +2816,23 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S2, D-309).
 - **Decision:** On the Cloud page the Journal opens the told chapters in place, the newest first, and saves them all as one file; the links to claude.ai are left out there. It is the novel of M6.S3, read from one moment of the save, and only while no turn is open.
 
+## D-285 Three more peoples, and a custom for each
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S6, D-309; the owner kept all of it on the veto list, 2027-01-01).
+- **Decision:** Galecrest (+3 Resolve, Wind or Storm), Duskkin (+3 Presence, Light or Shadow) and Kilnborn (+3 Vigor, Flame or Stone) join D-011's five, after them in every list. Each of the eight has one custom. Anyone may know or try it; it says what somebody means, never forces an answer and gives no bonus. The form and the Codex show it, and the narrator gets the character's own.
+- **Assumed:** the three have no trait until MF21.S6b. Canon gives no share of the population for them (G-51). A quick start rolls among eight, so an old seed can give another character; characters already made are read from their events and stay.
+
+## D-286 A skill only your own people can train
+
+- **Status:** Assumed (from ChatGPT's branch, changed by MF21.S6, D-309; kept on the veto list).
+- **Decision:** Each people has one optional speciality of one rank. Three days of training teach it, by the same rules as any other training, in a week in town too. It adds +1 on the d20 (5 in hundredths) to its two uses, outside fights only, and counts as the one speciality that a check may name. A wider speciality that anyone can train is named beside it: it starts as strong and can grow further.
+- **Changed:** ChatGPT called it a heritage feat. A feat is what a level gives here (D-261), so the page says "your people's skill". The ids (`heritage_...`) stay, so a game that trained one there keeps it.
+
+## D-287 Origins with a memory
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S6, D-309; kept on the veto list).
+- **Decision:** Road-mender, Market interpreter and Fever ward orderly. In place of a complication they have a memory: it opens no story thread and gives no bonus. The narrator knows what the work taught; the person in it is shown to the player only and comes into the story if the player brings them up. The form now shows each origin's gear and Standing. The older three keep their complication.
+
 ## D-291 Story notes stay with the save
 
 - **Status:** Assumed (from ChatGPT's branch, changed by MF21.S1b, D-309; that notes persist is the owner's word, 2027-01-01).
@@ -2899,6 +2917,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S6a recommends** taking back three names that sound like another pair: Stormbinder (Binding), Echo Weaver (Echo Mage) and Veilweaver (Veil Dancer); and leaving the pictures out until their maker and licence are known, since nothing shows them. Everything else stays.
 - **S6a, the answers** (owner, 2027-01-01, same round): nothing on the veto list was vetoed, so the peoples, customs, trainable skills, backgrounds and the Arcane gift's old words come in as listed. Ten of the 13 pair names and "of Water" stay. Three change again, in the owner's words: Shadow with Conjuring "Call it like veil caller or something", so **Veil Caller**; Song with Conjuring "Maybe like echo caller or something like that", so **Echo Caller**; Storm with Arcane "Give .e a better name though than bottled storm mage", so **Storm Wizard**. The pictures: "Leave them out for now".
 - **S6a assumed:** Storm Wizard is Claude's pick, after Winter Wizard and Desert Wizard. "Caller" otherwise marks Summoning pairs (Raven Caller); the owner's wish goes first.
+- **S6 as built** (2027-01-01, `RULES_VERSION` 2026.12.247; tests in `tests/test_peoples_and_names_d309.py`, each finding's seen to fail on ChatGPT's data and the pair names on the old data too): D-285, D-286 and D-287 above, and the pair names as answered. F15: the names are in this entry and the test, and a lesser Water reads "of Water" (this changes D-215). F22: the pictures stay out, and a test refuses any picture beside the page; one that comes in needs its maker and licence on record and that test changed. F24: confirmed by the owner; `world/peoples.md` says plainly that the three have no trait. 2F11: `main` never lost the gift's words, and a test holds them.
+- **S6, room for lore:** the new texts alone would have pushed other lore out of the narrator's 4,000 tokens (4,204 when all canon matches). So the looks, customs and rites are sent only for the character's own people and those named now, as D-091 does for places: 3,632, against 3,616 before. Naming all eight peoples at once can still push something out.
+- **S6, old saves:** all 24 timelines on the `saves` branch and a copy of the live game (turn 39) load the same as before, also from their events alone. Only the names of pairs read differently, as they are worked out anew.
+- **S6, assumed:** no mock-up, as in S2: the new lines on the form, the Character tab and the Codex are text in the forms the page has.
+- **S6 left out:** ChatGPT's shorter `world/peoples.md` and its new order of the form's fields; its reworded specialities; Held Edge and the other skills of D-268 to D-270 (S7 settles them).
 - **S6a found:** the traits of the older five peoples are text in `world/peoples.md` only; no rule adds their +10 (searched: `people`, `riftborn`, `stonekin`, `deepsight`, `rift-sense`, `sea-legs`, `fenwise`, `versatile` in `src/`, `prompts/` and `scripts/`). So the new peoples are not weaker for having none, until S6b. The branch's shorter `world/peoples.md` also rewrites the older peoples' text; S6 keeps `main`'s wording for those.
 - **S6b, the older peoples' traits become real** (owner, 2027-01-01, in the project chat: "Do as you would recommend for that", to the post that asked "Should I make them real? I'd do it as a small step of its own after MF21.S6, with fights measured first so nobody gets too strong"). Not built. The brief, with each trait's own text, is in `docs/roadmap.md` (MF21.S6b), between S6 and S7.
 - **S6b, assumed:** the traits keep the names and numbers they have in `world/peoples.md`, but for Fenwise (below). If one takes a kit past the 85 % line in fights, it counts only outside fights. Characters already made get theirs too, a Human's extra pick at the next full rest. Rolls already made stay as they were.

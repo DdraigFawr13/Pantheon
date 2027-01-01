@@ -27,3 +27,33 @@ origins:
     complication: Has seen something in the cracked altar they cannot explain
     kit: {healing_tonic: 2}
     keepsakes: [a shuttered lantern, candle stubs]
+  - id: road_mender
+    name: Road-mender
+    stat: vigor
+    skill: craft
+    standing: {ironmarch: 5, hale: 5}
+    kit: {dagger: 1, rope: 1, healing_tonic: 1}
+    keepsakes: [a folding rule with a brass hinge]
+    memory:
+      experience: You can tell which way a wall has shifted by the fresh dust along its joints.
+      connection: "Your old forewoman scratched a line on your rule for every bridge you finished together. You left halfway through the fifth."
+  - id: market_interpreter
+    name: Market interpreter
+    stat: presence
+    skill: persuasion
+    standing: {harbors: 5, tallyhouse: 5}
+    kit: {dagger: 1, healing_tonic: 1}
+    keepsakes: [a slate with two columns of prices]
+    memory:
+      experience: You know when two merchants are counting by different measures and how to show them the difference.
+      connection: "A spice seller taught you the dockside signs for numbers. You still use the private sign the two of you made up for a hopeless offer."
+  - id: ward_orderly
+    name: Fever ward orderly
+    stat: intellect
+    skill: medicine
+    standing: {lantern: 5, wilds: 5}
+    kit: {healing_tonic: 2}
+    keepsakes: [a copper spoon with a bent handle]
+    memory:
+      experience: You know how to check a shallow breath and steady a shaking hand before a dressing change.
+      connection: "A patient bent the handle so he could feed himself. When he walked out of the ward, he left the spoon on your stool."

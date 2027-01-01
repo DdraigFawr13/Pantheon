@@ -55,6 +55,7 @@ from pantheon.engine import (
     offers,
     own,
     past,
+    people_skill,
     prices,
     quick,
     quiet,
@@ -3000,6 +3001,9 @@ class Session:
             "created": True,
             "people_name": people.name if people else state.people,
             "origin_name": origin.name if origin else state.origin,
+            "origin_memory": origin.memory.model_dump() if origin and origin.memory else None,
+            "keepsakes": state.keepsakes,
+            "people_skill": people_skill.card(state, data),
             "fated": state.fated,
             "flaw": state.flaw,
             "debt": state.open_debt,
@@ -3393,6 +3397,9 @@ class Session:
                         else cap(a)
                         for a in p.innate_affinity
                     ),
+                    "custom": p.custom,
+                    "rite": p.rite if affinity.on(state) else "",
+                    "skill": people_skill.preview(p.skill),
                     "current": p.id == state.people,
                 }
                 for p in data.peoples
@@ -3541,12 +3548,17 @@ class Session:
         assert self.world.data is not None
         data = self.world.data
         blank = Simulation(GameState(), RngStreams.from_seed(1), self.rules, 0)
+        items = {i.id: i.name for i in data.items}
+        names = {f.id: f.name for f in data.factions} | {g.id: g.name for g in data.gods}
         return {
             "peoples": [
                 {
                     "id": p.id,
                     "name": p.name,
                     "stat": p.stat,
+                    "custom": p.custom,
+                    "rite": p.rite,
+                    "skill": people_skill.preview(p.skill),
                     "affinities": (common := innate_affinity_options(blank, p.id)),
                     "rare_affinities": [  # Those only the affinity rules offer, a new common one too (D-247).
                         a for a in innate_affinity_options(blank, p.id, affinity.AFFINITY) if a not in common
@@ -3558,7 +3570,11 @@ class Session:
                 {
                     "id": o.id,
                     "name": o.name,
-                    "text": f"{o.stat.capitalize()} +2, {o.skill.capitalize()} 1. {o.complication}.",
+                    "text": f"{o.stat.capitalize()} +2, {o.skill.capitalize()} 1. {o.past}",
+                    "memory": o.memory is not None,
+                    "kit": [f"{items[k]} ({n})" if n > 1 else items[k] for k, n in o.kit.items()],
+                    "keepsakes": list(o.keepsakes),
+                    "standing": [f"{names[k]} {n:+d}" for k, n in o.standing.items()],
                 }
                 for o in data.origins.origins
             ],
@@ -3608,9 +3624,9 @@ class Session:
         for stat, kind, text in quick_start.KINDS:
             out(f"    {stat}: {kind}. {text}")
         for p in data.peoples:
-            out(f"  people {p.id}: {p.name}, stat {p.stat}")
+            out(f"  people {p.id}: {p.name}, stat {p.stat}. {p.custom}")
         for o in data.origins.origins:
-            out(f"  origin {o.id}: {o.name}: {o.stat} +2, {o.skill} 1. {o.complication}.")
+            out(f"  origin {o.id}: {o.name}: {o.stat} +2, {o.skill} 1. {o.past}")
         out(
             f"  stats, strongest first, get {', '.join(map(str, data.origins.stat_array))}: "
             + ", ".join(STATS)

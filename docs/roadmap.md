@@ -488,7 +488,7 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge, with kit fights in upgraded gear. Inventive Formula is the double cast that the owner asked for: once in each fight and once an hour outside (D-309). Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13. **Built 2027-01-01** (D-309 "S3 as built").
 - S4 companions and the rival. Fixes F9, F10 and F11.
 - S5 the narrator and the opening, with a narrator eval before and after. The morning at the mill stays, told in the way picked in D-235. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.
-- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11.
+- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11. **Built 2027-01-01** (D-309 "S6 as built").
 - S6b a trait for each of the eight peoples, as real rules (D-309 "S6b", approved 2027-01-01). Today the older five's are words in the table of `world/peoples.md` and nothing in `src/` adds them, so this slice builds them as data on each people in `world/data/peoples.yaml`, read where the other bonuses are (`engine/traits.py`, `bonuses`). +10 is +2 on the d20 (D-259). What each text promises:
   - Humans, **Versatile**: "one extra skill pick at awakening".
   - Riftborn, **Rift-sense**: "feel rift cores and currents; +10 on checks inside rifts". The engine knows when a character is in a rift (`state.rift`). Read plainly this also covers attacks in a rift, so it is the one to measure first.

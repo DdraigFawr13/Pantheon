@@ -6,11 +6,11 @@ kind: rare
 open: true
 adds: Wonders   # In a longer mix name: "Fog Mage of Wonders" (D-215).
 mixes:   # With each affinity before it.
-  flame: Fireworks Mage
+  flame: Starfire Mage
   frost: Winter Wizard
-  tide: Wishing Well Mage
-  storm: Bottled Storm Mage
-  wind: Flying Carpet Mage
+  tide: Tideweaver
+  storm: Storm Wizard
+  wind: Windrider
   stone: Stone Circle Mage
   iron: Wizard Knight
   growth: Fairy Ring Mage

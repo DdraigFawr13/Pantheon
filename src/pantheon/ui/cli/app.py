@@ -42,6 +42,7 @@ from pantheon.engine import (
     own,
     own_paths,
     past,
+    people_skill,
     quiet,
     rare,
     rare_field,
@@ -364,14 +365,16 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     age_text = ask("Age, 16 to 30 [22]: ").strip()
     age = int(age_text) if age_text.isdecimal() and 16 <= int(age_text) <= 30 else 22
     people = _pick(ask, console, "Your people", [(p.id, p.name) for p in data.peoples])
+    chosen = next(p for p in data.peoples if p.id == people)
+    console.print(escape(chosen.custom))
     people_stat = None
-    if next(p for p in data.peoples if p.id == people).stat == "any":
+    if chosen.stat == "any":
         people_stat = _pick(ask, console, "Which stat gets your people's +3?", [(s, s) for s in STATS])
     origin = _pick(
         ask,
         console,
         "Your origin",
-        [(o.id, f"{o.name}: {o.stat} +2, {o.skill} 1. {o.complication}.") for o in data.origins.origins],
+        [(o.id, f"{o.name}: {o.stat} +2, {o.skill} 1. {o.past}") for o in data.origins.origins],
     )
     stats = _assign_stats(ask, console, data.origins.stat_array)
     flaws = "; ".join(data.origins.flaws)
@@ -568,6 +571,11 @@ def _speciality_lines(state: GameState, data: GameData) -> list[str]:
         ]
         if held:
             lines.append(f"  {category.name}: " + ", ".join(f"{s.name} {r}" for s, r in held))
+    if found_own := people_skill.card(state, data):
+        days = f"{found_own['practised']} of {found_own['days']} days practised"
+        status = found_own["adds"] if found_own["earned"] else f"not trained, {days}"
+        uses = " ".join(f"{name}: {use}" for name, use in found_own["uses"])
+        lines.append(f"  {found_own['name']}, your people's skill ({status}). {uses}")
     return (["Specialities:", *lines]) if lines else []
 
 
@@ -638,6 +646,9 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.conjured or state.edge_attacks:
         lines.append(weapon_magic.describe(state, world.data))
+    memory = next((o.memory for o in world.data.origins.origins if o.id == state.origin), None)
+    if memory:
+        lines.append(f"Before the fall: {escape(memory.experience)} {escape(memory.connection)}")
     if state.keepsakes:
         lines.append("Keepsakes: " + ", ".join(state.keepsakes))
     if state.given:
@@ -1131,6 +1142,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
         names["oath"] = {o.id: o.name for o in data.oaths}
         names["gift"] = {g.id: g.text for o in data.oaths for level in OATH_LEVELS for g in o.gifts.at(level)}
     skills = dict(names_of(data.skills)) if data is not None else {}
+    of_peoples = {p.skill.id: p.skill.name for p in data.peoples} if data is not None else {}
+    skills |= of_peoples
     skills |= {p["skill"]["id"]: p["skill"]["name"] for t, p in events if t == "skill_invented"}
 
     def skill(skill_id: str) -> str:
@@ -1365,6 +1378,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]New task:[/bold] {task_page.lower(p['name'])}")
             case "bars_changed":
                 lines.append(f"[bold]Slower levels:[/bold] {escape(p['text'])}")
+            case "speciality_gained" if p["speciality"] in of_peoples:
+                lines.append(f"[bold]Your people's skill:[/bold] {of_peoples[p['speciality']]}")
             case "speciality_gained":
                 lines.append(f"[bold]Speciality:[/bold] {p['speciality']} rank {p['rank']}")
             case "insight_gained" if not p.get("quiet"):  # Before D-258.
