@@ -12,6 +12,10 @@ from pantheon.storage.db import Database, StoryNote
 
 LONGEST = 1000
 MOST = 20  # Followed at once. Each is read whole, so more would crowd out the story (D-291, Assumed).
+FULL = (
+    f"The narrator follows {MOST} story notes, which is the most. "
+    "Under Story notes, stop one in the list first."
+)
 GROUP = "story notes"
 RULES = (
     "[Story notes, out of character: what the player asks of the telling. Follow each one quietly from now "
@@ -37,7 +41,7 @@ def keep(db: Database, timeline: str, turn: int, encoded: str) -> None:
     kept = db.story_notes(timeline)
     again = any((note.turn, note.text) == (turn, said) for note in kept)
     if not again and len(followed(kept)) >= MOST:
-        raise NotKept(f"{MOST} story notes are followed already. Ask the narrator to stop one of them first.")
+        raise NotKept(FULL)
     db.add_story_note(timeline, turn, said)
 
 
