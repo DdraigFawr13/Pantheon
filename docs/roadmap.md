@@ -468,7 +468,7 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 - S4 choices wait until the danger is over; an Epic turned down does not come back the next turn (`engine/rare_finds.py`). **Built 2026-12-28** (D-266 "S4 as built").
 - S5 skill cards say which stat they roll; the small word faults; a card for a new affinity. **Built 2026-12-28** (D-266 "S5 as built").
 - S6 the Ledger points once at gear, a part or a charm that can help, and somebody in town mentions the teachers. **Built 2026-12-28** (D-266 "S6 as built").
-- S7 after those: the last hour told goes to the narrator, some foes are simply cruel, some people say no and mean it, a page may end quietly (both from MF11.S14), a warning before a night without rest. One narrator eval run.
+- S7 after those: the last hour told goes to the narrator, some foes are simply cruel, some people say no and mean it, a page may end quietly (both from MF11.S14), a warning before a night without rest. One narrator eval run. **Built 2027-01-01** (D-266 "S7 as built").
 - S8 after those: one of three feats fits an affinity.
 
 **Waits on:** S1 and S2 on nothing. S3 on MF19.S2b (both change the Table page and fight events). S4, S5 and S6 one after another after S3, as all four change the page. S7 on S6, S8 on S4.
@@ -481,9 +481,9 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 
 Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Numbers written 2F come from the second check, `docs/audit/2027-01-01-repo-2.md` (round `audit-veto-2027-01-01-2`; a fix the owner vetoes there drops out). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
 
-- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20 and 2F9.
+- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20 and 2F9. **Built 2027-01-01** (D-309 "S1 as built").
 - S1b story notes that stay: kept with the save, its export and its backup; every note reaches the narrator; earlier notes can be read and switched off on the page; an unfinished note keeps its draft. Fixes 2F1, 2F2 and 2F3.
-- S2 the Cloud page that ChatGPT plays on. Fixes F5, F6 and 2F4.
+- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9.
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. The kit fights gain kits that wear upgraded gear. Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13.
 - S4 companions and the rival. Fixes F9, F10 and F11.
 - S5 the narrator and the opening, with a narrator eval before and after. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.

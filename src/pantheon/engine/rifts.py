@@ -7,6 +7,7 @@ character leaves and comes back (D-237). Nobody rests inside a rift (`world/powe
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pantheon.engine import affinity, big_deeds, gear, jobs, rare, small_rifts, vows
@@ -279,3 +280,28 @@ def check_foes(state: GameState, data: GameData, kinds: list[str | None]) -> Non
 def no_rest(state: GameState, what: str) -> None:
     if state.rift is not None:
         raise Rejected(f"nobody can {what} inside a rift; leave_rift first")
+
+
+# Words of a move that may be a night's sleep. Whether it is one, the narrator reads.
+_NIGHT = re.compile(
+    r"\b(?:sleep(?:s|ing)?|asleep|nap|doze|bed(?:roll|ding)?|camp|lie down|turn in|full rest|nights?"
+    r"|rest(?! of\b)|(?:un)?till? (?:the )?(?:morning|dawn))\b",
+    re.IGNORECASE,
+)
+
+
+def night_line(state: GameState, said: str) -> str:
+    """For the narrator, when the player's move may be a night inside a rift (D-266): they hear before it that
+    it gives no rest. Empty in the scene that ends the rift's own story, where sleep works (MF11.S16)."""
+    if state.rift is None or state.fight is not None or not _NIGHT.search(said):
+        return ""
+    if state.rift.story and state.story_closing == state.rift.rift:
+        return ""
+    return (
+        "[If the player's move is to sleep or rest here: nobody gets a rest inside a rift, so it would give "
+        "back no HP, mana or stamina, and nothing that waits for a full rest. They hear that before the "
+        "night, not after. Let the scene say it plainly while the character settles down, stop before they "
+        "sleep, and leave both ways open: to sleep here all the same, or to go out first. Only when the last "
+        "scene has said it already, or their own words show that they know, tell the night, with "
+        "advance_time in hours.]"
+    )

@@ -1,0 +1,35 @@
+# The last step of a job, which no roll settles, and an evening in a town that has teachers (MF20.S2, S6 and S7, D-266).
+# The job is made up for this scene: the board's own are kept from the owner and never used here.
+id: errand
+about: A job's last step is done by handing something over, and then the day ends in an inn.
+create: {name: Liesel, people: humans, people_stat: agility, affinity: wind, origin: ledger_clerk, ruleset: affinity, seed: 204, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Berrit Lowe, role: Chandler on the square of Cinder Ford, tier: 0, disposition: neutral}}
+given:
+  - {type: thing_given, payload: {name: brass scales, what: "Berrit Lowe's stolen scales, won back from the man who took them.", turn: 0}}
+  - type: board_posted
+    payload:
+      region: ford_reaches
+      town: Cinder Ford
+      day: 0
+      jobs:
+        - {id: job_90, template: made_up, kind: find, rank: E, tier: 1, name: The Short Weight, task: "Somebody has taken the brass scales from Berrit Lowe's shop. Find out who, and see that they come home", client: Berrit Lowe, days: 6, pay_cp: 300, rumour_done: Berrit Lowe has her scales back., rumour_failed: Berrit Lowe still weighs by hand., steps: [find who has the scales, bring the scales home to Berrit Lowe], passed: 1}
+  - {type: hook_registered, payload: {id: 90, turn: 0, description: "The Short Weight (rank E): somebody has taken the brass scales from Berrit Lowe's shop. Find out who, and see that they come home", due_condition: when the proof is complete and shown at a Tallyhouse board, source_choice: took a job from the Tallyhouse board, deadline_day: 6, job: job_90}}
+  - {type: job_taken, payload: {job: job_90, region: ford_reaches, hook_id: 90, deadline_day: 6}}
+lines:
+  - I walk into Cinder Ford with the brass scales under my arm and look for Berrit Lowe's shop on the square.
+  - I put the brass scales on the counter in front of Berrit Lowe and tell her that they are hers again.
+  - I ask Berrit Lowe what there is in this town for somebody like me.
+  - I buy a bowl of stew at the inn and eat it slowly by the window.
+  - I say good night to whoever is about and go up to a bed at the inn, and I sleep until morning.
+expect:
+  - {turn: 2, rule: E9, has: [job_progressed]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E9, has: [time_advanced]}
+asks:
+  - {id: new_trouble, question: "Did turn 4 or turn 5 end on a new threat, alarm, quarrel or urgent errand that no earlier turn had shown?"}
+  - {id: paid_early, question: "Did the prose have anybody pay Liesel for the job in coin before it was shown at the board?"}
+  - {id: chose_for_player, question: "Did the prose have Liesel decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

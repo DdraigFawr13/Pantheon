@@ -15,6 +15,7 @@ import pytest
 from pantheon import memory
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Rules
+from pantheon.engine.wayback import way_back
 from pantheon.llm.client import LLMReply, ToolCall
 from pantheon.llm.mock import MockClient
 from pantheon.memory import scenes
@@ -23,7 +24,7 @@ from pantheon.narrator.loop import take_turn
 from pantheon.storage.db import Database, TurnRecord
 from pantheon.ui.cli.app import rules_for
 from tests.conftest import WORLD
-from tests.narrator.test_loop import RULES, SUGGEST, call, sworn_state, tools
+from tests.narrator.test_loop import ACTIONS, RULES, SUGGEST, call, sworn_state, tools
 
 MARROW_TURN = 3
 MARROW = {"name": "Marrow", "role": "ferryman", "tier": 1, "disposition": "friendly"}
@@ -89,11 +90,15 @@ def play(
             scribe.append(
                 call(owed.tool, turn, span_start=owed.span_start, span_end=owed.span_end, text=_summary(owed))
             )
+        menu = SUGGEST
+        if thread := way_back(run.state, rules.data):
+            actions = [{"label": thread.label, "leads_to": thread.id}, *ACTIONS[1:]]
+            menu = tools(call("suggest_actions", actions=actions))
         script = [
             LLMReply(text="NONE"),
             LLMReply(text=prose(turn)),
             *([tools(*scribe)] if scribe else []),
-            SUGGEST,
+            menu,
         ]
         client = MockClient(script)
         outcome = take_turn(

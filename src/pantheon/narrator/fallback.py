@@ -14,6 +14,56 @@ _OUTCOME_WORDS = {
     "failure": "a failure",
 }
 
+# Records the player can't see: no Ledger line tells of one, and nothing on the page shows it (D-294).
+UNSEEN = {
+    "actions_suggested",
+    "affinities_used",
+    "beat_due",
+    "clock_engaged",
+    "companion_clock_set",
+    "deeds_noted",
+    "fight_over",
+    "flag_set",
+    "hook_due",
+    "hour_told",
+    "hurt_noted",
+    "intents_seen",
+    "moment_told",
+    "odds_shown",
+    "opening_used",
+    "pass_counted",
+    "pass_last",
+    "pass_over",
+    "pass_skipped",
+    "passes_done",
+    "person_talks",
+    "rare_deed_done",
+    "rare_deed_moot",
+    "refusals_counted",
+    "scene_pressed",
+    "secret_released",
+    "skill_deeds_noted",
+    "story_hurried",
+    "story_meanwhile",
+    "story_meeting_passed",
+    "story_near",
+    "story_passed",
+    "story_reached",
+    "story_waits",
+    "talent_said",
+    "teachers_unsaid",
+    "tool_call_dropped",
+    "turn_began",
+    "vow_ready",
+    "vows_rested",
+    "way_shown",
+    "way_taken",
+    "way_used",
+    "way_woken",
+    "written_word",
+    "written_word_closed",
+}
+
 
 def _asked(asks: str) -> str:
     return asks if asks.startswith("to ") else f"this: {asks}"
@@ -39,6 +89,8 @@ def render(sim: Simulation) -> str:
         if fought := next((p for t, p in sim.events if t == "trial_resolved" and p.get("fought")), None):
             won = fought["result"] == "ascend"
             parts.append(f"- The Trial is over, and you {'passed' if won else 'did not pass'}")
+    elif any(t not in UNSEEN for t, _ in sim.events):
+        parts.append("- The Ledger kept the changes already made. Look at it before your next move.")
     else:
         parts.append("- Nothing has changed yet. Try again, or try something else.")
     return "\n".join(parts)

@@ -299,7 +299,10 @@ class LoreIndex:
             told = [t for t in scenes if _named(t, npc.name, firsts[npc.id])]
             head = f"{npc.name}, {npc.role}, Tier {npc.tier}, {npc.disposition} (met turn {npc.turn})."
             head += fate_words(npc)
-            told = [f"Remembers: {d.text}" for d in npc.deeds[-3:]] + told
+            # The cap drops the first detail first. Keep the latest trust change ahead of
+            # incidental mentions in priority, with dates so past deeds stay in the past.
+            deeds = [f"Remembers: turn {d.turn}, {d.text}" for d in npc.deeds[-3:]]
+            told = deeds[:-1] + told + deeds[-1:]
             rows.append(("person", npc.id, npc.name, "\n".join([head, *told]), "person dossier"))
         for place in state.locations:
             told = [t for t in scenes if _contains(t, place.name)]

@@ -897,9 +897,9 @@ def _hit_reason(p: dict[str, Any], data: GameData | None = None) -> str:
         p.get("pair", ""),
         *([p["source"]] if p.get("source") in losing else []),
         *([p["tag"]] if p.get("tag") else []),
-        *(["the Triumph carries on"] if p.get("source") == "carry" else []),
-        *(["carried through"] if p.get("source") == "carry_through" else []),
-        *(["aimed at two"] if p.get("source") == "split" else []),
+        *(["Triumph bonus hit from the same attack"] if p.get("source") == "carry" else []),
+        *(["leftover damage from Carry Through"] if p.get("source") == "carry_through" else []),
+        *(["second target of a split attack"] if p.get("source") == "split" else []),
         *(["strikes back"] if p.get("source") == "strike_back" else []),
     ]
     found = ", ".join(w for w in said if w)
@@ -1061,6 +1061,11 @@ def _pointed_out(p: dict[str, Any], data: GameData | None) -> str:
                 f"[bold]Your rare part can be used now.[/bold] With it you can "
                 f"{escape(improve_words.can(p['improves']))}. It takes {p['salvage']} salvage"
                 f"{buy if p['buy'] else ''} and {p['hours']} hours. To do it, say so in the story."
+            )
+        case "night":
+            return (
+                f"[bold]No night's rest in {escape(p['called'])}.[/bold] Sleeping inside a rift gives back "
+                "no HP, mana or stamina, and nothing that waits for a full rest. To rest, leave first."
             )
         case _:
             least, most = format_cp(p["from_cp"]), format_cp(p["to_cp"])

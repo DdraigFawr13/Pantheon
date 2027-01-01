@@ -41,6 +41,7 @@ from pantheon.engine import (
     tasks,
     threads,
     titles,
+    told_time,
     trial_fight,
     trials,
     vows,
@@ -1006,7 +1007,7 @@ class _Turn:
         rounds: int,
         prompt: str | None = None,
     ) -> None:
-        """Record consequences after the prose. If this fails, the prose still stands."""
+        """Record consequences after the prose. An outage leaves accepted events for the fallback (D-294)."""
         messages += [
             {"role": "assistant", "content": [{"type": "text", "text": narration}]},
             {"role": "user", "content": prompt or scribe_prompt(names)},
@@ -1302,6 +1303,10 @@ def take_turn(
                 run.scribe(messages, narration, names, max_rounds, prompt)
     except LLMUnavailable as exc:
         run.log.append(f"model unavailable: {exc}")
+        if narration is not None:  # It may tell of things that no call recorded (D-294).
+            sim.told.pop()
+            narration = None
+            run.log.append("the scribe step was cut off: the scene is withheld, what it recorded stands")
     if sim.trial_opens:  # Nobody could say who judges it, so the engine does (NAR-07).
         apply_tool(sim, "set_trial", trials.filled(sim.state, sim.rules.data))
     if owed is not None and not sim.summaries and run.rejections[owed.tool] > max_retries:
@@ -1326,6 +1331,24 @@ def take_turn(
         run.log += [f"removed <<ODDS {n}>>: no such suggested action" for n in missing]
     if run.rejections:  # What was refused before the turn went through (OPS-06, D-169).
         sim.emit("refusals_counted", {"counts": dict(run.rejections)})
+    settle_turn(sim, "" if engine_wrote else narration or "")
+    return TurnOutcome(
+        narration=narration if narration is not None else fallback.render(sim),
+        is_fallback=engine_wrote,
+        events=sim.events,
+        rng_state=rng.state(),
+        state=sim.state,
+        tokens_in=run.tokens[0],
+        tokens_cached=run.tokens[1],
+        tokens_out=run.tokens[2],
+        log=run.log,
+        summaries=[owed.summary(s["text"]) for s in sim.summaries] if owed is not None else [],
+    )
+
+
+def settle_turn(sim: Simulation, narration: str) -> None:
+    """What ends every turn, in order, for the API loop and the session alike (D-274). `narration` is what the
+    narrator wrote, "" for a turn in the engine's words."""
     wayback.settle(sim)  # A thread left alone on three menus rests (D-225).
     beasts.settle(sim)  # An old offer of a beast lapses (MF.S6c).
     rare_story.settle(sim)  # A shadow back from its errand, a kin who turned away (D-208).
@@ -1342,18 +1365,7 @@ def take_turn(
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
-    pointers.settle(sim, "" if engine_wrote else narration or "")  # Unused gear, a town's teachers (D-266).
+    told_time.settle(sim, narration)  # The last hour the story named (D-266).
+    pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).
-    return TurnOutcome(
-        narration=narration if narration is not None else fallback.render(sim),
-        is_fallback=engine_wrote,
-        events=sim.events,
-        rng_state=rng.state(),
-        state=sim.state,
-        tokens_in=run.tokens[0],
-        tokens_cached=run.tokens[1],
-        tokens_out=run.tokens[2],
-        log=run.log,
-        summaries=[owed.summary(s["text"]) for s in sim.summaries] if owed is not None else [],
-    )
