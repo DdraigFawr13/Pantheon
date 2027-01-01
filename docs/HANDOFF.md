@@ -1,12 +1,13 @@
 # Handoff
 
-Updated: 2026-12-28. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2027-01-01. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
-M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" and "Open questions" name. In progress: **MF11** (written stories), **MF17** (faster turns, to be timed in play), **MF19** (ChatGPT's ideas) and **MF20** (fixes from the growth playtest). `docs/roadmap.md` has every slice, `docs/DECISIONS.md` every decision.
+M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" and "Open questions" name. In progress: **MF11** (written stories), **MF17** (faster turns, to be timed in play), **MF19** (ChatGPT's ideas), **MF20** (fixes from the growth playtest) and **MF21** (ChatGPT's work, brought in). `docs/roadmap.md` has every slice, `docs/DECISIONS.md` every decision.
 
 ## Just done
-- 2027-01-01 **MF20.S7: PAUSED on its branch `claude/project-thread-incusv`, not merged** (D-266 "S7 so far", rules 2026.12.241 on the branch; take the next free number at the merge): the coordinator holds it until the audit of the changes made from ChatGPT is done. Built, and the local checks pass: the last hour told goes to the narrator, a word before a night in a rift, cruel foes, people who say no, quiet page endings. **Left:** the narrator test run (`evals/` `cruel`, `norest`, `errand`, `race`, `toll`, `talk`; none played yet), old saves checked against `main`, new tests seen failing on old code, "S7 as built", the roadmap line and its page, then the merge.
+- 2027-01-01 **MF20.S7: building on its branch `claude/project-thread-incusv`, not merged** (D-266 "S7 so far", rules 2026.12.241 on the branch; take the next free number at the merge): it merges after MF11.S17 (D-309). Built, and the local checks pass: the last hour told goes to the narrator, a word before a night in a rift, cruel foes, people who say no, quiet page endings. **Left:** the narrator test run (`evals/` `cruel`, `norest`, `errand`, `race`, `toll`, `talk`; none played yet), old saves checked against `main`, new tests seen failing on old code, "S7 as built", the roadmap line and its page, then the merge.
+- 2027-01-01 **ChatGPT's branch and the live game audited** (D-309, docs only, merged with its PR; `docs/audit/2027-01-01-repo.md`): 25 findings, every fix approved, built as **MF21**. The live save is kept at turn 39 and runs only on ChatGPT's version for now.
 - 2026-12-28 **MF20.S6: pointers to gear and to teachers** (D-266 "S6 as built", rules 2026.12.240, merged with its PR): the Ledger says once when a charm, better gear or a rare part lies unused and could help, and somebody in town speaks of the teachers. No roll, reward or price changes; old saves load the same. **Table and play threads update to `main` and restart;** the page's file didn't change. **Next: MF20.S7 (S8 waits on nothing either), and MF11.S17.**
 - 2026-12-28 **MF11.S16: the stories say where they go on** (D-263 "S16 as built", rules 2026.12.239, merged with its PR): the Journal names the place, the Ledger says once that it is time, the card at the end names the story's own fights, no rumour of the rival while the rival is there, and a night's rest works in the last scene in a rift. Old saves load the same, also in the middle of a story. **The PR holds story text, so never link it to the owner.** **Table and play threads update to `main`, restart, reread the play skill and run `session prompt` again;** the page's file didn't change. **Next: S18 waits on nothing, S17 on MF20.S6.**
 - 2026-12-28 **MF20.S5: clearer skill cards, and a card for a new affinity** (D-266 "S5 as built", rules 2026.12.238, merged with its PR): each skill card names the stat it rolls, an affinity that wakes in the story gets a card, and the playtest's word faults are mended. No roll or reward changes; old saves load the same. **Table and play threads update to `main`, restart and republish the page.** Next: MF20.S6, the same page.
@@ -19,6 +20,7 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 
 ## Next
 
+0. **First: MF11.S18, MF11.S17, MF20.S7, in that order, then MF21** (D-309, `docs/roadmap.md`): S3 waits also on the second check of items, magic and enchantments. Don't merge `codex/chatgpt-table` whole.
 0. **Faster turns** (D-252, milestone MF17, `docs/specs/faster-turns.md`): **all four slices are built, and S5 (fewer refused saves).** The table thread updates to `main`, rereads the play skill and republishes the page once more. **Next: time the live page after the owner has played on it;** then the owner decides on an app, and MF17 gets its close-out round.
 0. **Closed, with an audit at the phase's end:** MF7 to MF10, MF12 to MF16 and MF18 (rounds `milestone-close-*`; their old lines are in the archive). MF5.S3 to S6 wait until the owner has played. **Next: MF17's timing, MF11, MF19, MF20, MV.S4 and the playtests left** (`docs/roadmap.md`).
 0. **MF3 a fated start** (D-206, D-207): S1 and S2 are built, all 19 Legendary Talents are on. The owner starts Garin and Ddraig (runs `newtest`, `MainB`) again from scratch and plays. Left: the milestone's close-out round; growth for Legendaries waits for the Talents' growth round.
@@ -30,7 +32,6 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 2. **Skill designs and reworks start at `docs/specs/skill-design.md`** (D-253, built 2026-12-26 and merged with its PR, tools and docs only). Its `fight` command plays a design's paths. Left: time the first real design whole; practice ones took about 7 min 30 s against 13 min 30 s before.
 
 ## Open questions
-
 - Pace: D-080 keeps foe XP (565 for 3 Tier 1 foes); measured play rate about 25 turns an hour (fight playtest). The pacing sim covers Tier 2 now (D-134).
 - Reward, loot and evolution numbers are engine data to tune (G-08). What does training give (G-27)? Known gap: Attuned does not require the element's affinity (G-33 to G-35 resolved, D-064, D-118).
 - Do the D-038 clock rates hold in play?
