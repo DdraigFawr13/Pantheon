@@ -125,6 +125,8 @@ def test_d291_a_full_list_refuses_a_new_note_and_drops_none(game: Game) -> None:
     note(game, "Wish 3.")  # It is there already.
     assert game("story-notes", "--stop", "4")[0] == 0
     note(game, "One more.")
+    assert game("story-notes", "--follow", "4")[0] == 1  # Full again.
+    assert game("story-notes", "--follow", "5")[0] == 0  # Followed already.
     assert len(feed(game)["story_notes"]) == story_notes.MOST + 1
 
 

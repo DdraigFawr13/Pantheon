@@ -1163,6 +1163,11 @@ class Session:
     def story_notes(self, stop: int | None = None, follow: int | None = None) -> None:
         """`session story-notes`: list them, or stop or follow one again. No turn passes."""
         tid = self.timeline()
+        held = [x.n for x in story_notes.followed(self.db.story_notes(tid)) if x.n != stop]
+        if follow is not None and follow not in held and len(held) >= story_notes.MOST:
+            raise SessionError(
+                f"{story_notes.MOST} story notes are followed already. Stop one of them first."
+            )
         for n, on in ((stop, False), (follow, True)):
             if n is not None and not self.db.follow_story_note(tid, n, on):
                 raise SessionError(f"There is no story note {n}.")
