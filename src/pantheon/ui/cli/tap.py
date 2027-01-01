@@ -16,6 +16,7 @@ from rich.markup import escape
 
 from pantheon.config import Config
 from pantheon.storage.db import Database
+from pantheon.ui.cli import story_notes
 from pantheon.ui.cli.session import ORDERS, ChoicesDue, Session, SessionError, add_parser, dispatch
 from pantheon.world.loader import World
 
@@ -28,6 +29,7 @@ ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
 TALENT = re.compile(r"; talent: (\w+(?::\w+)*(?: \w+(?::\w+)*)*)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
+STORY_NOTE = re.compile(r'feedback: (\w+) (".*")', re.S)
 OPTION = re.compile(r"(\d+)\. (.+)", re.S)
 REMAKE = re.compile(r"(\d+) of (\S+?)(?:; talents (\d+))?(?:; choose (.+))?")
 CREATE_KEYS = (
@@ -75,6 +77,9 @@ def play(message: str, db_path: Path, world: World, config: Config, console: Con
             session.settle_saved()
             if sent_from:
                 same_turn(session, int(sent_from[1]))
+            if body.startswith("feedback:"):
+                keep_note(session, body, int(sent_from[1]) if sent_from else None)
+                return  # Its answer is on the page already, and no step was played.
             take(session, body)
         except Unread:
             raise
@@ -109,6 +114,21 @@ def refuse(session: Session, exc: SessionError) -> None:
     words = CHOOSE_FIRST if isinstance(exc, ChoicesDue) else reason
     session.console.print(f"On the page: {words}", markup=False, highlight=False)
     session.note(words)
+
+
+def keep_note(session: Session, body: str, turn: int | None) -> None:
+    """A story note (D-291): kept beside the story, with no turn and no step."""
+    found, tid = STORY_NOTE.fullmatch(body), session.timeline()
+    if found is None or turn is None or found[1] != tid[:8]:
+        raise SessionError("That note was for another scene. Look at the turn, and send it again.")
+    pending = session.load_pending()
+    if pending is not None and not pending.waiting:
+        raise SessionError(STILL_AT_IT)
+    try:
+        story_notes.keep(session.db, tid, turn, found[2])
+    except story_notes.NotKept as exc:
+        raise SessionError(str(exc)) from exc
+    session.note(f"Story note saved for turn {turn}. No turn passed.")
 
 
 def take(session: Session, body: str) -> None:

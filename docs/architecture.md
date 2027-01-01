@@ -93,11 +93,12 @@ The latest message holds layers 4, 5, 3, 6 and 8, in that order, together with t
 | `event` | `timeline_id`, `seq`, `turn`, `type`, `payload_json` (resolved outcome) |
 | `snapshot` | `timeline_id`, `turn`, `state_json` (every 10 turns, replay accelerator; one that lacks a field this build has is passed over for the full log, D-196) |
 | `turn` | `timeline_id`, `turn`, `player_input`, `narration`, `is_fallback`, `tokens_in`, `tokens_cached`, `tokens_out` |
+| `story_note` | `timeline_id`, `n`, `turn`, `text`, `followed`: the player's notes on the telling, never game state (D-291) |
 | `summary` | `timeline_id`, `level` (`scene` or `chapter`), `span_start`, `span_end`, `text` |
 | `rng_checkpoint` | `timeline_id`, `turn`, `stream`, `state` (each RNG stream that moved in a turn, for forks; D-038) |
 | (not a save table) | `lore` is an in-memory FTS5 table rebuilt from `world/` once per process (D-086; about 2 ms, D-091), never stored in the save |
 
-**Source and projections.** `event` is the only source of game state (ENG-06). Hooks, NPCs, locations, clocks, flags, inventory, released secrets and the calendar are projections: rebuilt by folding events, cached in snapshots, never written directly. `turn` and `summary` are not game state but are non-reproducible text, so forks copy them (ENG-08). `created_at` is metadata only and never read by rules (ENG-11).
+**Source and projections.** `event` is the only source of game state (ENG-06). Hooks, NPCs, locations, clocks, flags, inventory, released secrets and the calendar are projections: rebuilt by folding events, cached in snapshots, never written directly. `turn` and `summary` are not game state but are non-reproducible text, so forks copy them (ENG-08), and so is `story_note`, the player's notes to the narrator (D-291). `created_at` is metadata only and never read by rules (ENG-11).
 
 **Events record outcomes.** `check_resolved` stores the dice, modifiers, total and outcome; `xp_gained` stores the amount the engine set. Replay never calls the RNG. A timeline keeps the `rules_version` it was created under; old timelines replay their recorded events, and an upgrader is needed only when a change alters how an existing event folds (the Oath rework, D-059, added events and fields and altered no existing fold).
 
@@ -179,7 +180,7 @@ The evaluator shall use a restricted expression grammar (comparison, `and`, `or`
 
 ## 8. Timeline forks
 
-A fork creates a new `timeline` row with `parent_id` and `fork_turn`, copies events, `turn` rows, snapshots and `rng_checkpoint` rows with `turn <= N` and `summary` rows with `span_end <= N`, and sets the RNG state recorded at N. Loading it restores the nearest earlier snapshot and replays to N, so cost is proportional to the replay distance from that snapshot. Player commands after turn N are stamped N + 1, so a fork at N does not include them. A save that recorded no RNG state at N refuses the fork (D-038). A violence level the player set after turn N comes along, as a `settings_set` at turn N+1 (D-172).
+A fork creates a new `timeline` row with `parent_id` and `fork_turn`, copies events, `turn` rows, snapshots and `rng_checkpoint` rows with `turn <= N`, `story_note` rows with `turn <= N` and `summary` rows with `span_end <= N`, and sets the RNG state recorded at N. Loading it restores the nearest earlier snapshot and replays to N, so cost is proportional to the replay distance from that snapshot. Player commands after turn N are stamped N + 1, so a fork at N does not include them. A save that recorded no RNG state at N refuses the fork (D-038). A violence level the player set after turn N comes along, as a `settings_set` at turn N+1 (D-172).
 
 ## 9. Testing strategy
 
