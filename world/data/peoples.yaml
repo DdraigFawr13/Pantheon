@@ -1,4 +1,6 @@
 # world/peoples.md. innate_affinity "any_basic" and "birth_rift" mean the player chooses, on the affinity rules a rare one too (D-247). `rite`: the affinity ruleset's rite (MA.S1, D-136).
+# `trait`: what each of them has from birth (MF21.S6b, D-309): `can` has no number and goes to the narrator; the rest is a rule
+# (`engine/people_trait.py`), +10 in hundredths being +2 on the d20.
 # `custom`: something anyone may know, never a bonus (D-285). `skill`: one speciality that only this people can train, good for
 # its two `uses` outside fights; `wider` is the speciality that anyone can train in its place (D-286).
 - id: humans
@@ -7,6 +9,10 @@
   stat: any
   rite: "A village elder sets your palm on a rift-touched stone and waits to see what answers."
   custom: "At many village wells, an upturned bucket means the water is suspect. Ask who turned it before you drink."
+  trait:
+    name: Versatile
+    text: "You pick one more starting skill than others do."
+    picks: 1
   skill:
     id: heritage_common_ground
     name: Common Ground
@@ -20,6 +26,12 @@
   stat: intellect
   rite: "You walk to the edge of your birth rift and let its current read you back."
   custom: "Some rift families chalk the waterline on a stone each morning. A dry mark can tell you when a current shifted."
+  trait:
+    name: Rift-sense
+    text: "You feel rift cores and the currents of a rift. {adds} on every roll inside a rift."
+    can: "Feel where a rift core lies, and how the currents of a rift run."
+    bonus: 10
+    where: rift
   skill:
     id: heritage_rift_echo
     name: Rift Echo
@@ -33,6 +45,13 @@
   stat: agility
   rite: "The clan moot sinks you to the shoulders in the fen and listens for what stirs."
   custom: "At fen crossings, a loose braid of reeds marks a path safe on foot. A tight braid means a laden cart can follow."
+  trait:
+    name: Fenwise
+    text: "You know any plant by its smell, and what it heals or harms. {adds} to find wild plants and to use them."
+    can: "Name any plant by its smell, in a field or in a cup, and say what it heals or harms."
+    bonus: 10
+    about: "finding wild plants or using them"
+    kinds: [survival, medicine]
   skill:
     id: heritage_reed_step
     name: Reed Step
@@ -46,6 +65,13 @@
   stat: presence
   rite: "A pilot pours seawater over your head at the tide's turn and names what rises."
   custom: "On the coast, pilots hang a broken oar over a door where a stranded crew can ask for a bed."
+  trait:
+    name: Sea-legs
+    text: "You feel the weather turn before it does. {adds} to keep your balance, to swim and to sail."
+    can: "Feel what weather is coming."
+    bonus: 10
+    about: "keeping their balance, swimming or sailing"
+    kinds: [athletics]
   skill:
     id: heritage_current_reader
     name: Current Reader
@@ -59,6 +85,12 @@
   stat: vigor
   rite: "In the deep mine you hold your breath in the dark until the stone hums."
   custom: "In Ironmarch mines, crews leave a bead on a wire for each worker below. Count the beads before sealing a shaft."
+  trait:
+    name: Deepsight
+    text: "You see in the dark. {adds} against poison and bad air."
+    can: "See in full darkness."
+    bonus: 10
+    about: "standing up to poison or bad air"
   skill:
     id: heritage_hollow_sound
     name: Hollow Sound
@@ -72,6 +104,13 @@
   stat: resolve
   custom: "On high passes, a white strip tied below a bridge asks the far bank to send a guide. Tie it above the rail to warn them off."
   rite: "You stand on a rope bridge with a bell in each hand. The bridge keeper cuts the windbreak loose."
+  trait:
+    name: Wind-sense
+    text: "Your plumes feel the air move, so you notice a draught or someone close by, even in the dark. {adds} to notice hidden people and hidden ways."
+    can: "Notice a draught, or that someone is close by, even in the dark."
+    bonus: 10
+    about: "noticing hidden people or hidden ways"
+    kinds: [perception]
   skill:
     id: heritage_wind_line
     name: Wind Line
@@ -85,6 +124,13 @@
   stat: presence
   custom: "In the night markets, turn a stall lamp toward the wall to ask for a private price. The seller can turn it back."
   rite: "At dusk you walk between two rows of lamps. Your family watches to see which way your shadow falls when the last wick dies."
+  trait:
+    name: Lamp-eyes
+    text: "The faintest light shows you a face clearly, and bright light never dazzles you. {adds} to spot a lie or a fake."
+    can: "See a face clearly by the faintest light, and look into bright light undazzled."
+    bonus: 10
+    about: "spotting a lie or a fake"
+    kinds: [perception]
   skill:
     id: heritage_borrowed_light
     name: Borrowed Light
@@ -98,6 +144,12 @@
   stat: vigor
   custom: "Some potters split a clay token before firing a load. Fit your half to the one on the rack to claim the goods, even if you cannot read the tally."
   rite: "You press your thumb into wet clay. At dawn the potter breaks the kiln seal and lets you take the first tile out."
+  trait:
+    name: Kiln-hands
+    text: "You can hold glowing coals or hot iron in your bare hands for a minute, unharmed. {adds} against fire and heat."
+    can: "Hold glowing coals or hot iron in bare hands for a minute, unharmed."
+    bonus: 10
+    about: "standing up to fire or heat"
   skill:
     id: heritage_kiln_memory
     name: Kiln Memory
