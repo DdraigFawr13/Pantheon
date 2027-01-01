@@ -705,6 +705,16 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .storynotes textarea { width: 100%; padding: 10px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 1rem/1.45 var(--prose); }
 .storynotes button { min-height: 44px; padding: 0 14px; border: 1px solid var(--brass); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
 .storynotes button:disabled { opacity: .55; cursor: default; }
+/* MF21.S1c (D-291): the earlier notes, each with its switch. */
+.storynotes .kept { border-top: 1px solid var(--line); margin: 0 14px 14px; padding-top: 12px; display: grid; gap: 4px; }
+.storynotes h3 { margin: 0; color: var(--brass); font: 700 1.05rem/1.2 var(--display); letter-spacing: .03em; }
+.storynotes .hint { margin: 0; color: var(--muted); font: .95rem/1.4 var(--prose); }
+.storynotes .keptnote { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font: 1rem/1.45 var(--prose); overflow-wrap: anywhere; }
+.storynotes .hint + .keptnote { border-top: 0; }
+.storynotes .keptnote small { color: var(--muted); font-size: .92rem; display: block; }
+.storynotes .keptnote.off .said { color: var(--muted); }
+.storynotes .keptnote button { min-width: 108px; }
+.storynotes .keptnote button[aria-checked="true"] { background: var(--brass-soft); }
 </style>
 
 <header class="bar"><div class="wrap">
@@ -745,6 +755,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       <output id="storyNoteCount" for="storyNoteText"></output>
       <button id="storyNoteSend" type="submit" disabled>Send note</button>
     </form>
+    <div class="kept" id="storyNoteList" hidden></div>
   </details>
   <section class="moment" id="trialend" hidden></section>
   <section class="moment storyend" id="storyend" hidden></section>
@@ -1166,7 +1177,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const s = screen;
     if (!s) return;
     restoreSent(s);
-    fillStoryNote(s);
+    fillStoryNote(s); listStoryNotes(s);
     const sameTurn = shownTurn === turnOf(s), sceneFirst = shownTurn === null ? returning() || isNew(s) : !sameTurn, heard = heardBack(s);
     const note = $("note"); note.replaceChildren();
     if (s.note) { note.append(el("strong", null, "From the narrator"), document.createTextNode(s.note)); }
@@ -2419,7 +2430,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (cloud) return cloud.waits(screen, sentPosted);
     const long = longWait(), saving = settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg);
     if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) return long ? "Your opening is still being written. It can take longer than a minute. This page updates by itself." : "The narrator is writing your opening. This page updates by itself when it is ready.";
-    if (sentMsg.startsWith("Pantheon feedback:")) return long ? "Your story note is still being saved. No turn passes." : "Saving your story note. No turn passes.";
+    if (/^Pantheon (feedback|story note):/.test(sentMsg)) return long ? "Your story note is still being saved. No turn passes." : "Saving your story note. No turn passes.";
     if (saving) return long ? "The narrator is still saving it. This page updates by itself, and no turn passes." : "The narrator is saving it. This page updates by itself, and no turn passes.";
     if (screen.blows) return long ? "The result is above. The story is still being written. This page updates by itself." : "The result is above. This page updates by itself when the story is ready.";
     return long ? "The story is still being written. Some scenes take longer than a minute. This page updates by itself." : "The narrator has it. This page updates by itself when the next turn is ready.";
@@ -2458,7 +2469,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
     // What takes a turn says which turn it was sent from, so one that arrives twice is played once (D-262).
-    const fromTurn = screen && screen.created && /^Pantheon (move|week|feedback):/.test(message) ? `; turn: ${screen.turn}` : "";
+    const fromTurn = screen && screen.created && /^Pantheon (move|week|feedback|story note):/.test(message) ? `; turn: ${screen.turn}` : "";
     // Saying yes to a story opens its first scene, so it is the next move for what goes along (MF11.S5d).
     const extra = /^Pantheon (move:|choose: offer story:yes$)/.test(message) ? alongItems(screen) : [];
     const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (own.length ? `; talent: ${own.join(" ")}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
@@ -2616,10 +2627,38 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (saved || !s.created) { keepStoryNote(""); input.value = ""; box.open = false; }
     else if (input.value !== kept.text) input.value = kept.text;
   }
+  // The earlier notes, the newest first (MF21.S1c). A tap on one's button stops it or follows it again.
+  const STORY_NOTES_MOST = 20;
+  function listStoryNotes(s) {
+    const notes = s.story_notes || [], list = $("storyNoteList");
+    list.hidden = !notes.length;
+    list.replaceChildren(el("h3", null, "Earlier notes"), el("p", "hint"), ...[...notes].reverse().map((x) => {
+      const row = el("div", `keptnote${x.followed ? "" : " off"}`), said = el("div", "said", x.text), b = el("button");
+      said.append(el("small", null, `Turn ${x.turn}`));
+      b.type = "button"; b.dataset.n = x.n; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(x.followed));
+      b.addEventListener("click", () => send(`Pantheon story note: ${x.followed ? "stop" : "follow"} ${x.n} of ${s.timeline}`, b, x.followed ? `Stop the story note of turn ${x.turn}` : `Follow the story note of turn ${x.turn} again`));
+      row.append(said, b);
+      return row;
+    }));
+  }
+  function updateStoryNoteList(locked) {
+    const notes = (screen && screen.story_notes) || [], on = notes.filter((x) => x.followed).length, full = on >= STORY_NOTES_MOST;
+    const tapped = /^Pantheon story note: \w+ (\d+) /.exec(sentMsg || ""), list = $("storyNoteList"), hint = list.querySelector(".hint");
+    if (hint) hint.textContent = full ? `The narrator follows ${on} notes, which is the most. Stop one to send another.` : `The narrator follows ${on} of ${notes.length}. Tap a button to stop a note or follow it again.`;
+    list.querySelectorAll("button").forEach((b) => {
+      const x = notes.find((y) => String(y.n) === b.dataset.n);
+      if (!x) return;
+      b.textContent = tapped && tapped[1] === b.dataset.n ? "Saving…" : x.followed ? "Following" : "Stopped";
+      b.setAttribute("aria-label", `${b.textContent}: ${x.text}`);
+      b.disabled = locked || (full && !x.followed);
+    });
+    return full;
+  }
   function updateStoryNote() {
     const input = $("storyNoteText"), sending = !!sentMsg && sentMsg.startsWith("Pantheon feedback:");
     input.readOnly = sending;
-    $("storyNoteSend").disabled = busy() || sendState !== "available" || !input.value.trim();
+    const locked = busy() || sendState !== "available", full = updateStoryNoteList(locked);
+    $("storyNoteSend").disabled = locked || full || !input.value.trim();
     $("storyNoteCount").textContent = `${input.value.length} of 1,000 characters`;
   }
   $("storyNoteText").addEventListener("input", () => { keepStoryNote($("storyNoteText").value); updateStoryNote(); });

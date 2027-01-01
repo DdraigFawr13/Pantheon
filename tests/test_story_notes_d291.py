@@ -121,7 +121,7 @@ def test_d291_a_full_list_refuses_a_new_note_and_drops_none(game: Game) -> None:
     for n in range(story_notes.MOST):
         note(game, f"Wish {n}.")
     assert game("tap", message(game, "One more."))[0] == 1
-    assert "stop one" in feed(game)["note"]
+    assert "Under Story notes, stop one in the list" in feed(game)["note"]
     note(game, "Wish 3.")  # It is there already.
     assert game("story-notes", "--stop", "4")[0] == 0
     note(game, "One more.")
@@ -183,6 +183,85 @@ def test_d291_notes_from_chatgpts_version_fit(game: Game) -> None:
         assert [(x.n, x.text) for x in db.story_notes(tid or "")] == [(1, "zebra"), (2, "apple")]
 
 
+# The list on the page (MF21.S1c) ----------------------------------------------------------------------------
+
+
+def switch(game: Game, how: str, n: int) -> tuple[int, str]:
+    shown = feed(game)
+    of = f"{shown['timeline']}; turn: {shown['turn']}; run: main"
+    return game("tap", f"Pantheon story note: {how} {n} of {of}")
+
+
+def test_d291_a_tap_stops_or_follows_a_note_takes_no_turn_and_unlocks_the_page(game: Game) -> None:
+    note(game, "Shorter scenes.")
+    note(game, "More talk.")
+    before, versions, turn_now = saved(game), {feed(game)["version"]}, feed(game)["turn"]
+    for how, on, told in (
+        ("stop", False, "no longer"),
+        ("stop", False, "no longer"),
+        ("follow", True, "again"),
+    ):
+        code, out = switch(game, how, 1)
+        after = feed(game)
+        assert code == 0 and "Shorter scenes." in out and "screen.json is ready to send to game/main." in out
+        assert [x["followed"] for x in after["story_notes"]] == [on, True]
+        assert told in after["note"] and "No turn passed." in after["note"]
+        assert after["version"] not in versions and after["turn"] == turn_now and saved(game) == before
+        versions.add(after["version"])
+        brief = game("prompt")[1]
+        assert ("Shorter scenes." in brief) is on and "More talk." in brief
+
+
+def test_d291_a_tap_on_a_waiting_odds_card_leaves_it_waiting(game: Game) -> None:
+    note(game, "Shorter scenes.")
+    assert game("begin", "--option", "3")[0] == 0
+    before, shown = saved(game), feed(game)
+    assert shown["preview"]
+    assert switch(game, "stop", 1)[0] == 0
+    assert saved(game) == before and feed(game)["preview"] == shown["preview"]
+
+
+def test_d291_a_switch_that_cannot_be_made_says_why(game: Game) -> None:
+    note(game, "Shorter scenes.")
+    shown = feed(game)
+    good = f"Pantheon story note: stop 1 of {shown['timeline']}; turn: {shown['turn']}; run: main"
+    for bad in (
+        good.replace("stop 1", "stop 9"),
+        good.replace("stop 1", "drop 1"),
+        good.replace(shown["timeline"], "wrong"),
+        good.replace("run: main", "run: other"),
+        good.replace("turn: ", "turn: 9"),
+    ):
+        version = feed(game)["version"]
+        assert game("tap", bad)[0] == 1
+        now = feed(game)
+        assert now["note"] and now["version"] != version and now["story_notes"][0]["followed"]
+    assert game("begin", "I wait.")[0] == 0  # The narrator is telling it.
+    assert game("tap", good)[0] == 1 and feed(game)["story_notes"][0]["followed"]
+
+
+def test_d291_a_full_list_follows_no_stopped_note_until_one_is_stopped(game: Game) -> None:
+    for n in range(story_notes.MOST):
+        note(game, f"Wish {n}.")
+    assert switch(game, "stop", 4)[0] == 0
+    note(game, "One more.")
+    assert switch(game, "follow", 4)[0] == 1
+    assert feed(game)["note"] == story_notes.FULL
+    assert switch(game, "stop", 5)[0] == 0 and switch(game, "follow", 4)[0] == 0
+
+
+def test_d291_the_narrators_own_stop_reaches_the_page(game: Game) -> None:
+    """No event is saved, so the version names the stopped notes. Nothing moved: the same version."""
+    note(game, "Shorter scenes.")
+    assert game("story-notes", "--follow", "1")[0] == 0
+    seen = [feed(game)["version"]]
+    for flag in ("--stop", "--follow"):
+        assert game("story-notes", flag, "1")[0] == 0
+        seen.append(feed(game)["version"])
+        assert feed(game)["story_notes"][0]["followed"] is (flag == "--follow")
+    assert seen[0] == seen[2] != seen[1]
+
+
 # The page ---------------------------------------------------------------------------------------------------
 
 
@@ -221,3 +300,7 @@ console.log(JSON.stringify(out));
     assert done.returncode == 0, done.stderr
     half = "half a th"
     assert json.loads(done.stdout) == [*[half] * 6, "", "", ""]
+
+
+def test_d291_the_page_knows_how_many_notes_can_be_followed() -> None:
+    assert f"const STORY_NOTES_MOST = {story_notes.MOST};" in PAGE
