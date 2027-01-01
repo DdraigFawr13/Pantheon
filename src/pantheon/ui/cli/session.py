@@ -87,7 +87,7 @@ from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habit
 from pantheon.engine.branches import branch_of, choose_branch
 from pantheon.engine.calendar import clock_value, date_of, day_and_month, format_date
 from pantheon.engine.checks import adds
-from pantheon.engine.combat import downed_exchange, foresee, intent_label
+from pantheon.engine.combat import downed_exchange, foresee, intent_label, last_breath_brings
 from pantheon.engine.commands import (
     CharacterChoices,
     allocate_point,
@@ -3410,9 +3410,11 @@ class Session:
             return None
         lost, talked = foe_lines.last_losses(fight, events), foe_lines.last_talks(fight, events)
         shown = [f for f in fight.foes if f.hp > 0 or foe_lines.fell_now(events, f)]
+        brings = last_breath_brings(state, self.rules) if state.downed else ""
         return {
             "exchange": fight.exchange,
             "last_breath": state.last_breath,
+            **({"last_breath_says": brings} if brings else {}),
             "momentum": adds(fight.momentum) if fight.momentum else "",
             "trait_used": fight.trait_used,
             "effects": [
@@ -3478,7 +3480,11 @@ class Session:
         if "half_blow" in by_effect and intent.damage_percent and "no_blow" not in by_effect:
             notes.append(f"{by_effect['half_blow']}: half damage")
         # What the character's paths left on it (MP3): a number, where the page reads a condition's as turns.
-        notes += [f"{k}: {n}" for k, n in own.foe_marks(state, data, foe).items()]
+        waits = own.waiting_marks(state, data)
+        notes += [
+            f"{k}: {n}{', and it waits while you are down' if k in waits else ''}"
+            for k, n in own.foe_marks(state, data, foe).items()
+        ]
         notes += adapted_talents.foe_notes(state, data, foe)
         if held := rare_foes.foe_note(state, foe) or casting.foe_note(foe):
             notes.append(held)

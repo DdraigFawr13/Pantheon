@@ -197,7 +197,8 @@ def test_d242_no_week_is_held_out_while_a_thread_has_just_opened() -> None:
     assert weeks.offer(sim.state, DATA, turn + weeks.SCENE_TURNS) is None
     assert weeks.offer(sim.state, DATA, turn + weeks.SCENE_TURNS + 1) is not None
     sim.emit("hook_closed", {"hook_id": hook, "reason": "they are out"})
-    assert weeks.offer(sim.state, DATA, turn) is not None
+    assert weeks.offer(sim.state, DATA, turn) is None  # The scene it opened in is still on (MF11.S17).
+    assert weeks.offer(sim.state, DATA, turn + weeks.SCENE_TURNS + 1) is not None
 
 
 def test_d242_no_week_is_held_out_while_a_thread_is_due_until_it_rests() -> None:

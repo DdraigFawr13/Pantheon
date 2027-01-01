@@ -1661,6 +1661,12 @@ class SuggestActions(_Args):
         "player has to choose then wait. false once they could stop and think, also when trouble is only "
         "expected later.",
     )
+    calm: bool = Field(
+        default=False,
+        description="true only when the scene ends at rest inside a town: nobody waits for an answer, "
+        "nothing is about to happen, and the character could stay there for days. The page then holds out "
+        "a week in town. false on the road, outside the town, or in the middle of anything.",
+    )
 
 
 class TrialFoeArg(_Args):
@@ -5760,9 +5766,10 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
     sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled]})
-    if args.now.strip() or args.here:
+    if args.now.strip() or args.here or args.calm:
         here = [p.model_dump() for p in present(sim.state, args.here)]
-        sim.emit("moment_told", {"turn": sim.turn, "now": " ".join(args.now.split()), "here": here})
+        calm = {"calm": True} if args.calm and not args.pressing else {}
+        sim.emit("moment_told", {"turn": sim.turn, "now": " ".join(args.now.split()), "here": here, **calm})
     sim.suggested, sim.pressing = True, args.pressing
     return {"count": len(actions)}
 
