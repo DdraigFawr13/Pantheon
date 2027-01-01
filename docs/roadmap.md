@@ -484,13 +484,13 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 - S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20 and 2F9. **Built 2027-01-01** (D-309 "S1 as built").
 - S1b story notes that stay: kept with the save, its export and its backup; every note reaches the narrator; an unfinished note keeps its draft. Fixes 2F1, 2F3 and the narrator's half of 2F2. **Built 2027-01-01** (D-309 "S1b as built").
 - S1c the list of earlier notes on the page, each with a switch to follow it or stop. The rest of 2F2. Mock-up approved 2027-01-01 (`mockups/story-notes.html`, D-291). Comes after S2, since both change the Table page.
-- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9.
+- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9. **Built 2027-01-01** (D-309 "S2 as built").
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. The kit fights gain kits that wear upgraded gear. Inventive Formula is the double cast that the owner asked for; how often it works outside fights is open (D-309). Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13.
 - S4 companions and the rival. Fixes F9, F10 and F11.
 - S5 the narrator and the opening, with a narrator eval before and after. The morning at the mill stays, told in the way picked in D-235. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.
 - S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11.
 - Every slice brings only the scripts and the claims it can stand behind, each script with a test (2F12, 2F14).
-- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17.
+- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17. It first settles what the live page has and no slice takes: D-267, D-271 and D-280 (D-309 "S2 left out").
 
 **Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2, and its merge on the owner's answer about the double cast. S4 on S3. S5 on S4. S6 on S3 and the veto list. S7 on S1 to S6. Each that changes rules raises the version, so they merge one after another.
 

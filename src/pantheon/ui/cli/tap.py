@@ -41,12 +41,15 @@ FIELD = re.compile(rf"({'|'.join(CREATE_KEYS)})=(.*)", re.S)
 LOST = "That did not go through. Look at what the page shows now, and try again."
 STILL_AT_IT = "The narrator is still on your last move. Give it a moment."
 CHOOSE_FIRST = "Answer what waits below first."
+ANSWER = 3  # The step's exit code when the message is the narrator's to read, so nothing was played (D-274).
 
 Steps = list[list[str]]
 
 
 class Unread(SessionError):
     """The message is the narrator's to answer, so nothing goes on the page."""
+
+    exit_code = ANSWER
 
 
 def play(message: str, db_path: Path, world: World, config: Config, console: Console) -> None:

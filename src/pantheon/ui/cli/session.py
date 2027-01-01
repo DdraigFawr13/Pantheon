@@ -220,6 +220,7 @@ from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
     blows,
     branch_cards,
+    compass,
     foe_lines,
     glossary,
     growth_cards,
@@ -429,6 +430,8 @@ def _pill(data: GameData, tag: str | None) -> str:
 
 class SessionError(RuntimeError):
     """A step the session cannot take now; the message says what to do instead."""
+
+    exit_code = 1
 
 
 class ChoicesDue(SessionError):
@@ -3216,6 +3219,7 @@ class Session:
             ],
         }
         shown |= self.blows(self.load_pending())
+        shown["compass"] = way = compass.page(state, data, trial_open)
         shown["level_page"] = level_page.page(state, data, logged, shown["choice_groups"], last)  # D-256.
         shown["tasks"] = goals = task_page.page(state, data, logged, shown["choice_groups"])  # D-256.
         learn = goals is not None and goals["learn"] is not None
@@ -3228,6 +3232,7 @@ class Session:
             shown["skills_help"],
             "[[growth|Growth]]",
             *task_page.marked(goals),
+            *(way["gate"] if way else []),
         ]  # Words outside a card (D-223).
         seen = shown_in({k: v for k, v in shown.items() if k != "lessons"})
         shown["words"] = glossary.meanings(state, data, [*seen, {"does": lines}])
@@ -4145,7 +4150,7 @@ def run(args: argparse.Namespace, console: Console, world: World | None = None) 
                 session.refresh_page()
     except SessionError as exc:
         console.print(f"[red]{escape(str(exc))}[/red]")
-        return 1
+        return exc.exit_code
     except (FileNotFoundError, IsADirectoryError, UnicodeDecodeError) as exc:
         console.print(f"[red]That file cannot be read: {escape(str(exc))}[/red]")
         return 1

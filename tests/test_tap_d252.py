@@ -177,7 +177,7 @@ def test_d252_plain_words_are_left_to_the_narrator(game: Game) -> None:
     game.started()
     before = feed(game)
     code, out = game("tap", "I climb the stair")
-    assert code == 1 and "session begin" in out and feed(game) == before
+    assert code == tap.ANSWER and "session begin" in out and feed(game) == before
 
 
 # The same turn as the steps one by one ----------------------------------------------------------------------
@@ -249,7 +249,7 @@ def test_d252_in_the_middle_of_a_turn_only_the_narrator_can_say_what_a_move_answ
     assert game("note", "Do you pay the toll?")[0] == 0
     before, page = saved(game), feed(game)
     code, out = game("tap", "Pantheon move: Yes")
-    assert code == 1 and "may answer something you asked" in out
+    assert code == tap.ANSWER and "may answer something you asked" in out
     assert saved(game) == before and feed(game) == page
     assert game("tap", "Pantheon back off")[0] == 1  # A second tap must not clear the narrator's turn.
     assert saved(game) == before and feed(game)["note"] == tap.STILL_AT_IT
