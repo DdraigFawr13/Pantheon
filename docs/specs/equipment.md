@@ -1,66 +1,49 @@
-# Equipment across campaigns
+# Work on gear, and weapons made by magic
 
-A dagger with a stamina rune can help a tired fighter keep attacking. A second dagger of the same kind can carry a different rune. Each copy keeps its own upgrades and spent charges through a switch, a save, a replay and a smith's improvement.
+What the game does with upgraded gear (D-307), made weapons and the edge (D-306, D-308), as built in MF21.S3 (D-309). Each number lives in data: `world/data/crafts.yaml` `work`, and the `weapon` field of the two skills in `world/data/affinities/arcane.yaml` and `conjuring.yaml`. What was measured: `docs/playtests/weapon-magic-and-gear-2027-01-01.md`.
 
-## At the table
+## Work on a piece
 
-Open **Character → Carried**. Read the selected copy and any spares. **Improve or enchant** shows the material, quantity on hand, price and resulting item before you confirm. Selecting a spare of the type already equipped switches copies. Selecting a copy in the pack leaves it in the pack until you equip it. These actions cost no story turn and are locked in battle. In a fight, **Prepare as my move** drafts a consumable action. Check the threat before submitting it. Drinking uses your exchange and enemies can hit you.
+Any weapon, armour or charm that is not a keepsake or Oath gear can be improved outside a fight, while the character is on their feet. It takes no turn. On the page: the Character tab, the gear list, "Improve this piece". Each copy of an item keeps its own work, through a switch, a save, a replay and a smith's improvement.
 
-### Advancement
+| Work | Opens | Costs | Does |
+| --- | --- | --- | --- |
+| A star, up to 5 | one each at Levels 2, 4, 6, 8 and 10 | 1, 2, 3, 4, then 5 salvage, each times the piece's tier | see below |
+| One tier more | at 3 stars, up to the character's own tier and Tier 8 | the piece's tier in stairglass, and the salvage its stars would have cost more at the new tier | see below |
+| A rune, one a piece | Level 5 | the piece's tier in stairglass | see below. A new rune takes the old one's place, with all its uses |
 
-The item's tier starts at its catalogue tier (at least 1). Rarity describes the base item. Stars and tier describe further work.
+An Unwritten character counts Renown steps in place of Levels. What counts as salvage for a crafter, such as plates and pelts, pays here too.
 
-| Work | Cost | Result |
+| Kind | Each star | Each tier above its own |
 | --- | --- | --- |
-| Add a star | Current tier × next star in salvage | Up to five stars. A recovery rune gains one available charge. |
-| Raise one tier | Current tier in stairglass | Requires three stars. Cannot exceed your tier or Tier 8. Keeps stars, rune and spent charges. |
-| Fit or replace a rune | Current tier in stairglass | One rune per piece. Replacing it destroys the prior enchantment. The new rune starts full. |
+| Weapon | 1 more damage for each tier of the piece | 6 more damage |
+| Armour | 1 block point for the first star; the others add none, but a rune gets one more use from each | 2 block points |
+| Charm | +1 on its check | +1 on its check |
 
-For each tier raised above the catalogue tier, add 6 damage to a weapon, 2 block points to armour or +1 to the charm's named check. Each star adds the current tier in damage, 1 block point or +1 to the named check, respectively. A Tier 1 dagger with three stars deals 5 + 3 weapon damage. Raising it to Tier 2 makes that 5 + 6 + 6. The wielder's own damage is separate.
+Work on armour never takes the last 3 points off an attack.
 
-Armour takes its base protection first. Extra work can reduce the remainder to three points. If the remainder is already lower, it stays lower. Guard, wards and other defences still apply. A heavily upgraded shirt may help more against a heavy blow than against a light one.
+**Runes.** A stat rune gives +1 on rolls with that stat. Two runes for the same stat give no more than one. A mana or stamina rune gives back up to 2 and the piece's tier: on a weapon when a weapon attack hits (once an attack, and never for a spell), on armour when an attack takes HP from you, on a charm when you roll its check. It has 2 uses and one more for each star, and they all come back with a full rest. A use is spent only when it gives something back.
 
-### Enchantments
+**Which copy.** The first copy is the one in use. Each button names the copy as the page showed it, so a second tap, or one from an old page, is refused and costs nothing. When copies differ and the story takes some away, the engine refuses until the narrator names the copy. A sale or a recipe takes plain copies first, and a recipe never takes one with work on it.
 
-A stat rune adds +1 to rolls using Vigor, Agility, Intellect, Resolve or Presence, as chosen. This does not raise the underlying attribute or its resource maximum. A recovery rune restores up to tier + 2 mana or stamina when its condition occurs.
+**Found with work on it.** A rewards row can give an item `stars`, a `rune` and `scale_tier: true` (the character's own tier). A found piece never has more than the character could have put on it at that Level.
 
-| Equipped slot | Recovery condition |
-| --- | --- |
-| Weapon | Land a weapon attack. Multiple hits from that attack cost one charge together. |
-| Armour | Take damage in an exchange while benefiting from armour and remain standing. |
-| Charm | Roll the charm's named check. A preview or automatic outcome spends nothing. |
+## A made weapon and the edge
 
-Recovery uses one of 2 + stars charges only when it restores something. A full rest refills all copies. Previewing, switching and saving cannot refill them. A conjured weapon replaces the physical weapon's benefits while active. Mana Blade has a separate attack counter. Switching physical weapons removes the temporary edge.
+A skill with a `weapon` field makes a weapon (`makes`) or gives the weapon in hand an edge (`attacks`). Today one skill does each.
 
-### Campaign and save rules
+- **Made:** +1 to hit and 6 more damage. It stays in hand after the attack and covers the character's own weapon, whose stars and rune rest meanwhile. It ends when the player dismisses it, switches weapon, goes down or has a full rest. It is not an item: it can't be sold, given or improved.
+- **The edge:** 3 more damage on each hit of the next 2 weapon attacks. A miss uses one up; a block does not. It counts for weapon attacks only: a spell neither gets it nor uses it up. A second edge starts the count again and never adds to the first. Without a weapon in hand, sharpening is refused before it costs anything.
+- **Both grow:** 1 more damage at 35 Intellect, and 1 more for every 15 after that, at most 8.
+- **The stat rolled** for these two attacks is Vigor for a strong one or Agility for a quick one. When the call names another stat, the better of the two counts, and Vigor when they are equal.
 
-- The shared catalogue defines base gear. In a rewards table, an item entry can also specify `stars`, `rune` and `scale_tier`. For example, `{item: sword, weight: 1, stars: 2, rune: stamina, scale_tier: true}` gives the new copy the character's tier up to 8, with a minimum of the base tier. Existing drop weights and random draws stay intact.
-- Oath equipment and keepsakes keep their own rules. Narrative objects alone grant no mechanical bonuses. To award functional gear, use a real catalogue item and an engine award.
-- Inventory counts remain authoritative. `finishes` stores only the per-copy work needed to reconstruct each stack. Index zero is selected. Plain trailing copies are implicit. Old saves start with no extra work. Sales remove a plain spare first, then the last spare before the selected copy. Prices, names and weapon history retain their existing catalogue rules.
-- Use `Pantheon gear: tune dagger:0:star` through the Table or `/tune dagger:0:star` in the terminal. Other operations include `raise`, rune names and `select` on a spare. Use the latest workshop keys after every action. Material prices and eligibility are recomputed by the engine.
+Saves from ChatGPT's version don't say which skill made a weapon. They load, and the one skill that could have made it counts.
 
-## Verification
+## Check it
 
-Run from the repository root with the project environment active.
+    uv run pytest tests/engine/test_equipment.py tests/engine/test_weapon_magic.py tests/engine/test_gear_and_magic_faults_d309.py
+    uv run pytest tests/test_session.py -k equipment
+    uv run pytest -n auto -m kit_fights
+    uv run python scripts/balance_gear.py
 
-```sh
-pytest tests/engine/test_equipment.py tests/engine/test_weapon_magic.py
-pytest tests/test_session.py -k 'equipment or gear'
-pytest tests/engine/test_gear_d230.py tests/engine/test_improve_gear_d238.py tests/test_pointers_d266.py tests/test_table_page.py
-pytest -n auto --cov --cov-report= --cov-fail-under=90
-pytest -n auto -m kit_fights
-ruff check .
-ruff format --check .
-mypy
-node .claude/master/sync.mjs --check
-```
-
-On a disposable campaign, grant two daggers, salvage and stairglass. At 375 px width, preview a stamina enchantment and check the price and charges without sending. Confirm once and verify a single receipt, unchanged story turn, changed screen version and persisted stats. Switch to the plain copy and back. Spend a charge while tired, reload, then rest fully. In a fight, confirm that equipment changes are unavailable. Prepare a tonic, check that nothing was sent, change the draft and try again. The edited draft must survive.
-
-## Conjured weapon quality and Mana Blade
-
-Choose Vigor to drive a blow home or Agility to place it precisely. Both skills use the physical technique even on their first attack. Preparing magic outside combat still uses the affinity stat.
-
-A conjured weapon starts at +1 to hit and 6 damage. Mana Blade adds 3 damage per hit for the next two attacks after a successful activation. At 35 Intellect, each gains 1 damage. Each further 15 Intellect adds another 1, up to +8 each. Current Intellect determines quality. This bonus leaves accuracy and duration unchanged. A weapon with an edge already active benefits from both. Reapplying the edge refreshes its duration and never stacks a second edge.
-
-Check with `pytest tests/engine/test_weapon_magic.py tests/test_skill_cards.py tests/test_clear_cards_d266.py tests/test_story_words_d236.py`. Change only Intellect and compare the modifier, damage preview and actual hit. A change to another affinity spell's roll is a regression.
+The page: open the gear list at 360 and 390 px, pick each kind of work, read the cost and what the piece becomes, tap once, and see that the story's turn has not moved on and the buttons work again.

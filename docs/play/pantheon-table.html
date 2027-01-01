@@ -2387,7 +2387,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderUnsent();
     const st = $("state");
     const waiting = busy();
-    document.querySelectorAll("button.go, .dothis, .itemwork .gearbtn, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll(".itemwork .gearbtn").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     updateStoryNote();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");

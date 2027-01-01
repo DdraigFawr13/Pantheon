@@ -246,12 +246,12 @@ def test_a_ready_weapon_from_chatgpts_version_still_loads() -> None:
 def test_stars_and_runes_open_with_levels_and_none_at_level_1() -> None:
     """At Level 1 the strongest kits win 85 of 100 fights with two elites, the most any may (D-251)."""
     seen = {}
-    for level in (1, 2, 3, 10):
+    for level in (1, 2, 4, 5):
         sim = equipped(awake(EDGE))
         sim.state.level = level
         works = {a["key"].split(":")[2] for a in eq.workshop(sim.state, DATA)["dagger"][0]["actions"]}
         seen[level] = ("star" in works, "vigor" in works)
-    assert seen == {1: (False, False), 2: (True, False), 3: (True, True), 10: (True, True)}
+    assert seen == {1: (False, False), 2: (True, False), 4: (True, False), 5: (True, True)}
     sim.state.level = 1
     (row,) = eq.workshop(sim.state, DATA)["dagger"]
     assert row["later"] == "The next star opens at Level 2, and runes open at Level 5."
@@ -259,6 +259,6 @@ def test_stars_and_runes_open_with_levels_and_none_at_level_1() -> None:
 
 def test_a_found_piece_has_no_more_work_than_the_level_allows() -> None:
     sim = equipped(awake(EDGE))
-    for level, stars, rune in ((1, 0, ""), (2, 1, ""), (3, 1, "stamina"), (4, 2, "stamina")):
+    for level, stars, rune in ((1, 0, ""), (2, 1, ""), (4, 2, ""), (5, 2, "stamina")):
         sim.state.level = level
         assert eq.found(sim.state, DATA, 2, "stamina", 1) == eq.Finish(stars=stars, rune=rune, tier=1)

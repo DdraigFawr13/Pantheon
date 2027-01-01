@@ -21,15 +21,16 @@ A character gets one Talent, at the start, built from their own affinities, and 
 7. **Its name** is made from its parts ("Kind Seed", "Sudden Echo"). The player may rename it, as now (A11).
 8. **It never grows with a level.** It grows with a new Tier. How is settled before anyone nears Tier 2, as D-197 already left open.
 
-## Inventive Formula
+## Inventive Formula, the double cast
 
-The Inventive + Formula pair replaces its usual trigger and gift with one technique. Existing saves keep their Talent id, name and combat history. The old gift suffix has no effect on this pair. Other combinations still use their own gifts.
+One pair has a rule of its own (`pairs` in `world/data/unique_talents.yaml`, D-309) in place of its moment, its change and its gift: the character casts two different spells together. A save keeps its Talent's id and name. Once in each fight, from the first turn on, and once in every 60 game minutes outside fights (owner, 2027-01-01); the two are counted apart.
 
-- **In a fight** the first move can already use it. Choose a normal spell and add `formula:<second skill id>` under the held Talent id in `talent_says`. Choose Conjure Weapon first to name its shape. The second spell must be available and able to resolve on its own (attack, bind, sense, mend or defense). Use the normal costs and one roll. A miss still spends the attempt. If the first spell drops the target, call out any follow-through and name the next foe.
-- **Outside combat** the clock runs for sixty game minutes from the cast, independently of fights. Send a single `cast` with a second `formula` object containing `skill`, `purpose` and `target`. Put the harder check first. When neither spell requires a check, roll nothing. Invalid pairs spend nothing. Leave off additional weaves.
-- **Interactions** follow the actual spells, target and surroundings. Use the engine's damage, conditions and costs. Explain a resulting physical advantage in the narration when one follows. An attack and a heal can simply do both jobs. No extra damage for a clever name.
-- **Example** — Conjure Weapon (spear) plus Mana Blade prepares a spear with two empowered attacks in a single field cast. A subsequent thrust spends one of them. Casting on an already prepared weapon refreshes the edge without stacking charges.
-- **Checks** — Run `uv run pytest tests/engine/unique -k formula` for the first exchange, the hour boundary across a reload, field checks, a miss, wards, healing, weapon preparation and elemental reactions. For a manual test use a throwaway save. Confirm the character card offers the new rule, a single cast charges both pools, and a second field cast is refused before the hour passes.
+- **In a fight:** a normal move with the first skill, and `formula:<second skill>` under the Talent's id in `talent_says`. Both prices are paid, and there is one roll. A miss uses it up. The second skill must be ready and do something by itself: an attack, a bind, a sense, a mend or a block.
+- **Outside:** one `cast` with a second `formula` (`skill`, `purpose`, `target`). The harder roll goes first, and with nothing to roll for, nothing is rolled. What can't be cast costs nothing.
+- **Either order works.** A made weapon and its edge end up together whichever is named first.
+- **No extra damage** for a clever pair: each spell does what it does, and the narrator tells what follows from the two.
+
+Check it with `uv run pytest tests/engine/unique tests/engine/test_gear_and_magic_faults_d309.py`.
 
 ## Feats
 
