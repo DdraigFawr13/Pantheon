@@ -38,6 +38,8 @@ def _plant(sim: Simulation, row: OwnThing, foe: Foe) -> str:
 
 
 class Thought(Path):
+    waits_down = "thought, turns left"
+
     def after_hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         planted = blow.hits and doing(blow.acts, "plant_thought") is not None
         if not planted or blow.felled or blow.foe.own.get(THOUGHT):

@@ -469,6 +469,7 @@ class Moment(BaseModel):
     turn: int
     now: str = ""
     here: list[Present] = Field(default_factory=list)
+    calm: bool = False  # It ended at rest in a town, by the narrator's word (MF11.S17).
 
 
 class Given(BaseModel):
@@ -1581,6 +1582,7 @@ class GameState(BaseModel):
     tricks_told: bool = False  # The player has been told, once, that a fight takes tricks (D-254).
     last_cast: LastCast | None = None  # Absent from older saves.
     pressed: int = 0  # Scenes in a row that ended in danger outside a fight (`engine/quiet.py`, D-266).
+    fought: int | None = None  # The turn the last fight ended in (MF11.S17); None in older saves.
     pointed: list[str] = Field(default_factory=list)  # What the Ledger pointed at (`pointers.py`, D-266).
     teachers_unsaid: int = 0  # Scenes in a town where nobody spoke of its teachers yet (D-266).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
@@ -2914,6 +2916,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("left"):
                 state.last_cast = None
             clever_moves.tricked(state, payload)
+        case "attack_blocked":
+            pass  # For the Ledger's line (MF11.S17).
         case "opening_used":
             assert state.fight is not None
             state.fight.opening = False
@@ -3726,6 +3730,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.odds_shown, state.odds_seen, state.mods_seen = [], {}, {}
         case "scene_pressed":
             state.pressed = payload["count"]
+        case "fight_over":
+            state.fought = payload["turn"]
         case "pointed_out":
             state.pointed.append(payload["item"])
         case "teachers_unsaid":

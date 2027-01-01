@@ -220,6 +220,7 @@ def test_mf_s6_solo_fight_unchanged() -> None:
     Only the HP its four blows cost changed since (D-222), and a foe's hits are HP now, 35 for each."""
     recorded = json.loads((FIXTURES / "solo_fight.json").read_text(encoding="utf-8"))
     played = json.loads(json.dumps(solo_fight().events))
+    played = [e for e in played if e[0] != "attack_blocked"]  # A line in the Ledger, no rule (D-263).
     for kind, p in played:
         if kind == "character_created":
             assert p.pop("prices") == 2 and p.pop("bars") == 2  # New prices and slower levels (D-256).

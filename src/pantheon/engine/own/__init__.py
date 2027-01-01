@@ -298,6 +298,11 @@ def foe_marks(state: GameState, data: GameData, foe: Foe) -> dict[str, int]:
     return {k: n for p, row in _paths(state, data) for k, n in p.foe_marks(state, row, foe).items()}
 
 
+def waiting_marks(state: GameState, data: GameData) -> set[str]:
+    """The marks among them that don't count down now, as `end` stops where the character is Downed."""
+    return {p.waits_down for p, _ in _paths(state, data) if p.waits_down} if state.downed else set()
+
+
 # Before a move is paid for ----------------------------------------------------------------------------------
 
 
