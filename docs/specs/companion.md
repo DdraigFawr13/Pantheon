@@ -36,7 +36,7 @@ All tests are new and fail at the starting commit, except guards. Slice A tests 
 
 ### J1 Someone joins (slice A)
 - **Given** a Friendly person and a `request_check` this turn with `asks` naming them that did not fail (a success at a cost counts), **or** a Trusted person and no check, **when** the narrator calls `offer_companion`, **then** the player sees an offer with name and style, and only `session companion yes` makes them the companion. **Check:** `test_friendly_needs_a_yes_roll`, `test_trusted_needs_none`, `test_only_the_player_accepts`.
-- **Then** the engine refuses the offer for: someone unknown, below Friendly or holding an open betrayal; the rival; a Vessel; someone lost; anyone more than one Tier above the character; while there is a companion, an open offer or a fight, or while the character is Downed. **Check:** `test_offer_refusals`, one case each, asserting the reason given.
+- **Then** the engine refuses the offer for: someone unknown, below Friendly or holding an open betrayal; the rival on the class rules (on the affinity rules they may come along since D-296); a Vessel; someone lost; anyone more than one Tier above the character; while there is a companion, an open offer or a fight, or while the character is Downed. **Check:** `test_offer_refusals`, one case each, asserting the reason given.
 
 ### J2 They fight (slice A)
 - **Given** a fit companion **when** a fight starts **then** they are in it with their style's hits and their next act is shown before the player moves; each exchange they do that act, and some blows go to them instead of the character. **Check:** `test_companion_acts_each_exchange`, `test_blow_drawn_costs_the_companion_not_the_character`, `test_order_changes_the_act`.

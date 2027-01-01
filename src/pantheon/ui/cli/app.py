@@ -216,7 +216,7 @@ _HELP = (
     "week (what a week in this town could be spent on) · week <pick>; <pick> (spend it, such as "
     "week train lore; work)\n"
     "foresee f1 (Omens, in a fight, if your Oath gives it) · "
-    "/companion part (or strike, cover, tend, back, trait, trait-off in a fight) · "
+    "/companion part (or strike, cover, tend, back, combine, trait, trait-off in a fight) · "
     "/retire (end this story while you live) · "
     "/luck (a Saved Luck Talent, to use the kept roll on the next check) · "
     "/early (a Spend Early Talent, before a roll outside a fight) · "
@@ -835,6 +835,11 @@ def _beast_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[s
     return []  # Bring Down's condition has its own line.
 
 
+def _fights_as(label: str) -> str:
+    """ "as a blade", or "with Stone and Life" for the rival's two affinities (D-296)."""
+    return f"as {label}" if label.startswith("a ") else f"with {label}"
+
+
 def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> list[str]:
     """One companion's Ledger lines (MF.S6): joining, orders, blows, hurt, search, and why they left."""
     name = p["name"]
@@ -850,9 +855,9 @@ def _companion_lines(type_: str, p: dict[str, Any], data: GameData | None) -> li
                 return [f"[bold]{name} is lost:[/bold] it was never found"]
     match type_:
         case "companion_offered":
-            return [f"[bold]{name} would travel with you[/bold], as {p['label']}"]
+            return [f"[bold]{name} would travel with you[/bold], {_fights_as(p['label'])}"]
         case "companion_joined":
-            return [f"[bold]{name} travels with you[/bold], as {p['label']}"]
+            return [f"[bold]{name} travels with you[/bold], {_fights_as(p['label'])}"]
         case "companion_declined":
             return [f"{name} goes their own way" + (": the offer lapsed" if p["reason"] == "lapsed" else "")]
         case "companion_spared":

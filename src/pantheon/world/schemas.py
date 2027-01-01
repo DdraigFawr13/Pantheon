@@ -2427,7 +2427,7 @@ class Combat(_Strict):
         return shown * self.threats[threat].damage_percent * self.hp_at(tier)
 
 
-type Act = Literal["strike", "cover", "tend", "back"]
+type Act = Literal["strike", "cover", "tend", "back", "combine"]
 
 
 class CompanionAct(_Strict):
@@ -2438,6 +2438,7 @@ class CompanionAct(_Strict):
     heal: int = Field(default=0, ge=0, le=100)
     button: str  # The player's order, on the fight screen.
     next: str  # What the companion shows they will do.
+    trusted: bool = False  # Only for someone who trusted the character when the fight began (D-297).
 
 
 class CompanionStyle(_Strict):
@@ -2450,6 +2451,8 @@ class CompanionStyle(_Strict):
     def _acts_make_sense(self) -> CompanionStyle:
         if next(iter(self.acts)) == "back" or "back" not in self.acts:
             raise ValueError("a style can stay back, and never does so unasked")
+        if next(iter(self.acts.values())).trusted:
+            raise ValueError("what a companion does unasked needs no trust")
         return self
 
 
@@ -2460,6 +2463,13 @@ type CannotStand = Literal[
     "cruelty", "lies", "desertion", "greed", "needless_killing", "bullies", "contempt", "recklessness"
 ]
 type StyleId = Literal["blade", "shield", "mender"]
+
+
+class CompanionPair(CompanionStyle):
+    """How the rival fights beside the character on the affinity rules: with two affinities (D-296, D-297)."""
+
+    affinities: tuple[str, str]
+    stories_as: StyleId  # The style whose stories fit them: the stories name only those three.
 
 
 class CompanionValues(_Strict):
@@ -2600,6 +2610,7 @@ class Companions(_Strict):
     written: WrittenRules
     values: CompanionValues
     styles: dict[StyleId, CompanionStyle] = Field(min_length=3)
+    pairs: dict[str, CompanionPair] = Field(default_factory=dict)  # The rival's, in the order they are tried.
     ways: dict[WayId, CompanionStyle] = Field(default_factory=dict)  # Beasts (MF.S6c, D-181).
     beast: BeastRules | None = None  # None in canon without them: no beast bonds.
     tricks: dict[TrickId, Trick] = Field(default_factory=dict)

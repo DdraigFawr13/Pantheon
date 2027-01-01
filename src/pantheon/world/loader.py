@@ -522,6 +522,13 @@ def _people_problems(data: GameData) -> list[str]:
     problems += [f"petition {i}: id used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
     gods = set(data.god_ids())
     problems += [f"petition {p.id}: unknown god {p.god}" for p in data.petitions if p.god not in gods]
+    if data.companions is not None:
+        known = set(data.affinities.basic)
+        for name, pair in data.companions.pairs.items():
+            if name in {*data.companions.styles, *data.companions.ways}:
+                problems.append(f"companion pair {name}: the id is a style's")
+            if len(set(pair.affinities) & known) < 2:
+                problems.append(f"companion pair {name}: needs two different basic affinities")
     if data.rival is not None:
         scenes = [s.id for s in data.rival.scenes]
         problems += [f"rival scene {i}: id used twice" for i in sorted({i for i in scenes if scenes.count(i) > 1})]

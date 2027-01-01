@@ -486,7 +486,7 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 - S1c the list of earlier notes on the page, each with a switch to follow it or stop. The rest of 2F2. Mock-up approved 2027-01-01 (`mockups/story-notes.html`, D-291). **Built 2027-01-01** (D-309 "S1c as built").
 - S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9. **Built 2027-01-01** (D-309 "S2 as built").
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge, with kit fights in upgraded gear. Inventive Formula is the double cast that the owner asked for: once in each fight and once an hour outside (D-309). Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13. **Built 2027-01-01** (D-309 "S3 as built").
-- S4 companions and the rival. Fixes F9, F10 and F11.
+- S4 companions and the rival. Fixes F9, F10 and F11. **Built 2027-01-01** (D-309 "S4 as built").
 - S5 the narrator and the opening, with a narrator eval before and after. The morning at the mill stays, told in the way picked in D-235. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.
 - S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11.
 - S6b the five older peoples' traits as real rules (D-309 "S6b", approved 2027-01-01). Today they are words in the table of `world/peoples.md` and nothing in `src/` adds them, so this slice builds them as data on each people in `world/data/peoples.yaml`, read where the other bonuses are (`engine/traits.py`, `bonuses`). +10 is +2 on the d20 (D-259). What each text promises:
@@ -497,7 +497,7 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
   - Stonekin, **Deepsight**: "see in darkness; +10 against poison and bad air". No check has a mark for either yet.
   - The parts with no number (currents, breath, weather, darkness) go to the narrator as things the character can simply do. The sheet and the new-character page name the trait, and each roll it helps names it too.
 - Every slice brings only the scripts and the claims it can stand behind, each script with a test (2F12, 2F14).
-- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17. It first settles what the live page has and no slice takes: D-267 to D-271 and D-280 (D-309 "S2 left out", "S3 left out").
+- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17. It first settles what the live page has and no slice takes: D-267 to D-271, D-280 and D-283 (D-309 "S2 left out", "S3 left out", "S4 left out").
 
 **Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2. S4 on S3. S5 on S4. S6 on S3 and the veto list. S6b on S6, and on the owner's answer whether the three new peoples get a trait too. S7 on S1 to S6b. Each that changes rules raises the version, so they merge one after another.
 

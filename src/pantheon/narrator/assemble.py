@@ -458,15 +458,20 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
     found = rival.rival_of(data, state)
     if found is None:
         return []
-    classes = {c.id: c.name for c in data.classes}
     gods = {g.id: g.name for g in data.gods}
     god = f"sworn to {gods[state.rival_god]}" if state.rival_god in gods else "sworn to no god yet"
-    kind = classes.get(state.rival_class or "", "")
+    kind = rival.kind_of(state, data)
     lines = [
         f"Rival: {found.name}, {kind}, Level {rival.level(state, found)}, {god}; {found.sketch}; "
         f"talks {found.voice}; wants {found.wants}. "
         f"They cannot be brought down before Tier {found.protected_below_tier}."
     ]
+    warm = any(n.id == found.id and n.disposition in ("friendly", "trusted") for n in state.npcs)
+    if warm and state.companion is None and rival.magic_of(state, data):
+        lines.append(
+            f"If {found.name} would come along, offer_companion works for them as for anyone; the engine "
+            "knows how they fight, whatever style you give."
+        )
     waits = state.story_holds  # A written story under way goes first (D-236).
     scene = None if waits else rival.due_scene(state, data)
     if scene is not None:
@@ -475,6 +480,11 @@ def _rival_lines(state: GameState, data: GameData) -> list[str]:
             f"it out of suggest_actions: {scene.text} When it has happened, call record_beat with beat_id "
             f"{scene.id} and outcome done."
         )
+        if state.companion is not None and state.companion.npc == found.id:
+            lines.append(
+                f"{found.name} already travels with the character: where that scene has them turn up or be "
+                "found, let what it is about come up between the two of them instead."
+            )
     return lines
 
 

@@ -247,6 +247,9 @@ def person_line(person: Npc, day: int | None = None) -> str:
         )
     if person.betrayed:
         line += " Holds a betrayal not made right."
+        latest = next((d for d in reversed(person.deeds) if d.kind == "betrayal"), None)
+        if latest is not None and latest not in person.deeds[-SHOWN:]:  # Newer deeds pushed it out (D-288).
+            line = f"{line[:-1]}: {latest.text}"
     return line
 
 
