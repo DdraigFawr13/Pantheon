@@ -17,7 +17,7 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 
 ## Next
 
-0. **First: MF21** (D-309, `docs/roadmap.md`): S2, and S1c once its mock-up is approved. S3 waits also on the second check of items, magic and enchantments. Don't merge `codex/chatgpt-table` whole.
+0. **First: MF21** (D-309, `docs/roadmap.md`): S2, and S1c once its mock-up is approved (https://claude.ai/artifact/4ugMqn9ZzAMYDh3yS4g46V, `mockups/story-notes.html`, form round `mockup-approval-story-notes-1`). S3 waits also on the second check of items, magic and enchantments. Don't merge `codex/chatgpt-table` whole.
 0. **Faster turns** (D-252, milestone MF17, `docs/specs/faster-turns.md`): **all four slices are built, and S5 (fewer refused saves).** The table thread updates to `main`, rereads the play skill and republishes the page once more. **Next: time the live page after the owner has played on it;** then the owner decides on an app, and MF17 gets its close-out round.
 0. **Closed, with an audit at the phase's end:** MF7 to MF10, MF12 to MF16 and MF18 (rounds `milestone-close-*`; their old lines are in the archive). MF5.S3 to S6 wait until the owner has played. **Next: MF17's timing, MF11, MF19, MF20, MV.S4 and the playtests left** (`docs/roadmap.md`).
 0. **MF3 a fated start** (D-206, D-207): S1 and S2 are built, all 19 Legendary Talents are on. The owner starts Garin and Ddraig (runs `newtest`, `MainB`) again from scratch and plays. Left: the milestone's close-out round; growth for Legendaries waits for the Talents' growth round.
