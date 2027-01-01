@@ -14,6 +14,7 @@ from pantheon.engine import (
     big_deeds,
     changes,
     foe_hp,
+    gear,
     level_pace,
     mixes,
     own_paths,
@@ -27,7 +28,6 @@ from pantheon.engine import (
 from pantheon.engine.affinity import closed_to, shard_skills
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.branches import offer_branches
-from pantheon.engine.oaths import boon_growth
 from pantheon.engine.paths import offer_paths
 from pantheon.engine.rng import deal
 from pantheon.engine.state import (
@@ -696,7 +696,7 @@ def plain_strike(state: GameState, data: GameData, tier: int) -> dict[str, Any]:
     table = data.combat
     points = next(i.damage_percent for i in table.intents if i.damage_percent and not i.guards)
     armour = data.item_of(state.equipped.get("armour", ""))
-    block = armour.block_percent + boon_growth(state, data, armour.id) if armour is not None else 0
+    block = points - gear.after_armour(state, data, armour, points) if armour is not None else 0
     found = {"tier": tier, "hp": table.blow_cost(tier, max(0, points - block))}
     return {**found, "armour": True} if block else found
 

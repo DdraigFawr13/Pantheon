@@ -231,6 +231,44 @@ def test_what_was_turned_down_stays_under_the_line(kits: Any, name: str) -> None
     assert won <= kits.MOST_PAIR, won
 
 
+@pytest.fixture
+def gear(kits: Any) -> Any:
+    return importlib.import_module("balance_gear")  # It plays the kits loaded above.
+
+
+def test_level_1_opens_no_work_on_gear_so_the_line_holds_there(kits: Any, gear: Any) -> None:
+    """The strongest kits stand at the line at Level 1 with no gear work at all (D-309, MF21.S3)."""
+    rules, kit = kits.bench.load_rules(), kits.KITS[0]
+    assert gear.opened(rules, kit, 1) == gear.Finish()
+    assert gear.opened(rules, kit, 4) == gear.Finish(stars=2)
+    assert gear.opened(rules, kit, 12) == gear.Finish(stars=5, rune=kit.stat)
+
+
+def test_the_double_cast_is_cast_in_its_script(kits: Any) -> None:
+    """Else the script would compare a kit with itself (2F12: a script comes with a test)."""
+    double = importlib.import_module("balance_double_cast")
+    rules, kit = kits.bench.load_rules(), next(k for k in kits.KITS if k.name == "Living Torch")
+    sim = kits.build(rules, kit, 1, 1)
+    sim.emit("talent_offered", {"options": [double.TALENT], "draw": double.talent_draw.DRAW})
+    double.talents.choose_talent(sim, double.TALENT)
+    kits.bench.fight_once(sim, kits.PAIR, kit.stat, double._casting(kit, set()))
+    assert [p for t, p in sim.events if t == "unique_changed" and "formula" in str(p)]
+    assert 0 <= double.wins(rules, kit, 1, 1, True) <= 1
+
+
+@pytest.mark.kit_fights
+@pytest.mark.parametrize("level", [4, 6, 12])
+def test_worked_gear_leads_plain_gear_by_little(kits: Any, gear: Any, level: int) -> None:
+    """D-309 (MF21.S3): on ChatGPT's numbers the lead at Level 12 was 24 points of 100."""
+    rules = kits.bench.load_rules()
+    chosen = kits.KITS[::45]
+    plain, worked = (
+        sum(gear.wins(rules, k, level, work(k), 40) for k in chosen) / len(chosen)
+        for work in (lambda k: gear.Finish(), lambda k: gear.opened(rules, k, level))
+    )
+    assert 0 < worked - plain <= gear.LEAD + 0.05, (plain, worked)  # 13 kits by 40 fights: 3 points of luck.
+
+
 def test_two_paths_together_may_not_lose_to_the_same_two_apart(kits: Any) -> None:
     row = {"standard": 1.0, "minions": 0.95, "elite": 0.9}
     assert kits.met_worse(row, {**row, "elite": 0.92}) == []

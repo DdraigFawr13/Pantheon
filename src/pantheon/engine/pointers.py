@@ -17,7 +17,18 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine import affinity, gear, improve, jobs, lessons, limits, professions, quiet, rifts
+from pantheon.engine import (
+    affinity,
+    equipment,
+    gear,
+    improve,
+    jobs,
+    lessons,
+    limits,
+    professions,
+    quiet,
+    rifts,
+)
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Item
@@ -109,13 +120,13 @@ def _charm(sim: Simulation, came: set[str]) -> dict[str, Any]:
     fits = [i for i in _unused(state, data, came) if i.kind == "charm" and i.check in rolled]
     if not fits:
         return {}
-    best = max(fits, key=lambda i: i.check_bonus)
+    best = max(fits, key=lambda i: i.check_bonus + equipment.bonus(data, i, equipment.copy_at(state, i.id)))
     return {
         "kind": "charm",
         "item": best.id,
         "called": gear.called(state, best),
         "check": best.check,
-        "bonus": best.check_bonus,
+        "bonus": best.check_bonus + equipment.bonus(data, best, equipment.copy_at(state, best.id)),
         "in_use": gear.called(state, worn) if worn is not None else None,
     }
 
@@ -128,6 +139,10 @@ def _better(sim: Simulation, came: set[str]) -> dict[str, Any]:
             continue
         worn = data.item_of(state.equipped.get(kind, ""))
         now = gear.number(state, data, worn) if worn is not None else 0
+        if kind == "weapon" and state.conjured:
+            from pantheon.engine import foe_hp
+
+            now = foe_hp.weapon(state, data)
         held = [i for i in _unused(state, data, came) if i.kind == kind]
         best = max(held, key=lambda i: gear.number(state, data, i), default=None)
         if best is not None and gear.number(state, data, best) > now:

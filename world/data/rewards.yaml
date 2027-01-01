@@ -69,8 +69,8 @@ loot:
     entries:
       - {weight: 45, coin_cp: [300, 1500]}
       - {weight: 20, item: healing_tonic}
-      - {weight: 8, item: sword}
-      - {weight: 4, item: chain_shirt}
+      - {weight: 8, item: sword, stars: 2, rune: stamina, scale_tier: true}
+      - {weight: 4, item: chain_shirt, stars: 1, rune: mana, scale_tier: true}
       - {weight: 23, fragment: true}
   cache:
     rolls: 1

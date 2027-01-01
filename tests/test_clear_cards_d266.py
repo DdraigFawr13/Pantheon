@@ -49,7 +49,13 @@ def test_nar04_every_card_with_a_roll_names_the_stat_the_engine_rolls() -> None:
             assert said is None or said.startswith("Outside a fight, "), skill.id
             continue
         assert said is not None, skill.id
-        if any(a in STAT_OF for a in skill.affinities):
+        if skill.id in ("mana_blade", "conjure_weapon"):
+            for technique in ("agility", "vigor"):
+                assert rolled_stat(state, DATA, skill.id, technique, "attack") == technique
+                assert technique.capitalize() in said
+            assert "Intellect adds" in said
+            seen += 1
+        elif any(a in STAT_OF for a in skill.affinities):
             stat = rolled_stat(state, DATA, skill.id, "vigor")
             assert f"{stat.capitalize()}. Yours is {state.stats[stat]}." in said, (skill.id, said)
             seen += 1

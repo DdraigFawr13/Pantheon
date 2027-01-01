@@ -38,6 +38,7 @@ from pantheon.engine import (
     companion,
     deeds,
     effects,
+    equipment,
     fight_tricks,
     first_names,
     gear,
@@ -87,6 +88,7 @@ from pantheon.engine import (
     trust,
     vows,
     way_out,
+    weapon_magic,
     written,
 )
 from pantheon.engine.calendar import (
@@ -345,7 +347,10 @@ _CHALLENGE = (  # An anchor of its own: narrators gave a town's ordinary gate Ti
 )
 
 
-_STAT = "With a skill of an affinity the engine rolls that affinity's own stat, whatever stands here."
+_STAT = (
+    "Use vigor for powerful or agility for precise weapon attacks, including mana_blade and conjure_weapon. "
+    "Other affinity skills use their affinity stat."
+)
 
 
 class RequestCheck(_Warned, _Paid):
@@ -1471,6 +1476,9 @@ class AdjustInventory(_Args):
     item: str = Field(description="An item id from the game's item list.")
     quantity: int = Field(description="Plus to gain, minus to lose; never zero.")
     reason: str
+    copy_index: int | None = Field(
+        default=None, ge=0, alias="copy", description="Which copy goes, only when asked for it."
+    )
 
 
 class CarryThing(_Args):
@@ -1512,6 +1520,14 @@ USE = "use"  # The purpose of a skill whose own rule works outside fights with n
 CHECK = "check"  # On `skill_spent`: a skill paid for by the plain check that named it (D-242).
 
 
+class FormulaSpell(_Args):
+    """The second of two spells cast together (D-309). If the first rolls, both go by that roll."""
+
+    skill: str
+    purpose: str
+    target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
 class Cast(_Warned, _Paid):
     """Use a skill on the sheet outside a fight for one purpose; the purpose sets the check's difficulty.
 
@@ -1522,6 +1538,11 @@ class Cast(_Warned, _Paid):
     hidden). Speak, scout, endure and pass last until a full rest or a new day. The engine sets every effect.
     """
 
+    formula: FormulaSpell | None = Field(
+        default=None,
+        description="Only for a Talent whose text on the sheet casts two spells together: the second spell. "
+        "Put the one with the harder roll first. Both are paid for, and one roll counts for both.",
+    )
     skill: str = Field(
         description="The skill on the sheet that is used, or gift for the character's Odd Gift Talent (no "
         "roll, no cost, its own purpose only, and only where its words fit) or, with purpose other, for the "
@@ -1535,7 +1556,7 @@ class Cast(_Warned, _Paid):
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
         "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
-        "effect."
+        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -1695,7 +1716,7 @@ class SetTrial(_Args):
 
 def _on_own_stat[A: (FightMove, Cast, RequestCheck)](state: GameState, data: GameData, args: A) -> A:
     """The call on the stat it rolls (`traits.rolled_stat`)."""
-    stat = rolled_stat(state, data, args.skill, args.stat)
+    stat = rolled_stat(state, data, args.skill, args.stat, args.move if isinstance(args, FightMove) else None)
     return args if stat == args.stat else args.model_copy(update={"stat": stat})
 
 
@@ -1703,7 +1724,7 @@ def own_stat(state: GameState, data: GameData, check: dict[str, Any]) -> dict[st
     """The same for a check as a dict, such as one an older save holds."""
     if "stat" not in check:
         return check
-    return {**check, "stat": rolled_stat(state, data, check.get("skill"), check["stat"])}
+    return {**check, "stat": rolled_stat(state, data, check.get("skill"), check["stat"], check.get("move"))}
 
 
 def _named_bonuses(
@@ -1949,6 +1970,8 @@ def check_terms(state: GameState, data: GameData, check: dict[str, Any]) -> Chec
         more = own.choice_bonus(state, data, skill_data(state, data, move.skill), move.choice)  # MF16.
         more = (*more, *settle.offer_bonus(data, move.offer))
         return _rolled_terms(state, data, args, move.move, move.target, activating, more, in_fight=True)
+    if "purpose" in check and check.get("formula"):
+        _pair(state, data, Cast.model_validate(check))
     if "purpose" in check and _is_unique_gift(state, data, check.get("skill"), check["purpose"]):
         unique_parts.check_gift(state, data)
         return _never_rolls(Outcome.SUCCESS, None, "your gift never fails")
@@ -2337,6 +2360,10 @@ def roll_check(
             brought = in_steps(named_parts(state, data, args, request, found))
             event["bonus_steps"] = [[name, n] for name, n in brought if name in named]
     sim.emit("check_resolved", event)
+    if category and state.finishes and not result.automatic:
+        charm = data.item_of(state.equipped.get("charm", ""))
+        if charm and charm.check == category:
+            equipment.trigger(sim, "charm")
     if seen is not None and not result.automatic:
         adapted_talents.roll_used(sim)
     doubled = second.get("second", {}).get("name") == unique_kept.DOUBLE
@@ -5166,26 +5193,107 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
         raise Rejected(f"{args.skill} is cooling down")
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
+    if weapon_magic.makes(skill):
+        _field_shape(skill, args.target)
+    elif weapon_magic.sharpens(skill) and not weapon_magic.armed(state):
+        raise Rejected(f"{skill.name} needs a weapon in hand")
     if args.lasts:
         skill_growth.check_lasts(state, data, skill, offers.OTHER)
     return skill, *_outside_price(state, data, skill, args)
 
 
+def _field_shape(skill: Skill, target: str) -> str:
+    assert skill.weapon is not None
+    named = [s for s in skill.weapon.makes if re.search(rf"\b{s}\b", target.lower())]
+    if len(named) != 1:
+        raise Rejected(f"name one weapon in target: {', '.join(skill.weapon.makes)}")
+    return named[0]
+
+
 def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
-    """A skill used outside a fight where nothing could fail and no purpose fits: it is paid for, and what it
-    does is only told (D-242)."""
+    """A paid field use with no roll. Weapon preparation persists. Other effects
+    are narrated (D-242)."""
     skill, pool, cost = _other_terms(sim.state, sim.rules.data, args)
     _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
+    if weapon_magic.makes(skill):
+        weapon_magic.make(sim, skill, _field_shape(skill, args.target))
+    elif weapon_magic.sharpens(skill):
+        weapon_magic.sharpen(sim, skill)
     limits.use(sim, skill, None)
     rare_field.wish_over(sim, skill.id)
     skill_growth.did_outside(sim, skill, offers.OTHER, args.target)
     said = f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."
+    if skill.weapon is not None:
+        said = f"{skill.name} is used and paid for. {weapon_magic.describe(sim.state, sim.rules.data)}."
     if args.lasts:
         said = f"{said} {lasting.all_day(sim, offers.OTHER, skill.id, args.target)}"
     return {"summary": said}
 
 
+def _pair(state: GameState, data: GameData, args: Cast) -> tuple[Held, Cast, Cast]:
+    talent = unique_parts.held(state, data)
+    if talent is None or talent.row.pair is None or state.fight is not None:
+        raise Rejected(
+            "only a Talent that casts two spells together allows a second one, and only outside fights"
+        )
+    left = talent.own.formula_until - state.minutes
+    if left > 0:
+        raise Rejected(f"{talent.label} works again in {left} minutes")
+    assert args.formula
+    first = args.model_copy(update={"formula": None})
+    second = Cast(**args.formula.model_dump(), stat=args.stat, challenge_tier=args.challenge_tier)
+    if first.skill.lower() == second.skill.lower():
+        raise Rejected("choose two different spells")
+    if args.weave:
+        raise Rejected("two spells cast together take no weave")
+    made, edged = (weapon_magic.of(data, s.skill) for s in (second, first))
+    no_roll = {first.purpose.lower(), second.purpose.lower()} == {offers.OTHER}
+    if no_roll and weapon_magic.makes(made) and weapon_magic.sharpens(edged):
+        first, second = second, first  # The weapon, and then its edge. A roll always comes first.
+    levels = []
+    costs: dict[str, int] = {}
+    for spell in (first, second):
+        purpose = spell.purpose.lower()
+        level = -1
+        if purpose in (USE, offers.OTHER):
+            terms = _use_terms if purpose == USE else _other_terms
+            row, pool, cost = terms(state, data, spell)
+            if purpose == offers.OTHER and weapon_magic.makes(row):  # The second finds a weapon in hand.
+                state = state.model_copy(update={"conjured": _field_shape(row, spell.target)})
+        else:
+            request, row, _ = _cast_terms(state, data, spell)
+            level = list(Difficulty).index(Difficulty(request.difficulty))
+            pool, cost = _cast_price(state, data, row, spell)
+        if not row.affinity or row.pool is None:
+            raise Rejected(f"{talent.label} takes two affinity spells")
+        levels.append(level)
+        if pool in ("mana", "stamina"):
+            costs[pool] = costs.get(pool, 0) + cost
+            if costs[pool] > getattr(state, pool):
+                raise Rejected(f"Not enough {pool} for both spells")
+    if levels[1] > levels[0]:
+        raise Rejected("put the spell with the harder roll first")
+    return talent, first, second
+
+
+def _combine(sim: Simulation, args: Cast) -> dict[str, Any]:
+    talent, first, second = _pair(sim.state, sim.rules.data, args)
+    result = _single_cast(sim, first)
+    extra = _single_cast(sim, second, result if "check_id" in result else None)
+    assert talent.row.pair is not None
+    said = {"talent": talent.id, "skills": [first.skill, second.skill], "minutes": talent.row.pair.minutes}
+    sim.emit("formula_cast", said)
+    summaries = [str(r["summary"]) for r in (result, extra) if r.get("summary")]
+    return {**result, "second_spell": extra, "summary": " ".join([talent.label + ".", *summaries])}
+
+
 def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
+    if args.formula is not None:
+        return _undone_if_refused(sim, lambda: _combine(sim, args))
+    return _single_cast(sim, args)
+
+
+def _single_cast(sim: Simulation, args: Cast, shared: dict[str, Any] | None = None) -> dict[str, Any]:
     """A skill used outside a fight (magic S5, J7): spend, roll at the purpose's difficulty, then its effect.
 
     No cooldown is set; the daily limits replace it. A failed Mend or persuade still uses the day's attempt.
@@ -5220,7 +5328,7 @@ def _cast(sim: Simulation, args: Cast) -> dict[str, Any]:
     more = {"affinity": skill.affinity, "form": skill.form, **({"npc": npc.id} if npc else {})}
     pool, cost = _pay_outside(sim, skill, args, pool, cost, purpose.id, **more)
     limits.use(sim, skill, None)
-    checked = roll_check(sim, request, purpose.id, extra=_woven(data, args))
+    checked = shared if shared is not None else roll_check(sim, request, purpose.id, extra=_woven(data, args))
     sim.plain_checks.add(checked["check_id"])
     outcome = Outcome(checked["outcome"])
     magic.count_use(sim, skill, purpose.id, outcome, outside=True)
@@ -5390,12 +5498,15 @@ def equip_item(sim: Simulation, item_id: str) -> None:
         raise Rejected(f"{item.name} cannot be worn or wielded")
     if state.fight is not None:
         raise Rejected("there is no time to change gear in a fight")
-    if state.equipped.get(item.kind) == item.id:
+    if state.equipped.get(item.kind) == item.id and not (state.conjured and item.kind == "weapon"):
         raise Rejected(f"{gear.called(state, item)} is already in use")
     sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
 
 
 def unequip_item(sim: Simulation, slot: str) -> None:
+    if slot == "weapon" and sim.state.conjured and sim.state.fight is None:
+        weapon_magic.dismiss(sim)
+        return
     if slot not in sim.state.equipped:
         raise Rejected(f"nothing is in the {slot} slot")
     if sim.state.fight is not None:
@@ -5439,8 +5550,11 @@ def _adjust_inventory(sim: Simulation, args: AdjustInventory) -> dict[str, Any]:
             raise Rejected(f"at most {data.rewards.items_per_turn} items arrive in one turn")
         sim.call_counts["items_added"] = added
     step = gear.counted(state, data, item)  # Never for one sold: it is among those owned.
+    if args.quantity < 0:
+        step |= equipment.leaves(state, data, item, -args.quantity, args.copy_index)
     sim.emit("item_changed", {"item": item.id, "quantity": args.quantity, "reason": args.reason, **step})
-    return {"item": item.id, "carried": state.inventory.get(item.id, 0)}
+    lost = {"lost": step["lost"]} if step.get("lost") else {}
+    return {"item": item.id, "carried": state.inventory.get(item.id, 0), **lost}
 
 
 def _carry_thing(sim: Simulation, args: CarryThing) -> dict[str, Any]:

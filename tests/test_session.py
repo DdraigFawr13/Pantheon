@@ -2376,3 +2376,34 @@ def test_session_says_what_answers_the_foes_once_their_next_moves_are_known_D_23
     )  # This turn's own moves are still to be answered.
     out = game("tool", "fight_move", json.dumps({"move": "guard", "stat": "agility"}))[1]
     assert "[Shown 2]" in out
+
+
+def test_equipment_workshop_tap_saves_without_advancing_story(game: Game, tmp_path: Path) -> None:
+    game.aftermath()
+    with Database.open(game.db) as db:
+        tid = db.latest_timeline()
+        assert tid is not None
+        db.commit_events(
+            tid,
+            db.last_turn(tid) + 1,
+            [
+                ("level_up", {"level": 2, "xp_spent": 0, "gains": {}, "free_points": 0}),  # The first star.
+                *(
+                    ("item_changed", {"item": key, "quantity": 1, "reason": "test"})
+                    for key in ("dagger", "salvage")
+                ),
+            ],
+            db.rng_state(tid),
+        )
+    page = tmp_path / "screen.json"
+    assert game("screen", str(page))[0] == 0
+    before = json.loads(page.read_text())
+    star = next(a for a in before["workshop"]["dagger"][0]["actions"] if a["label"] == "Add a star")
+    code, out = game("tap", f"Pantheon gear: tune {star['key']}")
+    assert code == 0, out
+    after = json.loads(page.read_text())
+    assert after["turn"] == before["turn"] and after["version"] != before["version"]
+    code, _ = game("tap", f"Pantheon gear: tune {star['key']}")  # The same button once more (F4).
+    assert code and game.state()[0].finishes["dagger"][0].stars == 1
+    assert after["workshop"]["dagger"][0]["stars"] == 1
+    assert game.state()[0].finishes["dagger"][0].stars == 1

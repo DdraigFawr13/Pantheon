@@ -56,7 +56,9 @@ def _attacks(state: GameState, rules: Rules) -> list[Skill | None]:
 
 def _stat(state: GameState, data: GameData, skill: Skill | None) -> str:
     """The best stat, or the one the skill's affinity rolls."""
-    return rolled_stat(state, data, skill.id if skill is not None else None, foe_hp.best_stat(state))
+    return rolled_stat(
+        state, data, skill.id if skill is not None else None, foe_hp.best_stat(state), "attack"
+    )
 
 
 def _move(state: GameState, data: GameData, skill: Skill | None) -> dict[str, Any]:

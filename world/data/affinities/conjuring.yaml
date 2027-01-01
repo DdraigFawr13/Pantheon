@@ -130,6 +130,8 @@ skills:
      fx: "1 hit, and 1 more for each sword that stands beside you. The swords stay",
      can: "Sends every blade you have made at one thing: a barred gate, a thick rope, a tree across the road."}
   - {id: conjure_weapon, name: Conjure Weapon, affinity: conjuring, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_conjure_weapon],
+     # Kept in hand after the attack (D-306): `hit` in hundredths, as an item's.
+     weapon: {makes: [axe, hammer, spear], hit: 5, damage: 6, grows_with: intellect, grows_from: 35, grows_each: 15, grows_most: 8},
      fx: "1 hit with a weapon you make on the spot. Choose an axe (1 more hit, but it leaves you open), a hammer (through a block) or a spear (keeps the foe off), but not the one you used last",
      can: "Puts an axe, a hammer or a spear in your empty hand: to fell a post, break a lock, reach across a gap."}
   - {id: every_weapon, name: Every Weapon, affinity: conjuring, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 4, affinity_only: true, effects: [own_every_weapon],

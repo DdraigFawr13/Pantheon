@@ -271,7 +271,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .subtabs button { font: 600 .78rem var(--mono); color: var(--muted); background: var(--page); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 .subtabs button[aria-selected="true"] { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .codexlist { display: grid; gap: 14px; }
-.gear { display: grid; gap: 4px; }
+.gear { display: grid; gap: 4px; min-width: 0; }
+.itemwork { padding: 2px 0 6px 12px; border-left: 2px solid var(--brass-soft); overflow-wrap: anywhere; min-width: 0; }
+.itemwork summary { display: flex; align-items: center; min-height: 44px; color: var(--brass); cursor: pointer; }
+.itemwork select { width: 100%; min-height: 44px; margin: 8px 0; padding: 0 8px; font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
+.itemwork .gearbtn { margin-top: 6px; }
 .list .about li { border: 0; padding: 0; list-style: disc; } /* A card inside a list row: its bullets are not rows. */
 .gearhead { display: grid; grid-template-columns: 1fr 1.2em; }
 .gearhead > * { grid-column: 1; }
@@ -2384,6 +2388,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const st = $("state");
     const waiting = busy();
     document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll(".itemwork .gearbtn").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     updateStoryNote();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
@@ -3164,6 +3169,46 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const row = el("div", "gearhead"); row.append(head, el("div", "sub", a.lead));
     return row;
   }
+  // The work on each copy of a piece (D-307). Its keys carry what this page showed, so an old tap is refused.
+  const workOpen = new Set(), workPick = {};
+  function gearWork(s, g, li) {
+    const copies = (s.workshop || {})[g.id] || [];
+    const off = s.fight || s.dead || s.retired || s.downed || s.in_progress;
+    const button = (text, key, short) => {
+      const b = el("button", "gearbtn", text); b.type = "button"; if (off || short) b.dataset.off = "1";
+      b.disabled = Boolean(off || short) || busy() || sendState !== "available";
+      b.addEventListener("click", () => send(`Pantheon gear: tune ${key}`, b));
+      return b;
+    };
+    copies.forEach((c) => {
+      const area = el("div", "itemwork"), id = `${g.id}:${c.index}`;
+      if (copies.length > 1) area.append(el("b", null, c.index ? (c.count > 1 ? `Spare copies ×${c.count}` : "Spare copy") : g.in_use ? "The copy in use" : "First copy"));
+      area.append(el("div", "sub", c.summary));
+      if (c.select && !off) area.append(button(g.in_use ? "Use this copy" : "Put this copy first", c.select));
+      if (!off && (c.actions.length || c.later)) {
+        const more = el("details"), cost = el("div", "sub"), after = el("div", "sub"), foot = el("div");
+        more.open = workOpen.has(id);
+        more.addEventListener("toggle", () => { if (more.open) workOpen.add(id); else workOpen.delete(id); });
+        more.append(el("summary", null, "Improve this piece"));
+        if (c.later) more.append(el("div", "sub", c.later));
+        if (c.actions.length) {
+          const pick = el("select"); pick.setAttribute("aria-label", `What to do with your ${g.name}`);
+          c.actions.forEach((a) => pick.append(el("option", null, a.label)));
+          pick.selectedIndex = Math.max(0, c.actions.findIndex((a) => a.label === workPick[id]));
+          const show = () => {
+            const a = c.actions[pick.selectedIndex]; workPick[id] = a.label;
+            after.textContent = `After that: ${a.after}`;
+            cost.textContent = `It costs ${a.costs.map((x) => `${x.cost} ${x.name} (you have ${x.have})`).join(" and ")}.`;
+            foot.replaceChildren(button(a.label, a.key, a.costs.some((x) => x.have < x.cost)));
+          };
+          pick.addEventListener("change", show);
+          more.append(pick, after, cost, foot); show();
+        }
+        area.append(more);
+      }
+      li.append(area);
+    });
+  }
   function renderGear(s) {
     const box = $("tab-character"); // Appended below the sheet: renderCharacter cleared it this render.
     const purse = card("Purse", "", "There are six coins, from smallest to largest: copper (cp), large copper (lcp), silver (sp), large silver (lsp), gold (gp), large gold (lgp). Each is worth 10 of the one before it.");
@@ -3191,6 +3236,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         b.addEventListener("click", () => send(`Pantheon gear: ${verb} ${verb === "unequip" ? g.kind : g.id}`, b));
         li.append(b);
       }
+      gearWork(s, g, li);
       return li;
     }), "Nothing carried yet. Loot comes from won fights, caches and bounties."));
     const shards = (s.shards || []).length ? card("Shards", "", "Use a shard to make a skill or an affinity stronger. Fragments of the same kind make a whole shard.") : null;

@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, own_paths, skill_growth, talents_held
+from pantheon.engine import affinity, effects, lessons, own_paths, skill_growth, talents_held, weapon_magic
 from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
@@ -185,6 +185,10 @@ class Use(Sized):
     skill: Skill
     acts: list[Active]
     stat: str | None = None
+
+    @property
+    def edged(self) -> bool:
+        return weapon_magic.is_attack(self.skill)
 
     def has(self, kind: str) -> bool:
         return any(a.kind == kind for a in self.acts)
@@ -873,6 +877,14 @@ def _with_stat(use: Use, made: Card) -> Card:
 
 
 def _stat_words(use: Use) -> str:
+    if (magic := use.skill.weapon) is not None:
+        stat, what = magic.grows_with, "weapon" if magic.makes else "edge"
+        return (
+            f"Vigor for a strong attack or Agility for a quick one. Your {use.state.stats[stat]} "
+            f"{stat.capitalize()} adds {weapon_magic.grown(use.state, magic)} to the damage of the {what}: 1 "
+            f"at {magic.grows_from}, and 1 more for every {magic.grows_each} after that, up to "
+            f"{magic.grows_most}."
+        )
     of = use.data.affinity_rules.stat_of
     mine = {a: of[a] for a in use.skill.affinities if a in of}
     if not mine or use.stat is None:
@@ -882,6 +894,9 @@ def _stat_words(use: Use) -> str:
     if len(set(mine.values())) > 1:
         each = listed([f"{stat.capitalize()} for {names[a]}" for a, stat in mine.items()])
         return f"{now} This skill uses the higher of two stats: {each}."
+    if set(mine) & {"arcane", "conjuring"}:
+        own = [s.name for s in use.data.skills if s.weapon is not None and set(s.affinities) & set(mine)]
+        return f"{now} {listed(own)}, a weapon attack, uses Vigor or Agility."
     return f"{now} All {listed(list(names.values()))} skills use it."
 
 
@@ -972,8 +987,13 @@ RUSH = "The next attack of one foe becomes a [[heavy|heavy attack]]."
 
 
 def in_use(state: GameState, data: GameData, skill: Skill, stat: str | None = None) -> Use:
+    if skill.weapon is not None and weapon_magic.makes(skill):  # Its own hits are the new weapon's.
+        made = {"conjured": skill.weapon.makes[0], "conjured_by": skill.id, "edge_attacks": 0}
+        state = state.model_copy(update=made)
     acts = [a for a in effects.active(state, data, skill) if effects.carries(skill, a.kind)]
-    if stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
+    if skill.weapon is not None:
+        stat = rolled_stat(state, data, skill.id, stat or "", "attack")
+    elif stat is None and affinity.on(state) and skill.affinities:  # What it always rolls (MF11.S5b).
         stat = rolled_stat(state, data, skill.id, "")
     return Use(state, data, skill, acts, stat)
 

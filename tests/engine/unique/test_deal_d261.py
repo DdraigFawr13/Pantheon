@@ -270,3 +270,40 @@ def test_d261_somebody_without_one_has_nothing_of_it_in_the_save() -> None:
     assert apply_tool(plain, "start_fight", {"foes": [HOUND], "reason": "a hound"}).accepted
     move(plain, **HIT_AT)
     assert kept.of(plain.state) is None and not of(plain.events, kept.CHANGED)
+
+
+def test_formula_field_pair_and_hour() -> None:
+    sim = held("unique_inventive_formula_arcane1", "conjure_weapon", "mana_blade")
+    pair = {
+        **CAST,
+        "skill": "conjure_weapon",
+        "target": "spear",
+        "formula": {"skill": "mana_blade", "target": "spear", "purpose": "other"},
+    }
+    assert not apply_tool(sim, "cast", CAST).accepted
+    assert not apply_tool(sim, "cast", {**pair, "skill": "mana_blade"}).accepted
+    start = len(sim.events)
+    result = apply_tool(sim, "cast", pair)
+    assert result.accepted, result.reason
+    assert sim.state.conjured == "spear" and sim.state.edge_attacks == 2
+    assert len(of(sim.events[start:], "skill_spent")) == 2
+    assert not of(sim.events[start:], "check_resolved")
+    sim.state = GameState.model_validate_json(sim.state.model_dump_json())
+    sim.state.minutes += 59
+    assert not apply_tool(sim, "cast", pair).accepted
+    sim.state.minutes += 1
+    assert apply_tool(sim, "cast", pair).accepted
+
+
+def test_formula_rejects_an_unaffordable_pair_without_spending() -> None:
+    sim = held("unique_inventive_formula_arcane1", "conjure_weapon", "mana_blade")
+    sim.state.stamina_spent = sim.state.max_stamina
+    pair = {
+        **CAST,
+        "skill": "conjure_weapon",
+        "target": "axe",
+        "formula": {"skill": "mana_blade", "target": "axe", "purpose": "other"},
+    }
+    start = len(sim.events)
+    assert not apply_tool(sim, "cast", pair).accepted
+    assert not sim.events[start:] and not sim.state.talents[0].formula_until

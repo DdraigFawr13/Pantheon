@@ -86,8 +86,15 @@ class Sized:
     data: GameData
     stat: str | None = None
 
+    @property
+    def edged(self) -> bool:
+        """Whether it is a weapon attack, to whose hits an edge on the weapon adds (D-306)."""
+        return False
+
     def damage(self, hits: int, later: bool = False) -> int:
-        return hits * foe_hp.hit(self.state, self.data, None if later else self.stat)
+        return hits * foe_hp.hit(
+            self.state, self.data, None if later else self.stat, self.edged and not later
+        )
 
     def takes(self, hits: int, later: bool = False) -> str:
         return f"{self.damage(hits, later)} [[hits|HP]]"

@@ -11,6 +11,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
+from pantheon.engine import weapon_magic
 from pantheon.engine.checks import shown_chance
 from pantheon.engine.state import FightDeeds
 from pantheon.world.gates import compiled, parse
@@ -168,6 +169,6 @@ def view(sim: Simulation, type_: str, payload: dict[str, Any]) -> dict[str, Any]
             "mana_percent": _percent(state.mana, state.max_mana),
             "stamina_percent": _percent(state.stamina, state.max_stamina),
             "downed": state.downed,
-            "armed": "weapon" in state.equipped,
+            "armed": weapon_magic.armed(state),
         },
     }

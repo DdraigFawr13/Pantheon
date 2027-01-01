@@ -12,7 +12,7 @@ import math
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import foe_hp
+from pantheon.engine import foe_hp, weapon_magic
 from pantheon.engine.checks import Outcome, outcome_for
 from pantheon.engine.magic import guarding
 from pantheon.engine.state import (
@@ -27,7 +27,7 @@ from pantheon.engine.state import (
 )
 from pantheon.engine.talents_held import Held
 from pantheon.engine.timeline import Rejected, Simulation
-from pantheon.engine.traits import skill_data
+from pantheon.engine.traits import skill_cost, skill_data
 from pantheon.engine.unique import changes, moments, parts
 from pantheon.engine.unique import kept as keeps
 from pantheon.world.schemas import GameData, Skill
@@ -68,7 +68,7 @@ def starts(sim: Simulation) -> None:
     waited = str(before.get(keeps.CHANGE, ""))
     if before:
         sim.emit("talent_kept", {"talent": held.id, "keeps": {}})
-    if waited:
+    if waited and held.row.pair is None:
         _comes(sim, held, waited)
 
 
@@ -127,6 +127,14 @@ def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
     kept = keeps.of(state)
     if kept is None or state.fight is None:
         return {}
+    if held.row.pair:
+        if kept.fired:
+            return {}
+        return {
+            f"formula:{s.id}": f"combine with {s.name} ({s.pool} {skill_cost(state, data, s)})"
+            for s in changes.seconds(state, data)
+            if s.affinity and not weapon_magic.makes(s)
+        }
     found: dict[str, str] = {}
     for change in kept.ready:
         found |= changes.choice_words(state, data, change)
@@ -174,6 +182,24 @@ def begins(sim: Simulation, args: FightMove, said: Sequence[str]) -> None:
     if waited:
         keeps.save(sim, ready=[])
     by_kind = {w.partition(":")[0]: w.partition(":")[2].split(":") for w in said}
+    holder = parts.held(sim.state, sim.rules.data)
+    if "formula" in by_kind and holder and holder.row.pair:
+        if args.move not in ("attack", "cast", "guard", "study") or not args.skill:
+            raise Rejected(f"{holder.label} needs a spell as the move itself")
+        from pantheon.engine import limits, own
+
+        second = skill_data(sim.state, sim.rules.data, by_kind["formula"][0])
+        if weapon_magic.makes(second):
+            assert second is not None
+            raise Rejected(f"Choose {second.name} first, so you can pick what it makes")
+        first = skill_data(sim.state, sim.rules.data, args.skill)
+        if not first or not first.affinity or not second or not second.affinity:
+            raise Rejected(f"{holder.label} takes two affinity spells")
+        if reason := own.forbidden(sim.state, sim.rules.data, second):
+            raise Rejected(reason)
+        limits.check(sim.state, second, args.target)
+        limits.use(sim, second, args.target)
+        keeps.save(sim, fired=1)
     for change in waited:
         words = by_kind.pop(change, [])
         if change == "wall" and not words and args.target is not None:
@@ -287,6 +313,43 @@ def _goal(sim: Simulation, foe_id: str | None) -> Foe | None:
     return next((f for f in fight.standing if f.id == foe_id), None) or changes.weakest(fight.reachable)
 
 
+def _paired_spell(sim: Simulation, second: str, target: str | None, outcome: Outcome) -> list[str]:
+    """Resolve the other spell with the same outcome, including its normal form and affinity effects."""
+    from pantheon.engine import affinity, combat, weapon_magic
+
+    row = skill_data(sim.state, sim.rules.data, second)
+    assert row is not None
+    with sim.done_by(second if affinity.on(sim.state) else None):
+        if row.form in parts.GUARDS:
+            base = sim.rules.data.combat.block_percent[outcome.value]
+            block, _ = combat._guard_form(sim, row, outcome, base)
+            keeps.cut(sim, block)
+            return [f"{row.name} blocks {block}% of incoming damage."]
+        if row.form == "mend":
+            return combat._cast(sim, None, outcome, row)
+        goal = _goal(sim, target)
+        words = []
+        if goal:
+            if target and goal.id != target:
+                words.append(f"The first target fell. {row.name} follows through to {goal.name}.")
+            else:
+                words.append(
+                    f"{row.name} targets {goal.name} too." if target else f"{row.name} targets {goal.name}."
+                )
+            if row.form in ("bolt", "strike"):
+                with weapon_magic.attacking(sim, row):
+                    said, hits, *_ = combat._attack(sim, goal.id, outcome, row)
+                words += said
+                weapon_magic.finish_attack(sim, row, hits > 0)
+                if weapon_magic.sharpens(row) and hits > 0 and weapon_magic.armed(sim.state):
+                    words.append(f"{weapon_magic.describe(sim.state, sim.rules.data)}.")
+            else:
+                words += combat._cast(sim, goal.id, outcome, row)
+        else:
+            words.append(f"No foe remains in reach for {row.name}.")
+        return words
+
+
 def on_top(sim: Simulation, opened: int, target: str | None, skill: Skill | None) -> tuple[list[str], int]:
     """All that comes on top of the move, before the foes attack. Returns the words, and the foes felled."""
     found, fight = _parts(sim), sim.state.fight
@@ -297,7 +360,11 @@ def on_top(sim: Simulation, opened: int, target: str | None, skill: Skill | None
     if move.move == "attack" and move.outcome is not None:
         words += _attacked(sim, opened, move, target, skill)
     if moments.worked(move) and (second := keeps.word(sim.state, "formula")):
-        words += changes.goes_off(sim, second, _goal(sim, target), _title(sim, "formula"))
+        if found[0].row.pair:
+            assert move.outcome is not None
+            words += _paired_spell(sim, second, target, Outcome(move.outcome))
+        else:
+            words += changes.goes_off(sim, second, _goal(sim, target), _title(sim, "formula"))
     keeps.set_word(sim, "formula", "")
     if keeps.this_turn(sim.state, "ghost"):
         words += _ghost(sim, move, target)
@@ -679,7 +746,7 @@ def closes(sim: Simulation, result: str | None) -> None:
     if found is None:
         return
     held, _, moment, change = found
-    if state.hp and result in (None, *WON):
+    if held.row.pair is None and state.hp and result in (None, *WON):
         now_kept = keeps.of(state)
         assert now_kept is not None
         turn = moments.Turn(state, sim.rules.data, now_kept, row, before)

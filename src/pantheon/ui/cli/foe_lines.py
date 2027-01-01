@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, gear, own, settle, skill_growth, talent_ways
+from pantheon.engine import foe_hp, gear, own, settle, skill_growth, talent_ways, weapon_magic
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell
 from pantheon.engine.own.adapted_s8 import snowing
@@ -104,12 +104,17 @@ class Promise(NamedTuple):
     full: str = ""
 
 
-def _parts(state: GameState, data: GameData, stat: str, armed: bool) -> str:
+def _parts(state: GameState, data: GameData, stat: str, armed: bool, edged: bool = False) -> str:
     """What one hit is the sum of, in the character's own numbers."""
     worn = data.item_of(state.equipped.get("weapon", ""))
     said = [f"{stat.capitalize()} {state.stats.get(stat, 0)}"]
-    if armed and worn is not None and (does := foe_hp.weapon(state, data)):
-        said.append(f"{gear.called(state, worn)} {does}")
+    if armed and (state.conjured or worn is not None):
+        if state.conjured:
+            said.append(f"{weapon_magic.name(state.conjured)} {weapon_magic.damage(state, data)}")
+        elif worn and (base := gear.number(state, data, worn)):
+            said.append(f"{gear.called(state, worn)} {base}")
+        if edged and (sharp := weapon_magic.sharpener(state, data)):
+            said.append(f"{sharp.name} {weapon_magic.edge(state, data)}")
     step = f"Level {state.level}" if state.level else f"Renown {state.renown}"
     if grown := foe_hp.for_level(state, data):
         said.append(f"{grown} for {step}")
@@ -156,10 +161,11 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
         return Promise()
     if own.asks(state, data, skill, foe.id) or snowing(state):
         return Promise()
-    one = foe_hp.hit(state, data, stat)
+    edged = weapon_magic.is_attack(skill)
+    one = foe_hp.hit(state, data, stat, edged)
     n = _damage(state, rules, foe.id, Outcome.SUCCESS, check)
     top = _damage(state, rules, foe.id, Outcome.TRIUMPH, check)
-    parts = f"Damage: {_parts(state, data, stat, True)} = {one}"
+    parts = f"Damage: {_parts(state, data, stat, True, edged)} = {one}"
     if n != one:  # It takes more than one hit's worth, or the foe's guard takes some off.
         parts += f" for each hit. A Success does {n}" if n else ". This foe is blocking: a Success does none"
     parts += f". A Triumph does {top}."
