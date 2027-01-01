@@ -316,7 +316,7 @@ LOOK_FIRST = (  # Before the prose, near a rift (D-260).
     "records nothing. Then the prose, and those calls again with the others."
 )
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
-ORDERS = ("strike", "cover", "tend", "back")
+ORDERS = ("strike", "cover", "tend", "back", "combine")
 COMPANION_WORDS = ("yes", "no", "part", "trait", "trait-off", *ORDERS)
 SCREEN_STEPS = frozenset(
     [

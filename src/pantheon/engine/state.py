@@ -1596,6 +1596,7 @@ class GameState(BaseModel):
     vows_kept: list[KeptVow] = Field(default_factory=list)
     rival_god: str | None = None  # The god whose eye the rival caught at the first Oath (M3.5 item 4).
     rival_class: str | None = None  # Set when the engine introduces the rival (D-124).
+    rival_affinities: list[str] = Field(default_factory=list)  # In its place on the affinity rules (D-293).
     rival_rumour_day: int | None = None  # The day of the last rumour of the rival (D-124).
     rival_rumours: int = 0  # Rumours of the rival so far; picks the next template in turn.
     locations: list[Location] = Field(default_factory=list)
@@ -3790,7 +3791,13 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "rival_chosen":
             state.rival_god = payload["god"]
         case "rival_introduced":
-            state.rival_class = payload["class_id"]
+            state.rival_class = payload.get("class_id")
+            state.rival_affinities = payload.get("affinities", [])
+        case "rival_magic_set":  # A save from before D-293 gave them a class; an affinity game has none.
+            state.rival_class, state.rival_affinities = None, payload["affinities"]
+            for person in state.npcs:
+                if person.id == payload["npc"]:
+                    person.role = payload["role"]
         case "rival_rumoured":
             state.rumours.append(payload["text"])
             state.rival_rumour_day, state.rival_rumours = payload["day"], state.rival_rumours + 1

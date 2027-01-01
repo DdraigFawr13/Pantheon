@@ -23,6 +23,7 @@ from pantheon.engine import (
     new_talents,
     own_story,
     past,
+    rival,
     talent_ways,
     talents,
     trust,
@@ -57,19 +58,33 @@ def _rules(data: GameData) -> Companions:
 
 
 def style_of(data: GameData, style: str) -> CompanionStyle:
-    """A person's style or a beast's way."""
-    known: list[tuple[str, CompanionStyle]] = [*_rules(data).styles.items(), *_rules(data).ways.items()]
+    """A person's style, the rival's pair of affinities or a beast's way."""
+    rules = _rules(data)
+    known: list[tuple[str, CompanionStyle]] = [
+        *rules.styles.items(),
+        *rules.pairs.items(),
+        *rules.ways.items(),
+    ]
     found = next((s for name, s in known if name == style), None)
     if found is None:
         raise Rejected(f"style must be one of {sorted(_rules(data).styles)}")
     return found
 
 
-def _act_of(data: GameData, style: str, act: str) -> CompanionAct:
-    rule = next((a for name, a in style_of(data, style).acts.items() if name == act), None)
-    if rule is None:
-        raise Rejected(f"{style_of(data, style).label} can {', '.join(style_of(data, style).acts)}")
-    return rule
+def _acts(data: GameData, ally: Ally) -> dict[str, CompanionAct]:
+    """What they can be told to do in this fight, some of it only if it began with them Trusted."""
+    return {
+        name: rule
+        for name, rule in style_of(data, ally.style).acts.items()
+        if ally.trusted or not rule.trusted
+    }
+
+
+def _act_of(data: GameData, ally: Ally, act: str) -> CompanionAct:
+    acts = _acts(data, ally)
+    if act not in acts:
+        raise Rejected(f"{style_of(data, ally.style).label} can {', '.join(acts)}")
+    return acts[act]
 
 
 def _person(state: GameState, npc: str) -> Npc:
@@ -138,7 +153,7 @@ def _check_offer(sim: Simulation, person: Npc) -> None:
         raise Rejected("someone is already with the character; one companion at a time")
     if state.fight is not None or state.downed:
         raise Rejected("nobody joins in a fight or while the character is Downed")
-    if data.rival is not None and person.id == data.rival.id:
+    if data.rival is not None and person.id == data.rival.id and not rival.magic_of(state, data):
         raise Rejected(f"{person.name} is the rival and walks their own road")
     past.refuse_joining(state, person)
     if person.role.strip().lower().startswith("vessel"):
@@ -164,6 +179,15 @@ def _values(sim: Simulation, person: Npc, cares: str | None, cannot_stand: str |
     return {"cares": cares, "cannot_stand": cannot_stand}
 
 
+def _pair_of(sim: Simulation, person: Npc) -> str | None:
+    """The style of the rival's two affinities (D-296); None for everyone else."""
+    data = sim.rules.data
+    if data.rival is None or person.id != data.rival.id:
+        return None
+    magic = tuple(rival.magic_of(sim.state, data))
+    return next((name for name, pair in _rules(data).pairs.items() if pair.affinities == magic), None)
+
+
 def offer(
     sim: Simulation, name: str, style: str, cares: str | None = None, cannot_stand: str | None = None
 ) -> dict[str, Any]:
@@ -174,6 +198,9 @@ def offer(
         return {"npc": person.name, "note": "Their values are recorded."}
     card = written.card_of(sim.rules.data, person)
     style = card.style if card is not None else style  # Someone written in advance fights as they do.
+    style = _pair_of(sim, person) or style
+    if style in _rules(sim.rules.data).pairs and _pair_of(sim, person) is None:
+        raise Rejected(f"style must be one of {sorted(_rules(sim.rules.data).styles)}")
     label = style_of(sim.rules.data, style).label
     if state.companion_offer is not None or state.beast_offer is not None:
         raise Rejected("an offer to come along is already open")
@@ -331,7 +358,7 @@ def check_order(sim: Simulation, act: str) -> Ally:
         raise Rejected("no companion is in a fight")
     if not fight.ally.hits_left:
         raise Rejected(f"{fight.ally.name} is down")
-    _act_of(sim.rules.data, fight.ally.style, act)
+    _act_of(sim.rules.data, fight.ally, act)
     return fight.ally
 
 
@@ -361,7 +388,7 @@ def draw(sim: Simulation, hitters: Sequence[Foe]) -> tuple[list[Foe], list[str]]
     if fight is None or ally is None:
         return [], []
     rules = _rules(sim.rules.data)
-    chance = _act_of(sim.rules.data, ally.style, ally.act).draw
+    chance = _act_of(sim.rules.data, ally, ally.act).draw
     guarded, held = ally.guarded, effects.holding(fight, companion=True) is not None
     shade_ready, stood, spared = shade_for_ally(sim), False, []
     for foe in hitters if chance else ():
@@ -501,7 +528,7 @@ def _act_once(sim: Simulation, target: str | None, strike: bool) -> None:
     if fight is None or fight.ally is None or not fight.ally.hits_left:
         return
     ally = fight.ally
-    rule = _act_of(sim.rules.data, ally.style, ally.act)
+    rule = _act_of(sim.rules.data, ally, ally.act)
     if rule.heal and state.mendable and not state.downed:
         size = talents.part_less(
             state, sim.rules.data, math.ceil(state.max_hp * rule.heal / 100), healing=True
@@ -674,6 +701,7 @@ def _settle(sim: Simulation, story: bool) -> None:
     state = sim.state
     if state.dead:
         return
+    rival.settle(sim)
     own_story.count_ends(sim)
     if story:
         written.settle(sim)
@@ -790,11 +818,13 @@ def lines(state: GameState, data: GameData) -> list[str]:
     if person is not None:
         out += _person_lines(state, data, person, held)
     if ally is not None:
-        does = _act_of(data, ally.style, ally.act).next
+        does = _act_of(data, ally, ally.act).next
         out.append(
             f"In the fight {ally.name} "
             + (f"{does}; {ally.hits_left} hits left." if ally.hits_left else "is down.")
         )
+        if ally.hits_left and any(rule.trusted for rule in _acts(data, ally).values()):
+            out.append(f"Only when the player says so, {ally.name} does both at once (order combine).")
     return out
 
 
@@ -830,16 +860,16 @@ def fight_card(state: GameState, data: GameData) -> dict[str, Any] | None:
     if ally is None:
         return None
     style = style_of(data, ally.style)
-    left = ally.hits_left
+    left, acts = ally.hits_left, _acts(data, ally)
     return {
         "name": ally.name,
-        "style": f"{style.label.split(' ')[-1]} · with you",
+        "style": f"{style.label.removeprefix('a ')} · with you",
         "hits_left": left,
         "state": f"{left} hit{'' if left == 1 else 's'} left" if left else "down",
-        "next": style.acts[ally.act].next if left else "",  # type: ignore[index]
+        "next": acts[ally.act].next if left else "",
         "orders": [
             {"id": name, "label": rule.button, "next": rule.next, "on": name == ally.act}
-            for name, rule in style.acts.items()
+            for name, rule in acts.items()
         ]
         if left and not state.downed
         else [],
@@ -854,6 +884,10 @@ def person_card(state: GameState, data: GameData, person: Npc) -> list[list[str]
     style = style_of(data, held.style)
     now = shape(state, person.hurt_until)
     rows = [["Fights as", f"{style.label}: {style.fights}"], ["Shape", now[:1].upper() + now[1:]]]
+    if both := next((rule for rule in style.acts.values() if rule.trusted), None):
+        rows.append(
+            ["Once Trusted", f"In a fight that starts then, you can tell them to do both: {both.next}"]
+        )
     cares, cannot_stand = _value_words(data, person)
     if cares:
         rows += [["Cares about", cares], ["Can't stand", cannot_stand]]

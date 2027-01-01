@@ -1,6 +1,7 @@
 # The rival (M3.5 item 4, owner form ford1, D-124; D-013, world/protagonist_seed.md "The rival").
 # Someone else survived the Sunken Stair's fall. The engine introduces them when the character picks a profession,
-# with a class whose primary stat differs from the character's, and records the god whose eye they catch at the
+# with a class whose primary stat differs from the character's (on the affinity rules with a pair from
+# companions.yaml, D-293), and records the god whose eye they catch at the
 # first Oath. Their Level is engine data: 1 + one per level_every_days, never more than level_spread from the
 # character's. They cannot be brought down before Tier protected_below_tier. Scenes fire once each, in order, when
 # their condition holds; a rumour of them comes every rumour_every_days between scenes.

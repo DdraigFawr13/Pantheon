@@ -251,3 +251,20 @@ def test_mf_s6_companion_sim_plays_every_fight_beside_every_style(monkeypatch) -
     won, lost = ("3 minions", True, 3, 50.0, False, False), ("3 minions", False, 3, 0.0, True, False)
     found = sim.problems([(sim.ALONE, *won), ("blade", *lost), ("shield", *won), ("mender", *won)])
     assert found == ["blade: -100.0 points from alone, outside 0 to 15"]
+
+
+def test_d309_companion_sim_gives_each_order_and_counts_kits_past_the_line(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """MF21.S4: an order row really gives its order, one too strong is named, and the line counts a kit."""
+    monkeypatch.syspath_prepend(ROOT / "scripts")
+    solo = _sim()
+    sim = importlib.import_module("companion_sim")
+    rules = solo.load_rules()
+    given = []
+    monkeypatch.setattr(sim.companion, "order", lambda _, act: given.append(act))
+    sim.run_loadout((rules, solo.loadouts_for(rules.data)[0], 1, (sim.ALONE, sim.PAIRS[0], sim.ORDERED[0])))
+    assert given == ["cover"] * len(sim.FIGHTS)
+    won, lost = ("3 minions", True, 3, 50.0, False, False), ("3 minions", False, 3, 0.0, True, False)
+    found = sim.problems([(sim.ALONE, *lost), (sim.ORDERED[0], *won)])
+    assert found == ["stone_life, cover: +100.0 points from alone, over 15"]
+    assert all(0 <= sim.line_wins((rules, 0, who, 1)) <= 1 for who in (sim.ALONE, sim.LINED[-1]))
+    assert set(given) == {"cover", "combine"}
