@@ -112,6 +112,7 @@ def test_nar02_a_symlink_in_the_save_folder_cannot_reach_secret_canon(guard: Gua
         "uv run -q pantheon session use tonic",
         "uv run -q pantheon session equip iron_sword",
         "uv run -q pantheon session unequip weapon",
+        "uv run -q pantheon session tune dagger:0:stamina",
         "uv run -q pantheon session tool request_check --file data/tool.json",
         "uv run -q pantheon session backfill",  # M3 (D-086 (4)).
         "uv run -q pantheon session backfill --file data/summary.json",

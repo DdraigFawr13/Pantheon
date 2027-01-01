@@ -9,7 +9,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from pantheon.engine import weapon_magic
 from pantheon.engine.own.parts import CAP
+from pantheon.ui.cli.cards import adds
 from pantheon.ui.cli.new_cards.parts import Words
 
 if TYPE_CHECKING:
@@ -81,6 +83,13 @@ def _conjure_weapon(use: Use) -> Card:
         "foe that is blocking loses HP only on a Triumph.",
         f"Spear: {_spear(use)}.",
     ]
+    assert use.skill.weapon is not None
+    does.append(
+        f"You keep it in hand after the attack: {adds(use.skill.weapon.hit)} to hit and "
+        f"{weapon_magic.worth(use.state, use.skill)} more damage. It takes the place of your own weapon "
+        "until you put it away, take another weapon, fall unconscious or take a full rest. What the axe, the "
+        "hammer or the spear does counts only for the attack that makes it."
+    )
     lead = "Attack with an axe, a hammer or a spear that you make."
     return _weapons(use, lead, does, "An axe does no more than that")
 

@@ -21,6 +21,17 @@ A character gets one Talent, at the start, built from their own affinities, and 
 7. **Its name** is made from its parts ("Kind Seed", "Sudden Echo"). The player may rename it, as now (A11).
 8. **It never grows with a level.** It grows with a new Tier. How is settled before anyone nears Tier 2, as D-197 already left open.
 
+## Inventive Formula, the double cast
+
+One pair has a rule of its own (`pairs` in `world/data/unique_talents.yaml`, D-309) in place of its moment, its change and its gift: the character casts two different spells together. A save keeps its Talent's id and name. Once in each fight, from the first turn on, and once in every 60 game minutes outside fights (owner, 2027-01-01); the two are counted apart.
+
+- **In a fight:** a normal move with the first skill, and `formula:<second skill>` under the Talent's id in `talent_says`. Both prices are paid, and there is one roll. A miss uses it up. The second skill must be ready and do something by itself: an attack, a bind, a sense, a mend or a block.
+- **Outside:** one `cast` with a second `formula` (`skill`, `purpose`, `target`). The harder roll goes first, and with nothing to roll for, nothing is rolled. What can't be cast costs nothing.
+- **Either order works.** A made weapon and its edge end up together whichever is named first.
+- **No extra damage** for a clever pair: each spell does what it does, and the narrator tells what follows from the two.
+
+Check it with `uv run pytest tests/engine/unique tests/engine/test_gear_and_magic_faults_d309.py`.
+
 ## Feats
 
 - **Rhythm:** 2 gear, **3 a feat**, 5 gear, **6 a feat grows**, 8 gear, **9 a feat**. Levels 4 and 7 bring stats and the free point only.

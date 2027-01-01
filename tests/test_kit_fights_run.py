@@ -23,7 +23,10 @@ MOVED = {
     "test_a_kit_that_needs_a_fallen_foe_is_held_in_a_crowd",
     "test_a_paths_kit_wins_enough",
 }
-BEGUN_THERE = {"test_what_was_turned_down_stays_under_the_line"}  # Never in it: fights of MF16.S17's line.
+BEGUN_THERE = {  # Never in it: the fights of MF16.S17's line, and those in worked gear (MF21.S3).
+    "test_what_was_turned_down_stays_under_the_line",
+    "test_worked_gear_leads_plain_gear_by_little",
+}
 
 
 def _workflow(name: str) -> Any:

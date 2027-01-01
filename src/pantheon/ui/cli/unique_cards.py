@@ -41,6 +41,12 @@ def _card(t: Held) -> Card:
     table = t.data.unique_talents
     assert table is not None
     when, then = (str(t.p[part]) for part in ("moment", "change"))
+    if (pair := t.talent.pair) is not None:
+        return card(
+            pair.text.partition(". ")[0] + ".",
+            [pair.text.partition(". ")[2]],
+            facts=[(LIMIT, pair.limit)],
+        )
     text = f"When {table.moments[when][1].text}, {table.changes[then][1].text}"
     lead, _, rest = text.partition(". ")
     once = [(LIMIT, "Once in each fight.")] if t.p["once"] else []

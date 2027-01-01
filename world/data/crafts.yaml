@@ -12,6 +12,21 @@ improve:
   salvage_by_tier: {1: 3, 2: 6}
   hours: 8
   fine_salvage: 2
+# Work on one piece of gear (D-307, D-309): stars, a higher tier, and one rune. Every list is for 1 star, 2 stars
+# and so on. A star costs its `star_cost` in salvage, and a tier or a rune the piece's tier in `glass`; both are
+# paid for each tier of the piece, and a higher tier also brings the stars on it up to that tier's price.
+# A weapon's stars add damage for each tier of the piece. Armour's are block points, and a charm's hundredths.
+# `star_level` and `rune_level` are the levels where each star and the runes open: at Level 1 the strongest
+# characters already win 85 of 100 hard fights, the most any may.
+work:
+  glass: stairglass
+  star_level: [2, 4, 6, 8, 10]
+  rune_level: 5
+  star_cost: [1, 2, 3, 4, 5]
+  raise_from: 3
+  raise: {weapon: 6, armour: 2, charm: 5}
+  stars: {weapon: [1, 2, 3, 4, 5], armour: [1, 1, 1, 1, 1], charm: [5, 10, 15, 20, 25]}
+  rune: 5
 trades:
   herbalist:
     stat: resolve

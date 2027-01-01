@@ -689,3 +689,58 @@ def test_d261_every_change_has_a_rule_and_a_test() -> None:
     with open(__file__, encoding="utf-8") as here:
         text = here.read()
     assert [c for c in known if f'"{c}"' not in text] == []
+
+
+def test_inventive_formula_opens_ready_once(force: Any) -> None:
+    force(HIT)
+    sim = scene("inventive", "formula", BOLT, FROST)
+    done = say(sim, f"formula:{FROST}", **CAST)
+    assert took(done) == 105 and len(of(done["events"], "check_resolved")) == 1
+    assert no(sim, f"formula:{FROST}", **CAST)
+
+
+def test_formula_weapon_edge(force: Any) -> None:
+    force(HIT)
+    sim = scene("inventive", "formula", "conjure_weapon", "mana_blade", hits=100)
+    sim.state.ruleset = "affinity"
+    done = say(sim, "formula:mana_blade", **HIT_AT, skill="conjure_weapon", choice="spear")
+    assert sim.state.conjured == "spear" and sim.state.edge_attacks == 2
+    assert len(of(done["events"], "skill_spent")) == 2
+    assert len(of(done["events"], "check_resolved")) == 1
+
+
+@pytest.mark.parametrize("outcome", [HIT, MISS])
+def test_formula_checked_pair(force: Any, outcome: Outcome) -> None:
+    from tests.engine.test_magic_outside import cast
+    from tests.engine.test_talent_moves_d197 import held
+
+    force(outcome)
+    sim = held("unique_inventive_formula_arcane1", BOLT, FROST)
+    done = cast(
+        sim,
+        skill=BOLT,
+        purpose="open",
+        target="gate",
+        stat="intellect",
+        challenge_tier=1,
+        formula={"skill": FROST, "purpose": "open", "target": "latch"},
+    )
+    assert len(of(done["events"], "check_resolved")) == 1
+    assert [e["outcome"] for e in of(done["events"], "spell_worked")] == [outcome.value] * 2
+
+
+def test_formula_ward_and_mend(force: Any) -> None:
+    force(HIT)
+    for second in (WARD, MEND):
+        sim = scene("inventive", "formula", BOLT, second)
+        wound(sim, 25)
+        done = say(sim, f"formula:{second}", **CAST)
+        assert any(e["skill"] == second for e in of(done["events"], "form_applied"))
+
+
+def test_formula_miss_spends_the_pair(force: Any) -> None:
+    force(MISS)
+    sim = scene("inventive", "formula", BOLT, FROST)
+    done = say(sim, f"formula:{FROST}", **CAST)
+    assert took(done) == 0 and len(of(done["events"], "skill_spent")) == 2
+    assert no(sim, f"formula:{FROST}", **CAST)

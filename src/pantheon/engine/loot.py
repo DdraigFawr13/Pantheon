@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from pantheon.engine import big_deeds, talents
+from pantheon.engine import big_deeds, equipment, talents
 from pantheon.engine.affinity import on as on_affinity_rules
 from pantheon.engine.progression import gain_xp, random_skill_shard
 from pantheon.engine.state import Foe, GameState, plain_xp
@@ -154,6 +154,25 @@ def roll_loot(
         elif entry.item is not None:
             sim.emit("item_changed", {"item": entry.item, "quantity": 1, "reason": source})
             paid["items"].append(entry.item)
+            if entry.stars or entry.rune or entry.scale_tier:
+                item = data.item_of(entry.item)
+                assert item
+                tier = min(8, sim.state.tier) if entry.scale_tier else 0
+                work = equipment.found(sim.state, data, entry.stars, entry.rune, tier)
+                if work == equipment.PLAIN:  # Nothing of it is open at this level.
+                    continue
+                detail = equipment.describe(data, item, work)
+                sim.emit(
+                    "gear_tuned",
+                    {
+                        "item": item.id,
+                        "index": sim.state.inventory[item.id] - 1,
+                        "name": item.name,
+                        "work": work.model_dump(),
+                        "summary": detail,
+                    },
+                )
+                paid.setdefault("equipment", []).append({"item": item.id, "summary": detail})
         else:
             target = affinity or sim.rng.choose_distinct("loot", _shard_affinities(sim), 1)[0]
             share = table.skill_fragment_percent

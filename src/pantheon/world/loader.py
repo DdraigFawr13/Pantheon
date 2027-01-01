@@ -459,6 +459,8 @@ def _improve_problems(data: GameData) -> list[str]:
     named = (terms.part, terms.salvage, *terms.counts_as_salvage)
     problems = [f"crafts: improve names {i}, which is no material" for i in named if kinds.get(i) != "material"]
     problems += [f"recipe {r.id}: uses {i}, which only improve may" for r in crafts.recipes for i in named if i in r.inputs]
+    if crafts.work is not None and kinds.get(crafts.work.glass) != "material":
+        problems.append(f"crafts: gear work takes {crafts.work.glass}, which is no material")
     if (steps := data.rewards.gear) is not None:
         tiers = {i.tier for i in data.items if i.id in (*steps.weapons, *steps.armour)}
         problems += [f"crafts: improve has no salvage for Tier {t}" for t in sorted(tiers - set(terms.salvage_by_tier))]
@@ -1035,6 +1037,9 @@ def _unique_talent_problems(data: GameData, affinities: set[str]) -> list[str]:
         moment, _, change = pair.partition(" ")
         if moment not in table.moments or change not in table.changes:
             problems.append(f"unique talents: {pair} is no moment and change")
+    for own in table.pairs:
+        if own.moment not in table.moments or own.change not in table.changes:
+            problems.append(f"unique talents: {own.moment} {own.change} is no moment and change")
     for gift, feat in table.repeats.items():
         if table.gift(gift) is None or data.talent_of(feat) is None:
             problems.append(f"unique talents: {gift} is no gift or {feat} is no feat")
@@ -1264,6 +1269,11 @@ def _check_references(data: GameData, folder: Path) -> None:
     items = {i.id for i in data.items}
     for name, table in data.rewards.loot.items():
         problems += [f"loot {name}: unknown item {e.item}" for e in table.entries if e.item and e.item not in items]
+        for entry in table.entries:
+            if entry.rune or entry.stars or entry.scale_tier:
+                piece = data.item_of(entry.item or "")
+                if not piece or not piece.equippable or piece.oath_item or piece.keepsake:
+                    problems.append(f"loot {name}: stars and runes require ordinary equipment")
     problems += _evolution_problems(data, affinities, classes, set(oaths))
     evolved = {e.id for e in data.evolutions}
     for class_id, trait in data.combat.traits.items():

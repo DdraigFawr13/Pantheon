@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from pantheon.engine import gear, improve, jobs, outside_feats, rifts, talent_ways, talents
+from pantheon.engine import equipment, gear, improve, jobs, outside_feats, rifts, talent_ways, talents
 from pantheon.engine.checks import Outcome
 from pantheon.engine.loot import format_cp
 from pantheon.engine.state import GameState
@@ -48,24 +48,26 @@ def plan_craft(
     return recipe_for(sim.state, sim.rules.data, recipe_id, sim.state.purse_cp, reach, salvage)
 
 
-def _held(state: GameState, data: GameData, item_id: str) -> int:
-    """How many a recipe may use: never the piece with a name of its own, and what counts as salvage does."""
+def usable(state: GameState, data: GameData, item_id: str) -> int:
+    """How many a recipe may use: never the piece with a name of its own or one with
+    stars or a rune on it (D-309), and what counts as salvage does."""
     terms, held = data.crafts.improve, state.inventory.get(item_id, 0)
     if terms is not None and item_id == terms.salvage:
         held += sum(state.inventory.get(i, 0) for i in terms.counts_as_salvage)
-    return held - (item_id in state.own_names)
+    own = item_id in state.own_names and equipment.copy_at(state, item_id) == equipment.PLAIN
+    return held - own - equipment.worked(state, item_id)
 
 
 def salvage_held(state: GameState, data: GameData) -> int:
-    return _held(state, data, data.crafts.improve.salvage) if data.crafts.improve is not None else 0
+    return usable(state, data, data.crafts.improve.salvage) if data.crafts.improve is not None else 0
 
 
 def lacking(state: GameState, data: GameData, recipe: Recipe) -> dict[str, int]:
     """What the pack lacks for one try at a recipe."""
-    return {i: n - held for i, n in recipe.inputs.items() if (held := _held(state, data, i)) < n}
+    return {i: n - held for i, n in recipe.inputs.items() if (held := usable(state, data, i)) < n}
 
 
-def _use(sim: Simulation, spent: dict[str, int], reason: str) -> dict[str, int]:
+def spend(sim: Simulation, spent: dict[str, int], reason: str) -> dict[str, int]:
     """Take materials from the pack; for salvage, first what no recipe uses. Returns what went."""
     terms, went = sim.rules.data.crafts.improve, dict(spent)
     if terms is not None and (due := went.pop(terms.salvage, 0)):
@@ -73,7 +75,12 @@ def _use(sim: Simulation, spent: dict[str, int], reason: str) -> dict[str, int]:
             if n := min(due, sim.state.inventory.get(item, 0)):
                 went[item], due = n, due - n
     for item, n in went.items():
-        sim.emit("item_changed", {"item": item, "quantity": -n, "reason": reason})
+        if item not in sim.state.finishes:
+            sim.emit("item_changed", {"item": item, "quantity": -n, "reason": reason})
+            continue
+        for _ in range(n):  # The plain ones, whichever of them is in use (D-309).
+            copy = equipment.plain_copy(sim.state, item)
+            sim.emit("item_changed", {"item": item, "quantity": -1, "reason": reason, "copy": copy})
     return went
 
 
@@ -198,7 +205,7 @@ def most_cost(state: GameState, data: GameData, recipe: Recipe, tries: int) -> i
         after = [{i: max(0, n - lost.get(i, 0)) for i, n in have.items()} for lost in (failed, made)]
         return material_cost(data, short) + max(most(h, left - 1) for h in after)
 
-    return most({i: _held(state, data, i) for i in recipe.inputs}, tries)
+    return most({i: usable(state, data, i) for i in recipe.inputs}, tries)
 
 
 def challenge_tier(sim: Simulation, item_id: str) -> int:
@@ -226,12 +233,12 @@ def finish_craft(
         made = recipe.fine if fine and recipe.fine else recipe.output
         if outcome is Outcome.SUCCESS_AT_COST:  # One more of the cheapest is wasted, if there is one.
             first = cheapest[0]
-            if _held(state, sim.rules.data, first) > spent[first]:
+            if usable(state, sim.rules.data, first) > spent[first]:
                 spent[first] += 1
     if more and salvage is not None:
         spent[salvage.salvage] = more
     sim.emit("crafted", {"recipe": recipe.id, "outcome": outcome.value, "made": made, "reason": reason})
-    spent = _use(sim, spent, f"used crafting {recipe.id}")
+    spent = spend(sim, spent, f"used crafting {recipe.id}")
     if made is not None:
         item_made = sim.rules.data.item_of(made)
         step = gear.counted(state, sim.rules.data, item_made) if item_made is not None else {}
@@ -285,12 +292,12 @@ def finish_improve(
             "own_name": shown if shown != step.name else None,
             "in_use": old is not None and state.equipped.get(kind) == old.id,
             "was": None if old is None else gear.gives(state, data, old),
-            "now": gear.gives(state, data, step),
+            "now": gear.gives(state, data, step, old.id if old else ""),
             "outcome": outcome.value,
             "reason": reason,
         },
     )
-    spent = _use(sim, {**({} if failed else {terms.part: 1}), terms.salvage: lost}, f"used to {work}")
+    spent = spend(sim, {**({} if failed else {terms.part: 1}), terms.salvage: lost}, f"used to {work}")
     gained = gain_profession_xp(sim, xp, f"to {work}")
     made = {"made": None} if failed else {"made": step.id, "called": shown}
     return {**made, "spent": spent, "profession_xp": xp, **gained}

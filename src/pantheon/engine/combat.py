@@ -19,6 +19,7 @@ from pantheon.engine import (
     comeback,
     companion,
     effects,
+    equipment,
     fight_tricks,
     foe_hp,
     gear,
@@ -46,6 +47,7 @@ from pantheon.engine import (
     told_time,
     vows,
     way_out,
+    weapon_magic,
 )
 from pantheon.engine.affinity import on as affinity_on
 from pantheon.engine.affinity import stat_gains as affinity_gains
@@ -82,7 +84,7 @@ from pantheon.engine.magic import (
     wake,
     weak_to,
 )
-from pantheon.engine.oaths import boon_growth, gifts_of, has_gift, strongest
+from pantheon.engine.oaths import gifts_of, has_gift, strongest
 from pantheon.engine.progression import settle_levels
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import (
@@ -358,8 +360,7 @@ def _whole_blow(state: GameState, data: GameData, foe: Foe) -> int:
         percent = max(0, percent - trait.curse_damage_percent)  # Malediction: the cursed foe's blows weaken.
     armour = data.item_of(state.equipped.get("armour", ""))
     if armour is not None and not own.unarmoured(state, data):
-        block = armour.block_percent + boon_growth(state, data, armour.id)
-        percent = max(0, percent - block)  # Armour takes the edge off every blow (D-047).
+        percent = gear.after_armour(state, data, armour, percent)
     if fight and fight.wall:
         percent = max(0, percent - fight.wall)  # A Wall left standing from last exchange (magic S1).
     if fight:  # A `bonus` defence effect (Bulwark), and the foe's slowed or weakened conditions (D-102).
@@ -430,6 +431,8 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
     if amount and state.hp == 0:
         sim.emit("downed", {"reason": reason})
         effects.stance_falls(sim)
+    if amount and source == "exchange" and state.finishes and not own.unarmoured(state, sim.rules.data):
+        equipment.trigger(sim, "armour")
     if source in ("exchange", effects.HARM):
         new_talents.hurt(sim, amount)  # Mana from Pain (D-257).
     return amount
@@ -748,7 +751,9 @@ def _land(
         **({"element": element, "affinity": affinity} if element else {}),
         **({"pair": pair} if pair else {}),
     }
-    size = skill_growth.part(foe_hp.hit(sim.state, data, sim.rolled), percent) if percent != 100 else None
+    size = None
+    if percent != 100:
+        size = skill_growth.part(foe_hp.hit(sim.state, data, sim.rolled, sim.edged), percent)
     landed = foe_hp.land(sim, foe, wanted, size, over=True, **extra, **found)
     ended = pair_ends(data, pair)
     if landed.hits and ended and foe.conditions.get(ended):
@@ -983,7 +988,8 @@ def would_spend(
     hits, _ = _struck_hits(state, data, foe, Outcome.SUCCESS, skill, acts, act)
     hits += _opening(state, data, Outcome.SUCCESS, skill)
     plus = effects.extra_hits(acts, effects.facts(data, foe, state.fight))
-    size = skill_growth.part(foe_hp.hit(state, data, stat), _percent(state, data, foe, skill, split=True))
+    size = foe_hp.hit(state, data, stat, weapon_magic.is_attack(skill))
+    size = skill_growth.part(size, _percent(state, data, foe, skill, split=True))
     return _spends(state, data, foe, skill, acts, hits, plus, size, healing)[1:]
 
 
@@ -1062,7 +1068,7 @@ def _attack(
     plus_tag = {"tag": ", ".join(a.tag for a in effects.extra_hit_acts(acts, seen))} if plus else {}
     given: effects.Active | None = None
     percent = _percent(state, data, foe, skill, outcome, split=True)  # D-258.
-    hit_hp = skill_growth.part(foe_hp.hit(state, data, sim.rolled), percent)
+    hit_hp = skill_growth.part(foe_hp.hit(state, data, sim.rolled, sim.edged), percent)
     if outcome in CLEAN:
         base, shed, given, spends = _spends(state, data, foe, skill, acts, hits, plus, hit_hp, act == "heal")
         passed = effects.passing(state.fight, acts, base) if most is None else None
@@ -1383,8 +1389,11 @@ def _attack_move(
     acting: list[Foe],
 ) -> tuple[list[str], int, int, int, bool, list[Foe]]:
     """The whole of an attack, and which of the `acting` foes it leaves their own move."""
+    if skill is not None and weapon_magic.makes(skill) and sim.choice:
+        weapon_magic.make(sim, skill, sim.choice)
     own.steps_to(sim, target)  # MF16.
-    words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act, own_move=True)
+    with weapon_magic.attacking(sim, skill):
+        words, hits, left, dropped, struck = _attack(sim, target, outcome, skill, act, own_move=True)
     if outcome is Outcome.FAILURE:
         words += own_talents.missed(sim, target)
         words += own_talents.marks_anyway(sim, target, skill)
@@ -1401,6 +1410,9 @@ def _attack_move(
     words += legend_fights.after_attack(sim, outcome)
     if back := legend_fights.holds_back(sim, dropped):  # Who Is Next (D-207).
         words, acting = [*words, *back], []
+    if hits > 0 and weapon_magic.is_attack(skill):  # A weapon made for the attack has no rune.
+        equipment.trigger(sim, "weapon")
+    weapon_magic.finish_attack(sim, skill, hits > 0)
     return words, hits, left, dropped, struck, acting
 
 

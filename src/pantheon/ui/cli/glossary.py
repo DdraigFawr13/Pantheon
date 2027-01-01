@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from pantheon.engine import foe_hp, gear
+from pantheon.engine import foe_hp, gear, weapon_magic
 from pantheon.engine.combat import INJURY_AMOUNT
 from pantheon.engine.magic import INSIGHT_CAST
 from pantheon.engine.own import second_rolls
@@ -80,6 +80,8 @@ def _hits(state: GameState, data: GameData) -> list[str]:
     own, unit = (f"Level {state.level}", "level") if state.level else ("your Renown", "step")
     step = f"{own} ({each} more each {unit})"
     more = [f"plus {held} for your {gear.called(state, worn)}"] if held and worn is not None else []
+    if state.conjured:
+        more = [f"plus {held} for your {weapon_magic.name(state.conjured).lower()}"]
     more += [f"plus {grown} for {step}"] if grown else []
     talk = f", plus {grown} for {step.split(' (')[0]}" if grown else ""
     return [

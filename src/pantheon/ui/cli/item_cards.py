@@ -6,7 +6,7 @@ The writing standard is in docs/specs/ability-text.md. Every number is read from
 
 from __future__ import annotations
 
-from pantheon.engine import gear, oaths, professions
+from pantheon.engine import equipment, gear, professions
 from pantheon.engine.state import GameState, Injury
 from pantheon.ui.cli import improve_words, weapon_cards
 from pantheon.ui.cli.cards import Card, adds, card, count, listed
@@ -68,6 +68,11 @@ def item_card(state: GameState, data: GameData, item: Item) -> Card:
 def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
     """What the weapon or armour in use does, on the card of another one (D-230)."""
     in_use = state.equipped.get(item.kind)
+    if item.kind == "weapon" and state.conjured:
+        from pantheon.engine import weapon_magic
+
+        held = weapon_magic.describe(state, data)
+        return [f"In hand now: {held}. If you equip this, that weapon is gone, and its edge with it."]
     if item.kind not in ("weapon", "armour") or in_use == item.id:
         return []
     worn = data.item_of(in_use or "")
@@ -101,16 +106,21 @@ def _weapon(state: GameState, data: GameData, item: Item) -> tuple[str, list[str
 
 
 def _armour(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
-    less = blow_hp(state, data, item.block_percent + oaths.boon_growth(state, data, item.id))
+    less = blow_hp(state, data, gear.number(state, data, item))
     return (
-        f"Armour. Each attack on you does about {less} HP less damage.",
+        (
+            f"Armour. Reduces a blow by up to about {less} HP."
+            if equipment.bonus(data, item, equipment.copy_at(state, item.id))
+            else f"Armour. Each attack on you does about {less} HP less damage."
+        ),
         ["This works for as long as you wear it. You don't need to [[block|block]]."],
     )
 
 
 def _charm(state: GameState, data: GameData, item: Item) -> tuple[str, list[str]]:
     assert item.check is not None  # The schema checks that a charm names one.
-    does = [f"While you wear it, you get {adds(item.check_bonus)} {when(item.check)}."]
+    total = item.check_bonus + equipment.bonus(data, item, equipment.copy_at(state, item.id))
+    does = [f"While you wear it, you get {adds(total)} {when(item.check)}."]
     if item.keepsake:
         does.append("It works only outside fights.")
     return f"A charm. It helps you {CHARM_HELPS[item.check]}.", does

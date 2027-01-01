@@ -29,6 +29,7 @@ from pantheon.engine import (
     talent_ways,
     talents,
     way_out,
+    weapon_magic,
 )
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell, foretell_long, hear_orders, would_answer
@@ -384,7 +385,10 @@ def _let_go(state: GameState, rules: Rules, check: dict[str, Any]) -> Card | Non
         [foe],
     )
     if snowed(state) and len(state.fight.reachable) > 1:
-        size = foe_hp.hit(state, rules.data, check.get("stat")) * rules.data.combat.attack_hits["success"]
+        size = (
+            foe_hp.hit(state, rules.data, check.get("stat"), weapon_magic.is_attack(skill))
+            * rules.data.combat.attack_hits["success"]
+        )
         names = listed([f.name for f in state.fight.reachable], "or")
         hit = [f"It goes at {names}, at random, whichever you choose. That foe loses about {_hp(size)}."]
         left = _attackers(state, rules.data)
@@ -477,6 +481,14 @@ def _heeds(state: GameState, data: GameData, check: dict[str, Any], skill: Skill
         said.append("Time stands still, so no foe attacks you after this move.")
     elif fight.free_move:
         said.append("You get one more move after this one. Foes attack only after that.")
+    if move == "attack" and weapon_magic.is_attack(skill) and (sharp := weapon_magic.sharpener(state, data)):
+        if weapon_magic.makes(skill):
+            said.append(f"If you make a new weapon, the edge from {sharp.name} is gone.")
+        else:
+            said.append(
+                f"{sharp.name} adds {weapon_magic.edge(state, data)} damage to each hit. The damage shown "
+                f"has it already. Attacks left before this one: {state.edge_attacks}."
+            )
     return said + own.warnings(state, data, move, skill, check.get("target"))
 
 
@@ -688,7 +700,7 @@ def _in_the_snow(state: GameState, data: GameData, skill: Skill | None, stat: st
     at = f"Your attack goes at {names}, at random, whichever you choose."
     if skill is not None:
         return _bare(rule_card(state, data, skill, stat), [at])
-    size, table = foe_hp.hit(state, data, stat), data.combat.attack_hits
+    size, table = foe_hp.hit(state, data, stat, edged=True), data.combat.attack_hits
     rolls = {o.value: f"The foe you attack loses {_hp(size * table[o.value])}." for o in Outcome}
     shut = "If that foe is [[blocking|blocking]], it loses HP only on a Triumph."
     return card("", [at, shut], (SAY, rolls))

@@ -109,6 +109,7 @@ skills:
      fx: "Block. If no foe attacks you this turn, the block isn't used up. It waits as a shield, and on the first turn in which a foe attacks you, it blocks all of that turn's attacks with the roll you made for it, while you make any move you like. Only one shield can wait at a time",
      can: "Leaves a shield of magic that waits: over your own bed, a doorway you hold, a hand in a fire."}
   - {id: mana_blade, name: Mana Blade, affinity: arcane, form: strike, rarity: common, pool: stamina, cost: 10, affinity_only: true, effects: [own_mana_blade],
+     weapon: {attacks: 2, damage: 3, grows_with: intellect, grows_from: 35, grows_each: 15, grows_most: 8},  # Its edge (D-306).
      fx: "1 hit, and you get 8 mana back. It costs stamina and no mana, so it isn't a spell",
      can: "Gives a weapon an edge of pure mana: to cut a ghost, a seal, a rope of light."}
   - {id: draw_in_mana, name: Draw In Mana, affinity: arcane, form: guard, rarity: common, pool: stamina, cost: 10, cooldown: 3, affinity_only: true, effects: [own_draw_in_mana],

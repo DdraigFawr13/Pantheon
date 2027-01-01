@@ -21,6 +21,7 @@ from pantheon.engine import (
     comeback,
     companion,
     effects,
+    equipment,
     fight_tricks,
     first_names,
     gear,
@@ -379,8 +380,22 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **(_talent_view(state, data) if data else {}),
         "purse_cp": state.purse_cp,
         "carried": state.inventory,
+        **(
+            {
+                "equipment_details": {
+                    key: [equipment.describe(data, item, r) for r in rows]
+                    for key, rows in state.finishes.items()
+                    if (item := data.item_of(key))
+                }
+            }
+            if data and state.finishes
+            else {}
+        ),
         **({"called": state.own_names} if state.own_names else {}),  # The only name to use for that item.
-        "equipped": state.equipped,
+        "equipped": {**state.equipped, "weapon": f"conjured {state.conjured}"}
+        if state.conjured
+        else state.equipped,
+        **({"weapon_edge_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
         "standing": state.standing,
         "region": state.region,
         **({"place": state.place} if state.place else {}),

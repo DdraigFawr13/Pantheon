@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from itertools import takewhile
 from typing import Any
 
-from pantheon.engine import foe_hp, prices
+from pantheon.engine import equipment, foe_hp, prices
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import FIGHT, Active, Spend
 from pantheon.engine.magic import CLEAN, guarding
@@ -1000,7 +1000,10 @@ class ScrapStrike(Mine):
 
     def choice_words(self, state: GameState, data: GameData, row: OwnThing, choice: str) -> list[str]:
         name, _ = self._hits(data, row, choice)
-        return [f"You break this and lose it for good, whatever you roll: {name}."] if name else []
+        if not name:
+            return []
+        with_it = equipment.next_lost(state, data, choice.removeprefix(f"{self.BREAK} "))
+        return [f"You break this and lose it for good, whatever you roll: {name}{with_it}."]
 
     def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
         _, hits = self._hits(sim.rules.data, row, choice)
