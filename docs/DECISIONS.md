@@ -2833,6 +2833,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S6, D-309; kept on the veto list).
 - **Decision:** Road-mender, Market interpreter and Fever ward orderly. In place of a complication they have a memory: it opens no story thread and gives no bonus. The narrator knows what the work taught; the person in it is shown to the player only and comes into the story if the player brings them up. The form now shows each origin's gear and Standing. The older three keep their complication.
 
+## D-288 An open betrayal keeps its reason
+
+- **Status:** Assumed (ChatGPT's entry, taken in MF21.S4; the plan is approved in D-309).
+- **Decision:** the narrator reads a person's last three deeds. A betrayal that is not made right stays in their line with its reason after newer deeds have pushed it out. Saves, trust and the page don't change.
+- **Left out:** the rest of ChatGPT's entry (its audit script and replayed encounters), which nothing runs (2F12).
+
 ## D-291 Story notes stay with the save
 
 - **Status:** Assumed (from ChatGPT's branch, changed by MF21.S1b, D-309; that notes persist is the owner's word, 2027-01-01).
@@ -2841,6 +2847,13 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Changed from ChatGPT's entry:** there, notes never left the machine, and only the last three from five turns were read. The `saves` branch is public on GitHub, and a run kept there takes its notes along, as it does the player's moves. The form told the owner so and asked them to say if notes should stay off it; they approved and said nothing of it, so this stays (round `mockup-approval-story-notes-1`).
 - **Approved** (owner, 2027-01-01, same round): the list of earlier notes as drawn in `mockups/story-notes.html`. It stands under the box for a new note, the newest first, and a tap stops a note or follows it again and takes no turn. Built as MF21.S1c (D-309 "S1c as built").
 - **Notes from ChatGPT's version** (its file `<save>.story-notes.db`, table `feedback`) fit row by row: timeline, turn, text, in `rowid` order. MF21.S7 brings them over.
+
+## D-293 On the affinity rules the rival has two affinities
+
+- **Status:** Assumed (ChatGPT's entry, built in MF21.S4; the plan is approved in D-309). Changes D-124 and D-170 for the affinity rules only.
+- **Decision:** a new affinity game gives the rival one of three pairs (Stone and Life, Wind and Growth, Iron and Light), rolled among those that share the fewest affinities with the character, in place of a class that such a game does not have. They may come along as the companion, by the same rules as anyone won over. On the class rules they keep their class and their own road.
+- **Changed from ChatGPT's entry:** its version read old saves anew, so they loaded differently. Here an older save loads as it was. The narrator is told the first pair that fits, and the next commit writes it down with an event (`rival_magic_set`). The live game gets the same pair as on ChatGPT's version.
+- **Why:** a class name in a classless game meant nothing, and the rival is the person the character knows longest.
 
 ## D-294 A scene cut off before its changes were recorded
 
@@ -2853,6 +2866,18 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
 - **Decision:** A hidden line copied word for word still fails E1. A sentence that shares five content words and three quarters of a hidden line's words is marked REVIEW, by turn and place only, never with its text. Transcripts cut such sentences, also after a later reveal. The game itself is untouched.
 - **Limit:** it can't see synonyms or hints, and it can mark harmless sentences.
+
+## D-296 The rival fights with their two affinities
+
+- **Status:** Assumed (ChatGPT's entry, built in MF21.S4; the plan is approved in D-309).
+- **Decision:** as the companion the rival fights by their pair, whatever style the narrator gives: one duty at a time, such as to block with Stone or to heal with Life. The pairs are data (`pairs` in `world/data/companions.yaml`), and nobody else can have one. A rival who was left behind or is gone is in no scene and no rumour. One who is along, or lives in the character's home, is in no rumour, and a scene of theirs comes up between the two instead of as an arrival.
+- **Why:** the two affinities should show in a fight, and a rumour must not put somebody elsewhere who stands beside the character.
+
+## D-297 Both affinities at once, for someone Trusted
+
+- **Status:** Assumed (ChatGPT's entry, built in MF21.S4; the plan is approved in D-309).
+- **Decision:** in a fight that began with the rival Trusted, the player can also order both duties at once, each at half strength (`combine`). It costs no move and no mana.
+- **Why:** trust opens a choice, not a plain boost: in the measured fights it is weaker than the best single duty, so it is for the turn that needs both.
 
 ## D-301 Remember how a promise ended
 
@@ -2913,6 +2938,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S3 assumed:** (a) The 85 % line is held where D-251 set it, at Level 1 against two elites. The strongest kits stand on it there in plain gear, so Level 1 opens no work at all. From Level 2 on some kits pass it in plain gear too, so there worked gear may lead plain gear by about as much as a crafter may (15 points, D-238). (b) A found piece has no more work on it than the character's Level allows.
 - **S3, old saves:** all 24 timelines on the `saves` branch load as before, also from their events alone. A copy of the live game (turn 39) loads here for the first time, with the same state as on ChatGPT's version. Its sheet differs in two ways: the words, and that a plain attack's number no longer counts Mana Blade's edge for spells (2F7). The live game still waits for S7.
 - **S3 left out:** D-268 to D-270, ChatGPT's further skill ideas (no slice takes them; S7 settles them with D-267, D-271 and D-280).
+- **S4 as built** (2027-01-01, `RULES_VERSION` 2026.12.248; tests in `tests/engine/test_rival_companion_d309.py`, those for F9 to F11 failed on ChatGPT's version): D-288, D-293, D-296 and D-297 above. F9: each pair names the older style whose stories fit it, so the rival gets a story of their own. F10: a week together and a move into the home are open while the rival is the companion, and a week also while they live there. F11: every order that strikes can draw a blow.
+- **S4 measured** (`docs/playtests/rival-companion-2027-01-01.md`, `scripts/companion_sim.py`): left alone, the three pairs win 2 to 6 fights in 100 more than fighting alone, the same as a blade or a shield or less. On ChatGPT's numbers two of them won 4 and 10 fewer, because they only blocked until told otherwise. So each now strikes unasked. Iron and Light strikes as a shield does, since with a blade's strike and a shield's hits it beat both. No kit's own fights change. Beside the rival fewer or as many kits pass the 85 % line as beside an older style.
+- **S4, old saves:** all 24 timelines on the `saves` branch load as before, also from their events alone. In the live game's save the rival's role reads as the old class until the first turn on `main` is saved; S7 checks that.
+- **S4 left out:** `scripts/companion_trials.py` (its fights are rows of `companion_sim.py` now), the page's jump to the companion's entry and list of promises to them (D-280, for S7), and the advice on early fights (D-283), which no slice takes yet: S7 settles it with the others.
 - **S6a, the veto list** (2027-01-01, docs only; round `questions-peoples-names-1`, answered the same day, below). It lists what S6 brings: the three peoples without a trait (F24), a custom and a trainable skill for each of the eight peoples (D-286), three backgrounds (D-287), the 13 pair names and "of Water" (F15), the three pictures (F22) and the Arcane gift's old words (2F11). Blank means it stays.
 - **S6a recommends** taking back three names that sound like another pair: Stormbinder (Binding), Echo Weaver (Echo Mage) and Veilweaver (Veil Dancer); and leaving the pictures out until their maker and licence are known, since nothing shows them. Everything else stays.
 - **S6a, the answers** (owner, 2027-01-01, same round): nothing on the veto list was vetoed, so the peoples, customs, trainable skills, backgrounds and the Arcane gift's old words come in as listed. Ten of the 13 pair names and "of Water" stay. Three change again, in the owner's words: Shadow with Conjuring "Call it like veil caller or something", so **Veil Caller**; Song with Conjuring "Maybe like echo caller or something like that", so **Echo Caller**; Storm with Arcane "Give .e a better name though than bottled storm mage", so **Storm Wizard**. The pictures: "Leave them out for now".

@@ -1388,7 +1388,7 @@ class FightMove(_Args):
         description="Only when the player calls on a rarer ability: which, and what it needs. It goes on top "
         "of the move, or with move rare when it is the whole move; the character's list says which.",
     )
-    order: Literal["strike", "cover", "tend", "back"] | None = Field(
+    order: Literal["strike", "cover", "tend", "back", "combine"] | None = Field(
         default=None,
         description="Only when the player tells their companion what to do; it lasts until changed.",
     )

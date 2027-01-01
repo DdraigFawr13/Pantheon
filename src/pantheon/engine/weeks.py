@@ -27,6 +27,7 @@ from pantheon.engine import (
     professions,
     quiet,
     rifts,
+    rival,
     tools,
     trust,
     wayback,
@@ -247,7 +248,7 @@ def _check_person(state: GameState, data: GameData, target: str, days: int, fund
     held = state.companion
     if held is not None and held.npc == person.id and held.search_until is not None:
         raise Rejected(f"{person.name} has been left behind; find them first")
-    if data.rival is not None and person.id == data.rival.id:
+    if rival.own_road(state, data, person.id):
         raise Rejected(f"{person.name} is the rival and walks their own road")
     if person.disposition == "hostile":
         raise Rejected(f"{person.name} is hostile")

@@ -4,13 +4,20 @@ and beside each style of person and each way of beast.
     uv run python scripts/companion_sim.py --runs 8 --jobs 4
 
 Every class and path loadout of `balance_sim.py` at Level 5 fights six groups of foes on seeds 1 to `--runs`.
-Nobody gives orders. The owner chose a near equal whose fights grow to match, so each style's win rates should
+Nobody gives orders, but for the rival's two affinities (D-297), whose every order has a row of its own, kept
+for the whole fight: no order may pass the top of the band, and what they do unasked stays in it. The owner
+chose a near equal whose fights grow to match, so each style's win rates should
 sit near fighting alone: `--check` fails when a style's mean over the six fights is below alone, or more than
 `BAND` points above it.
 
 In the rows "+ skills" a loadout that holds a skill or class trait for a companion uses it: the trait whenever
 it may be, and at most every second move on a skill. The other loadouts have nothing to use, so their fights
 count as they were. "Skills add" is the difference over the holders alone.
+
+    uv run python scripts/companion_sim.py --line --every 5 --runs 20 --jobs 4
+
+`--line` plays every Nth kit of `balance_kits.py` at Level 1 against two elites, where the line for too strong
+stands (D-251), alone and beside someone Trusted, and counts the kits past it.
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import balance_kits as kits
 import balance_sim as solo
 
 from pantheon.engine import ally_parts, companion
@@ -47,7 +55,13 @@ TRICKS = ("sure_bite", "tough", "quick")  # The three that help most in a fight.
 TRICKED = tuple(f"{way}, tricks" for way in WAYS)
 SKILLED = tuple(f"{who} + skills" for who in (*PEOPLE, *TRICKED))
 REWARDS = ("blade, trusted", "blade, trusted, bonded")  # Rewards, so they have no bar.
-EVERYONE = (ALONE, *PEOPLE, *REWARDS, *WAYS, *TRICKED)
+PAIRS = ("stone_life", "wind_growth", "iron_light")  # Each as it fights unasked.
+ORDERED = (  # And told one thing for the whole fight.
+    *("stone_life, cover", "stone_life, tend", "stone_life, trusted, combine"),
+    *("wind_growth, tend", "wind_growth, trusted, combine"),
+    *("iron_light, cover", "iron_light, trusted, combine"),
+)
+EVERYONE = (ALONE, *PEOPLE, *REWARDS, *PAIRS, *ORDERED, *WAYS, *TRICKED)
 WHO = (*EVERYONE, *SKILLED)
 BAND = 15
 MOVES = {"bolt": "attack", "strike": "attack", "ward": "guard", "guard": "guard", "wall": "guard"}
@@ -119,9 +133,11 @@ def _call_on_trait(sim: Simulation) -> None:
 
 
 def fight(
-    sim: Simulation, foes: list[tuple[str, int]], stat: str, skills: bool = False
+    sim: Simulation, foes: list[tuple[str, int]], stat: str, skills: bool = False, order: str = ""
 ) -> tuple[bool, int, float, bool]:
     solo._start(sim, solo._foes(sim, [{"threat": t, "gap": g} for t, g in foes]))
+    if order:
+        companion.order(sim, order)
     count, helped = 0, False
     while sim.state.fight is not None and not sim.state.downed and count < solo.EXCHANGE_CAP:
         moves = solo.choose_move(sim, stat, POLICY)
@@ -134,6 +150,10 @@ def fight(
     won = any(t == "fight_ended" and p["result"] == "victory" for t, p in sim.events)
     fell = any(t == "companion_hurt" for t, _ in sim.events)
     return won, count, 100 * max(sim.state.hp, 0) / sim.state.max_hp, fell
+
+
+def order_of(who: str) -> str:
+    return who.split(", ")[-1] if who in ORDERED else ""
 
 
 def plain_of(who: str) -> str:
@@ -154,7 +174,7 @@ def run_loadout(work: tuple[Rules, solo.Loadout, int, tuple[str, ...]]) -> list[
                     plain = next(r for r in rows[::-1] if r[:2] == (plain_of(who), name))
                     rows.append((who, *plain[1:]))
                     continue
-                result = fight(_fresh(built, who), foes, cls.primary, who in SKILLED)
+                result = fight(_fresh(built, who), foes, cls.primary, who in SKILLED, order_of(who))
                 rows.append((who, name, *result, holder))
     return rows
 
@@ -194,12 +214,52 @@ def render(rows: list[Row]) -> str:
 
 
 def problems(rows: list[Row]) -> list[str]:
-    barred = _shown(rows, (*PEOPLE, *WAYS, *TRICKED, *SKILLED))
-    return [
+    barred = _shown(rows, (*PEOPLE, *PAIRS, *WAYS, *TRICKED, *SKILLED))
+    too_strong = [
+        f"{who}: {gap(rows, who):+.1f} points from alone, over {BAND}"
+        for who in _shown(rows, ORDERED)
+        if gap(rows, who) > BAND
+    ]
+    return too_strong + [
         f"{who}: {gap(rows, who):+.1f} points from alone, outside 0 to {BAND}"
         for who in barred
         if not 0 <= gap(rows, who) <= BAND
     ]
+
+
+LINED = (ALONE, *PEOPLE, *PAIRS, *(f"{pair}, trusted, combine" for pair in PAIRS))
+
+
+def line_wins(work: tuple[Rules, int, str, int]) -> float:
+    """The share of its fights against two elites that one kit wins beside `who`, over seeds 1 to `runs`."""
+    rules, n, who, runs = work
+    kit = kits.KITS[n]
+    plain = kits._policy(kit)
+
+    def policy(sim: Simulation, stat: str, mode: str) -> list[dict[str, object]]:
+        ally = sim.state.fight.ally if sim.state.fight is not None else None
+        if ally is not None and ally.hits_left and order_of(who):
+            companion.order(sim, order_of(who))
+        return plain(sim, stat, mode)
+
+    won = []
+    with kits._apart(kit):
+        for seed in range(1, runs + 1):
+            beside = who if who == ALONE or "trusted" in who else f"{who}, trusted"
+            sim = _fresh(kits.build(rules, kit, seed, 1), beside)
+            won.append(solo.fight_once(sim, kits.PAIR, kit.stat, policy)["win"])
+    return statistics.fmean(won)
+
+
+def line(rules: Rules, runs: int, every: int, jobs: int) -> str:
+    out = []
+    with ProcessPoolExecutor(jobs) as pool:
+        for who in LINED:
+            work = [(rules, n, who, runs) for n in range(0, len(kits.KITS), every)]
+            won = list(pool.map(line_wins, work, chunksize=4))
+            over = sum(w > kits.MOST_PAIR for w in won)
+            out.append(f"{who}: mean {statistics.fmean(won):.1%}, {over} of {len(won)} kits over the line")
+    return "\n".join(out)
 
 
 def main() -> int:
@@ -209,8 +269,12 @@ def main() -> int:
     parser.add_argument("--every", type=int, default=1, help="only every Nth loadout, for a quick look")
     parser.add_argument("--who", action="append", choices=WHO, help="only these rows, and alone")
     parser.add_argument("--check", action="store_true", help="exit 1 when a style leaves the band")
+    parser.add_argument("--line", action="store_true", help="the kits against two elites at Level 1 instead")
     args = parser.parse_args()
     rules = solo.load_rules()
+    if args.line:
+        print(line(rules, args.runs, args.every, args.jobs))
+        return 0
     wanted = {ALONE, *(args.who or WHO)}
     chosen = tuple(w for w in WHO if w in wanted | {plain_of(w) for w in wanted})
     work = [(rules, loadout, args.runs, chosen) for loadout in solo.loadouts_for(rules.data)[:: args.every]]

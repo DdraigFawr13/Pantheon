@@ -48,7 +48,10 @@ def tale_of(data: GameData, person: Npc) -> Tale | None:
 def _deal(sim: Simulation, person: Npc, style: str) -> CompanionStory | None:
     """A story nobody in this run was dealt: one that fits how they fight and most of what they value."""
     dealt = {n.story.id for n in sim.state.npcs if n.story is not None}
-    free = [s for s in sim.rules.data.companion_stories if s.id not in dealt and style in s.styles]
+    rules = sim.rules.data.companions
+    pair = rules.pairs.get(style) if rules is not None else None
+    fits = pair.stories_as if pair is not None else style
+    free = [s for s in sim.rules.data.companion_stories if s.id not in dealt and fits in s.styles]
     if not free:
         return None
 

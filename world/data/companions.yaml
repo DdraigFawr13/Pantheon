@@ -62,6 +62,44 @@ styles:
       tend: {hit: 50, draw: 20, heal: 12, button: Tend me, next: "tends your wounds and strikes when they can"}
       strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
       back: {button: Stay back, next: "stays back, out of reach"}
+# The rival's two affinities, when they come along on the affinity rules (D-293, D-296, D-297; numbers D-309
+# "S4 as built"). One duty at a time; `combine` is both at once, each at half, and only for someone Trusted as the
+# fight begins. Every strike carries a blade's or a shield's risk. stories_as: whose own stories fit them.
+pairs:
+  stone_life:
+    affinities: [stone, life]
+    stories_as: mender
+    label: Stone and Life
+    fights: blocks with Stone or heals you with Life, one at a time
+    hits: 3
+    acts:
+      strike: {hit: 65, draw: 30, button: Strike, next: "strikes the foe you aim at"}
+      cover: {draw: 60, button: "Stone: cover me", next: "covers you with a stone shield, and may take blows meant for you"}
+      tend: {draw: 20, heal: 12, button: "Life: tend me", next: "heals you, and does not strike"}
+      combine: {draw: 30, heal: 6, trusted: true, button: Both, next: "covers you half as well and heals you half as much"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+  wind_growth:
+    affinities: [wind, growth]
+    stories_as: blade
+    label: Wind and Growth
+    fights: strikes with Wind or heals you with Growth, one at a time
+    hits: 3
+    acts:
+      strike: {hit: 80, draw: 35, button: "Wind: strike", next: "drives a gust at the foe you aim at"}
+      tend: {draw: 20, heal: 12, button: "Growth: tend me", next: "binds your wounds with living fibres, and does not strike"}
+      combine: {hit: 40, draw: 30, heal: 6, trusted: true, button: Both, next: "strikes half as surely and heals you half as much"}
+      back: {button: Stay back, next: "stays back, out of reach"}
+  iron_light:
+    affinities: [iron, light]
+    stories_as: shield
+    label: Iron and Light
+    fights: blocks with Iron or strikes with Light, one at a time
+    hits: 6
+    acts:
+      strike: {hit: 65, draw: 30, button: "Light: strike", next: "throws a flash at the foe you aim at"}
+      cover: {draw: 60, button: "Iron: cover me", next: "covers you with an iron guard, and may take blows meant for you"}
+      combine: {hit: 32, draw: 30, trusted: true, button: Both, next: "covers you half as well and strikes half as surely"}
+      back: {button: Stay back, next: "stays back, out of reach"}
 # Beasts (MF.S6c, D-181): one animal bonded to the character, in the companion's one place. A way is a style
 # without a mender; a trick is one thing the player picks for the beast as the character levels.
 ways:
