@@ -151,7 +151,8 @@ def create_character(sim: Simulation, choices: CharacterChoices) -> None:
         item = data.item_of(item_id)
         if item is not None and item.equippable and item.kind not in sim.state.equipped:
             sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
-    threads = [debt_hook(choices.debt), f"Complication: {origin.complication}", *([SIGN] if fated else [])]
+    trouble = [f"Complication: {origin.complication}"] if origin.complication else []  # Or a memory (D-287).
+    threads = [debt_hook(choices.debt), *trouble, *([SIGN] if fated else [])]
     for description in threads:
         sim.emit(
             "hook_registered",

@@ -7,7 +7,8 @@ the chapter summaries and any released secret, then asks for the terms this turn
 
 Each public lore file's opening, the text before its first `##` heading, is always sent (the core digest).
 A section's table of places is sent in part: what lies near, and what is named now. So a new place in canon
-takes no room from other lore.
+takes no room from other lore. So are the lists with a line for each people (D-309): the character's own, and
+those named now.
 Nothing secret or sealed is indexed unless the engine has released it (NAR-02).
 """
 
@@ -27,6 +28,7 @@ from pantheon.world.loader import World
 LORE_CAP = 4_000  # Estimated tokens for the whole layer, the core digest included (D-086 Builder notes).
 PLACES_NEAR = 10  # Rows of one region's places sent unasked, first in canon first; others wait to be named.
 _MORE_PLACES = "(Canon has more places; these are the ones near or named now.)"
+_MORE_PEOPLES = "(Canon has more peoples; these are the character's own and those named now.)"
 # Sent whole in the cached system block (layer 2) or at the opening, so never indexed again here.
 _NOT_INDEXED = ("overview", "power_tiers", "pantheon", "protagonist_seed")
 _STATIC = "section"
@@ -192,6 +194,12 @@ def _row_name(line: str) -> str:
     return line.split("|")[1].strip(" *") if line.startswith("|") else ""
 
 
+def _line_name(line: str) -> str:
+    """The bold name that a list's line starts with ("- **Riftborn** have", "- **Riftborn:** You")."""
+    found = re.match(r"- \*\*([^*]+?):?\*\*", line)
+    return found.group(1) if found else ""
+
+
 class LoreIndex:
     """The in-memory FTS5 index over public lore, rebuilt from `world/` once per process."""
 
@@ -289,6 +297,25 @@ class LoreIndex:
         kept = [ln for ln in lines if (name := _row_name(ln)) not in every or name in now]
         return "\n".join([*kept, "", _MORE_PLACES]) if len(kept) < len(lines) else body
 
+    def peoples_now(self, state: GameState, said: str) -> set[str]:
+        """The peoples worth a line this turn: the character's own, and each `said` or an open hook names."""
+        data = self.world.data
+        text = "\n".join([said, *(h.description for h in state.hooks if not h.resolved)])
+        peoples = data.peoples if data is not None else ()
+        return {
+            p.name
+            for p in peoples
+            if p.id == state.people or _contains(text, p.name) or _contains(text, p.name.removesuffix("s"))
+        }
+
+    def _only_peoples(self, body: str, now: set[str]) -> str:
+        """The section without the lines of peoples that are not in `now`."""
+        data = self.world.data
+        every = {p.name for p in data.peoples} if data is not None else set()
+        lines = body.split("\n")
+        kept = [ln for ln in lines if (name := _line_name(ln)) not in every or name in now]
+        return "\n".join([*kept, "", _MORE_PEOPLES]) if len(kept) < len(lines) else body
+
     def _dynamic_rows(
         self, state: GameState, summaries: list[Summary], skip: str
     ) -> list[tuple[str, str, str, str, str]]:
@@ -364,11 +391,12 @@ class LoreIndex:
         terms = self.terms(state, player_input, last_scene)
         rows += [r for r in self._search(terms) if not (r[0] == "secret" and r[1] in pinned)]
         now = self.places_now(state, f"{player_input}\n{last_scene}")
+        peoples = self.peoples_now(state, f"{player_input}\n{last_scene}")
         texts = {s.text for s in summaries}
         told = {t for t in texts if t in skip} | {body for kind, _, _, body in rows if kind == "chapter"}
         for kind, ref, heading, body in rows:
             if kind == _STATIC:
-                body = self._only_places(body, now)
+                body = self._only_peoples(self._only_places(body, now), peoples)
             if kind in ("person", "place"):  # The search read all of it; what is told already stays out.
                 body = "\n".join(ln for ln in body.split("\n") if ln not in told)
             text = self._render(kind, ref, heading, body)

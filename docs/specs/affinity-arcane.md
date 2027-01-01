@@ -102,4 +102,6 @@ Prototype and generators for this file and the form: `pantheon-plan/tools/arcane
 
 ## Mix names (for S0, which holds all 180; approved with the rest)
 
+Some of these changed on 2027-01-01 (D-309 "S6a, the answers"); the names in use are in `world/data/affinities/`.
+
 Flame: Fireworks Mage, Frost: Winter Wizard, Water: Wishing Well Mage, Storm: Bottled Storm Mage, Wind: Flying Carpet Mage, Stone: Stone Circle Mage, Iron: Wizard Knight, Growth: Fairy Ring Mage, Beast: Griffin, Light: Lighthouse Mage, Shadow: Warlock, Life: Unicorn, Death: Lich, Mind: Library Sage, Song: Choirmaster, Binding: Rune Binder, Space: Stargazer, Blood: Blood Sorcerer, Spirit: Tarot Mage, Force: Battle Mage, Poison: Cauldron Mage. Alone: Arcane Mage. As a further affinity: "of Wonders". Sand, Illusion and Time name their pair with Arcane in their own forms, and Conjuring and Summoning may do the same.

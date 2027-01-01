@@ -45,4 +45,4 @@ trios:
   - [[life, death, spirit], Rebirth Mage]
   - [[death, binding, spirit], Soul Collector]
 # What a further affinity adds to a name: "Fog Mage of Embers", "Fog Mage of Embers and Dawn".
-adds: {flame: Embers, frost: Frost, tide: Rivers, storm: Thunder, wind: Wind, stone: Stone, iron: Iron, growth: Thorns, beast: Fangs, light: Dawn, shadow: Night, life: Mercy, death: Bones, mind: Dreams, song: Song, binding: Chains, space: Stars, blood: Blood, spirit: Ghosts}
+adds: {flame: Embers, frost: Frost, tide: Water, storm: Thunder, wind: Wind, stone: Stone, iron: Iron, growth: Thorns, beast: Fangs, light: Dawn, shadow: Night, life: Mercy, death: Bones, mind: Dreams, song: Song, binding: Chains, space: Stars, blood: Blood, spirit: Ghosts}

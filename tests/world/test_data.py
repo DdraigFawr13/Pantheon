@@ -30,7 +30,7 @@ def test_data_tables_load(world: World) -> None:
     assert len(set(data.affinities.basic) - later) == 15
     assert len(set(data.affinities.rare) - later) + data.affinities.sealed_rare_slots == 5
     assert len(data.classes) == 25  # D-042
-    assert len(data.peoples) == 5
+    assert len(data.peoples) == 8  # D-285
     assert len(data.professions.all()) == 15
 
 

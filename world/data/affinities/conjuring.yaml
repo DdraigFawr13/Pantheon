@@ -10,25 +10,25 @@ mixes:   # With each affinity before it.
   frost: Ice Sculptor
   tide: Shipwright
   storm: Thunder Smith
-  wind: Windmill Mage
+  wind: Gale Sculptor
   stone: Castle Builder
   iron: Arsenal Knight
   growth: Carpenter
   beast: Weaverbird
-  light: Lantern Maker
-  shadow: Cloak Maker
-  life: Toy Maker
-  death: Coffin Maker
+  light: Lightweaver
+  shadow: Veil Caller
+  life: Lifeshaper
+  death: Gravewright
   mind: Inventor
-  song: Music Box Mage
+  song: Echo Caller
   binding: Tapestry Mage
   space: Bridge Builder
   blood: Red Blade Mage
   spirit: Shrine Builder
   force: Siege Engineer
-  arcane: Wand Maker
-  poison: Poisoned Dagger Mage
-  sand: Sandcastle Mage
+  arcane: Spellwright
+  poison: Venomsmith
+  sand: Dune Architect
   illusion: Counterfeiter
 stat: intellect
 about: "Things made out of nothing. Let swords, shields and nets stand beside you, or make a new weapon for each attack."

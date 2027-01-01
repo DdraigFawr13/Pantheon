@@ -41,6 +41,7 @@ from pantheon.engine import (
     own_paths,
     own_talents,
     past,
+    people_skill,
     pointers,
     professions,
     rare_finds,
@@ -213,6 +214,7 @@ def _speciality_view(state: GameState, data: GameData | None) -> dict[str, Any]:
     return {
         k: {"rank": rank, **({"category": found[k].category} if k in found else {})}
         for k, rank in state.specialities.items()
+        if data is None or not people_skill.is_it(state, data, k)
     }
 
 
@@ -333,13 +335,17 @@ def _weave_view(state: GameState, data: GameData) -> dict[str, Any]:
 
 def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]:
     """The curated sheet the narrator sees (D-022): no roll logs and nothing gated."""
+    people = next((p for p in data.peoples if p.id == state.people), None) if data else None
+    memory = next((o.memory for o in data.origins.origins if o.id == state.origin), None) if data else None
     return {
         "date": date_of(state.day).view(),
         "hour": story_loop.hour(state, data),  # In words; a new date starts at dawn (D-223).
         "day_count": state.day,  # Days since play began: what a hook's `due` reads as `day` (M4.S1).
         "name": state.name,
         "people": state.people,
+        **({"custom_of_their_people": people.custom} if people else {}),
         "origin": state.origin,
+        **({"past_experience": memory.experience} if memory else {}),
         "age": state.age,
         "flaw": state.flaw,
         "tier": state.tier,
@@ -374,7 +380,8 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"grown_talents": more} if data and (more := talent_ways.told(state, data)) else {}),  # D-257.
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
-        **({"specialities": _speciality_view(state, data)} if state.specialities else {}),
+        **({"specialities": held} if (held := _speciality_view(state, data)) else {}),
+        **(people_skill.told(state, data) if data else {}),
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),
         **(_talent_view(state, data) if data else {}),

@@ -102,6 +102,23 @@ def test_mem03_a_far_place_is_listed_only_when_named() -> None:
     assert {"Sorrowfield", "The Black Orchard"} <= region
 
 
+def test_mem03_a_people_is_told_of_only_when_named_or_the_characters_own() -> None:
+    """D-309: eight peoples with a look, a custom and a rite each would push other lore out."""
+    state = GameState(place="cinder_ford", people="kilnborn")
+    told = INDEX.retrieve(state, [], "I ask the Stonekin smith about her customs.")
+    for start in ("- **Stonekin** have", "- **Kilnborn** have"):
+        assert start.replace(" have", "") in told
+    assert "Count the beads" in told and "clay token" in told
+    assert "- **Duskkin**" not in told and "stall lamp" not in told
+    assert "| **Duskkin** |" in told  # The table still lists all eight.
+    assert told.count("Canon has more peoples") == 3  # Looks, customs and rites.
+    human = INDEX.retrieve(state, [], "Is he a human or a Duskkin?")
+    assert "upturned bucket" in human and "stall lamp" in human
+    hook = Hook(id=1, turn=1, description="A Galecrest guide waits.", due_condition="soon")
+    asked = GameState(place="cinder_ford", people="kilnborn", hooks=[hook])
+    assert "white strip" in INDEX.retrieve(asked, [], "I sit down.")
+
+
 def test_mem03_the_list_says_that_there_are_more_places() -> None:
     found = INDEX.retrieve(GameState(place="cinder_ford"), [], "I sit down.")
     assert found.count("Canon has more places") == 1
