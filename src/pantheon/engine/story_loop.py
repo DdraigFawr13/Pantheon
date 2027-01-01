@@ -385,9 +385,14 @@ def lines(state: GameState, arc: Arc) -> list[str]:
     if not loop.running:  # Went in with the scene that is being told.
         return [f"  The character is in {tale.rift.name} now."]
     last = loop.n >= loop.last_pass(tale.passes)
-    left = (
-        f"{loop.left} scenes of it are left, this one counted" if loop.left > 1 else "this scene is its last"
-    )
+    fighting = state.fight is not None  # A turn with a fight is not counted (`_count`).
+    if fighting:
+        still = "scenes of it are" if loop.left > 1 else "scene of it is"
+        left = f"the fight holds the hours still, and {loop.left} {still} left after it"
+    elif loop.left > 1:
+        left = f"{loop.left} scenes of it are left, this one counted"
+    else:
+        left = "this scene is its last"
     told = [
         f"  In there the same hours come again and again. This is time {loop.n}; {left}, and it is "
         f"{tale.hours[tale.turns - loop.left]}. The count is for you alone.",
@@ -410,7 +415,9 @@ def lines(state: GameState, arc: Arc) -> list[str]:
         )
     elif last:
         told.append("  This is the last time, and the player knows it.")
-    if loop.left == LAST_STRETCH:
+    if fighting:
+        told.append("  Nothing in there ends or begins again while the fight runs.")
+    elif loop.left == LAST_STRETCH:
         told.append("  The evening comes in this scene. Stop where the player must act.")
     elif loop.left == 1:
         ends = "it is over" if last else "it is over, and the hours begin again"

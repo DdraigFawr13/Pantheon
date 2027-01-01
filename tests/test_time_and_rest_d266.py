@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from pantheon.engine import pointers, rifts, told_time
+from pantheon.engine.combat import downed_exchange
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
@@ -14,6 +15,8 @@ from pantheon.llm.client import LLMReply
 from pantheon.llm.mock import MockClient
 from pantheon.narrator.assemble import due_lines, latest_rest
 from pantheon.narrator.loop import take_turn
+from tests import test_strange_rift_d264 as strange
+from tests.engine.test_combat import COMBAT, downed, fighting
 from tests.engine.test_lessons_d214 import WORLD, begun
 from tests.narrator.test_loop import NONE, PROSE, RULES, sworn_state
 from tests.narrator.test_loop import WORLD as NARRATED
@@ -55,6 +58,10 @@ def inside() -> Simulation:
         ("“Two o\u2019clock, less ten minutes,” said Pell.", "Two o\u2019clock"),
         ("It was nearly noon when they came up. The rain had stopped.", "nearly noon"),
         ("The bell struck midnight.", "struck midnight"),
+        ("“Six in the morning. Millrace, first floor. Water to the knee,” she read.", "Six in the morning"),
+        ("“Two in the afternoon,” she said. “You woke by yourself.”", "Two in the afternoon"),
+        ("The clock on the boards showed four in the early morning.", "four in the early morning"),
+        ("It was eleven at night, and nobody was about.", "eleven at night"),
         ("It was one o'clock. Later it was half past two.", "half past two"),
     ],
 )
@@ -69,6 +76,11 @@ def test_d266_an_hour_the_scene_names_is_found(scene: str, found: str) -> None:
         "He'll not see Brannock before noon.",
         "“He signed it at ten o'clock yesterday.”",
         "“Come at six o'clock tomorrow.”",
+        "“We came down yesterday, at about six in the morning.”",
+        "He'll go at six in the morning.",
+        "Every evening at five in the evening they change the guard.",
+        "It's a four o'clock start, but it's warm.",
+        "She worked that day and the two after it, from four in the morning.",
         "He came five past the gate, and ten past the mill.",
         "",
     ],
@@ -127,6 +139,39 @@ def test_d266_no_hour_is_taken_through_a_rifts_door() -> None:
     do(sim, "enter_rift", rift="sunken_stair")
     told_time.settle(sim, RECEIPT)
     assert sim.state.hour_told is None
+
+
+def test_nar08_after_a_reckoning_the_narrator_hears_the_hour_and_that_it_did_not_move() -> None:
+    sim = fighting()
+    sim.emit("time_advanced", {"minutes": 11 * 60, "span": "hours", "reason": "the road"})
+    downed(sim)
+    for _ in range(COMBAT.last_breath_marks):
+        summary = downed_exchange(sim)["summary"]
+    assert (
+        "`hour` is still about five in the afternoon" in summary
+        and "how long the character was gone" in summary
+    )
+    told_time.settle(sim, "She came back lying on stone.")
+    [line] = told_time.lines(sim.state)
+    assert "woke again when the sheet's `hour` was about five in the afternoon" in line
+    sim.emit("time_advanced", {"minutes": 120, "span": "hours", "reason": "the waking"})
+    assert "about two hours has passed" in told_time.lines(sim.state)[0]
+    told_time.settle(sim, "“Seven in the evening,” said Maud.")
+    [line] = told_time.lines(sim.state)
+    assert "Seven in the evening" in line and "woke" not in line
+    assert replay([("reckoning", {"count": 1})], GameState(minutes=5)).woke_at == 5
+
+
+def test_d264_a_storys_last_scene_waits_for_the_fight() -> None:
+    sim = strange.scenes(strange.inside(), 5)
+    assert strange.count(sim)[1] == 1 and "after this scene it is over" in strange.told(sim)
+    assert strange.fight(sim, strange.person("Test Baker")) == ""
+    brief = strange.told(sim)
+    assert "after this scene" not in brief and "this scene is its last" not in brief
+    assert "1 scene of it is left after it" in brief and "while the fight runs" in brief
+    strange.win(sim, "Test Baker")
+    sim = strange.turn(sim)
+    assert strange.count(sim)[1] == 1 and "after this scene it is over" in strange.told(sim)
 
 
 # A night that gives no rest ---------------------------------------------------------------------------------

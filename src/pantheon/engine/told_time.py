@@ -18,8 +18,9 @@ _NUMBER = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
 _PART = r"half|(?:a )?quarter|five|ten|twenty(?:[- ]five)?"
 # Noon and midnight name an hour only where it has come: "the noon boat" and "before noon" name none.
 _HOUR = re.compile(
-    rf"\b(?:(?:{_NUMBER}) o[\u2019']clock|(?:{_PART})(?: minutes)? (?:past|to) (?:{_NUMBER}|noon|midnight)"
-    r"|(?:it was|was|just|past|nearly|almost|struck|rang) (?:noon|midnight))\b",
+    rf"(?<!from )\b(?:(?:{_NUMBER}) o[\u2019']clock|(?:{_PART})(?: minutes)? (?:past|to) (?:{_NUMBER}|noon|midnight)"
+    rf"|(?:{_NUMBER}) (?:in the (?:early |late )?(?:morning|afternoon|evening)|at night)"
+    r"|(?:it was|was|just|past|nearly|almost|struck|rang) (?:noon|midnight))\b(?! (?:start|boat|ferry|shift))",
     re.IGNORECASE,
 )
 # A sentence about another day, or about what is still to come, is no hour of this scene.
@@ -27,6 +28,11 @@ _OTHER = re.compile(
     r"\b(?:yesterday|tomorrow|tonight|last (?:night|week)|ago|next|every|each|until|till|before|by|will)\b"
     r"|[\u2019']ll\b",
     re.IGNORECASE,
+)
+WAKING = (
+    "Let the player hear how long the character was gone and what hour it is now. The sheet's `hour` does "
+    "not move by itself when somebody dies, so record what passed with advance_time. The hours inside a "
+    "rift's own story are not the sheet's."
 )
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
 _DAYS = ("today", "yesterday", *(f"{n} days ago" for n in _NUMBER.split("|")[1:]))
@@ -83,6 +89,11 @@ def lines(state: GameState) -> list[str]:
             f"{_since(state.minutes - told.minutes)} has passed. The story never goes back: an hour named in "
             "this scene is later than that one. If the sheet's `hour` is behind what was told, the told one "
             "holds, and advance_time in the scribe step brings the sheet up to it."
+        )
+    if state.woke_at is not None and state.fight is None and state.woke_at // MINUTES_PER_DAY == state.day:
+        found.append(
+            f"The character died and woke again when the sheet's `hour` was {hour_of(state.woke_at)}. Since "
+            f"then {_since(state.minutes - state.woke_at)} has passed. {WAKING}"
         )
     came = [(c.name, state.day - c.day) for c in state.reached if state.day - c.day < len(_DAYS)]
     if any(days for _, days in came):

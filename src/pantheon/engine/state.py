@@ -1600,6 +1600,7 @@ class GameState(BaseModel):
     pointed: list[str] = Field(default_factory=list)  # What the Ledger pointed at (`pointers.py`, D-266).
     teachers_unsaid: int = 0  # Scenes in a town where nobody spoke of its teachers yet (D-266).
     hour_told: HourTold | None = None  # Absent from older saves (D-266).
+    woke_at: int | None = None  # The calendar at the last Reckoning, until a scene tells an hour (D-266).
     reached: list[Reached] = Field(default_factory=list)  # The last places reached, oldest first (D-266).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
@@ -3172,6 +3173,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                     state.been.append(state.place)
             state.wounds = state.mana_spent = state.stamina_spent = state.last_breath = 0
             state.downed = False
+            state.woke_at = state.minutes
         case "died":
             state.dead = True
         case "xp_lost":
@@ -3751,6 +3753,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "pointed_out":
             state.pointed.append(payload["item"])
         case "hour_told":
+            state.woke_at = None
             state.hour_told = HourTold(
                 said=payload["said"], minutes=payload["minutes"], in_pass=payload.get("pass", "")
             )
