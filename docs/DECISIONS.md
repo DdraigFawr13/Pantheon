@@ -2867,3 +2867,20 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S2 assumed:** (a) No mock-up: the Compass, the pools and the chapters look as the owner has them on ChatGPT's page. (b) The Compass is on claude.ai's page too; the chapters are on the Cloud page only. (c) The secret is in the page's link, after `#key=`, and is kept on the device. (d) `session tap` ends with exit code 3, no longer 1, when a message is the narrator's to answer.
 - **S2 left out:** the connector bridge `chatgpt_table.py` (D-267), the filter of the skill list (D-271), the Journal's commitments and the Week review (D-280). No slice takes them yet; S7 must settle them, since the live page has them.
 - **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).
+
+## D-310 The full test run is about 12 % shorter
+
+- **Status:** Assumed (2027-01-01; upkeep the coordinator asked for after runs of 113 to 135 s). No rule, number or screen changes, so RULES_VERSION stays. The budget stays 90 s (D-219), and no test was removed or skipped.
+- **Decision:** (1) `tests/conftest.py` keeps the rerolled Talents of a new character (`rerolls.talent_hands`): every page step before the opening dealt the same hands again, about a tenth of all the work. (2) A deal of unique Talents (`engine/unique/parts.py`) keeps the pairs of parts and what works with the character's skills between two deals, which the real page gains from too. (3) The processes of `-n auto` share the starts they play (`tests/test_session.py`). (4) On Python 3.14 the `uncounted` fixture counts the test like any other: coverage.py hears of each line once there, and every stop and start made it hear of all lines again. So the lines of simulated fights count towards the 90 % gate. (5) A test's save does not wait for the disk. (6) A character asked for once is not copied. (7) Three tests of planted faults in the skill lab skip most of a search that comes after the fault they look for; the fault that needs the search keeps all of it.
+- **Measured** (one cloud container, 4 cores, Python 3.14, with coverage, old and new in turn, two runs each, before MF21.S2 came in):
+
+  | | before (10,332 tests) | after (10,336 tests) |
+  |---|---|---|
+  | time | 114, 119 s | 101, 104 s |
+  | mean | 116.1 s | 102.2 s |
+  | processor time (user), mean | 399 s | 358 s |
+
+  Coverage 95.9 % before, 96.3 % after, by (4). **The 90 s are not met in this container.** Its speed changes by up to 40 % within a minute, and an early single pair showed the new code as the slower one, so only runs in turn count. **Estimate:** the container that took 84.3 s alone (MF20.S7) would take about 74 s.
+- **Checked against the old code:** 1,200 new characters with their rerolls and 300 long runs of deals, 9,600 deals in all: identical. Each of 10 planted bugs in the new shortcuts fails a test in `tests/test_test_speed_d241.py`.
+- **What is left:** the coverage total takes 5 to 6 s at the end, in one process; sharing it out would lean on private parts of coverage.py. Starting up takes about 9 s. The container puts a guard in front of `git`, which makes a read 28 ms where a plain command takes 6; the save script's tests pay for that here and not on GitHub. The rest is spread thin. GitHub's two halves are even (84 and 86 s on average over 12 runs before this), so no file moved.
+- **Tried and left out:** leaving the kit fights out before they are collected (there are only 93; no gain).

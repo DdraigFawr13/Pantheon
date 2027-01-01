@@ -1,11 +1,14 @@
 """Shared test setup: pinned Hypothesis profile, one loaded world, cached world loads."""
 
+import contextlib
 import gc
 import io
 import json
 import os
 import pickle
-from collections.abc import Callable, Iterator
+import sqlite3
+import sys
+from collections.abc import Callable, Collection, Iterator
 from functools import cache
 from operator import is_
 from pathlib import Path
@@ -40,12 +43,26 @@ def _read_yaml(text: str) -> Any:
 _REAL_READ = yamlio.read_yaml
 yamlio.read_yaml = _read_yaml  # Before any module takes it by name below, so that none can be missed.
 
-from pantheon.engine import foe_hp  # noqa: E402
+from pantheon.engine import foe_hp, rerolls  # noqa: E402
 from pantheon.engine.state import Foe, GameState  # noqa: E402
 from pantheon.ui.cli import remake, start_picks  # noqa: E402
 from pantheon.world import loader  # noqa: E402
 from pantheon.world.loader import World  # noqa: E402
 from pantheon.world.schemas import GameData  # noqa: E402
+
+_REAL_CONNECT = sqlite3.connect
+
+
+def _connect(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+    """A save that does not wait for the disk at each commit, which only a power cut could tell apart: each
+    one waited about 1 ms (2027-01-01)."""
+    conn = _REAL_CONNECT(*args, **kwargs)
+    with contextlib.suppress(sqlite3.DatabaseError):  # A broken file fails where the game first reads it.
+        conn.execute("PRAGMA synchronous=OFF")
+    return conn
+
+
+sqlite3.connect = _connect  # type: ignore[assignment]
 
 settings.register_profile("pantheon", derandomize=True, deadline=None, database=None)
 settings.load_profile("pantheon")
@@ -97,8 +114,13 @@ def even_hits(monkeypatch: pytest.MonkeyPatch) -> None:
 def uncounted() -> Iterator[None]:
     """Run the test in full without counting the lines it runs, for simulated fights (D-204).
 
-    Counting made each fight about three times slower on Python 3.13. A loop, as pytest-cov's own
-    `no_cover` stops one recorder, and there may be two, one on top of the other: the lower then goes on."""
+    Counting made each fight about three times slower on Python 3.13. From 3.14 on coverage.py hears of a line
+    once and then no more, so counting a fight is nearly free, while every start of a recorder makes it hear
+    of all lines again: there the test is just counted. A loop, as pytest-cov's own `no_cover` stops one
+    recorder, and there may be two, one on top of the other: the lower then goes on."""
+    if sys.version_info >= (3, 14):
+        yield
+        return
     stopped = []
     while (recorder := coverage.Coverage.current()) is not None:
         recorder.stop()
@@ -133,6 +155,17 @@ def _cached_load_world(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(loader, "load_world", cached)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _shared_starts(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Where the processes of one `-n auto` run leave the starts they played for each other."""
+    if "PYTEST_XDIST_WORKER" in os.environ:
+        STARTS_PLAYED.append(tmp_path_factory.getbasetemp().parent / "starts")
+        STARTS_PLAYED[0].mkdir(exist_ok=True)
+
+
+STARTS_PLAYED: list[Path] = []  # The folder, or nothing in a run of one process.
+
+
 _RUNNING: dict[str, Any] = {}  # The running test's patches, and whether it has had a start.
 _KNOWN = {"load_world", "hit"}  # What this file patches: the same world for all, and `even_hits`.
 
@@ -156,7 +189,7 @@ def had_a_start() -> None:
     _RUNNING["started"] = True
 
 
-_MADE: dict[Any, bytes] = {}
+_MADE: dict[Any, bytes | None] = {}  # None: asked for once so far.
 
 
 def made_once(key: Any, rules: Any, make: Callable[[], Any]) -> Any:
@@ -168,11 +201,14 @@ def made_once(key: Any, rules: Any, make: Callable[[], Any]) -> Any:
     names = frozenset(name for _, name, _ in patches._setattr) - {"resolve_check"}
     if patches._setitem or not names <= _KNOWN:
         return make()
-    if (key := (key, names)) not in _MADE:
+    if (key := (key, names)) not in _MADE:  # Most are never asked for again, so the first is not copied.
+        _MADE[key] = None
+        return make()
+    if (kept := _MADE[key]) is None:
         out = io.BytesIO()
         _WithoutRules(out, rules).dump(make())
-        _MADE[key] = out.getvalue()
-    return _WithRules(io.BytesIO(_MADE[key]), rules).load()
+        kept = _MADE[key] = out.getvalue()
+    return _WithRules(io.BytesIO(kept), rules).load()
 
 
 class _WithoutRules(pickle.Pickler):
@@ -196,7 +232,9 @@ class _WithRules(pickle.Unpickler):
 _AHEAD: dict[Any, tuple[GameData, list[tuple[int, GameState]]]] = {}
 _ROWS: dict[Any, list[dict[str, Any]]] = {}
 _STARTS: dict[Any, dict[str, dict[str, Any]]] = {}
+_HANDS: dict[Any, tuple[GameData, list[list[str]]]] = {}
 _REAL_AHEAD, _REAL_ROWS, _REAL_STARTS = remake.ahead, remake.rows, start_picks.cards
+_REAL_HANDS = rerolls.talent_hands
 
 
 def _ahead(choices: Any, rules: Any, seed: int) -> list[tuple[int, GameState]]:
@@ -238,7 +276,21 @@ def _start_cards(made: Any, data: GameData) -> dict[str, dict[str, Any]]:
     return _STARTS[key]
 
 
+def _talent_hands(
+    sheet: GameState, data: GameData, seed: int, count: int, had: Collection[str] = ()
+) -> list[list[str]]:
+    """`rerolls.talent_hands`, once for each character, seed and Talents had before (2027-01-01). Every step
+    before the opening dealt the same 20 hands for the character and for each of the 20 rolls ahead."""
+    if not _RUNNING or (patched := _only_known()) is None:  # Not in a test, or in one with rules of its own.
+        return _REAL_HANDS(sheet, data, seed, count, had)
+    key = (sheet.model_dump_json(), id(data), seed, count, frozenset(had), patched)
+    if key not in _HANDS:  # The data is kept with it, as in `_ahead`.
+        _HANDS[key] = (data, _REAL_HANDS(sheet, data, seed, count, had))
+    return [[*hand] for hand in _HANDS[key][1]]
+
+
 remake.ahead, remake.rows, start_picks.cards = _ahead, _rows, _start_cards
+rerolls.talent_hands = _talent_hands
 
 _REAL_LOAD = loader.load_world
 _WORLD_CACHE: dict[Path, World] = {WORLD_DIR.resolve(): WORLD}
