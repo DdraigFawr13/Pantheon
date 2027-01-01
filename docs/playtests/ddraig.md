@@ -1224,6 +1224,40 @@ Benn looked out across the reservoir. “Well, you’ve got me there.”
 
 Ddraig could ask Benn where his crew kept their ropes (no roll), have Sorrel light the submerged turn while he probed it with the axe (no roll), or rest on the landing before going any farther (no roll).
 
+## Turn 39 · A signal for Sorrel
+
+**Player**
+
+Rest on the landing with Sorrel
+
+**Narrator**
+
+Ddraig sat down beside Sorrel with his back against the pillar and stretched his bad leg out in front of him. She set the lamp between their boots.
+
+“Let me see where it got you.”
+
+He pulled his trouser leg up. Four pink dents ran down his calf. Sorrel pressed a thumb to the deepest one.
+
+“Ow.”
+
+“Good. I was worried you couldn’t feel it.”
+
+She settled back against the stone. For the next few minutes they watched Benn fold his coat around the tally book to keep it dry.
+
+“I nearly came out when you knelt down beside him,” she said quietly. “From where I was standing, it looked like he’d put his hand on the hatchet.”
+
+“He was trying to hold the page flat.”
+
+“I know that now.”
+
+She picked a bit of dried blood off her sleeve.
+
+“Next time you want me to hide somewhere, give me a signal for when you want me to come running. I spent the whole time trying to guess.”
+
+By the time they’d been sitting there ten minutes, the stone was cold through the seat of Ddraig’s trousers. He still felt every stair they’d climbed that morning.
+
+He could work out a signal with Sorrel while they searched the landing (no roll), ask Benn about getting a rope for the descent (no roll), or head back out of the rift for a proper rest (no roll).
+
 ## Voice notes for Claude
 
 - **Inventive Formula.** Ddraig may cast two different spells in one action from the first move of a fight, once per fight. Outside fights he can do so once per game hour on a separate clock. He pays both costs and shares a roll when one is needed. Explain how the effects meet. Name the target of each hit, especially if the first foe falls. A useful interaction should follow from the spells and the scene. An attack and a heal can simply do both jobs. Ddraig has no separate daily gift.
