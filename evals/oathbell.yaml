@@ -2,7 +2,7 @@
 id: oathbell
 about: A vow half done, its deed brought about in the story, and one last roll to finish it.
 create: {name: Bertram, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, seed: 21, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Tilda Brook, role: Midwife, tier: 0, disposition: friendly, why: You sat up three nights with Tilda Brook's sick sister.}}

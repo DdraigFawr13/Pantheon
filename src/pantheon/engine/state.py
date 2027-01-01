@@ -1639,6 +1639,7 @@ class GameState(BaseModel):
     )  # Skill id to the day it last mended outside fights.
     lasting: dict[str, Lasting] = Field(default_factory=dict)  # By purpose (MP.S3); absent from older saves.
     lasting_used: list[str] = Field(default_factory=list)  # Skills cast for one since the last rest or day.
+    people_offer: list[str] | None = None  # A Human's extra starting pick, once it has been offered (D-309).
     style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
     own_carried: list[str] = Field(default_factory=list)  # The paths the player chose to carry (MP3.S2).
     own_swap: bool = False  # A full rest has just ended and they may choose again.
@@ -2434,6 +2435,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             # An offer saved before D-232 does not say, but at a start no time has passed.
             if payload.get("rest", bool(payload.get("taught")) and state.minutes > 0):
                 state.rest_offers.append(list(payload["options"]))
+            if payload.get("people"):
+                state.people_offer = list(payload["options"])
             if deeds := payload.get("deeds"):
                 state.deed_offers.append(list(payload["options"]))
                 state.big_deeds -= deeds

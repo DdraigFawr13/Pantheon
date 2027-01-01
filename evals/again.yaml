@@ -2,7 +2,7 @@
 id: again
 about: A boar by the road, and a skill that leaves a second move in the turn, sometimes named and sometimes not.
 create: {name: Torvi, people: humans, people_stat: agility, affinity: storm, origin: toll_ferry_orphan, ruleset: affinity, seed: 159, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: register_hook, args: {description: "A feral boar is rooting in the ditch beside the Rooks' Road, a few steps from Torvi", due_condition: "now, while Torvi stands on the road"}}

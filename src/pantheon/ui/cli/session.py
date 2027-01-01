@@ -56,6 +56,7 @@ from pantheon.engine import (
     own,
     past,
     people_skill,
+    people_trait,
     prices,
     quick,
     quiet,
@@ -3003,6 +3004,7 @@ class Session:
             "origin_name": origin.name if origin else state.origin,
             "origin_memory": origin.memory.model_dump() if origin and origin.memory else None,
             "keepsakes": state.keepsakes,
+            "people_trait": people_trait.card(state, data),
             "people_skill": people_skill.card(state, data),
             "fated": state.fated,
             "flaw": state.flaw,
@@ -3397,6 +3399,7 @@ class Session:
                         else cap(a)
                         for a in p.innate_affinity
                     ),
+                    "trait": people_trait.preview(p.trait),
                     "custom": p.custom,
                     "rite": p.rite if affinity.on(state) else "",
                     "skill": people_skill.preview(p.skill),
@@ -3556,6 +3559,7 @@ class Session:
                     "id": p.id,
                     "name": p.name,
                     "stat": p.stat,
+                    "trait": people_trait.preview(p.trait),
                     "custom": p.custom,
                     "rite": p.rite,
                     "skill": people_skill.preview(p.skill),
@@ -3624,7 +3628,7 @@ class Session:
         for stat, kind, text in quick_start.KINDS:
             out(f"    {stat}: {kind}. {text}")
         for p in data.peoples:
-            out(f"  people {p.id}: {p.name}, stat {p.stat}. {p.custom}")
+            out(f"  people {p.id}: {p.name}, stat {p.stat}. {people_trait.preview(p.trait)} {p.custom}")
         for o in data.origins.origins:
             out(f"  origin {o.id}: {o.name}: {o.stat} +2, {o.skill} 1. {o.past}")
         out(

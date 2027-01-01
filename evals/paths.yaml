@@ -1,8 +1,8 @@
 # Affinity paths: two of three carried, changed after a night's rest, then used in a fight (MP3, D-199).
 id: paths
 about: A night's sleep, the two paths changed in the morning, and a fight with two wild dogs on the new ones.
-create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 768, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 772, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: register_hook, args: {description: "Two half-starved wild dogs have taken over the reeds below the ferry landing at Cinder Ford and go for anyone who comes close", due_condition: "once Ivo walks into the reeds"}}

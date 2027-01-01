@@ -2,7 +2,7 @@
 id: passing
 about: An errand that is due and never taken up, on a slow day by the river and in the market.
 create: {name: Ivo, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 112, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Hanne Orrin, role: Letter writer with a stall by the bridge, tier: 0, disposition: friendly}}

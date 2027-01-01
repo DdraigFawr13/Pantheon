@@ -2,7 +2,7 @@
 id: race
 about: A thief runs for a boat with a stolen key, and the player goes after him until it is decided.
 create: {name: Emmerich, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 358, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Ingrid Sarn, role: Keeper of the toll gate, tier: 1, disposition: friendly}}

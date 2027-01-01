@@ -2,7 +2,7 @@
 id: company
 about: A friend asked to come along, then a man with a grudge met on the road, fought and run from.
 create: {name: Edda, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, seed: 17, violence: moderate}
-choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
+choose: [[talent, first], [class, wayfinder], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Hob Ansel, role: Ferry hand, tier: 1, disposition: friendly, why: You pulled Hob Ansel out of the river when the rope parted.}}

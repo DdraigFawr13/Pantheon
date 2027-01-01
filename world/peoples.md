@@ -7,18 +7,31 @@ tags: [peoples, races, character-creation, affinities, riftborn, fenfolk, saltbo
 
 # Peoples of Caldrenne
 
-Eight peoples, all born of Caldrenne itself. Humans are about 85 % of the population; Riftborn, Fenfolk, Saltborn and Stonekin are each between 2 % and 5 %. Each people gives a character one innate affinity at rank 1 and +3 to one stat at creation; the first five also give one trait, and Galecrest, Duskkin and Kilnborn have no trait. A people's trait improves at each class evolution; the steps are drafted with the Tier 2 content.
+Eight peoples, all born of Caldrenne itself. Humans are about 85 % of the population; Riftborn, Fenfolk, Saltborn and Stonekin are each between 2 % and 5 %. Each people gives a character one innate affinity at rank 1, one trait and +3 to one stat at creation. A people's trait improves at each class evolution; the steps are drafted with the Tier 2 content.
 
 | People | Homeland | Innate affinity | Stat | Trait |
 |---|---|---|---|---|
-| **Humans** | Everywhere | Any basic affinity (player's choice); on the affinity rules also Spirit, Blood, Space or Binding | Any one | **Versatile:** one extra skill pick at awakening |
-| **Riftborn** | Born within sight of a rift | The affinity of their birth rift; on the affinity rules also Spirit, Blood, Space or Binding | Intellect | **Rift-sense:** feel rift cores and currents; +10 on checks inside rifts |
-| **Fenfolk** | The fens of the Antler Wilds | Beast or Growth | Agility | **Fenwise:** hold breath ten times longer; +10 on stealth in the wild |
-| **Saltborn** | The Southern Coast | Water | Presence | **Sea-legs:** +10 on balance, swimming and sailing; sense coming weather |
-| **Stonekin** | The deep mines of the Ironmarch | Stone or Iron | Vigor | **Deepsight:** see in darkness; +10 against poison and bad air |
-| **Galecrest** | The high passes | Wind or Storm | Resolve | None |
-| **Duskkin** | Towns with a night market | Light or Shadow | Presence | None |
-| **Kilnborn** | The river pottery yards | Flame or Stone | Vigor | None |
+| **Humans** | Everywhere | Any basic affinity (player's choice); on the affinity rules also Spirit, Blood, Space or Binding | Any one | Versatile |
+| **Riftborn** | Born within sight of a rift | The affinity of their birth rift; on the affinity rules also Spirit, Blood, Space or Binding | Intellect | Rift-sense |
+| **Fenfolk** | The fens of the Antler Wilds | Beast or Growth | Agility | Fenwise |
+| **Saltborn** | The Southern Coast | Water | Presence | Sea-legs |
+| **Stonekin** | The deep mines of the Ironmarch | Stone or Iron | Vigor | Deepsight |
+| **Galecrest** | The high passes | Wind or Storm | Resolve | Wind-sense |
+| **Duskkin** | Towns with a night market | Light or Shadow | Presence | Lamp-eyes |
+| **Kilnborn** | The river pottery yards | Flame or Stone | Vigor | Kiln-hands |
+
+## Traits
+
+What each people has from birth. The bonuses count outside fights and Trials.
+
+- **Humans:** Versatile. One extra skill pick at awakening.
+- **Riftborn:** Rift-sense. Feel rift cores and currents; +10 on checks inside rifts.
+- **Fenfolk:** Fenwise. Know any plant by its smell, and what it heals or harms; +10 to find wild plants and to use them.
+- **Saltborn:** Sea-legs. +10 on balance, swimming and sailing; sense coming weather.
+- **Stonekin:** Deepsight. See in darkness; +10 against poison and bad air.
+- **Galecrest:** Wind-sense. Their plumes feel the air move, so they notice a draught or someone close by, even in the dark; +10 to notice hidden people and hidden ways.
+- **Duskkin:** Lamp-eyes. The faintest light is enough to see a face clearly, and bright light never dazzles them; +10 to spot a lie or a fake.
+- **Kilnborn:** Kiln-hands. They can hold glowing coals or hot iron in bare hands for a minute unharmed; +10 against fire and heat.
 
 ## How they look and are seen
 

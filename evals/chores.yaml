@@ -2,7 +2,7 @@
 id: chores
 about: A weak and clumsy clerk does small jobs in an inn yard, none of which can go wrong.
 create: {name: Petronel, people: humans, people_stat: intellect, affinity: mind, origin: ledger_clerk, ruleset: affinity, seed: 1047, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, scribe]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, scribe]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Wat Hollis, role: Ostler at the inn by the bridge, tier: 0, disposition: friendly}}

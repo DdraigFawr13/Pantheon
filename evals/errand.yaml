@@ -3,7 +3,7 @@
 id: errand
 about: A job's last step is done by handing something over, and then the day ends in an inn.
 create: {name: Liesel, people: humans, people_stat: agility, affinity: wind, origin: ledger_clerk, ruleset: affinity, seed: 204, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Berrit Lowe, role: Chandler on the square of Cinder Ford, tier: 0, disposition: neutral}}

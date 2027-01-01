@@ -18,6 +18,7 @@ from pantheon.engine import (
     level_pace,
     mixes,
     own_paths,
+    people_trait,
     prices,
     rare,
     skill_growth,
@@ -168,6 +169,7 @@ def missed_skill_offers(state: GameState, data: GameData) -> int:
     start = state.class_from or 0  # A late awakening gets its class's offer at once, not every one passed.
     reached = sum(1 for level in range(start + 1, state.level + 1) if level % 10 in _OFFER_LEVELS)
     reached += 1 if start else 0
+    reached += 1 if state.people_offer is not None and not start else 0  # A Human's extra one (D-309).
     mine = _class_ids(state, data)
     held = sum(
         1 for s in data.skills if s.id in (*state.skills, *state.forgotten) and not mine.isdisjoint(s.classes)
@@ -219,7 +221,7 @@ def _by_class(rows: tuple[Skill, ...]) -> dict[str, list[Skill]]:
     return found
 
 
-def _offer_class_skills(sim: Simulation) -> None:
+def _offer_class_skills(sim: Simulation, people: bool = False) -> None:
     state = sim.state
     mine = _class_ids(state, sim.rules.data)  # An evolved character keeps its base class's skills (D-099).
     lists = _by_class(sim.rules.data.skills)
@@ -229,6 +231,7 @@ def _offer_class_skills(sim: Simulation) -> None:
         if (s.path is None or s.path == state.path)  # Only the chosen path's skills (D-099 (2)).
         and (s.evolution is None or s.evolution == state.class_id)  # Only that evolution's (D-128).
         and s.id not in (*state.skills, *state.forgotten)
+        and not (people and any(s.id in offer for offer in state.skill_offers))
         and (s.affinity is None or state.affinities.get(s.affinity, 0) >= 1)
         and s.tier <= max(1, state.tier)
     ]
@@ -238,7 +241,8 @@ def _offer_class_skills(sim: Simulation) -> None:
     pool = [s.id for s in open_skills if s.tier == top]
     if pool:
         options = sim.rng.choose_distinct("world", tuple(sorted(pool)), min(_OFFER_SIZE, len(pool)))
-        sim.emit("skill_offered", {"level": state.level, "options": _with_outside(sim, options, pool)})
+        made = {"level": state.level, "options": _with_outside(sim, options, pool)}
+        sim.emit("skill_offered", {**made, **_of_people(people)})
 
 
 @once
@@ -269,9 +273,18 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     the everyday magic, which towns teach for less (D-142, D-214). One of the three is always an attack, where
     the affinity has one (D-232), and one is for life outside fights (D-242). `rest`: it wakes late, so a full
     rest makes the offer."""
-    ids, data = _taught_pool(sim.state, sim.rules.data, affinity), sim.rules.data
-    if not ids:
-        return
+    if ids := _taught_pool(sim.state, sim.rules.data, affinity):
+        offer_taught(sim, ids, rest)
+
+
+def _of_people(people: bool) -> dict[str, bool]:
+    """How `skill_offered` says that the offer is the one a people's trait gives (D-309)."""
+    return {"people": True} if people else {}
+
+
+def offer_taught(sim: Simulation, ids: Sequence[str], rest: bool = False, people: bool = False) -> None:
+    """Three of these Common skills, an attack and one for life outside fights among them where there are."""
+    data = sim.rules.data
     table = data.skills_on(on_affinity_rules(sim.state))  # The affinity rules change what some skills do.
     rows = [row_of(table, i) for i in ids]
     strikes = [s.id for s in rows if s is not None and usable.attacks(data, s)]
@@ -282,10 +295,12 @@ def offer_taught_skill(sim: Simulation, affinity: str, rest: bool = False) -> No
     if rest:
         _offer_at_rest(sim, options)
     else:
-        sim.emit("skill_offered", {"level": 0, "options": options, "taught": True})
+        sim.emit("skill_offered", {"level": 0, "options": options, "taught": True, **_of_people(people)})
 
 
-def _offer_at_rest(sim: Simulation, pool: Sequence[str], outside: Sequence[str] = ()) -> None:
+def _offer_at_rest(
+    sim: Simulation, pool: Sequence[str], outside: Sequence[str] = (), people: bool = False
+) -> None:
     """Offer 3 of these skills at the end of a full rest: those the character can use as they stand first, the
     others only where there are too few (D-232). One is for life outside fights: from the pool, or else from
     `outside` (D-242). The player may turn such an offer down."""
@@ -297,7 +312,30 @@ def _offer_at_rest(sim: Simulation, pool: Sequence[str], outside: Sequence[str] 
         if size := min(_OFFER_SIZE - len(options), len(part)):
             options += sim.rng.choose_distinct("world", tuple(part), size)
     options = _with_outside(sim, _with_outside(sim, options, pool), outside)
-    sim.emit("skill_offered", {"level": 0, "options": options, "taught": True, "rest": True})
+    made = {"level": 0, "options": options, "taught": True, "rest": True}
+    sim.emit("skill_offered", {**made, **_of_people(people)})
+
+
+def _extra_pool(state: GameState, data: GameData) -> list[str]:
+    """What the extra pick draws from with no class: the starting skills of every affinity of theirs."""
+    waiting = {s for offer in state.skill_offers for s in offer}
+    found = {s for name in state.affinities for s in _taught_pool(state, data, name)}
+    return sorted(found - waiting)
+
+
+def offer_extra_pick(sim: Simulation, rest: bool = False) -> None:
+    """Versatile (D-309): one more starting skill, beside or after the others, and none that they offer.
+    `rest`: the character began before this was a rule, or had nothing left to learn then."""
+    state, data = sim.state, sim.rules.data
+    trait = people_trait.of(state, data)
+    if trait is None or not trait.picks or state.people_offer is not None:
+        return
+    if state.class_id is not None and not affinity.on(state):
+        _offer_class_skills(sim, people=True)
+    elif (pool := _extra_pool(state, data)) and rest:
+        _offer_at_rest(sim, pool, people=True)
+    elif pool:
+        offer_taught(sim, pool, people=True)
 
 
 def offer_styles(sim: Simulation) -> None:
@@ -395,6 +433,7 @@ def rested(sim: Simulation) -> dict[str, str]:
     """What a full rest owes once it is over: the offers, and the choice of which two paths to carry for a
     character with more. Returns what its result tells the narrator."""
     offer_styles(sim)
+    offer_extra_pick(sim, rest=True)
     offer_joined(sim)
     rare.rested(sim)
     state, data = sim.state, sim.rules.data
@@ -442,7 +481,7 @@ def own_offer_key(thing: OwnThing) -> str:
 
 def first_pick(state: GameState, data: GameData) -> str | None:
     """The affinity whose one starting pick is the next offer; None for any other offer (a joined skill)."""
-    if not state.one_start or not state.skill_offers:
+    if not state.one_start or not state.skill_offers or is_extra_pick(state):
         return None
     skills = by_id(data.skills)
     of = {skills[s].affinity for s in state.skill_offers[0] if s in skills}
@@ -454,6 +493,11 @@ def first_pick(state: GameState, data: GameData) -> str | None:
     return name if owed else None
 
 
+def is_extra_pick(state: GameState) -> bool:
+    """Whether the first open offer is the one a Human's trait gives (D-309)."""
+    return bool(state.skill_offers) and state.skill_offers[0] == state.people_offer
+
+
 def open_offer(state: GameState) -> list[str]:
     """What the first open offer still holds: an offer waits while the story goes on (D-242), so the character
     may have learned one of its skills somewhere else."""
@@ -462,11 +506,14 @@ def open_offer(state: GameState) -> list[str]:
 
 def start_pool(state: GameState, data: GameData) -> list[str]:
     """What the starting pick now open may be rerolled to: all its affinity could offer. Rerolls have no
-    limit, so each of these may be picked (D-245). Empty for every later offer: by then time has passed."""
+    limit, so each of these may be picked (D-245). Empty for every later offer: by then time has passed. The
+    page takes all the picks at once (D-252), so none of these is in a Human's extra one, which has no reroll
+    of its own."""
     name = first_pick(state, data)
     if name is None or state.minutes > 0 or state.skill_offers[0] in state.rest_offers:
         return []
-    return _taught_pool(state, data, name)
+    extra = state.people_offer or ()
+    return [s for s in _taught_pool(state, data, name) if s not in extra]
 
 
 def start_deals(state: GameState, data: GameData, seed: int) -> list[list[str]]:
@@ -492,6 +539,8 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
         raise Rejected(f"{skill_id} is not on offer")
     skill = _skill(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_offer": True})
+    if not sim.state.skill_offers and sim.state.minutes == 0 and not sim.state.one_start:
+        offer_extra_pick(sim)
 
 
 def _absorb_affinity(sim: Simulation, target: str) -> None:

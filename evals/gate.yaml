@@ -2,7 +2,7 @@
 id: gate
 about: A strong traveller at Level 9, and two ordinary things in the way, a locked gate and a stuck cellar hatch.
 create: {name: Halvar, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 887, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Odile Marrow, role: Keeper of an empty tannery by the river, tier: 1, disposition: friendly}}

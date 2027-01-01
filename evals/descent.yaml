@@ -2,7 +2,7 @@
 id: descent
 about: Down into the Sunken Stair with a friend and a lamp, a fight on its first floor, and a question left for the player.
 create: {name: Marek, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 41, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: sunken_stair, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Ilse Varn, role: Rifter who carries the lamp, tier: 1, disposition: friendly}}

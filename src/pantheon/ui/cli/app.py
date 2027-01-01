@@ -43,6 +43,7 @@ from pantheon.engine import (
     own_paths,
     past,
     people_skill,
+    people_trait,
     quiet,
     rare,
     rare_field,
@@ -106,6 +107,7 @@ from pantheon.engine.progression import (
     choose_evolution,
     evolution_options,
     first_pick,
+    is_extra_pick,
     offer_missed_picks,
     open_offer,
     pick_skill,
@@ -366,6 +368,7 @@ def _create_character(sim: Simulation, ask: Ask, console: Console) -> None:
     age = int(age_text) if age_text.isdecimal() and 16 <= int(age_text) <= 30 else 22
     people = _pick(ask, console, "Your people", [(p.id, p.name) for p in data.peoples])
     chosen = next(p for p in data.peoples if p.id == people)
+    console.print(escape(people_trait.preview(chosen.trait)))
     console.print(escape(chosen.custom))
     people_stat = None
     if chosen.stat == "any":
@@ -432,6 +435,8 @@ def skill_offer_title(state: GameState, data: GameData) -> str:
     """Who offers a skill: big deeds, the class, or on the affinity rules the awake affinities (MA.S1)."""
     if state.skill_offers and state.skill_offers[0] in state.deed_offers:  # D-256.
         return "Your big deeds earned a new skill"
+    if is_extra_pick(state) and (trait := people_trait.of(state, data)) is not None:
+        return f"{trait.name}, your people's trait: pick one more skill"
     if not affinity.on(state):
         return "Your class offers a skill"
     if (name := first_pick(state, data)) is not None:

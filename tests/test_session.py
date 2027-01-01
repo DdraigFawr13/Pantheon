@@ -128,10 +128,10 @@ class Game:
         self.settle_talent()
 
     def pick_class_skill(self) -> None:
-        """The Wayfinder's Level 1 skill pick (D-090 gave it skills): the first one offered."""
-        state, _ = self.state()
-        if state.skill_offers:
-            assert self("choose", "skill", state.skill_offers[0][0])[0] == 0
+        """The Wayfinder's Level 1 skill pick (D-090 gave it skills), and a Human's extra one (D-309): the
+        first of each."""
+        while offers := self.state()[0].skill_offers:
+            assert self("choose", "skill", offers[0][0])[0] == 0
 
     def settle_talent(self) -> None:
         """The next turn offers a Talent (magic S2): begin is refused until one is picked and named."""

@@ -3,7 +3,7 @@
 id: talk
 about: Questions, a bargain and a promise at the toll ferry, on the experimental rules with no class.
 create: {name: Isolde, people: humans, people_stat: presence, affinity: frost, origin: ledger_clerk, ruleset: affinity, seed: 236, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, merchant]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, merchant]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Corwin Lusk, role: Ferry-boss of the toll ferry, tier: 1, disposition: neutral}}

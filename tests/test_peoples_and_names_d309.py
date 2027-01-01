@@ -90,7 +90,7 @@ def test_f22_no_picture_without_a_known_maker_and_licence() -> None:
 
 
 def test_f24_the_canon_page_tells_each_people_as_the_rules_have_them() -> None:
-    """The three new ones have no trait, and the page says so and promises none (D-285)."""
+    """Every people has the trait that the rules give it (D-309 "S6b as built")."""
     page = (ROOT / "world" / "peoples.md").read_text(encoding="utf-8")
     rows = [
         [c.strip() for c in line.split("|")[1:-1]] for line in page.splitlines() if line.startswith("| **")
@@ -98,12 +98,12 @@ def test_f24_the_canon_page_tells_each_people_as_the_rules_have_them() -> None:
     assert [r[0].strip("*") for r in rows] == [p.name for p in DATA.peoples]
     for row, people in zip(rows, DATA.peoples, strict=True):
         assert row[3] == ("Any one" if people.stat == "any" else people.stat.capitalize())
-        assert (row[4] == "None") == (people.id in NEW_PEOPLES)
+        assert row[4] == people.trait.name
         if people.id not in ("humans", "riftborn"):
             assert row[2] == " or ".join(DATA.affinities.label(a) for a in people.innate_affinity)
         assert f"- **{people.name}:** {people.custom}\n" in page
         assert f"- **{people.name}:** {people.rite}\n" in page
-    assert "no trait" in page
+    assert "no trait" not in page
 
 
 def test_2f11_the_arcane_gift_keeps_its_wonder() -> None:

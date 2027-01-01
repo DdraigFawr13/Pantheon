@@ -2,7 +2,7 @@
 id: norest
 about: On a cleared floor of a rift a hurt character wants to sleep, is told what that gives, and sleeps all the same.
 create: {name: Torben, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 73, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: sunken_stair, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Sigrun Orrel, role: Tallyhouse clerk who notes every hour, tier: 0, disposition: friendly}}

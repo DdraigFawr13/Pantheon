@@ -42,6 +42,7 @@ from pantheon.engine import (
     own_talents,
     past,
     people_skill,
+    people_trait,
     pointers,
     professions,
     rare_finds,
@@ -381,6 +382,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         **({"resting_skills": state.cooldowns} if state.cooldowns else {}),  # Exchanges left (D-183).
         **({"burnt_out_skills": burnt} if (burnt := limits.burnt(state)) else {}),  # Until a full rest.
         **({"specialities": held} if (held := _speciality_view(state, data)) else {}),
+        **(people_trait.told(state, data) if data else {}),
         **(people_skill.told(state, data) if data else {}),
         "oaths": oath_view(state, data) if data else state.oaths,
         **({"attunement": state.attunement} if state.attunement else {}),

@@ -2,7 +2,7 @@
 id: duel
 about: The Ascension Trial as a fight, from who judges it to blows and words with the one foe.
 create: {name: Torvald, people: humans, people_stat: vigor, affinity: iron, origin: toll_ferry_orphan, ruleset: affinity, seed: 204, violence: moderate}
-choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
 setup:
   - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
   - {name: introduce_npc, args: {name: Asta Lund, role: Smith who taught him to hold a hammer, tier: 0, disposition: friendly}}

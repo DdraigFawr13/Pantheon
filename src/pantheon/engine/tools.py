@@ -64,6 +64,7 @@ from pantheon.engine import (
     own_talents,
     past,
     people_skill,
+    people_trait,
     professions,
     rare_field,
     rare_finds,
@@ -458,6 +459,11 @@ class RequestCheck(_Warned, _Paid):
         "character's own, once a day.",
     )
 
+    people_trait: bool = Field(
+        default=False,
+        description="True when this check is about the very thing that the sheet's trait_of_their_people "
+        "names. The engine adds the trait's bonus.",
+    )
     uses: Literal["speak", "scout", "pass"] | None = Field(
         default=None,
         description="On a `Lasting:` line in the due material: the spell whose answer, scouting or "
@@ -1752,6 +1758,7 @@ def _named_bonuses(
         *_speciality_bonus(state, data, args, category),
         *trust.ask_bonus(state, args.asks, args.turned_on),
         *_lead_bonus(state, data, args),
+        *_people_bonus(state, data, args, category),
         *beasts.check_bonus(state, data, category),
         *lasting.check_bonus(state, data, args.uses, args.trial_hook is not None),
         *adapted_talents.flee_bonus(state, data, move),
@@ -1869,7 +1876,7 @@ def _good_at(state: GameState, data: GameData, args: RequestCheck) -> bool:
     category, skills = _category(data, args), state.usable_skills
     trained = any(skills.get((name or "").lower(), 0) for name in (args.skill, category))
     adds = bonuses(state, data, args.stat, None, category=category)
-    adds += _speciality_bonus(state, data, args, category)
+    adds += _speciality_bonus(state, data, args, category) + _people_bonus(state, data, args, category)
     return state.stats[args.stat] >= par(state.tier) or trained or sum(n for _, n in adds) > 0
 
 
@@ -1905,6 +1912,14 @@ def _speciality_bonus(
         raise Rejected(f"{found.name} belongs to the {found.category} category, not {category or 'none'}")
     rank = state.specialities.get(found.id, 0)
     return [(found.name, SPECIALITY_BONUS * rank)] if rank else []
+
+
+def _people_bonus(
+    state: GameState, data: GameData, args: RequestCheck, category: str | None
+) -> list[tuple[str, int]]:
+    """The trait of the character's people (D-309)."""
+    trial = args.trial or args.trial_hook is not None
+    return people_trait.bonus(state, data, category, args.people_trait, trial)
 
 
 def _category(data: GameData, args: RequestCheck) -> str | None:
