@@ -80,7 +80,12 @@ def _checked(lab: Any, rules: Any, skill: str, each: int = 1) -> Any:
         ("refusal(self, state, data, row, skill): return 'never'", "too few to judge: never"),
     ],
 )
-def test_a_planted_fault_is_found(lab: Any, rules: Any, tmp_path: Path, rule: str, fault: str) -> None:
+def test_a_planted_fault_is_found(
+    lab: Any, rules: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rule: str, fault: str
+) -> None:
+    if "never changed" not in fault:
+        # The search for idle effects comes after every other fault. Its 3 tries stay for the one it finds.
+        monkeypatch.setattr(lab.checks, "DICE", 1)
     planted = _drafted(lab, tmp_path, rules, rule)
     with planted.running():
         checked = _checked(lab, planted.rules, "rime_dart")

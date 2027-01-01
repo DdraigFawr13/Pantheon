@@ -40,10 +40,10 @@ def once[T, R](work: Callable[[tuple[T, ...]], R]) -> Callable[[tuple[T, ...]], 
 
 
 def once_for[R](work: Callable[..., R]) -> Callable[..., R]:
-    """The same for an answer about several tuples at a time."""
+    """The same for an answer about several tuples, or other frozen canon, at a time."""
     kept: dict[tuple[int, ...], tuple[Any, R]] = {}
 
-    def found(*tables: tuple[Any, ...]) -> R:
+    def found(*tables: Any) -> R:
         key = tuple(map(id, tables))
         known = kept.get(key)
         if known is None:

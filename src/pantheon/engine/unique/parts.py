@@ -14,6 +14,7 @@ from pantheon.engine.state import GameState, HeldTalent
 from pantheon.engine.talents_held import Held, every, of_their_own, one
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.unique.kept import CHANGE, EMBERS, KIND
+from pantheon.world.lookup import once_for
 from pantheon.world.schemas import GameData, Skill, Talent, UniqueTalents
 
 CASTS = ("bolt", "strike", "bind", "sense", "mend")  # The forms that can go off by themselves,
@@ -118,6 +119,28 @@ def pairs(table: UniqueTalents, affinities: Collection[str], half: bool = False)
     ]
 
 
+@once_for
+def _pairs_kept(table: UniqueTalents) -> dict[tuple[frozenset[str], bool], list[tuple[str, str]]]:
+    return {}
+
+
+def _pairs(table: UniqueTalents, of: Collection[str], half: bool) -> list[tuple[str, str]]:
+    """`pairs`, kept for the next deal: a character's rerolls all ask for the same ones. Only to be read."""
+    kept, key = _pairs_kept(table), (frozenset(of), half)
+    if key not in kept:
+        if len(kept) >= 64:
+            kept.clear()
+        kept[key] = pairs(table, of, half)
+    return kept[key]
+
+
+@once_for
+def _works(data: GameData, *skills: Skill) -> dict[str, bool]:
+    """For each moment and change, whether it can do anything with these skills. Only to be read."""
+    table = _table(data)
+    return {p: suits(data, p, skills) for p in (*table.moments, *table.changes)}
+
+
 def _gifts(table: UniqueTalents, pair: tuple[str, str], affinities: Collection[str]) -> list[str]:
     """The gifts that go with it: from a third affinity, or with fewer from any of the character's."""
     from_, to = table.moments[pair[0]][0], table.changes[pair[1]][0]
@@ -144,12 +167,14 @@ def deal(
     had = frozenset(had)
     picks: list[str] = []
     theirs = ((mine, mine, False), (mine, all_, False), (mine, mine, True), (mine, all_, True))
-    works = {p: suits(data, p, skills) for p in (*table.moments, *table.changes)}
+    works = _works(data, *skills) if skills is not None else None  # None: nobody can say yet, so all may.
     steps = [*product(("apart", "new", "any"), theirs), *product(("apart", "any"), [(all_, all_, False)])]
     for useful, (differs, (of, gifts, half)) in product((True, False), steps):
         if len(picks) == _OFFER:
             break
-        open_ = [p for p in pairs(table, of, half) if not useful or (works[p[0]] and works[p[1]])]
+        open_ = [
+            p for p in _pairs(table, of, half) if not useful or works is None or (works[p[0]] and works[p[1]])
+        ]
         while len(picks) < _OFFER:
             left = _left(table, open_, gifts, picks, differs)
             given = {t.rsplit("_", 1)[1] for t in picks}
