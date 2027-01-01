@@ -18,6 +18,7 @@ from tests.engine.test_affinity_rite import (
     _awake,
     _choices,
     _found,
+    affinity_picks,
     made,
     with_odds,
 )
@@ -69,7 +70,7 @@ def test_d247_humans_and_riftborn_may_start_with_a_rare_one(people: dict[str, An
     assert _awake(state) == {first, "flame"} and set(state.affinity_values) == NAMED
     assert rite.innate[0] <= state.affinity_values[first] <= rite.innate[1]
     assert affinity.strongest(state)[0] == first
-    assert [{SKILLS[s].affinity for s in o} for o in state.skill_offers] == [{first}, {"flame"}]
+    assert [{SKILLS[s].affinity for s in o} for o in affinity_picks(state)] == [{first}, {"flame"}]
     assert _found(sim) == {*BASIC, first}  # Its shards are found, as a rare second's are.
 
 

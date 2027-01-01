@@ -238,6 +238,7 @@ def test_the_page_names_the_trait_before_and_after(game: Game, tmp_path: Path) -
         trait = PEOPLES[people].trait
         assert row["trait"].startswith(f"{trait.name}: ") and "{" not in row["trait"]
         assert ("+2" in row["trait"]) == (people != "humans") and "+10" not in row["trait"]
+        assert ("never counts in a fight" in row["trait"]) == (people != "humans")
     code, out = game(
         "tap",
         "Pantheon create: name=Wren | age=18 | people=humans | people_stat=vigor | affinity=flame"

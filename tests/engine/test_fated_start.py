@@ -12,7 +12,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.ui.cli.app import ledger_lines
-from tests.engine.test_affinity_rite import DATA, HUMAN, RULES, WILD, _choices, made
+from tests.engine.test_affinity_rite import DATA, HUMAN, RULES, WILD, _choices, affinity_picks, made
 
 FATED = DATA.affinity_rules.fated
 FLOOR = FATED.floor
@@ -138,7 +138,7 @@ def test_d221_a_fated_start_has_two_strong_affinities_and_up_to_two_weaker(
         assert len(set(found)) == len(found) == len(values) - 2, seed
         assert all(rite.strong[0] <= values[a] <= rite.strong[1] for a in values.keys() - set(found)), seed
         assert all(rite.second[0] <= values[a] <= rite.second[1] for a in found), seed
-        assert len(sim.state.skill_offers) == len(values), seed  # One starting skill for each (D-214).
+        assert len(affinity_picks(sim.state)) == len(values), seed  # One starting skill for each (D-214).
         assert "second_affinity" not in changes or values["space"] >= rite.strong[0]
         seen.add(len(found))
     assert seen == weaker

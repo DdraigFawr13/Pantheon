@@ -72,6 +72,16 @@ def from_before(sim: Simulation) -> Simulation:
     return sim
 
 
+def affinity_picks(state: GameState) -> list[list[str]]:
+    """The starting picks that the affinities bring. A Human has one more, always the last (D-309)."""
+    offers = state.skill_offers
+    if state.people != "humans":
+        assert state.people_offer is None
+        return offers
+    assert offers[-1] == state.people_offer
+    return offers[:-1]
+
+
 def _awake(state: GameState) -> set[str]:
     return set(state.affinities)
 
@@ -387,7 +397,7 @@ def test_d194_a_third_wakes(changes: dict[str, Any]) -> None:
     assert told == awake
     for a in awake:
         assert not set(DATA.affinity_kits[a]) & set(state.skills)
-    assert sorted(str(SKILLS[o[0]].affinity) for o in state.skill_offers) == sorted(awake)
+    assert sorted(str(SKILLS[o[0]].affinity) for o in affinity_picks(state)) == sorted(awake)
 
 
 def test_d194_the_usual_rite_mostly_wakes_two() -> None:

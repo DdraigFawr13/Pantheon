@@ -46,7 +46,8 @@ def bonus(
 
 def preview(trait: PeopleTrait) -> str:
     """One line for the page: the new-character form, the Character tab and the Codex."""
-    return f"{trait.name}: {trait.text.format(adds=adds(trait.bonus))}"
+    limit = f" {NOT_IN_FIGHTS}" if trait.bonus else ""
+    return f"{trait.name}: {trait.text.format(adds=adds(trait.bonus))}{limit}"
 
 
 def card(state: GameState, data: GameData) -> dict[str, str] | None:
