@@ -259,7 +259,7 @@ Approved 2026-12-25 (D-234; `docs/research/2026-12-25-adventure-ideas.md`, told 
 - S14 a blind playtest of the villain's story (S8c) and the strange rift (S9c). **Played** 2026-12-28 (`docs/playtests/2026-12-28-blind-villain-rift.md`, D-263 "S14 as played"). The owner approved every recommendation the same day (D-263 "S14's fixes"): eight fixes, as S15 to S17, and a second look, S18. Two lines for the narrator go to MF20.S7. The evidence for each is in the report's Notes table; what gives a story away stands in `docs/research/spoilers/2026-12-28-villain-rift-playtest.md` only.
   - S15 every choice in the text can be tapped (`tap`): a choice whose roll can't fail no longer takes the buttons from the whole page, and no longer stops for its card. Files: `ui/cli/phone.py` (`_marked`), `engine/offers.py`. **Done** 2026-12-28 (D-263 "S15 as built").
   - S16 the stories (`waits`, `cards`, `warn`, `rumours`, and two rows of `words`): the Journal says where a waiting story goes on, and the Ledger says once that it is time; the four card lines that said it wrongly are loosened, and a story's own fight gets a line; a price is shown before a big choice; no rumour contradicts what the player saw; "goes on later" waits until the scene is over; a night's rest works in the scene that ends the rift. Files: `engine/stories.py`, `engine/story_loop.py`, `engine/rifts.py`, `engine/rival.py`, `ui/cli/story_cards.py`, the Ledger's line in `ui/cli/app.py`, `world/arcs/` (`canon:` commits, a reviewer agent). Not the Table page's file. **Done** 2026-12-28 (D-263 "S16 as built").
-  - S17 the page (`week`, `waiting`, the rest of `words`): "Spend a week in town" waits for a quiet moment in a town; after a minute the page says that the story is still being written; a line when a foe on guard loses nothing, when a foe's countdown waits, and on what the third Last Breath brings. Files: `docs/play/pantheon-table.html`, `engine/weeks.py`, `engine/combat.py`, `ui/cli/app.py`. **Waits on:** MF20.S6 (the same page) and S16 (`app.py`). It uses MF20.S4's `engine/quiet.py`.
+  - S17 the page (`week`, `waiting`, the rest of `words`): "Spend a week in town" waits for a quiet moment in a town; after a minute the page says that the story is still being written; a line when a foe on guard loses nothing, when a foe's countdown waits, and on what the third Last Breath brings. Files: `docs/play/pantheon-table.html`, `engine/weeks.py`, `engine/combat.py`, `ui/cli/app.py`. **Waits on:** MF20.S6 (the same page) and S16 (`app.py`). It uses MF20.S4's `engine/quiet.py`. **Done** 2027-01-01 (D-263 "S17 as built").
   - S18 a second look, docs only: the rift's fight measured again over many seeds now that MF20.S1 is in, and a narrator plays a lost last fight to its end and a few endings nobody has seen. No new big playtest. A fight still under its mark (about half the HP, D-264) goes back to the owner with a proposal. **Waits on:** nothing.
   - **Side by side:** S15, S16 and S18 with each other and with MF20.S4 to S6. S15, S16 and MF20's slices each may raise the rules version, so they merge one after another.
   - **Acceptance:** S15 to S17 each show the playtest's own case mended on a copy of its save (project files, `playtest-villain/`). Old saves load, also in the middle of a story.
@@ -476,6 +476,22 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 **Side by side:** S1 with S2; either with MF19.S2b, if that build stays out of fight rules. Each raises the rules version, so they merge one after another. The blind playtest of the villain and the rift may add findings on fights: S1 reads its report if it is in before S1 merges.
 
 **Acceptance:** S1 shows the same fights before and after: they cost HP at Levels 4 to 7, no kit passes the 85 % line (D-251), and the kits' 75 % floor against one strong foe holds. S2 to S6 each show the playtest's own case mended. Old saves load.
+
+## MF21: ChatGPT's work, brought in
+
+Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
+
+- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20.
+- S2 the Cloud page that ChatGPT plays on. Fixes F5 and F6.
+- S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. Fixes F3, F4, F7, F8, F16, F18 and F19.
+- S4 companions and the rival. Fixes F9, F10 and F11.
+- S5 the narrator and the opening, with a narrator eval before and after. Fixes F12, F13, F14, F21 and F25.
+- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22 and F24.
+- S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17.
+
+**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1. S3 on S1 and the second check (D-309). S4 on S3. S5 on S4. S6 on S3 and the veto list. S7 on S1 to S6. Each that changes rules raises the version, so they merge one after another.
+
+**Acceptance:** every finding named has its failing test first, old saves load the same, no kit passes the 85 % line, and the live save loads with the same sheet as on ChatGPT's version.
 
 ## Next playtests
 
