@@ -479,19 +479,20 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 
 ## MF21: ChatGPT's work, brought in
 
-Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
+Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Numbers written 2F come from the second check, `docs/audit/2027-01-01-repo-2.md` (round `audit-veto-2027-01-01-2`, every fix approved). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
 
-- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20, and finding 9 of the second report. **Built 2027-01-01** (D-309 "S1 as built").
-- S1b story notes that stay: kept with the save, its export and its backup; every note reaches the narrator; an unfinished note keeps its draft. Fixes 2F1, 2F3 and the narrator's half of 2F2 (2F: the second report). **Built 2027-01-01** (D-309 "S1b as built").
+- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20 and 2F9. **Built 2027-01-01** (D-309 "S1 as built").
+- S1b story notes that stay: kept with the save, its export and its backup; every note reaches the narrator; an unfinished note keeps its draft. Fixes 2F1, 2F3 and the narrator's half of 2F2. **Built 2027-01-01** (D-309 "S1b as built").
 - S1c the list of earlier notes on the page, each with a switch to follow it or stop. The rest of 2F2. Mock-up drawn (`mockups/story-notes.html`), waits on the owner's answer.
-- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5 and F6.
-- S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. Fixes F3, F4, F7, F8, F16, F18 and F19.
+- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9.
+- S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. The kit fights gain kits that wear upgraded gear. Inventive Formula is the double cast that the owner asked for; how often it works outside fights is open (D-309). Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13.
 - S4 companions and the rival. Fixes F9, F10 and F11.
-- S5 the narrator and the opening, with a narrator eval before and after. Fixes F12, F13, F14, F21 and F25.
-- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22 and F24.
+- S5 the narrator and the opening, with a narrator eval before and after. The morning at the mill stays, told in the way picked in D-235. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.
+- S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11.
+- Every slice brings only the scripts and the claims it can stand behind, each script with a test (2F12, 2F14).
 - S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17.
 
-**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S1 and the second check (D-309). S4 on S3. S5 on S4. S6 on S3 and the veto list. S7 on S1 to S6. Each that changes rules raises the version, so they merge one after another.
+**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2, and its merge on the owner's answer about the double cast. S4 on S3. S5 on S4. S6 on S3 and the veto list. S7 on S1 to S6. Each that changes rules raises the version, so they merge one after another.
 
 **Acceptance:** every finding named has its failing test first, old saves load the same, no kit passes the 85 % line, and the live save loads with the same sheet as on ChatGPT's version.
 
