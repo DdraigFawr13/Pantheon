@@ -55,4 +55,4 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 
 ## Decisions since the last plan update
 
-- 2026-11-06 D-007 to D-052 in `docs/DECISIONS.md` (D-022, D-023, D-027, D-028, D-030, D-031, D-037 to D-039, D-045 Assumed).
+- 2026-11-06 D-007 to D-052 in `docs/DECISIONS.md` (D-022, D-023, D-027, D-028, D-030, D-031, D-037 to D-039, D-045 Assumed). 2027-01-01, no number: threads say what they are doing while they work (AGENTS.md; proposed to the master as D-119).
