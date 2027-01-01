@@ -483,7 +483,7 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 
 - S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20 and 2F9. **Built 2027-01-01** (D-309 "S1 as built").
 - S1b story notes that stay: kept with the save, its export and its backup; every note reaches the narrator; an unfinished note keeps its draft. Fixes 2F1, 2F3 and the narrator's half of 2F2. **Built 2027-01-01** (D-309 "S1b as built").
-- S1c the list of earlier notes on the page, each with a switch to follow it or stop. The rest of 2F2. Waits on its mock-up.
+- S1c the list of earlier notes on the page, each with a switch to follow it or stop. The rest of 2F2. Mock-up approved 2027-01-01 (`mockups/story-notes.html`, D-291). Comes after S2, since both change the Table page.
 - S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5, F6 and 2F4, and the Compass half of 2F9.
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. The kit fights gain kits that wear upgraded gear. Inventive Formula is the double cast that the owner asked for; how often it works outside fights is open (D-309). Fixes F3, F4, F7, F8, F16, F18, F19, 2F5 to 2F8 and 2F13.
 - S4 companions and the rival. Fixes F9, F10 and F11.
