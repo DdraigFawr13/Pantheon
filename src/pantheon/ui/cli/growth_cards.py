@@ -119,10 +119,28 @@ def grows_fact(state: GameState, data: GameData, skill_id: str) -> list[tuple[st
     done, wanted = found
     if state.growth_offer is not None and state.growth_offer.skill == skill_id:
         return [("[[growth|Growth]]", "You can choose now how it grows.")]
-    left = max(0, wanted - done)
+    return [("[[growth|Growth]]", _until(max(0, wanted - done)))]
+
+
+def _until(left: int) -> str:
     if not left:
-        return [("[[growth|Growth]]", "It is ready to grow. You choose how once no fight is on.")]
-    return [("[[growth|Growth]]", f"It grows after {count(left, 'more successful use')}.")]
+        return "It is ready to grow. You choose how once no fight is on."
+    return f"It grows after {count(left, 'more successful use')}."
+
+
+def nearest(state: GameState, data: GameData, most: int = 3) -> list[dict[str, str]]:
+    """The skills that grow next, for the Compass (D-275): a waiting choice first, then the nearest."""
+    found = []
+    for skill_id in state.usable_skills:
+        skill = plain_skill(state, data, skill_id)
+        if skill is None:
+            continue
+        if state.growth_offer is not None and state.growth_offer.skill == skill_id:
+            found.append((-1, skill.name, title(state, data)))
+        elif progress := skill_growth.progress(state, data, skill):
+            left = max(0, progress[1] - progress[0])
+            found.append((left, skill.name, _until(left)))
+    return [{"name": name, "next": line} for _, name, line in sorted(found)[:most]]
 
 
 def with_growth(state: GameState, data: GameData, skill_id: str, made: Card) -> Card:

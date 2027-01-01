@@ -246,6 +246,14 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
 .card { border: 1px solid var(--line); border-radius: 8px; background: var(--page); padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
 .card h3 { font: 700 1.05rem var(--display); margin: 0; letter-spacing: .03em; }
+/* The Compass's ideas (D-278), and the told story on the Cloud page (D-279). */
+.card .practice { border-inline-start: 3px solid var(--brass); padding: 0 10px; background: var(--brass-soft); border-radius: 0 6px 6px 0; }
+.card .practice summary { cursor: pointer; min-height: 44px; padding-block: 12px; font: 700 .94rem var(--display); color: var(--brass); }
+.card .practice p { font: 1rem/1.42 var(--prose); margin: 0 0 .6em; }
+.chapters { overflow-wrap: anywhere; }
+.chapters summary, .chapters select, .chapters button { min-height: 44px; max-width: 100%; cursor: pointer; color: var(--brass); font: 600 1rem var(--display); padding: 10px 6px; }
+.chapters select, .chapters button { background: var(--page); border: 1px solid var(--line); border-radius: 8px; margin: 6px 6px 0 0; padding-inline: 12px; }
+.chapters article { max-width: 63ch; font: 1.06rem/1.6 var(--prose); white-space: pre-wrap; }
 .card .sub { font: .78rem/1.45 var(--mono); color: var(--muted); }
 .kv { display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 10px; font: .84rem/1.45 var(--mono); }
 .kv dt { color: var(--muted); } .kv dd { margin: 0; min-width: 0; }
@@ -781,6 +789,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   let picks = {};
   let screen = null, comments = null, sendState = "off", sentAt = null, threadId = null;
+  // The Cloud page has words of its own for a wait (D-274); `sentPosted` says that the last send arrived.
+  const cloud = window.pantheonCloud || null;
+  let sentPosted = false;
   // M5.S1: the run list (`game/runs`), the screen doc being shown, and a switch waiting for the narrator.
   const RUN_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/, RESERVED = ["runs", "screen"];
   // Names that differ only in capitals are the same run (D-205): the list's own spelling, or undefined.
@@ -887,7 +898,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     try { kept = JSON.parse(sessionStorage.getItem(SENT_KEY) || "null"); } catch {}
     if (!kept || kept.path !== screenPath || Date.now() - kept.at > SENT_MS || newNote(s, kept.note)) return;
     if (kept.version !== s.version && !(kept.turn === turnOf(s) && s.in_progress && !s.preview)) return;
-    sentAt = kept.version; sentNote = kept.note || ""; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true; sentSince = kept.at;
+    sentAt = kept.version; sentNote = kept.note || ""; sentTurn = kept.turn; sentMsg = kept.msg; sentLabel = kept.label || ""; sentBack = true; sentPosted = true; sentSince = kept.at;
     freeLater(kept.at + SENT_MS - Date.now());
     moveDone(); // Deleted or brought back while this page was away.
   }
@@ -1144,6 +1155,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     b.textContent = !on ? "Menu" : held ? "Bars" : `HP ${s.hp}/${s.max_hp}`;
     b.setAttribute("aria-label", `${b.textContent}. ${barsOpen ? "Close" : "Open"} the bars and the page's buttons`); b.setAttribute("aria-expanded", String(barsOpen)); $("barsBox").hidden = !barsOpen;
     $("rank").textContent = on ? [s.class, s.level ? `Level ${s.level}` : "Unwritten"].filter(Boolean).join(" · ") : says || (s ? "A new life" : "Waiting for the Ledger…");
+    // In a fight the two pools a move is paid from stand beside the HP (D-275).
+    if (on && !held && s.fight && !barsOpen && s.mana != null && s.stamina != null) $("rank").textContent = `Mana ${s.mana} · Stamina ${s.stamina}`;
     $("strip").hidden = !on || barsOpen;
     $("strip").replaceChildren(...(on ? [[s.hp, s.max_hp, "--blood"], [s.mana ?? s.max_mana, s.max_mana, "--mana"], [s.stamina ?? s.max_stamina, s.max_stamina, "--stam"]] : []).map(([n, of, c]) => { const t = el("i"), f = el("b"); f.style.width = `${of ? Math.max(0, Math.min(100, 100 * n / of)) : 0}%`; f.style.background = `var(${c})`; t.append(f); return t; }));
   }
@@ -2368,6 +2381,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; if (/tap Refresh/i.test(note)) st.append(refreshHere()); fitDock(); return; }
     if (screen && screen.check_move) st.textContent = CHECK_SAYS;
+    else if (waiting && cloud) st.textContent = cloud.waits(screen, sentAt === null || sentPosted);
     else if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then tap Refresh.";
@@ -2402,6 +2416,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
   function waitSays() {
     if (screen.check_move) return CHECK_SAYS;
+    if (cloud) return cloud.waits(screen, sentPosted);
     const long = longWait(), saving = settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg);
     if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) return long ? "Your opening is still being written. It can take longer than a minute. This page updates by itself." : "The narrator is writing your opening. This page updates by itself when it is ready.";
     if (sentMsg.startsWith("Pantheon feedback:")) return long ? "Your story note is still being saved. No turn passes." : "Saving your story note. No turn passes.";
@@ -2452,10 +2467,12 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
     if (extra.length && !exact) sentLabel += ` (with it: ${extra.map((x) => x.text).join(", ")})`;
     keepUnsent(null);
+    sentPosted = false;
     status("Sending…");
     freeLater(SENT_MS);
     try {
       await post(text);
+      sentPosted = true;
       if (sentAt === mine) keepSent();
       if (exact && message === `Pantheon move: ${ownWords()}`) setOwn("");
       if (!switching) settled(); // A move puts the card away; leaving for another run does not.
@@ -2474,6 +2491,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // and then the page must not say "Not sent" (D-262).
   const NOT_POSTED = ["claude_unavailable", "thread_limit", "reply_limit", "consent_required", "forbidden", "rate_limited", "invalid", "transform_error", "not_found", "not_granted", "capability_disabled", "capability_removed"];
   function sendFailed(e) {
+    if (e && e.says) return { lost: !!e.lost, why: e.says }; // The Cloud page knows what became of it (D-274).
     const code = (e && e.code) || "error";
     const why = { rate_limited: "Too fast; wait a moment.", claude_unavailable: "The page has no link to the narrator right now.", consent_required: "Allow comments for this page first.", forbidden: "Only the page's owner can send moves." }[code];
     if (NOT_POSTED.includes(code)) return { lost: false, why: why || `The page could not send it (${code}).` };
@@ -2726,7 +2744,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   let blowsShown = null, blowsAt = 0, blowsToOpen = false;
   function renderBlows(b) {
     const box = $("blows"), key = b ? `${screenPath}:${b.turn}` : null; box.hidden = !b;
-    box.replaceChildren(...(b ? [el("h2", null, "What happened"), el("ul", "ledger"), el("div", "you", b.you), el("div", "soon", "The story of it is being written.")] : []));
+    box.replaceChildren(...(b ? [el("h2", null, "What happened"), el("ul", "ledger"), el("div", "you", b.you), el("div", "soon", cloud ? cloud.told : "The story of it is being written.")] : []));
     if (b) box.querySelector("ul").append(...b.lines.map((l) => el("li", null, l)));
     if (b && key !== blowsShown) { blowsAt = Date.now(); blowsToOpen = true; setTimeout(() => status(), SENT_MS + 50); }
     if (!b) blowsToOpen = false;
@@ -2796,6 +2814,39 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   let charEmpty = [];
+  // D-275, D-278: where the character's growth goes next. Every line is the engine's (`compass.py`).
+  function buildCompass(s) {
+    if (!s.compass) return null;
+    const path = s.unwritten ? "Unwritten · Renown " + s.renown : "Level " + s.level;
+    const guide = s.unwritten
+      ? "XP earns Renown. To cross into a higher Tier, you must pass a Crossing."
+      : "XP fills your level bar. At the end of a Tier, you can face an Ascension Trial.";
+    const help = s.compass.skills.length
+      ? "Below are the skills that grow next. Open one to see its rules."
+      : "A skill that can grow appears here.";
+    const box = card("Build Compass", path, guide + " " + help);
+    for (const line of s.compass.gate) box.append(rich("div", "sub", line));
+    if (s.compass.practice?.length) {
+      const ideas = el("details", "practice");
+      ideas.open = true;
+      try { ideas.open = localStorage.getItem("pantheon-compact-tips") !== "yes"; } catch {}
+      ideas.append(el("summary", null, "Things to try"));
+      ideas.addEventListener("toggle", () => {
+        if (ideas.isConnected) {
+          try { localStorage.setItem("pantheon-compact-tips", ideas.open ? "no" : "yes"); } catch {}
+        }
+      });
+      for (const line of s.compass.practice) ideas.append(el("p", null, line));
+      box.append(ideas);
+    }
+    for (const row of s.compass.skills) {
+      const skill = s.skill_list.find(k => k.name === row.name);
+      const head = el("div", "skillrow");
+      head.append(el("strong", null, row.name), el("div", "sub", row.next));
+      box.append(skill && skill.about ? cardRow("compass:" + row.name, head, skill.about) : head);
+    }
+    return box;
+  }
   function renderCharacter(s) {
     const named = $("tab-character").contains(namingBox); // Rebuilding the tab must not lose this box: no move can be sent without it.
     const box = $("tab-character"); box.replaceChildren();
@@ -2874,6 +2925,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (lasting) lasting.append(list(s.lasting.map((x) => { const li = el("li", null, x.name); li.append(el("div", "sub", x.does)); return li; }), ""));
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
+    const compass = buildCompass(s); if (compass) box.append(compass);
     box.append(...[who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     if (named) placeNaming();
     charEmpty = [
@@ -2909,7 +2961,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     tale.append(scenes);
     if (story.waiting) tale.append(el("div", "sub owed", story.waiting));
-    [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
+    if (cloud) tale.querySelector("h3").after(cloud.chapters(s, el));
+    else [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
       const link = el("a", "elink", text);
       link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W" + at; link.target = "_blank"; link.rel = "noopener";
       tale.append(link);
@@ -3484,7 +3537,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     btn.disabled = false; btn.textContent = ok ? "Done ✓" : "Refresh";
     box.replaceChildren(el("strong", null, ok ? "Up to date" : "Could not refresh"), document.createTextNode(
       (ok ? "This is the latest from the game. " : "The game did not answer, so this may be out of date. Try again in a moment. ")
-      + (linked ? "The narrator is connected." : "No narrator is connected, so moves can't be sent now.")
+      + (cloud ? cloud.linked : linked ? "The narrator is connected." : "No narrator is connected, so moves can't be sent now.")
       + " Only the app can load a new version of this page: close it and open it again."));
     box.hidden = false;
     freshTimer = setTimeout(() => { btn.textContent = "Refresh"; if (ok && linked) box.hidden = true; }, 8000);
@@ -3514,6 +3567,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   function showScreen(snap) {
+    if (snap.shown) snap.shown(); // The Cloud page sends a move from the screen that stands here.
     if (snap.exists) { const first = !screen; screen = snap.data(); if (first) comeBack(screen); else if (!document.hidden) keepLeft(returning(), unseen(screen) && Date.now() - wokeAt < WAKE_MS ? turnOf(screen) : undefined); render(); unpackStarts(screen); }
     else { renderTop(null, "Not on the page yet"); $("story").replaceChildren(el("p", "empty", "This run has no scene on the page yet. It appears here by itself once the narrator sends it.")); status(); }
   }

@@ -1,4 +1,5 @@
-"""D-276: what a foe's state opens up, on its fight page row. It must fit the foe and the player now."""
+"""D-276: what a foe's state opens up, on its fight page row. It must fit the foe and the player now.
+D-278: what to try between fights, in the Compass."""
 
 from typing import Any
 
@@ -129,3 +130,39 @@ def test_martial_guard_advice_tracks_cost_and_actual_hit(force: Any) -> None:
     force(Outcome.SUCCESS)
     done = move(sim, move="attack", skill="heavy_cut", target="f1", stat="vigor")
     assert of(done["events"], "foe_hit")
+
+
+def test_d278_the_compass_teaches_only_marks_that_last() -> None:
+    sim = character("frost_bolt", "spark_bolt", "ember_bolt")
+    before = sim.state.model_dump()
+    tips = skill_links.practice(sim.state, sim.rules.data)
+    assert any("Frost Bolt" in line and "Spark Bolt" in line for line in tips)
+    assert not any("Ember Bolt" in line for line in tips)
+    assert before == sim.state.model_dump()
+    fight(sim, "strike", foes=(GIANT,))
+    assert not skill_links.practice(sim.state, sim.rules.data)  # A fight has its own lines.
+
+
+def test_d278_a_tip_to_talk_states_what_the_roll_gets() -> None:
+    from dataclasses import replace
+
+    from tests.engine.test_magic import DATA, RULES
+
+    sim = character("iron_fetters", "spark_bolt", rules=replace(RULES, data=DATA))
+    tips = skill_links.practice(sim.state, DATA)
+    assert any("Iron Fetters" in line and "Static Dart" in line for line in tips)
+    # What the roll gets (D-259), never the raw 10.
+    assert any("you get +2 to talk them down" in line for line in tips), tips
+
+
+def test_d278_tips_for_a_guard_and_for_mana() -> None:
+    from dataclasses import replace
+
+    from tests.engine.test_magic import DATA, RULES
+    from tests.engine.test_own import awake
+
+    both = awake("mana_blade", "conjure_weapon")
+    tips = skill_links.practice(both.state, both.rules.data)
+    assert any("Mana Blade" in line and "Conjure Weapon" in line for line in tips)
+    strike = character("heavy_cut", rules=replace(RULES, data=DATA))
+    assert "Heavy Cut" in skill_links.practice(strike.state, DATA)[0]

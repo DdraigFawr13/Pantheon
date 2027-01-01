@@ -14,6 +14,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.storage.db import Database
+from pantheon.ui.cli import compass
 from pantheon.ui.cli.app import _player_choices
 from pantheon.world.loader import _growth_problems
 from tests.engine.test_own import CANON, awake
@@ -190,3 +191,38 @@ def test_d258_a_grown_use_is_offered_picked_and_saved(game: Game, tmp_path: Path
         assert used == [{"skill": SHOT, "small": True, "spare": True}]
         whole = replay([(e["type"], e["payload"]) for e in db.events(tid)], GameState())
         assert whole == db.load_state(tid)
+
+
+def test_d275_the_compass_counts_uses_and_puts_a_waiting_choice_first(game: Game) -> None:
+    grown(game, uses=4)
+    assert game("screen", str(game.db.with_name("screen.json")))[0] == 0
+    way = feed(game)["compass"]
+    nearest = {row["name"]: row["next"] for row in way["skills"]}
+    assert nearest["Cinder Shot"] == "It grows after 1 more successful use."
+    assert way["gate"] and len(nearest) <= 3
+
+
+def test_d275_the_compass_shows_a_waiting_choice_first(game: Game) -> None:
+    grown(game)
+    choice = offered(game)
+    assert feed(game)["compass"]["skills"][0]["next"] == choice["title"]
+
+
+def test_d275_the_compass_fits_the_path_and_ends_with_the_story() -> None:
+    sim = awake("mana_blade")
+    data, state = sim.rules.data, sim.state
+
+    def gate() -> str:
+        shown = compass.page(state, data, trial_open=False)
+        assert shown
+        return " ".join(shown["gate"])
+
+    assert "Ascension Trial" in gate() and "more XP" in gate() and "next_tier" not in gate()
+    state.level, state.xp = 10, 10**6
+    assert gate() == "Your Ascension Trial is ready. Finish this fight or turn first."
+    state.level, state.flags["unwritten_path"] = 0, True
+    assert "Crossing" in gate() and "Trial" not in gate()
+    for over in ("retired", "dead"):
+        setattr(state, over, True)
+        assert compass.page(state, data, trial_open=False) is None
+        setattr(state, over, False)

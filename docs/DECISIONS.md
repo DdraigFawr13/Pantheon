@@ -2790,14 +2790,30 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
 - **Decision:** The API loop and a session end every turn through one function, `settle_turn`, in the API's order: a shadow back from its errand settles before an unanswered question, and releasing a secret stays last. A snapshot is only a copy: one that can't be read is rebuilt from the events, with a line in the log, and the save isn't rewritten. An unreadable event, or a gap in the events that are needed, is refused with the reason.
-- **Left for MF21.S2:** the move receipts of the Cloud page.
+- **Move receipts of the Cloud page** (MF21.S2): every move carries an id, and the server writes its receipt before it plays it and settles it after. The same id is never played twice, also after a reload of the page, and gets the same answer again. A move from an old screen is refused. The page tells six ends apart: saved, an answer for the narrator, refused with a reason, moved on, a scene still to be told, and cut off.
 - **Limit:** a snapshot that reads well but holds a wrong value isn't noticed.
+
+## D-275 The Compass and the pools in a fight
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S2, D-309).
+- **Decision:** The Character tab opens with the Build Compass: what the next Tier takes, and up to three skills that grow next, one that waits for a choice first, then by the uses left. It opens the same card as the skill list. In a fight, with the bars folded, the header shows mana and stamina beside the HP. Every line is the engine's (`ui/cli/compass.py`) and nothing rolls or costs anything.
+- **Left out:** the branch's links from the Journal (with D-280).
 
 ## D-276 A preview opened again, and what a foe's state opens up
 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
 - **Decision:** (1) The screen's version counts dropped turns while a preview waits, so an old tab can't roll a preview that was closed and opened again. (2) A foe's row on the fight page says what its state opens up now: a follow-up skill with its price, an attack that gets through a block, or the best bonus for talking it down. The bonus is the number the roll gets (+2, D-259), where the branch said +10. The engine must allow the move, and the choice stays with the player.
-- **Left for MF21.S2:** the Compass. Its practice tips hold the same +10 and must use `checks.adds`.
+- **The Compass's tips** (MF21.S2, D-278) state the same +2.
+
+## D-278 Things to try, in the Compass
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S2, D-309).
+- **Decision:** Outside fights the Compass shows up to two things to try with the skills in hand: a mark that lasts past one exchange and the skill that uses it, a skill that makes a foe easier to talk down, or a strike that gets through a block. The Unwritten see their Renown and Crossing, all others their Trial. The tips fold, and the page remembers that on the device.
+
+## D-279 The told story on the Cloud page
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S2, D-309).
+- **Decision:** On the Cloud page the Journal opens the told chapters in place, the newest first, and saves them all as one file; the links to claude.ai are left out there. It is the novel of M6.S3, read from one moment of the save, and only while no turn is open.
 
 ## D-291 Story notes stay with the save
 
@@ -2832,9 +2848,9 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-305 An interrupted move comes first
 
-- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309; the page's half only).
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309, and its server by MF21.S2).
 - **Decision:** While the screen says `check_move`, the page locks every button that sends a move, a preview's Go and Back off too, and asks the player to have the narrator check the last move. It stays locked until a screen without the mark arrives.
-- **Left for MF21.S2:** the Cloud server, the only thing that sets the mark, and its retry after a stalled read. Until then nothing on `main` sets it.
+- **The server's half** (MF21.S2): the Cloud server alone sets the mark, while a move has a receipt and no end. It also holds a move that saved something but never reached the page. `scripts/cloud_table.py reconcile` frees it once somebody has looked (`docs/CHATGPT.md`): it plays nothing and writes the page anew first. A stalled read is asked again in full.
 
 ## D-309 ChatGPT's work comes in by slices (MF21)
 
@@ -2847,4 +2863,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S1, old saves:** every save on the `saves` branch loads the same as before, also with its snapshots removed or broken.
 - **S1b as built** (2027-01-01, no rules change, so `RULES_VERSION` stays 2026.12.245; tests in `tests/test_story_notes_d291.py`): D-291 above. Findings 1, 2 and 3 of the second report were first shown on ChatGPT's version, then fixed, but for the list on the page. `session story-notes` lists, stops and follows notes meanwhile.
 - **S1b left:** the list of earlier notes on the page, each with its switch. It is a new control, so a mock-up goes to the owner first (MF21.S1c).
+- **S2 as built** (2027-01-01, no rules change, so `RULES_VERSION` stays 2026.12.245; tests in `tests/test_cloud_table.py` and `tests/test_cloud_adapter.py`): `scripts/cloud_table.py` and `.js` with D-274's receipts, D-305's hold, the Compass (D-275, D-278) and the chapters (D-279). `docs/CHATGPT.md` says how to play on it. F5: an answer to the narrator's question is taken and its words reach the narrator; the page said "Not sent". F6: only the same machine may open the page, unless a secret is set, which every request must then carry, and the address must be a known one. 2F4: saved and refused are told apart. 2F9: the tips say +2.
+- **S2 assumed:** (a) No mock-up: the Compass, the pools and the chapters look as the owner has them on ChatGPT's page. (b) The Compass is on claude.ai's page too; the chapters are on the Cloud page only. (c) The secret is in the page's link, after `#key=`, and is kept on the device. (d) `session tap` ends with exit code 3, no longer 1, when a message is the narrator's to answer.
+- **S2 left out:** the connector bridge `chatgpt_table.py` (D-267), the filter of the skill list (D-271), the Journal's commitments and the Week review (D-280). No slice takes them yet; S7 must settle them, since the live page has them.
 - **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).

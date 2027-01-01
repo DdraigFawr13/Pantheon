@@ -1,8 +1,9 @@
-"""What a foe's state opens up now, for its row on the fight page, while the engine allows it (D-276)."""
+"""Skills that work together (D-276): what a foe's state opens up now, for its row on the fight page while the
+engine allows it, and what to try between fights, for the Compass (D-278)."""
 
 from __future__ import annotations
 
-from pantheon.engine import effects, magic, own_paths, settle, skill_growth, tools
+from pantheon.engine import effects, magic, own, own_paths, settle, skill_growth, tools
 from pantheon.engine.checks import adds
 from pantheon.engine.own.conjuring import HAMMER
 from pantheon.engine.state import Foe, GameState
@@ -32,6 +33,64 @@ def _strikes(data: GameData, attacks: list[Skill]) -> list[Skill]:
         and not skill.affinities
         and not own_paths.guard_stops(data, skill)
     ]
+
+
+def practice(state: GameState, data: GameData) -> list[str]:
+    """Teach lasting marks outside a fight. A one-exchange burn can expire before a second move."""
+    if not data.elements or state.fight:
+        return []
+    attacks = _attacks(state, data)
+    lines: list[str] = []
+    talk: list[str] = []
+    for key in state.usable_skills:
+        first = skill_data(state, data, key)
+        if not first or first.form not in (*effects.HIT_FORMS, "bind"):
+            continue
+        acts = effects.active(state, data, first)
+        marks: set[str] = set()
+        if first.form == "bind":
+            if effects.exiling(acts) or not own.grips(state, data, first, None):
+                continue
+            if magic.size_of(state, data, key)["condition_exchanges"] > 1:
+                marks.add("held")
+        elif not own_paths.no_hit(data, first):
+            marks.update(c for c in magic.hit_conditions(state, data, first) if magic.hit_length(data, c) > 1)
+        for act in acts:
+            if act.kind == "condition" and not act.params.get("when") and act.params["exchanges"] > 1:
+                marks.add(act.params["condition"])
+        for mark in sorted(marks):
+            condition = data.condition_of(mark)
+            if condition and condition.settle_bonus:
+                talk.append(
+                    f"If {first.name} leaves a foe {condition.name}, "
+                    f"you get {adds(condition.settle_bonus)} to talk them down while it lasts."
+                )
+        for pair in data.elements.pairs:
+            if pair.condition not in marks:
+                continue
+            for other in attacks:
+                if other.id == first.id or pair.affinity not in magic.attack_affinities(state, data, other):
+                    continue
+                end = f" and ends {pair.condition}" if pair.ends else ""
+                lines.append(
+                    f"If {first.name} leaves a foe {pair.condition}, a hit with {other.name} "
+                    f"while it lasts adds a hit{end}."
+                )
+                break
+        if lines and talk:
+            break
+    ids = {skill.id for skill in attacks}
+    if {"mana_blade", "conjure_weapon"} <= ids:
+        lines.insert(
+            0,
+            "Conjure Weapon spends mana. When you need more, Mana Blade spends stamina "
+            "and restores mana on a hit, even through a block.",
+        )
+    if strikes := _strikes(data, attacks):
+        lines.append(
+            f"Save stamina for {strikes[0].name}. If a foe raises a guard, a hit still gets through."
+        )
+    return (lines[:1] + talk[:1] + lines[1:2])[:2]
 
 
 def _price(state: GameState, data: GameData, move: tools.FightMove) -> str | None:
