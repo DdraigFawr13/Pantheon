@@ -10,9 +10,10 @@ from typing import Any
 import pytest
 
 import tests.test_session as sessions
-from pantheon.engine import mix_talents, own_paths, own_talents, talent_draw, talents_on_talents
+from pantheon.engine import mix_talents, own_paths, own_talents, rerolls, talent_draw, talents_on_talents
 from pantheon.engine import progression as offers
 from pantheon.engine.state import GameState
+from pantheon.engine.unique import parts
 from pantheon.storage.db import Database
 from pantheon.world import yamlio
 from tests import conftest
@@ -167,3 +168,55 @@ def test_a_talent_built_on_two_affinities_needs_both() -> None:
     for talent, needed in both:
         assert talent_draw.fits(GameState(affinities=dict.fromkeys(needed, 1)), DATA, talent)
         assert not any(talent_draw.fits(GameState(affinities={a: 1}), DATA, talent) for a in needed)
+
+
+def test_rerolled_hands_kept_are_the_ones_the_rules_deal() -> None:
+    for seed in range(1, 7):
+        sheet = made(seed, fate="fated" if seed % 2 else "ordinary").state
+        had = {conftest._REAL_HANDS(sheet, DATA, seed, 5)[0][0]}  # It is dealt, so to have had it counts.
+        for before in ((), had):
+            dealt = conftest._REAL_HANDS(sheet, DATA, seed, 5, before)
+            assert len(dealt) == 5
+            first = rerolls.talent_hands(sheet, DATA, seed, 5, before)
+            assert first == dealt
+            first[0].clear()  # Each caller has its own.
+            assert rerolls.talent_hands(sheet, DATA, seed, 5, before) == dealt
+
+
+def test_what_a_deal_keeps_is_what_it_would_work_out() -> None:
+    table = DATA.unique_talents
+    assert table is not None
+    shut = table.model_copy(update={"never": [" ".join(parts.pairs(table, ["flame", "tide"])[0])]})
+    for of in (["flame"], ["flame", "tide"], ["tide", "flame", "mind"]):
+        for rows in (table, shut, table):  # Another table is never answered from the first one's.
+            for half in (False, True, False):
+                assert parts._pairs(rows, of, half) == parts.pairs(rows, of, half)
+    assert parts._pairs(shut, ["flame", "tide"], False) != parts._pairs(table, ["flame", "tide"], False)
+    seen = set()
+    for state in _states():
+        skills = talent_draw.in_reach(state, DATA) or []
+        works = parts._works(DATA, *skills)
+        assert works == {p: parts.suits(DATA, p, skills) for p in (*table.moments, *table.changes)}
+        seen.add(tuple(works.values()))
+    assert len(seen) > 3  # They differ, so the skills were asked.
+
+
+def test_a_character_made_once_is_the_same_at_every_asking() -> None:
+    first, second, third = (made(987654) for _ in range(3))  # Made, made and copied, and copied.
+    assert first.events == second.events == third.events and first.state == second.state == third.state
+    assert first.rng.state() == second.rng.state() == third.rng.state()
+    assert len({id(s.state) for s in (first, second, third)}) == 3
+    assert third.rules is first.rules
+
+
+def test_another_process_finds_the_start_this_one_played(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sessions, "STARTS_PLAYED", [tmp_path])
+    files, patched = {"game.db": b"\x00save", "screen.json": b"{}"}, frozenset({"load_world", "hit"})
+    monkeypatch.setattr(sessions, "_KEPT", {})
+    sessions._keep_start(("one", 1), patched, files)
+    monkeypatch.setattr(sessions, "_KEPT", {})  # As in a process that has played nothing.
+    assert sessions._start_left(("one", 1), patched) == files
+    assert sessions._start_left(("one", 2), patched) is None
+    assert sessions._start_left(("one", 1), frozenset({"load_world"})) is None

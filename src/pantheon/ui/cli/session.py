@@ -216,7 +216,7 @@ from pantheon.narrator.loop import (
 from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
 from pantheon.narrator.sitting import RULES, Kept, Sitting, left_line
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
-from pantheon.storage.db import Database, ForkError, SaveError, Summary, TurnRecord
+from pantheon.storage.db import Database, ForkError, SaveError, StoryNote, Summary, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
     blows,
@@ -1167,17 +1167,23 @@ class Session:
 
     def story_notes(self, stop: int | None = None, follow: int | None = None) -> None:
         """`session story-notes`: list them, or stop or follow one again. No turn passes."""
-        tid = self.timeline()
-        held = [x.n for x in story_notes.followed(self.db.story_notes(tid)) if x.n != stop]
-        if follow is not None and follow not in held and len(held) >= story_notes.MOST:
-            raise SessionError(
-                f"{story_notes.MOST} story notes are followed already. Stop one of them first."
-            )
         for n, on in ((stop, False), (follow, True)):
-            if n is not None and not self.db.follow_story_note(tid, n, on):
-                raise SessionError(f"There is no story note {n}.")
-        for line in story_notes.listed(self.db.story_notes(tid)):
+            if n is not None:
+                self.follow_story_note(n, on)
+        for line in story_notes.listed(self.db.story_notes(self.timeline())):
             self.console.print(line, markup=False, highlight=False, soft_wrap=True)
+        if stop is not None or follow is not None:
+            self.refresh_page()
+
+    def follow_story_note(self, n: int, on: bool) -> StoryNote:
+        """Stop a note (`on` false) or follow it again, and give it back as it is now."""
+        tid = self.timeline()
+        held = [x.n for x in story_notes.followed(self.db.story_notes(tid))]
+        if on and n not in held and len(held) >= story_notes.MOST:
+            raise SessionError(story_notes.FULL)
+        if not self.db.follow_story_note(tid, n, on):
+            raise SessionError(f"There is no story note {n}.")
+        return next(x for x in self.db.story_notes(tid) if x.n == n)
 
     def last_scenes(self, pending: Pending) -> list[str]:
         """The last scenes that stand, to say how they closed: the brief itself shows fewer (D-235)."""
@@ -2028,7 +2034,8 @@ class Session:
 
         Saved events alone are not enough: a preview, a go and a back-off save nothing, and the page then
         kept its buttons locked as "Sent" for 10 minutes. A turn dropped with no preview (a fight's, or a
-        refused move) leaves nothing else behind, so dropped turns are counted.
+        refused move) leaves nothing else behind, so dropped turns are counted. A story note that is stopped
+        or followed again is no event either (D-291), so the stopped ones are named.
         """
         try:
             # A preview closed and opened again has the same bytes, and an old tab must not roll it (D-276).
@@ -2036,7 +2043,8 @@ class Session:
             turn = hashlib.sha256(opened + self.pending_path.read_bytes()).hexdigest()[:12]
         except OSError:
             turn = f"-{self.dropped(tid) or ''}"
-        return f"{tid[:8]}:{events}:{turn}"
+        stopped = ",".join(str(x.n) for x in self.db.story_notes(tid) if not x.followed)
+        return f"{tid[:8]}:{events}:{turn}" + (f":off-{stopped}" if stopped else "")
 
     def modifier_rows(self, state: GameState, check: dict[str, Any] | None) -> dict[str, Any]:
         """A choice's modifier for the page; its sum stands on the button already (D-259)."""

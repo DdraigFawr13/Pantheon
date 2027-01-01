@@ -30,6 +30,7 @@ TRAIT = re.compile(r"; ally trait: (on|off)$")
 TALENT = re.compile(r"; talent: (\w+(?::\w+)*(?: \w+(?::\w+)*)*)$")
 RUN_FORM = re.compile(rf"(new run|run|delete run|bring back run): ({RUN_NAME})")
 STORY_NOTE = re.compile(r'feedback: (\w+) (".*")', re.S)
+STORY_SWITCH = re.compile(r"story note: (stop|follow) (\d+) of (\w+)")
 OPTION = re.compile(r"(\d+)\. (.+)", re.S)
 REMAKE = re.compile(r"(\d+) of (\S+?)(?:; talents (\d+))?(?:; choose (.+))?")
 CREATE_KEYS = (
@@ -83,6 +84,9 @@ def play(message: str, db_path: Path, world: World, config: Config, console: Con
             if body.startswith("feedback:"):
                 keep_note(session, body, int(sent_from[1]) if sent_from else None)
                 return  # Its answer is on the page already, and no step was played.
+            if body.startswith("story note:"):
+                switch_note(session, body)
+                return
             take(session, body)
         except Unread:
             raise
@@ -124,14 +128,37 @@ def keep_note(session: Session, body: str, turn: int | None) -> None:
     found, tid = STORY_NOTE.fullmatch(body), session.timeline()
     if found is None or turn is None or found[1] != tid[:8]:
         raise SessionError("That note was for another scene. Look at the turn, and send it again.")
-    pending = session.load_pending()
-    if pending is not None and not pending.waiting:
-        raise SessionError(STILL_AT_IT)
+    between_moves(session)
     try:
         story_notes.keep(session.db, tid, turn, found[2])
     except story_notes.NotKept as exc:
         raise SessionError(str(exc)) from exc
     session.note(f"Story note saved for turn {turn}. No turn passed.")
+
+
+def switch_note(session: Session, body: str) -> None:
+    """The list's button (MF21.S1c): stop a story note or follow it again, with no turn and no step."""
+    found = STORY_SWITCH.fullmatch(body)
+    if found is None or found[3] != session.timeline()[:8]:
+        raise SessionError("That note was for another scene. Look at the list, and tap it again.")
+    between_moves(session)
+    on = found[1] == "follow"
+    note = session.follow_story_note(int(found[2]), on)
+    told = "Followed again from now on" if on else "Stopped, so no longer follow it"
+    session.console.print(f"{told}: {story_notes.listed([note])[0]}", markup=False, highlight=False)
+    words = (
+        "The narrator follows that story note again."
+        if on
+        else "The narrator no longer follows that story note."
+    )
+    session.note(f"{words} No turn passed.")
+
+
+def between_moves(session: Session) -> None:
+    """Refuse while the narrator is telling a move."""
+    pending = session.load_pending()
+    if pending is not None and not pending.waiting:
+        raise SessionError(STILL_AT_IT)
 
 
 def take(session: Session, body: str) -> None:

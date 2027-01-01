@@ -155,7 +155,7 @@ def test_d252_the_page_sends_no_message_this_does_not_know() -> None:
     html = TABLE_PAGE.read_text(encoding="utf-8")
     sent = {m.group(1).strip() for m in re.finditer(r"[\"`]Pantheon ([a-z][a-z ]*:?)", html)}
     known = {re.split(r":", form)[0] for form in FORMS}
-    known.add("feedback")  # A story note, which is no step: tests/test_story_notes_d291.py.
+    known |= {"feedback", "story note"}  # Story notes, which are no step: tests/test_story_notes_d291.py.
     runs = {"run", "new run", "delete run", "bring back run"}
     kinds = {kind.rstrip(":") for kind in sent} - {"trial", "foresee"}
     assert {"move", "go", "create", "week", "run"} <= kinds

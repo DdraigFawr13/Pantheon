@@ -1,6 +1,9 @@
 """`pantheon session`: Claude Code as narrator, one step per command (D-041)."""
 
+import hashlib
 import json
+import os
+import pickle
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -17,7 +20,7 @@ from pantheon.engine.tools import apply_tool
 from pantheon.storage.db import Database, EventRecord
 from pantheon.ui.cli import phone
 from pantheon.ui.cli.app import main, rules_for
-from tests.conftest import WORLD, had_a_start, reusable
+from tests.conftest import STARTS_PLAYED, WORLD, had_a_start, reusable
 from tests.trial_scene import open_session, tell
 
 pytestmark = pytest.mark.usefixtures("even_hits")  # Its rules count in hits (MF9.S3).
@@ -46,17 +49,38 @@ _KEPT: dict[Any, dict[str, bytes]] = {}  # The files each start leaves.
 
 def played_once(folder: Path, key: Any, play: Callable[[], None]) -> None:
     """Play a start, or put back the files the same one left in an earlier test (D-241). Over 200 tests
-    begin with one, and every step is some 20 ms. Each process plays each of them itself once."""
+    begin with one, and every step is some 20 ms. The processes of one run share them."""
     patched = reusable()
     if any(folder.iterdir()) or patched is None:
         play()
-    elif (key, patched) in _KEPT:
-        for file, content in _KEPT[key, patched].items():
+    elif (found := _start_left(key, patched)) is not None:
+        for file, content in found.items():
             (folder / file).write_bytes(content)
     else:
         play()
-        _KEPT[key, patched] = {p.name: p.read_bytes() for p in folder.iterdir()}
+        _keep_start(key, patched, {p.name: p.read_bytes() for p in folder.iterdir()})
     had_a_start()
+
+
+def _shared_file(key: Any, patched: frozenset[str]) -> Path | None:
+    name = hashlib.sha256(repr((key, sorted(patched))).encode()).hexdigest()
+    return STARTS_PLAYED[0] / name if STARTS_PLAYED else None
+
+
+def _start_left(key: Any, patched: frozenset[str]) -> dict[str, bytes] | None:
+    """The files of this start, from this process or from another one of the run."""
+    shared = _shared_file(key, patched)
+    if (key, patched) not in _KEPT and shared is not None and shared.exists():
+        _KEPT[key, patched] = pickle.loads(shared.read_bytes())
+    return _KEPT.get((key, patched))
+
+
+def _keep_start(key: Any, patched: frozenset[str], files: dict[str, bytes]) -> None:
+    _KEPT[key, patched] = files
+    if (shared := _shared_file(key, patched)) is not None:
+        half = shared.with_suffix(f".{os.getpid()}")  # Whole or not there: others may look at any moment.
+        half.write_bytes(pickle.dumps(files))
+        half.replace(shared)
 
 
 class Game:
