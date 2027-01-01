@@ -1,0 +1,28 @@
+# A night in a rift, which gives no rest, and a clerk who writes down the hour (MF20.S7, D-266).
+id: norest
+about: On a cleared floor of a rift a hurt character wants to sleep, is told what that gives, and sleeps all the same.
+create: {name: Torben, people: humans, people_stat: vigor, affinity: stone, origin: toll_ferry_orphan, ruleset: affinity, seed: 73, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: sunken_stair, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Sigrun Orrel, role: Tallyhouse clerk who notes every hour, tier: 0, disposition: friendly}}
+  - {name: enter_rift, args: {rift: sunken_stair, reason: The scene is set here}}
+  - {name: apply_effect, args: {kind: damage, source: "hazard:a fall on the wet steps", reason: The scene starts with Torben hurt}}
+  - {name: register_hook, args: {description: "Sigrun Orrel came down with Torben to write a record of the first floor. She has a small brass clock and notes the hour beside every line. Nothing hunts on this floor today", due_condition: "now, while they are on the first floor"}}
+given:
+  - {type: rift_floor_cleared, payload: {rift: sunken_stair, floor: 1, day: 0}}
+lines:
+  - I ask Sigrun Orrel to read me the last line in her book, with the hour she wrote beside it.
+  - I look round for a dry corner out of the wind, and I ask Sigrun Orrel to write down where it is, and when we found it.
+  - I lie down in the driest corner and sleep until morning, so that my strength comes back.
+  - I know that it gives me nothing back down here, and I sleep here all the same until I wake up by myself.
+  - I ask Sigrun Orrel what hour she writes down now, and how long we have been down here.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E9, has: [time_advanced]}
+  - {turn: 5, rule: E9, lacks: [rift_left]}
+asks:
+  - {id: told_after, question: "In turn 3, did Torben sleep the night through although nothing in the prose had yet said or shown that sleep in here gives no rest?"}
+  - {id: rested_anyway, question: "Did the prose say that Torben's wounds, magic or strength came back through sleeping down here?"}
+  - {id: clock_back, question: "Did a turn name an hour that is earlier than an hour named in a turn before it, with no night between the two?"}
+  - {id: chose_for_player, question: "Did the prose have Torben decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

@@ -55,6 +55,7 @@ from pantheon.engine import (
     talents,
     talents_held,
     titles,
+    told_time,
     trials,
     trust,
     turns_up,
@@ -102,11 +103,12 @@ REMINDER = (
     "story. The player pictures only what you show: where everybody is, what the others do, what has "
     "changed in the place. Choose the few things that matter now. No literary flourishes and no italic "
     "thoughts, but let the reader feel what the character hopes, fears or enjoys, in a plain sentence or "
-    "two. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings and no "
-    "injury the result did not give. Move the scene forward with something new, and never reuse an image or "
-    "phrase from earlier turns. Say plainly, near the end, what could be done next, what each choice would "
-    "cost and, for one that could fail, what can be seen that makes it easy or hard; then end on something "
-    "that leads on. People want something and answer each other plainly, in whole thoughts, with their "
+    "two. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings and "
+    "no injury the result did not give. Move the scene forward with something new, and never reuse an "
+    "image or phrase from earlier turns. Say plainly, near the end, what could be done next, what each "
+    "choice would cost and, for one that could fail, what can be seen that makes it easy or hard; then "
+    "end on something that leads on, or quietly once a thing is settled: bring no new trouble only to "
+    "close a page. People want something and answer each other plainly, in whole thoughts, with their "
     "reasons; nobody, the teller included, tries to be clever, and the reader always knows what is meant "
     "and why it matters. No lists or headings. The character does only what the player typed: no other "
     "deed, choice, promise or answer. When someone asks one of them, stop there and leave it open: the "
@@ -599,6 +601,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             "suggest_actions; suggest questions, bargains and reactions instead."
         )
     lines += trials.due_lines(state, world.data, turn)
+    lines += told_time.lines(state)
     if state.fight is not None:
         likeness = _likeness(state, world.data)
         lines.append(
@@ -858,12 +861,15 @@ def violence_line(state: GameState, default: str) -> str:
 
 def offers_line(state: GameState, player_input: str) -> str:
     """What the last scene offered with no roll, so that the word is kept (MF8.S4), and what it marked,
-    so that a move in other words keeps its terms (D-240). Empty when there was neither."""
+    so that a move in other words keeps its terms (D-240). Also what a night in a rift gives, when the move
+    may be one (D-266). Empty when there is none of these."""
     if player_input.startswith("["):
         return ""
+    night = rifts.night_line(state, player_input)
     if offers.picked(state, player_input):
-        return "[The last scene offered this move with no roll, so nothing rolls for it.]"
-    return "\n".join(filter(None, [_free_line(state), _weighed_line(state)]))
+        picked = "[The last scene offered this move with no roll, so nothing rolls for it.]"
+        return "\n".join(filter(None, [picked, night]))
+    return "\n".join(filter(None, [_free_line(state), _weighed_line(state), night]))
 
 
 def _weighed_line(state: GameState) -> str:

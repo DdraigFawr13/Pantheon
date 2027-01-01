@@ -277,6 +277,7 @@ class StoryOffer(BaseModel):
 
 
 LAST_STRETCH = 2  # Scenes: the evening of a pass.
+_REACHED_KEPT = 4  # Of `GameState.reached`.
 
 
 class LoopRun(BaseModel):
@@ -469,6 +470,21 @@ class Moment(BaseModel):
     turn: int
     now: str = ""
     here: list[Present] = Field(default_factory=list)
+
+
+class HourTold(BaseModel):
+    """The last hour a scene named, in its own words (D-266, `engine/told_time.py`)."""
+
+    said: str
+    minutes: int  # The calendar's, at the end of that turn.
+    in_pass: str = ""  # Which run through a loop story's hours it was told in.
+
+
+class Reached(BaseModel):
+    """The day the character came to a place (D-266)."""
+
+    name: str
+    day: int
 
 
 class Given(BaseModel):
@@ -1583,6 +1599,8 @@ class GameState(BaseModel):
     pressed: int = 0  # Scenes in a row that ended in danger outside a fight (`engine/quiet.py`, D-266).
     pointed: list[str] = Field(default_factory=list)  # What the Ledger pointed at (`pointers.py`, D-266).
     teachers_unsaid: int = 0  # Scenes in a town where nobody spoke of its teachers yet (D-266).
+    hour_told: HourTold | None = None  # Absent from older saves (D-266).
+    reached: list[Reached] = Field(default_factory=list)  # The last places reached, oldest first (D-266).
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -3397,6 +3415,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.left_fight = None
             _enter_region(state, payload["region"])
             state.place = payload["place"]
+            if payload.get("name"):
+                state.reached = [*state.reached, Reached(name=payload["name"], day=state.day)][
+                    -_REACHED_KEPT:
+                ]
             if state.place not in state.been:
                 state.been.append(state.place)
         case "trained":
@@ -3728,6 +3750,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.pressed = payload["count"]
         case "pointed_out":
             state.pointed.append(payload["item"])
+        case "hour_told":
+            state.hour_told = HourTold(
+                said=payload["said"], minutes=payload["minutes"], in_pass=payload.get("pass", "")
+            )
         case "teachers_unsaid":
             state.teachers_unsaid = payload["scenes"]
         case "moment_told":

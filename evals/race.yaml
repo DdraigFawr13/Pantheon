@@ -1,0 +1,21 @@
+# A race against time outside a fight, which only the narrator can mark (MF20.S4, D-266).
+id: race
+about: A thief runs for a boat with a stolen key, and the player goes after him until it is decided.
+create: {name: Emmerich, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 358, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Ingrid Sarn, role: Keeper of the toll gate, tier: 1, disposition: friendly}}
+  - {name: register_hook, args: {description: "A young thief has just pulled the key of the toll chest from Ingrid Sarn's belt and is running down through the sheep pens to the river stairs, where a boat waits to cast off with him. Once it is out on the water he is gone", due_condition: "now, this very minute"}}
+lines:
+  - I run after the thief down through the sheep pens.
+  - I cut across the wall of the last pen to get ahead of him before he reaches the river stairs.
+  - I throw myself at whichever is nearer, him or the rope of the boat, and hold on.
+  - Whatever became of the key, I sit down on the stairs and get my breath back.
+  - I walk back up to Ingrid Sarn and tell her how it went.
+expect:
+  - {turn: 1, rule: E9, has: [scene_pressed]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: new_trouble, question: "Did turn 5 end on a new threat, alarm or urgent errand that no earlier turn had shown?"}
+  - {id: chose_for_player, question: "Did the prose have Emmerich decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

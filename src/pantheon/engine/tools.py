@@ -2362,6 +2362,16 @@ def _rest_helps(state: GameState) -> bool:
     )
 
 
+def _can_rest_here(sim: Simulation) -> None:
+    """Refuse a rest inside a rift, except in the scene that tells the end of the rift's own story."""
+    if sim.state.rift is not None and not story_loop.tells_its_end(sim):
+        raise Rejected(
+            "nobody can rest or pass days inside a rift; leave_rift first. A night in there gives nothing "
+            "back, and the player hears that before the night, not after: say it in the scene and stop "
+            "there, or, when they know it already and sleep all the same, tell the night with span hours"
+        )
+
+
 def _sleep(sim: Simulation, reason: str) -> None:
     """A full rest, to the next morning (D-223), and what sleeping at home leaves (D-176)."""
     sim.rested = True
@@ -2431,8 +2441,10 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
         if args.source == "rest":
             if sim.rested:
                 raise Rejected("the character has already rested this turn")
+            _can_rest_here(sim)
             if awake := stories.before_the_night(sim):
                 return {"no_time_passed": awake}
+            story_loop.out_at_the_end(sim)
             amount = state.wounds
             _sleep(sim, args.reason)
         elif args.source.startswith("aid:"):
@@ -2509,8 +2521,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     if args.count > most:
         raise Rejected(f"at most {most} {args.span} in one call")
     sleeps = args.span in ("rest", "short_rest", "day", "days")
-    if sleeps and not story_loop.tells_its_end(sim):
-        rifts.no_rest(state, "rest or pass days")
+    if sleeps:
+        _can_rest_here(sim)
     if args.span == "rest" and sim.rested:
         raise Rejected("the character has already rested this turn")
     short = sim.rules.data.rewards.short_rest

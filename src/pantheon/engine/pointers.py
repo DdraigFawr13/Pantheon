@@ -1,14 +1,15 @@
 """What the Ledger points at, once each (MF20.S6, D-266): something the character carries that would help and
-lies unused, and the teachers in towns.
+lies unused, the teachers in towns, and that a night in this rift would give no rest (MF20.S7).
 
 - A charm: after a roll of its kind that was made without it.
 - A better weapon or armour than the one in use: a turn or more after it came.
 - A rare part: as soon as the character's trade could use it where they stand, with what they hold.
+- The night: inside a rift, once HP or a pool is under half or something waits for a full rest, once a rift.
 - The teachers: when somebody in a town speaks of them. The narrator is asked for that (`lines`), and after
   `ASKS` scenes in a town without it the Ledger says it alone.
 
 One pointer a turn, and none in danger. The one state kept is `GameState.pointed`, the ids of what was pointed
-at (`TEACHERS` for the last), and `teachers_unsaid`.
+at (`TEACHERS` for the last, `NIGHT` and the rift's id for a night), and `teachers_unsaid`.
 """
 
 from __future__ import annotations
@@ -16,12 +17,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine import affinity, gear, improve, jobs, lessons, professions, quiet
+from pantheon.engine import affinity, gear, improve, jobs, lessons, limits, professions, quiet, rifts
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.world.schemas import GameData, Item
 
 TEACHERS = "teachers"
+NIGHT = "night:"
 ASKS = 3
 _SAID = re.compile(r"\b(?:teach(?:es|ers?|ing)?|taught|lessons?|tutors?)\b", re.IGNORECASE)
 
@@ -61,7 +63,7 @@ def settle(sim: Simulation, scene: str) -> None:
     if hears and _SAID.search(scene):
         return _teachers(sim)
     came = {p["item"] for t, p in sim.events if t == "item_changed" and p["quantity"] > 0}
-    found = _charm(sim, came) or _better(sim, came) or _part(sim, came)
+    found = _night(sim) or _charm(sim, came) or _better(sim, came) or _part(sim, came)
     if found:
         sim.emit("pointed_out", found)
     if not hears or sim.turn < 2:  # The narrator is not asked in the opening.
@@ -70,6 +72,18 @@ def settle(sim: Simulation, scene: str) -> None:
         sim.emit("teachers_unsaid", {"scenes": sim.state.teachers_unsaid + 1})
     elif not found:
         _teachers(sim)
+
+
+def _night(sim: Simulation) -> dict[str, Any]:
+    """The rift the character is in, once a full rest is something they would look for."""
+    state, here = sim.state, rifts.current(sim.state, sim.rules.data)
+    if here is None or NIGHT + here[0].id in state.pointed:
+        return {}
+    pools = ((state.hp, state.max_hp), (state.mana, state.max_mana), (state.stamina, state.max_stamina))
+    waits = state.rare_uses or state.strains or state.exhausted or limits.burnt(state)
+    if not waits and all(2 * left >= most for left, most in pools):
+        return {}
+    return {"kind": "night", "item": NIGHT + here[0].id, "called": here[0].name}
 
 
 def _teachers(sim: Simulation) -> None:
