@@ -489,17 +489,20 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 - S4 companions and the rival. Fixes F9, F10 and F11.
 - S5 the narrator and the opening, with a narrator eval before and after. The morning at the mill stays, told in the way picked in D-235. Fixes F12, F13, F14, F21, F25, 2F10 and 2F15.
 - S6 peoples, heritage, backgrounds, pair names and pictures, after a veto list for the owner. Fixes F15, F22, F24 and 2F11.
-- S6b the five older peoples' traits as real rules (D-309 "S6b", approved 2027-01-01). Today they are words in the table of `world/peoples.md` and nothing in `src/` adds them, so this slice builds them as data on each people in `world/data/peoples.yaml`, read where the other bonuses are (`engine/traits.py`, `bonuses`). +10 is +2 on the d20 (D-259). What each text promises:
+- S6b a trait for each of the eight peoples, as real rules (D-309 "S6b", approved 2027-01-01). Today the older five's are words in the table of `world/peoples.md` and nothing in `src/` adds them, so this slice builds them as data on each people in `world/data/peoples.yaml`, read where the other bonuses are (`engine/traits.py`, `bonuses`). +10 is +2 on the d20 (D-259). What each text promises:
   - Humans, **Versatile**: "one extra skill pick at awakening".
   - Riftborn, **Rift-sense**: "feel rift cores and currents; +10 on checks inside rifts". The engine knows when a character is in a rift (`state.rift`). Read plainly this also covers attacks in a rift, so it is the one to measure first.
-  - Fenfolk, **Fenwise**: "hold breath ten times longer; +10 on stealth in the wild". Checks carry a `wilds` mark already.
+  - Fenfolk, **Fenwise**, changed by the owner from holding breath and stealth to plants: they know any plant by its smell, and what it heals or harms; +10 to find wild plants and to use them (Survival or Medicine, so the check must say that it is about plants). `world/peoples.md` still has the old words; this slice changes them in a `canon:` commit.
   - Saltborn, **Sea-legs**: "+10 on balance, swimming and sailing; sense coming weather". All three are Athletics, so the check must say which it is.
   - Stonekin, **Deepsight**: "see in darkness; +10 against poison and bad air". No check has a mark for either yet.
-  - The parts with no number (currents, breath, weather, darkness) go to the narrator as things the character can simply do. The sheet and the new-character page name the trait, and each roll it helps names it too.
+  - Galecrest, **Wind-sense**: their plumes feel the air move, so they notice a draught or someone close by, even in the dark; +10 to notice hidden people and hidden ways (Perception).
+  - Duskkin, **Lamp-eyes**: the faintest light is enough to see a face clearly, and bright light never dazzles them; +10 to spot a lie or a fake (Perception). The fight condition `blinded` needs a decision: measure it if the trait stops it.
+  - Kilnborn, **Kiln-hands**: they can hold glowing coals or hot iron in bare hands for a minute unharmed; +10 against fire and heat. No check has a mark for it yet, and it may count against fire in fights, so measure it.
+  - The parts with no number (currents, plants, weather, darkness, draughts, faces, coals) go to the narrator as things the character can simply do. The sheet and the new-character page name the trait, and each roll it helps names it too.
 - Every slice brings only the scripts and the claims it can stand behind, each script with a test (2F12, 2F14).
 - S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17. It first settles what the live page has and no slice takes: D-267 to D-271 and D-280 (D-309 "S2 left out", "S3 left out").
 
-**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2. S4 on S3. S5 on S4. S6 on S3 and the veto list. S6b on S6, and on the owner's answer whether the three new peoples get a trait too. S7 on S1 to S6b. Each that changes rules raises the version, so they merge one after another.
+**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2. S4 on S3. S5 on S4. S6 on S3 and the veto list. S6b on S6. S7 on S1 to S6b. Each that changes rules raises the version, so they merge one after another.
 
 **Acceptance:** every finding named has its failing test first, old saves load the same, no kit passes the 85 % line (S6b: each people's kits are fought with and without the trait, in a rift too, before the merge), and the live save loads with the same sheet as on ChatGPT's version.
 
