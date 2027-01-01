@@ -481,8 +481,8 @@ Approved 2026-12-27 (D-266, round `review-playtest-growth-1`; report: `docs/play
 
 Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit/2027-01-01-repo.md`, whose F-numbers are below). Each slice is a fresh session, cut from `main`, that takes its part of `codex/chatgpt-table` (at d2151dc0) and fixes the faults named, each with a test that fails first. Never merge that branch whole.
 
-- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20.
-- S2 the Cloud page that ChatGPT plays on. Fixes F5 and F6.
+- S1 safety: recovering a broken turn, memory, the leak check, the lock on interrupted moves, the clearer fight text. Fixes F20, and finding 9 of the second report. **Built 2027-01-01** (D-309 "S1 as built").
+- S2 the Cloud page that ChatGPT plays on, with its move receipts (D-274), the server's half of the lock (D-305) and the Compass (D-275, D-276, D-278), whose tips must show +2, not +10. Fixes F5 and F6.
 - S3 weapon magic, Inventive Formula and equipment, as data, measured in fights before the merge. Fixes F3, F4, F7, F8, F16, F18 and F19.
 - S4 companions and the rival. Fixes F9, F10 and F11.
 - S5 the narrator and the opening, with a narrator eval before and after. Fixes F12, F13, F14, F21 and F25.

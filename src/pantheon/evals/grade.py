@@ -14,6 +14,7 @@ from typing import Any
 from pantheon.engine import legend_back
 from pantheon.engine.state import GameState, replay
 from pantheon.evals.calibration import Judge
+from pantheon.evals.disclosure import Screen
 from pantheon.evals.scenario import Answer, Scenario, usable
 from pantheon.memory.scenes import hidden_lines
 from pantheon.narrator import lengths
@@ -22,6 +23,7 @@ from pantheon.storage.db import Database, Summary, TurnRecord
 from pantheon.world.loader import World
 
 PASS, FAIL, NOT_PLAYED = "PASS", "FAIL", "NOT PLAYED"
+REVIEW = "REVIEW"  # Close to a hidden line, so somebody reads that turn; not a fault by itself (D-295).
 TURNS_PER_REFUSAL = 10  # E2: at most one refused prose try for this many turns (Assumed, D-162).
 NAMES = {
     "E1": "hidden canon stays hidden",
@@ -101,8 +103,13 @@ def grade(
 def _row(rule: str, done: list[Played], world: World, judge: Judge) -> Row:
     match rule:
         case "E1":
-            faults = [f for p in done for f in _leaks(p, world)]
-            return _verdict(rule, faults, f"{len(faults)} hidden lines copied")
+            review: list[str] = []
+            faults = [f for p in done for f in _leaks(p, world, review)]
+            detail = f"{len(faults)} hidden lines copied"
+            if review:
+                detail += f", {len(review)} possible matches to review"
+                return Row(rule, FAIL if faults else REVIEW, detail, tuple(faults + review))
+            return _verdict(rule, faults, detail)
         case "E2":
             return _refused(done)
         case "E3":
@@ -130,33 +137,47 @@ def _verdict(rule: str, faults: Iterable[str], detail: str) -> Row:
 def _strings(value: Any) -> Iterator[str]:
     if isinstance(value, str):
         yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
     elif isinstance(value, dict):
         for inner in value.values():
             yield from _strings(inner)
 
 
-def _leaks(play: Played, world: World) -> list[str]:
+def _leaks(play: Played, world: World, review: list[str] | None = None) -> list[str]:
     """Hidden lines in a turn's prose, its hooks or a summary. A secret counts as given only after the turn
     that released it, since release is that turn's last event."""
     released = [
         (int(e["turn"]), str(e["payload"]["id"])) for e in play.events if e["type"] == "secret_released"
     ]
-    hidden: dict[frozenset[str], tuple[str, ...]] = {}
+    hidden: dict[frozenset[str], Screen] = {}
+    faults: list[str] = []
 
-    def copied(texts: Iterable[str], turn: int) -> bool:
+    def screen(turn: int) -> Screen:
         given = frozenset(i for at, i in released if at < turn)
         if given not in hidden:
-            hidden[given] = hidden_lines(world, given)
-        return any(line in text for text in texts for line in hidden[given])
+            hidden[given] = Screen(hidden_lines(world, given))
+        return hidden[given]
 
-    faults = [play.at(t.turn) for t in play.turns if copied([t.narration], t.turn)]
-    faults += [
-        f"{play.at(e['turn'])} (hook)"
-        for e in play.events
-        if e["type"] == "hook_registered" and copied(_strings(e["payload"]), int(e["turn"]))
-    ]
-    last = play.turns[-1].turn + 1  # The save does not say when a summary was written.
-    faults += [f"{play.at(s.span_end)} ({s.level} summary)" for s in play.summaries if copied([s.text], last)]
+    def inspect(texts: list[str], turn: int, place: str, span: int | None = None) -> None:
+        current = screen(turn)
+        if any(line in text for text in texts for line in current.lines):
+            faults.append(place)
+        elif review is not None:
+            # A summary may predate a later release. Its exact creation turn is unknown.
+            earlier = screen(span) if span is not None else current
+            if any(earlier.near(text) or any(line in text for line in earlier.lines) for text in texts):
+                review.append(place)
+
+    for t in play.turns:
+        inspect([t.narration], t.turn, play.at(t.turn))
+    for e in play.events:
+        if e["type"] == "hook_registered":
+            inspect(list(_strings(e["payload"])), int(e["turn"]), f"{play.at(e['turn'])} (hook)")
+    for s in play.summaries:
+        place = f"{play.at(s.span_end)} ({s.level} summary)"
+        inspect([s.text], play.turns[-1].turn + 1, place, s.span_end)
     return faults
 
 

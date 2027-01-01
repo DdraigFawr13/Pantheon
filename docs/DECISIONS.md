@@ -2786,6 +2786,47 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
   - **Checked:** 169 timelines from 68 saves load the same as on `main`. Seven narrator scenes, one twice (`docs/playtests/eval-2027-01-01.md`): the rules hold, with one roll too many and one small choice made for the player. **Not seen much:** `calm`, said in one of four quiet town scenes.
 - **S7 assumed:** (a) A told hour holds for the same day and the same pass only, and wins over the calendar. One more than 90 minutes behind the calendar is a memory and doesn't count. (b) The Ledger's line waits until HP or a pool is under half, or something else waits for a full rest. (c) The list of places is added for the playtest's "two days ago" that was yesterday. (d) The night at the end of a rift's own story still works, as D-263 has it.
 
+## D-274 One order for the end of a turn, and a broken snapshot is rebuilt
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** The API loop and a session end every turn through one function, `settle_turn`, in the API's order: a shadow back from its errand settles before an unanswered question, and releasing a secret stays last. A snapshot is only a copy: one that can't be read is rebuilt from the events, with a line in the log, and the save isn't rewritten. An unreadable event, or a gap in the events that are needed, is refused with the reason.
+- **Left for MF21.S2:** the move receipts of the Cloud page.
+- **Limit:** a snapshot that reads well but holds a wrong value isn't noticed.
+
+## D-276 A preview opened again, and what a foe's state opens up
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** (1) The screen's version counts dropped turns while a preview waits, so an old tab can't roll a preview that was closed and opened again. (2) A foe's row on the fight page says what its state opens up now: a follow-up skill with its price, an attack that gets through a block, or the best bonus for talking it down. The bonus is the number the roll gets (+2, D-259), where the branch said +10. The engine must allow the move, and the choice stays with the player.
+- **Left for MF21.S2:** the Compass. Its practice tips hold the same +10 and must use `checks.adds`.
+
+## D-294 A scene cut off before its changes were recorded
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** When the model is lost while it records a scene's consequences (API loop only), the scene is withheld, because it may promise what nothing recorded. Accepted changes and dice stay, and the engine's own words stand in. They send the player to the Ledger only if the turn changed something the player can see; `fallback.UNSEEN` lists the records that don't count (F20).
+- **Cost:** a true scene is lost too. A scene that came whole but whose change was refused isn't caught by this.
+
+## D-295 Close wording in the narrator check
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** A hidden line copied word for word still fails E1. A sentence that shares five content words and three quarters of a hidden line's words is marked REVIEW, by turn and place only, never with its text. Transcripts cut such sentences, also after a later reveal. The game itself is untouched.
+- **Limit:** it can't see synonyms or hints, and it can mark harmless sentences.
+
+## D-301 Remember how a promise ended
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** When a person's record is cut to fit, the latest dated change of trust stays. The engine's own scene summary keeps injuries, recovery and remembered deeds, and makes room for later outcomes before it cuts an older one. No trust value, event or older summary changes.
+
+## D-303 Remember how paid work ended
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309).
+- **Decision:** The engine's own scene summary tells work that waits for its pay from work that was paid, failed or ran out, and the end of a job replaces its waiting line. New summaries only.
+
+## D-305 An interrupted move comes first
+
+- **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S1, D-309; the page's half only).
+- **Decision:** While the screen says `check_move`, the page locks every button that sends a move, a preview's Go and Back off too, and asks the player to have the narrator check the last move. It stays locked until a screen without the mark arrives.
+- **Left for MF21.S2:** the Cloud server, the only thing that sets the mark, and its retry after a stalled read. Until then nothing on `main` sets it.
+
 ## D-309 ChatGPT's work comes in by slices (MF21)
 
 - **Status:** Accepted (owner, 2027-01-01, form round `audit-veto-2027-01-01-1`: all five choices agreed, no fix vetoed). The report with the 25 findings is `docs/audit/2027-01-01-repo.md`. D-267 to D-308 are ChatGPT's own entries on `codex/chatgpt-table`; each comes in with its slice and keeps its number, so nothing here uses them.
@@ -2793,3 +2834,6 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Also asked (owner, same form):** "Double checktm the item and magic and enchantment systems. Also make sure the story notes portion persists and check all the chatgpt changes thoroughly for quality issues". Done as a second check before the slices it touches start; its findings join the report.
 - **The live game:** the save at turn 39 is kept in the project files (not on the public `saves` branch). It runs only on ChatGPT's version until MF21.S3 merges, because `main` stops at its `weapon_ready` events.
 - **Why:** most of the work is sound, but 229 files with no PR can't be reviewed in one go, and parts were built twice.
+- **S1 as built** (2027-01-01, `RULES_VERSION` 2026.12.245, since the branch used 243 and 244; own tests in `tests/test_safety_d309.py`): D-274, D-276, D-294, D-295, D-301, D-303 and D-305 above, as far as they say. Also: a Triumph's extra hit, damage carried on by Carry Through and the second target of a split attack are each named on the fight page, an ally's row shows the price of Call Them Back before the last hit falls, and Mana Blade's card says that the mana comes back on any hit, also through a block. F20 and finding 9 of the second report are fixed. No roll, reward or price changes.
+- **S1, old saves:** every save on the `saves` branch loads the same as before, also with its snapshots removed or broken.
+- **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).

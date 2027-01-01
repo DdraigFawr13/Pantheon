@@ -11,6 +11,7 @@ from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import GameState, Hook, replay
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
+from pantheon.engine.wayback import way_back
 from pantheon.llm.client import LLMReply
 from pantheon.llm.mock import MockClient
 from pantheon.narrator.assemble import due_material
@@ -23,10 +24,13 @@ from tests.test_session import SUGGEST, Game
 
 
 def _play(state: GameState, rng: dict[str, Any], turn: int, *calls: Any) -> Any:
+    actions = ACTIONS
+    if thread := way_back(state, RULES.data):
+        actions = [{"label": thread.label, "leads_to": thread.id}, *ACTIONS[1:]]
     script: list[LLMReply | None] = [
         tools(),  # Nothing to resolve before the prose.
         LLMReply(text=f"The road runs on under a grey sky; the {WORDS[turn]} mile marker leans in the mud."),
-        tools(*calls, call("suggest_actions", turn, actions=ACTIONS)),
+        tools(*calls, call("suggest_actions", turn, actions=actions)),
     ]
     return take_turn(MockClient(script), WORLD, RULES, state, rng, [], f"Action {turn}", turn)
 

@@ -105,3 +105,11 @@ def test_mem04_session_brief_logs_over_budget(game: Game) -> None:
     code, out = game("begin", "[Wren looks around.]")
     assert code == 0, out
     assert "over_budget" in out and "Input estimate:" in out
+
+
+def test_mandatory_input_over_real_budget() -> None:
+    """Keep the move and signal overflow even if there is nothing optional left to trim."""
+    exact = budget.fit([], Memory(), "x" * 80000, 20000)
+    over = budget.fit([], Memory(), "x" * 80004, 20000)
+    assert (exact.estimate, exact.over) == (20000, False)
+    assert (over.estimate, over.over, over.trimmed) == (20001, True, [])

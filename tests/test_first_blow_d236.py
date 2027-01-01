@@ -43,7 +43,8 @@ def types(outcome: TurnOutcome) -> list[str]:
 
 
 def test_d236_a_typed_first_blow_lands_in_the_same_turn() -> None:
-    outcome, client = loop(calls(("start_fight", START)), calls(("fight_move", BLOW)), TOLD)
+    menu = calls(("suggest_actions", json.loads(FIGHT_SUGGEST)))
+    outcome, client = loop(calls(("start_fight", START)), calls(("fight_move", BLOW)), TOLD, menu)
     found = types(outcome)
     assert found.index("fight_started") < found.index("check_resolved")
     asked, prose = (str(c["messages"][-1]["content"]) for c in client.calls[1:3])

@@ -63,8 +63,9 @@ main { padding-block: 18px 40px; display: grid; gap: 18px; }
 .fbar b { position: absolute; inset: 0 auto 0 0; background: var(--blood); }
 .foe .lost { color: var(--blood); font-weight: 600; }
 .foe.down .fname, .foe.down .fhp { color: var(--muted); }
-.foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
+.foe .reserve, .foe .intent { grid-column: 1 / -1; font: 600 .8rem/1.4 var(--mono); color: var(--ink); }
 .foe .intent::before { content: "Intent ▸ "; color: var(--blood); }
+.foe .opening { grid-column: 1 / -1; margin: 4px 0 0; font: 1rem/1.4 var(--prose); color: var(--ink); }
 .foe .foreseen { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
 .foe .foreseen::before { content: "Foreseen ▸ "; color: var(--brass); }
 .foe .elem { grid-column: 1 / -1; font: .78rem/1.4 var(--mono); color: var(--muted); }
@@ -2325,7 +2326,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   }
 
   // A preview waits for the player inside a turn, so its Go and Back off stay usable (D-050).
-  function busy() { return away !== null || sentAt !== null || (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen)); }
+  // A move that was cut off (`check_move`) locks them all until somebody has looked at it (D-305).
+  function busy() { return away !== null || sentAt !== null || !!(screen && screen.check_move) || (screen && screen.in_progress && !screen.preview && !screen.note && !blowsLate(screen)); }
+  const CHECK_SAYS = "Your last move was interrupted. Ask the narrator to check it before you send another.";
 
   function status(note) {
     showSent();
@@ -2336,14 +2339,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderUnsent();
     const st = $("state");
     const waiting = busy();
-    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
+    document.querySelectorAll("button.go, .dothis, #ownBtn, #due .confirm, #preview button[data-msg]").forEach((b) => { b.disabled = waiting || sendState !== "available" || b.dataset.off === "1"; });
     ownLeft();
     syncSettings(note || (away ? "You can change this once the narrator has this run." : ""), sendState === "no_session" ? "No Claude Code session is watching this page, so it can't change yet." : sendState !== "available" ? "Changes can't be sent from this page here." : "");
     st.classList.toggle("busy", waiting);
     st.hidden = !note && (away !== null || (!waiting && sendState === "available")); // Only says something when it matters (M2.5).
     st.classList.toggle("writing", !note && waiting);
     if (note) { st.textContent = note; if (/tap Refresh/i.test(note)) st.append(refreshHere()); fitDock(); return; }
-    if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
+    if (screen && screen.check_move) st.textContent = CHECK_SAYS;
+    else if (waiting) st.textContent = moving() ? "The narrator is moving the save. This page updates by itself." : settingSent() ? "The narrator is saving your setting. This page updates by itself." : "The narrator is writing the next scene. This page updates by itself.";
     else if (sendState === "available") st.textContent = "Tap a choice, or write your own. It goes to the narrator in your Claude Code session.";
     else if (sendState === "no_session") st.textContent = "No Claude Code session is watching this page. Start one and say “play”, then tap Refresh.";
     else if (sendState === "writers_only") st.textContent = "Only the page's owner can send moves.";
@@ -2376,6 +2380,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     return left <= 0;
   }
   function waitSays() {
+    if (screen.check_move) return CHECK_SAYS;
     const long = longWait(), saving = settingSent() || moving() || /^Pantheon (paths|learn|with|remake|choose: (point|skill))\b/.test(sentMsg);
     if (screen.rolled && /(; |Pantheon )choose/.test(sentMsg)) return long ? "Your opening is still being written. It can take longer than a minute. This page updates by itself." : "The narrator is writing your opening. This page updates by itself when it is ready.";
     if (saving) return long ? "The narrator is still saving it. This page updates by itself, and no turn passes." : "The narrator is saving it. This page updates by itself, and no turn passes.";
@@ -2636,6 +2641,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const row = el("div", "foe ally"), next = el("span", "intent");
     row.append(el("span", "fname", a.name), el("span", "pips", "●".repeat(a.hits_left)), el("span", "fmeta", a.style), el("span", "fmeta", a.state));
     if ((a.up || []).length) { const c = el("span", "conds"); a.up.forEach((t) => c.append(el("span", "cond", t))); row.append(c); }
+    if (a.revive_budget) row.append(el("span", "reserve", a.revive_budget));
     if (!a.orders.length) return row;
     const orders = el("div", "orders");
     orders.setAttribute("role", "group"); orders.setAttribute("aria-label", `Tell ${a.name}`);
@@ -2728,6 +2734,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         foe.condition_list.forEach((k) => c.append(rich("span", "cond", k.line))); // D-211: its name opens its meaning.
         row.append(c);
       }
+      (foe.openings || []).forEach((line) => row.append(el("p", "opening", line))); // D-276.
       box.append(row);
     });
   }

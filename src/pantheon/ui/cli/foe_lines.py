@@ -8,14 +8,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple
 
-from pantheon.engine import foe_hp, gear, own, settle, talent_ways
+from pantheon.engine import foe_hp, gear, own, settle, skill_growth, talent_ways
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import blow_percent, foretell
 from pantheon.engine.own.adapted_s8 import snowing
 from pantheon.engine.own_paths import no_hit
 from pantheon.engine.state import EventRecord, Fight, Foe, GameState, own_copy
 from pantheon.engine.timeline import Rejected, Rules
-from pantheon.engine.tools import FightMove, own_stat
+from pantheon.engine.tools import FightMove, own_stat, skill_price
 from pantheon.engine.traits import skill_data
 from pantheon.ui.cli.cards import blow_hp
 from pantheon.world.schemas import GameData
@@ -163,10 +163,46 @@ def promise(state: GameState, rules: Rules, check: dict[str, Any] | None) -> Pro
     if n != one:  # It takes more than one hit's worth, or the foe's guard takes some off.
         parts += f" for each hit. A Success does {n}" if n else ". This foe is blocking: a Success does none"
     parts += f". A Triumph does {top}."
-    if 0 < n < top:
+    if (
+        fight
+        and n == one
+        and not skill_growth.has(state, skill, skill_growth.CARRY)
+        and top == 2 * n
+        and 0 < foe.hp <= n
+        and (others := fight.others(foe.id, check.get("also") or ()))
+    ):
+        parts += (
+            f" If the first hit drops {foe.name}, the extra hit can reach {others[0].name}"
+            " automatically at no extra cost. A guard can block it."
+        )
+    elif 0 < n < top:
         parts += (
             f" If {n} is enough to beat the foe, the other {top - n} goes to the next foe."
             if n == one and top == 2 * n
             else " What a Triumph has left over goes to the next foe."
         )
     return Promise(f"{n} damage" if n else f"{top} damage on a Triumph" if top else "no damage", parts)
+
+
+def revive_budget(state: GameState, data: GameData) -> str:
+    """Show the current ordinary price before the last allied hit is lost. Never select payment."""
+    ally = state.fight.ally if state.fight else None
+    name = "call_them_back"
+    if not ally or ally.raised or ally.hits_left > 1 or state.downed or name not in state.usable_skills:
+        return ""
+    skill = skill_data(state, data, name)
+    if not skill:
+        return ""
+    move = FightMove(move="cast", stat="resolve", skill=name)
+    try:
+        price = skill_price(state, data, move)
+    except Rejected:
+        try:
+            price = skill_price(state, data, move.model_copy(update={"overspend": True}))
+        except Rejected as exc:
+            if "past the limit" in str(exc):
+                return f"{skill.name} exceeds the overspend limit."
+            return ""
+        return f"{skill.name} would require overspending ({price})."
+    when = " if they fall" if ally.hits_left else ""
+    return f"{skill.name}{when} costs {price}." if price else f"{skill.name}{when} is free."
