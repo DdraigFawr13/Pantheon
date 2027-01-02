@@ -8,7 +8,7 @@ Status: **Proposed** (2027-01-01, MF21.S7a). The owner's choices are on the form
 - The page's data differs in four more places: the cards no longer count the edge on the weapon for spells (61 against 65; 2F7); pelts and plates count as salvage (2 against 1; 2F6); runes wait for Level 5 (D-309 "S3"); and the rival's role reads as the old class until the first turn on `main` is saved. A test turn was played: it then read as the two affinities.
 - **The whole move was rehearsed** against a local copy of the `saves` branch: a new run beside the six games, two made-up story notes brought in, a push, a turn, a second push. Only the run's own file changed.
 - **There is no way back for turns played on `main`:** after one turn ChatGPT's version refuses the save (`unknown event type: rival_magic_set`).
-- **Found: a newer save may not load.** ChatGPT's version writes `guard_stopped` when a foe's block stops an attack, and `main` refuses it (shown by adding one to a copy). Turn 39 holds none; any fight since then may. So S7b comes before the move.
+- **Found, and mended by S7b (PR 543): a newer save did not load.** ChatGPT's version writes `guard_stopped` when a foe's block stops an attack, and `main` refused it. Now it loads and changes nothing.
 - **Found: Held Edge would go dead.** ChatGPT's version can offer this skill at a full rest to someone with both Arcane and Conjuring, as this character has. A save that holds it loads on `main`, but `main` has no such skill, so it would be a bare name with no rules. **Likely:** in S7b's scripted play on copies from turn 39, ChatGPT's version offered it in 15 of 16 games, and most of those picked it (that thread's count, 2027-01-02).
 
 ## What the live version has and main lacks
@@ -47,18 +47,18 @@ Everything else from D-274 to D-308 came in with S1 to S6b.
 
 ## The slices
 
-- **S7b, before the move.** (1) `guard_stopped` loads and changes nothing, test first. (2) One tested script that takes the files, works on a copy, checks them, adds the story notes in order, names every event, skill and growth that `main` doesn't know, and compares the sheet. No rules change. The script names Held Edge and stops if the fresh save holds it; then its part of S7d is built before the move.
-- **S7, the move,** after S5 and S7b. Steps below. Fixes F17.
+- **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stops if the save holds Held Edge or has it on offer; then that part of S7d is built before the move.
+- **S7, the move,** after S5, S7b and the owner's answers. Steps below. Fixes F17.
 - **S7c, the page,** after the move: the rows marked S7c. A mock-up first for the Journal and the week, since they change a screen.
 - **S7d, the skills,** if chosen: by `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Late techniques before the character reaches Tier 2.
 
 ## The move, step by step
 
 1. The owner ends the sitting in ChatGPT with a finished turn: no fight, no preview and no question open. ChatGPT plays no further turn.
-2. The owner asks ChatGPT for one zip and uploads it here. Words to paste: "Stop the Table server. Put these in one zip and give me the file: data/cloud/game.db, data/cloud/game.story-notes.db if it exists, data/cloud/receipts.sqlite, data/cloud/game.turn.json if it exists (a turn in progress), and any file beside them whose name starts with game.db or game.story-notes.db. Change nothing. Tell me the last turn's number."
-3. Keep the zip untouched in the project files. Run S7b's script on a copy: both files sound, the turn number as told, every receipt a saved move, no turn in progress, the sheet equal to ChatGPT's version but for the differences above.
-4. Stop if anything else differs, and tell the owner.
-5. Load it as a new run (proposed name `Stair`) with the shared page's link, and push. The table thread updates to `main`, republishes the page and switches to it.
+2. The owner asks ChatGPT for one zip and uploads it here. Words to paste: "Stop the Table server. Put these in one zip and give me the file: data/cloud/game.db, data/cloud/game.story-notes.db if it exists, data/cloud/receipts.sqlite, data/cloud/game.turn.json if it exists (a turn in progress), and any file beside them whose name ends in -wal or -shm. Change nothing. Tell me the last turn's number."
+3. Keep the zip untouched in the project files. Run `scripts/chatgpt_save.py` as `docs/CHATGPT.md`, "Bring a game here", says, with the turn number as told. It works on a copy and writes the save to play on, notes included, only if nothing is wrong.
+4. Each line that begins with STOP holds the move; tell the owner. **If it names Held Edge:** chosen for `main`, build that part of S7d, merge it, and run the script again on the same zip; the owner plays no turn in between. Not chosen and only on offer: the owner turns it down in ChatGPT and sends a new zip. Not chosen but held: ask the owner again, since it can't be taken off a save.
+5. Load the save it wrote as a new run (proposed name `Stair`) with the shared page's link, and push. The table thread updates to `main`, republishes the page and switches to it.
 6. The owner compares the Character tab with ChatGPT's page, then plays one turn.
 7. F17: on `play/ddraig-voice` the log's heading gets the right turns and a dated note names the two turns reworded after play (16 and 27); then that log ends, since the save holds every turn. The first scene on `main` accounts for the lamp in half a line, if it still matters.
 

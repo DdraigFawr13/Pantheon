@@ -501,12 +501,12 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
   - The parts with no number (currents, plants, weather, darkness, draughts, faces, coals) go to the narrator as things the character can simply do. The sheet and the new-character page name the trait, and each roll it helps names it too.
 - Every slice brings only the scripts and the claims it can stand behind, each script with a test (2F12, 2F14).
 - S7a the plan for the move (docs only, `docs/specs/live-game-move.md`): what the live version has and `main` lacks, what was tried on a copy, the steps and the way back. **Proposed 2027-01-01**; the owner's choices are in round `questions-live-move-1`.
-- S7b before the move: a save from ChatGPT's version that holds `guard_stopped` loads here, and one tested script checks the files and brings the story notes along. It stops at a save that holds Held Edge.
+- S7b before the move: a save from ChatGPT's version that has been through fights opens here, and one script checks it and brings the story notes along. **Built 2027-01-02** (D-309 "S7b as built"). If the fresh save holds Held Edge or has it on offer, that skill comes before S7.
 - S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17.
 - S7c the page parts of D-271, D-279 and D-280: deadlines, jump buttons, promises under companions, the skill filter, the week review and the right link to the told story. Mock-up first.
 - S7d Held Edge and the late techniques of D-268 to D-270, if the owner picks them: designed and measured as any skill. Held Edge comes before S7 if the fresh save holds it, which is likely.
 
-**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2. S4 on S3. S5 on S4. S6 on S3 and the veto list. S6b on S6. S7b on the answers to S7a. S7 on S1 to S6b and S7b. S7c on S7. S7d on the answers to S7a. Each that changes rules raises the version, so they merge one after another.
+**Waits on:** S1 on MF11.S17 and MF20.S7. S2 on S1 and S1b. S3 on S2. S4 on S3. S5 on S4. S6 on S3 and the veto list. S6b on S6. S7 on S1 to S6b, S7b and the answers to S7a. S7c on S7. S7d on the answers to S7a. Each that changes rules raises the version, so they merge one after another.
 
 **Acceptance:** every finding named has its failing test first, old saves load the same, no kit passes the 85 % line (S6b: each people's kits are fought with and without the trait, in a rift too, before the merge), and the live save loads with the same sheet as on ChatGPT's version.
 
