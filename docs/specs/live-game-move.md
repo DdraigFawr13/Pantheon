@@ -18,8 +18,8 @@ Status: **Accepted** (owner, 2027-01-02, round `questions-live-move-1`: Claude t
 | D-267 connector bridge | Plays through a private ChatGPT connector, without the preview page | Leave. See Security |
 | D-267 shorter scenes | 160 to 240 words a turn, 265 to 375 at big moments; `main` asks for 180 to 270 and 300 to 400 | Settled by the owner, MF21.S5b |
 | D-268 Held Edge | A skill for Arcane with Conjuring: block now, then strike past a block or take mana back | Bring (owner), S7d, before the move |
-| D-268 to D-270 late techniques | From Tier 2, a skill grown twice gets one more trick (five skills), and three new ways for a third growth | Bring (owner), S7e, before Tier 2 |
-| D-268 tricks for skills that do no damage | They may also take Quick Trick and their affinity's way | With S7e |
+| D-268 to D-270 late techniques | From Tier 2, a skill grown twice gets one more trick (five skills), and three new ways for a third growth | Bring (owner), S7e, before Tier 2. **Built 2027-01-02** |
+| D-268 tricks for skills that do no damage | They may also take Quick Trick and their affinity's way | With S7e. **Built 2027-01-02** |
 | D-268, D-270 early foes | At Levels 1 to 3 a lone foe opens carefully, and a pair changes when one falls | Leave: the character is nearly past it, and fights were measured without it |
 | D-271 filter in the skill list | Show only skills for attack, healing and so on | Bring, S7c |
 | D-271 cleansing order on cards | Says what a cleansing skill would clear now | Bring, S7c |

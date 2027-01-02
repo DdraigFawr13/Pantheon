@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import foe_hp, skill_growth
+from pantheon.engine import foe_hp, skill_growth, techniques
 from pantheon.engine.checks import Outcome
 from pantheon.engine.own import ways
 from pantheon.engine.skill_growth import FORGET, HALF, KEEP, MIX, REWRITE, SPARE, SPLIT, STRIKE_BACK
@@ -147,7 +147,8 @@ def with_growth(state: GameState, data: GameData, skill_id: str, made: Card) -> 
     """The skill's card with how it has grown and when it grows next."""
     if skill_id not in state.skills:
         return made
-    does = [*made["does"], *grown_lines(state, data, skill_id)]
+    trick = techniques.card_line(state, data, skill_id)
+    does = [*made["does"], *grown_lines(state, data, skill_id), *trick]
     facts = [*made.get("facts", []), *grows_fact(state, data, skill_id)]
     return {**made, "does": does, **({"facts": facts} if facts else {})}
 

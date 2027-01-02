@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from pantheon.engine import prices, techniques
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import CLEAN
@@ -24,6 +25,7 @@ from pantheon.engine.own.parts import (
     can_stop,
     doing,
     fight_of,
+    gain_stamina,
     lose,
     may_stop,
     met,
@@ -47,6 +49,7 @@ BLADES = (SWORD, BLAZE, LEFT)  # What attacks.
 SHIELDED, SCORCHED = "shielded", "scorched"  # On a foe: the turn a shield met it; the turn it was set alight.
 STONE = "turn_to_statues"  # The last turn in which what stands is stone.
 AXE, HAMMER, SPEAR = SHAPES = ("axe", "hammer", "spear")
+STAFF = "staff"  # A fourth one, with Walking Staff (D-268).
 SHAPE, PICKED = "shape", "shape_now"  # The shape used last; the one picked for the attack now made.
 EVERY = "every"  # Picked: all three at once.
 SPEARED = "speared"  # On a foe: the turn a spear kept it off.
@@ -240,6 +243,11 @@ class ThingsThatStand(Path):
 # The Right Weapon -------------------------------------------------------------------------------------------
 
 
+def weapon_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ...]:
+    """What Conjure Weapon can make, in a fight and outside one."""
+    return (*SHAPES, STAFF) if techniques.ready(state, data, skill.id) else SHAPES
+
+
 class RightWeapon(Path):
     """A weapon made for each attack, and never the same one twice in a row."""
 
@@ -247,7 +255,7 @@ class RightWeapon(Path):
         if skill.id != "conjure_weapon":
             return ()
         last = fight_of(state).own_words.get(SHAPE) if state.fight is not None else None
-        return tuple(s for s in SHAPES if s != last)
+        return tuple(s for s in weapon_shapes(state, data, skill) if s != last)
 
     def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
         note(sim, PICKED, choice)
@@ -260,6 +268,9 @@ class RightWeapon(Path):
             HAMMER: "You use a hammer: blocking doesn't protect the foe.",
             SPEAR: f"You use a spear: if the foe still attacks you this turn, it does {less} % less damage.",
         }
+        if choice == STAFF and (staff := techniques.of(data, "conjure_weapon")):
+            back = prices.now(state, staff.params["stamina"])
+            words[STAFF] = f"You use a staff: you get up to {back} stamina back, even if you miss."
         return [words[choice]] if choice in words else []
 
     def _uses(self, state: GameState, skill: Skill | None, shape: str) -> bool:
@@ -295,6 +306,8 @@ class RightWeapon(Path):
         old = fight_of(state).own_words.get(SHAPE)
         if new == AXE:
             note(sim, AXED, _now(state))
+        if new == STAFF and (staff := techniques.of(sim.rules.data, "conjure_weapon")):
+            words.append(gain_stamina(sim, prices.now(state, staff.params["stamina"]), staff.name))
         note(sim, PICKED, None)
         note(sim, SHAPE, new)
         if old is not None and met(state, sim.rules.data, row.affinity):
@@ -333,8 +346,15 @@ class FallingAnvil(Mine):
 
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
         turns = row.params["exchanges"]
-        down = blow.hits and blow.foe.hp
-        return [put(sim, blow.foe, PRONE, turns, f"{row.name}: {PRONE} ({turns})")] if down else []
+        if not blow.hits:
+            return []
+        if not blow.felled:
+            return [put(sim, blow.foe, PRONE, turns, f"{row.name}: {PRONE} ({turns})")]
+        after = techniques.ready(sim.state, sim.rules.data, row.id)
+        near = fight_of(sim.state).others(blow.foe.id)
+        if after is None or blow.foe.intent != HEAVY or not near:
+            return []
+        return [put(sim, near[0], PRONE, turns, f"{after.name}: {PRONE} ({turns})")]
 
 
 class LeadArmour(Mine):

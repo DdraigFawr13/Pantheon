@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import ally_parts, companion, lasting, skill_growth
+from pantheon.engine import ally_parts, companion, lasting, own_paths, skill_growth
 from pantheon.engine.checks import Outcome
 from pantheon.engine.fight_tricks import GROUND
 from pantheon.engine.state import GameState, GrownSkill, replay
@@ -87,7 +87,8 @@ def test_eng07_the_outside_ways_fit_by_form() -> None:
         form = skill.form
         assert ("bigger" in ways) == (form in ("shape", "sense")), skill.id
         assert ("all_day" in ways) == (form in ("shape", "sense", "ward", "wall")), skill.id
-        assert ("quick" in ways) == (form not in ("bolt", "strike")), skill.id
+        damages = form in ("bolt", "strike") and not own_paths.no_hit(DATA, skill)
+        assert ("quick" in ways) == (not damages), skill.id  # D-268.
         assert not ("unseen" in ways and form in ("ward", "guard", "wall")), skill.id
         assert not ("two" in ways and skill.id in DATA.ally_skills.skills), skill.id
 

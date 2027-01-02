@@ -8,6 +8,7 @@ a_day: 3
 ways: 3
 least: 2
 name_after: 2  # Growths, before the player may give the skill a name.
+technique_after: 2  # Growths, before a skill of `techniques` gets its trick, from Tier `last_from_tier` on (D-268).
 own_way_at: 1  # The growth from which its affinity's own way takes the third place, until it has that way.
 # Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card, and
 # `percent` is what the build tunes. `by_form` has the text for a skill of that form where it differs, and `told`
@@ -97,6 +98,26 @@ rows:
       ward: &holds "Outside a fight, you may put it on a place, a person or a thing and make it last until your next full rest. It goes on through a fight, but stops no attack there. Only one of your skills can last this way: a new one takes its place."
       wall: *holds
     did: "used it again on the same day in the same place"
+  # Three ways for the last growth alone (`late`, D-269): one of its three places is theirs. Of these and Half
+  # Price only the best counts.
+  - id: catch_breath
+    name: Catch Your Breath
+    fits: [in_a_fight]
+    text: "On the turn after you blocked, you pay {percent} % of its price, and it does all it does."
+    percent: 50
+    late: true
+  - id: reserve
+    name: Last Reserve
+    fits: [pool]
+    text: "While you have a quarter or less of the mana or stamina it uses, you pay {percent} % of its price, and it does all it does."
+    percent: 50
+    late: true
+  - id: fieldwork
+    name: Field Practice
+    fits: [outside]
+    text: "Outside a fight, you pay {percent} % of its price."
+    percent: 75
+    late: true
   - id: stronger
     name: Stronger
     fits: [numbers]
@@ -333,3 +354,23 @@ rows:
     params: {less: 70}
     says:
       "already": "the character used this just before the turn, and still makes a move"
+# One more trick for a skill that has grown `technique_after` times for good, by itself (D-268, D-270).
+techniques:
+  - skill: arcane_bolt
+    name: Crossfire
+    text: "While a bolt circles you, a Success or a Triumph with a plain attack also gets past a block. The bolt hits with it, and is gone."
+  - skill: falling_anvil
+    name: Aftershock
+    text: "If it brings a foe to 0 HP that was about to make a heavy attack, the first other foe within reach falls down too, as if the anvil had hit it."
+  - skill: conjure_weapon
+    name: Walking Staff
+    text: "You may also choose a staff. You get up to {stamina} stamina back, even if you miss. It does nothing else, and you can't choose it twice in a row."
+    params: {stamina: 5}
+  - skill: mana_blade
+    name: Deep Draw
+    text: "If you have a quarter of your mana or less when you hit, you get up to {mana} more mana back."
+    params: {mana: 4}
+  - skill: held_edge
+    name: Recall
+    text: "If the attack that the blade goes with is a Failure, you get up to {mana} mana back."
+    params: {mana: 4}

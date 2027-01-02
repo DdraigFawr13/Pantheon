@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from pantheon.engine import own_paths
+from pantheon.engine import own_paths, techniques
 from pantheon.engine.checks import adds
 from pantheon.engine.state import STRONGER, GameState, GrownSkill, GrowthOffer, WayUse, apply_event, own_copy
 from pantheon.engine.timeline import Rejected, Simulation
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 SPLIT, AFTER_BLOCK, CARRY, SPARE = "split", "after_block", "carry", "spare"
 HALF, STRIKE_BACK, MIX, SOONER = "half", "strike_back", "mix", "sooner"
 TWO, UNSEEN, QUICK, BIGGER, ALL_DAY = "two", "unseen", "quick", "bigger", "all_day"  # Outside fights too.
+BREATH, RESERVE, FIELD = "catch_breath", "reserve", "fieldwork"  # Only the last growth brings them (D-269).
 TIE = "tie_two_skills"  # Binding's own way: its offer names the other skill, `tie_two_skills:<id>`.
 REWRITE, FORGET = "rewrite", "forget"  # `GrowthOffer.ask`: what an affinity's own way asks (MF18.S7e).
 KEEP = "keep"  # The answer that leaves things as they are: a level of Insight, or what a way asks.
@@ -156,7 +157,8 @@ def _waits(state: GameState, data: GameData, skill: Skill) -> bool:
 
 
 def _not_attack(state: GameState, data: GameData, skill: Skill) -> bool:
-    return skill.form not in ATTACKS
+    """An attack that does no damage of its own may open the way for a move as well as a cast can (D-268)."""
+    return not _attack(state, data, skill)
 
 
 def _heard(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -188,6 +190,17 @@ def _mixes(state: GameState, data: GameData, skill: Skill) -> bool:
     return _attack(state, data, skill) and skill.affinity is not None and bool(others(state, skill))
 
 
+def _in_a_fight(state: GameState, data: GameData, skill: Skill) -> bool:
+    return skill.form != "shape"  # The one form that works only outside fights.
+
+
+def _pool(state: GameState, data: GameData, skill: Skill) -> bool:
+    """Its price comes out of mana or stamina, not out of HP."""
+    from pantheon.engine.effects import blood_price
+
+    return blood_price(state, data, skill) is None
+
+
 FITS: dict[str, Callable[[GameState, GameData, Skill], bool]] = {
     "attack": _attack,
     "block": _block,
@@ -200,6 +213,8 @@ FITS: dict[str, Callable[[GameState, GameData, Skill], bool]] = {
     "not_attack": _not_attack,
     "outside": _outside,
     "lasts": _lasts,
+    "in_a_fight": _in_a_fight,
+    "pool": _pool,
 }
 
 
@@ -222,12 +237,14 @@ def fitting(state: GameState, data: GameData, skill: Skill, trade: bool = False)
         return []
     mine = grown(state, skill.id).ways
     own = _own_affinities(state, data, skill, mine)
+    last = not trade and state.tier >= table.last_from_tier and len(mine) == len(table.uses) - 1
     return [
         w
         for w in table.rows
         if (not trade if w.again else w.id not in mine)
         and (w.affinity in own if w.affinity is not None else fits(state, data, skill, w))
         and (w.id != TIE or ties(state, data, skill))
+        and (last or not w.late)
     ]
 
 
@@ -244,6 +261,9 @@ def _own_affinities(state: GameState, data: GameData, skill: Skill, mine: list[s
     assert data.skill_growth is not None
     if not affinity.on(state) or any(data.skill_growth.way(w).affinity is not None for w in mine):
         return []
+    if skill.affinity is None and own_paths.no_hit(data, skill):
+        trains = affinity.growth_affinity(state, data, skill)  # The one its uses train (D-268).
+        return [trains] if trains is not None else []
     values = affinity.awake(state)
     most = max((values.get(a, 0) for a in skill.affinities), default=0)
     return [a for a in skill.affinities if values.get(a, 0) == most]
@@ -305,12 +325,16 @@ def offer(sim: Simulation) -> None:
     done = sim.state.skill_deeds.get(skill.id, {})
     fillers = [w for w in ways if w.again]  # Stronger, only where too few others fit.
     ways = [w for w in ways if not w.again]
-    by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[: table.ways - 1]
+    late, ways = [w for w in ways if w.late], [w for w in ways if not w.late]
+    places = table.ways - 1 - (1 if late and any(w.affinity for w in ways) else 0)
+    by_deed = sorted((w for w in ways if done.get(w.id)), key=lambda w: -done[w.id])[:places]
     picked, left = list(by_deed), [w for w in ways if w not in by_deed]
     own = [w for w in left if w.affinity is not None]
     left = [w for w in left if w.affinity is None]
     if own and growth >= table.own_way_at:  # The affinity's own way is sure to be seen (D-258).
         picked.append(own[sim.rng.roll(STREAM, len(own)) - 1] if len(own) > 1 else own[0])
+    if late:
+        picked.append(_late(sim, late, done))
     while left and len(picked) < table.ways:
         picked.append(left.pop(sim.rng.roll(STREAM, len(left)) - 1))
     picked += fillers[: table.ways - len(picked)]
@@ -326,6 +350,13 @@ def offer(sim: Simulation) -> None:
             **({"trade": True} if trade else {}),
         },
     )
+
+
+def _late(sim: Simulation, late: list[Way], done: dict[str, int]) -> Way:
+    """Which of the last growth's own ways is offered: by what was done with the skill, or drawn (D-269)."""
+    wanted = BREATH if done.get(AFTER_BLOCK) else RESERVE if done.get(HALF) else None
+    found = next((w for w in late if w.id == wanted), None)
+    return found or late[sim.rng.roll(STREAM, len(late)) - 1]
 
 
 def _options(state: GameState, data: GameData, skill: Skill, way: Way) -> list[str]:
@@ -352,7 +383,7 @@ def rewrites(state: GameState, data: GameData, skill_id: str) -> list[str]:
     skill, table = _canon(state, data, skill_id), data.skill_growth
     if skill is None or table is None or skill_id not in state.skills:
         return []
-    shared = [w for w in fitting(state, data, skill) if w.affinity is None and not w.again]
+    shared = [w for w in fitting(state, data, skill) if w.affinity is None and not w.again and not w.late]
     return [o for w in shared for o in _options(state, data, skill, w)]
 
 
@@ -694,11 +725,12 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
             for w in ways
             if w.id not in (*_SAY, MIX, ALL_DAY)
         ]
+        trick = [techniques.text(t)] if (t := techniques.ready(state, data, skill_id)) else []
         found[skill_id] = {
             **({"called": mine.name} if mine.name else {}),
             **({"grown": said} if said else {}),
             **({"cast": ["lasts"]} if ALL_DAY in mine.now else {}),
-            **({"by_itself": itself} if itself else {}),
+            **({"by_itself": [*itself, *trick]} if itself or trick else {}),
             **own_ways.told(state, data, skill_id),
         }
     return found
@@ -725,10 +757,21 @@ def small(state: GameState, skill: Skill | None) -> bool:
 
 
 def price(state: GameState, data: GameData, skill: Skill, cost: int) -> int:
-    """The price of the small version, rounded up."""
-    if not small(state, skill) or data.skill_growth is None:
+    """What its ways leave of a price, rounded up: of those that count now only the best (D-269)."""
+    table = data.skill_growth
+    if table is None or skill.id not in state.skill_growth:
         return cost
-    return math.ceil(cost * data.skill_growth.way(HALF).percent / 100)
+    fight, pool = state.fight, (state.mana, state.max_mana)
+    if skill.pool == "stamina":
+        pool = (state.stamina, state.max_stamina)
+    counts = (
+        (HALF, small(state, skill)),
+        (BREATH, fight is not None and fight.blocked),
+        (RESERVE, pool[0] * 4 <= pool[1]),
+        (FIELD, fight is None),
+    )
+    least = min((table.way(w).percent for w, now in counts if now and has(state, skill, w)), default=100)
+    return -(-cost * least // 100)
 
 
 def percent(state: GameState, data: GameData, skill: Skill | None, split: bool = False) -> int:

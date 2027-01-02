@@ -107,7 +107,7 @@ A thirteenth, for Conjuring with Arcane, which the list above had left out. It c
 - **The rules, exactly:** the blade comes whatever the block's roll was. Any attack takes it, with any skill or none, and only the first of two in a turn. A Success at a cost doesn't get past a block, as with every rule that goes through one. The mana is never more than is missing. In a fight from before prices doubled (MF18.S1) it is 4, half like the price.
 - **A clever use:** when a foe blocks, a heavy attack follows. Hold the blade while it blocks. Then either strike, or block again and take the mana.
 - **What keeps it apart:** Mana Blade gives mana for a hit, and the hammer gets through a block at once. This asks you to choose next turn, once you see what the foe does.
-- **Changed from ChatGPT's version:** no number. The card says that only a good hit gets past a block, and the mana follows the old prices in an old fight. Its Tier 2 trick, Recall, is not in: S7e brings it with the other late techniques.
+- **Changed from ChatGPT's version:** no number. The card says that only a good hit gets past a block, and the mana follows the old prices in an old fight. Its Tier 2 trick, Recall, came with MF21.S7e: if the attack that the blade goes with is a Failure, up to 4 mana comes back.
 
 **Measured** (rules 2026.12.251, Level 1, wins against two elites in %, 2,000 fights a cell, `_edge` in `scripts/own_kits/joined_new.py` or the same at heavy blows only):
 

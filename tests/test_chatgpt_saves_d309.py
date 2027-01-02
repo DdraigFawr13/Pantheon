@@ -127,7 +127,7 @@ def run_sql(folder: Path, name: str, words: str) -> None:
 
 
 LEARNED = {"skill": "moon_edge", "rank": 1, "rarity": "uncommon"}
-LATE = {"skill": "fake_a_sickness", "growth": 3, "options": ["reserve", "mix:mind"]}
+LATE = {"skill": "fake_a_sickness", "growth": 3, "options": ["moonlight", "mix:mind"]}
 WRONG: dict[str, tuple[Callable[[Path], object], str]] = {
     "an unknown event": (lambda f: add(f, "moon_fell", {}), "the event moon_fell is not known here"),
     "an unknown skill": (lambda f: add(f, "skill_gained", LEARNED), "has the skill moon_edge"),
@@ -135,7 +135,7 @@ WRONG: dict[str, tuple[Callable[[Path], object], str]] = {
         lambda f: add(f, "skill_offered", {"level": 0, "options": ["moon_edge"]}),
         "may pick the skill moon_edge",
     ),
-    "an unknown growth": (lambda f: add(f, "growth_offered", LATE), "may grow, by reserve"),
+    "an unknown growth": (lambda f: add(f, "growth_offered", LATE), "may grow, by moonlight"),
     "an unknown item": (
         lambda f: add(f, "item_changed", {"item": "moon_cheese", "quantity": 1, "reason": "x"}),
         "carries moon_cheese",
@@ -188,6 +188,28 @@ def test_eng10_d309_held_edge_comes_along_on_offer_or_learned(
     with Database.open(out) as db:
         state = db.load_state(live(files))
     assert "held_edge" in state.skills or ["held_edge"] in state.skill_offers
+
+
+@pytest.mark.parametrize("way", ["catch_breath", "reserve", "fieldwork"])
+@pytest.mark.parametrize("taken", [False, True])
+def test_eng10_d309_a_way_of_the_last_growth_comes_along_on_offer_or_taken(
+    files: Path, monkeypatch: pytest.MonkeyPatch, way: str, taken: bool
+) -> None:
+    """MF21.S7e: ChatGPT's version offers these three at Tier 2."""
+    add(files, "growth_offered", {"skill": "fake_a_sickness", "growth": 3, "options": [way, "sooner"]})
+    if taken:
+        add(files, "growth_chosen", {"skill": "fake_a_sickness", "way": way})
+    with Database.open(files / "game.db") as db:
+        there = db.load_state(live(files)).model_dump(mode="json")
+    monkeypatch.setattr(script, "read_by", lambda other, save: {live(files): there})
+    out = files.parents[1] / "moved.db"
+    assert script.check(files, out, other=Path("there")).problems == []
+    with Database.open(out) as db:
+        state = db.load_state(live(files))
+    if taken:
+        assert state.skill_growth["fake_a_sickness"].ways == [way] and state.growth_offer is None
+    else:
+        assert state.growth_offer is not None and way in state.growth_offer.options
 
 
 def test_eng10_d309_another_turn_than_told_stops_it(files: Path, capsys: pytest.CaptureFixture[str]) -> None:
