@@ -205,7 +205,8 @@ class Owed:
                 else "at most 150 words over the scene summaries below, the threads that still matter first."
             )
             + " Give the latest outcome of any changed promise, injury or relationship. "
-            "Keep who did what and why. Leave the outcome open if the record does. "
+            "Keep who did what and why, and what somebody answered when the character asked. "
+            "Leave the outcome open if the record does. "
             "Numbers only from those turns or the sheet.]"
         ]
         if self.level == "chapter":
