@@ -4604,10 +4604,13 @@ def skill_price(state: GameState, data: GameData, args: FightMove) -> str:
 
 def first_spell(state: GameState, data: GameData, action: Action) -> str | None:
     """What a choice with no roll casts to make its weapon, and the price, for its card (D-316). Empty when
-    it casts nothing, None when the character can't pay."""
+    it casts nothing, None when the character can't pay, or when it starts a fight and the path that the skill
+    needs there isn't carried: paths can be changed after the scene (MF22.S17)."""
     skill = skill_data(state, data, action.casts_first)
     if skill is None:
         return ""
+    if action.opens_fight and own.not_carried(state, data, skill) is not None:
+        return None
     try:
         price = skill_price(state, data, FightMove(move="attack", stat="agility", skill=skill.id))
     except Rejected:
@@ -6130,7 +6133,10 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         settled = in_hand.check_choices(sim, settled)
         for action in settled:
             if first_spell(sim.state, sim.rules.data, action) is None:
-                raise Rejected(f'"{action.label}" makes a weapon that the character can\'t pay for now')
+                raise Rejected(
+                    f'"{action.label}" makes a weapon that the character can\'t pay for now, or whose path '
+                    "they don't carry"
+                )
     if waits or in_trial:
         pass  # The answers to a roll are what they are, and each approach in a Trial is a step of it.
     elif all(a.violent or a.opens_fight for a in actions):

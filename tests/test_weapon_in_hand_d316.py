@@ -9,12 +9,15 @@ import pytest
 from pantheon.engine import foe_hp, in_hand, trials
 from pantheon.engine.checks import Outcome
 from pantheon.engine.combat import _die
+from pantheon.engine.preview import shown_event, stamp_odds
+from pantheon.engine.progression import carry_paths, pick_skill
 from pantheon.engine.state import GameState, apply_event
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool, equip_item, first_spell
 from pantheon.narrator.assemble import due_lines, state_view
 from pantheon.narrator.loop import SCRIBE_TOOLS, turn_tools
 from pantheon.ui.cli.app import ledger_lines
+from pantheon.ui.cli.phone import CLOSED, shown_odds
 from pantheon.ui.cli.skill_cards import skill_card
 from pantheon.world.lookup import row_of
 from tests.conftest import WORLD
@@ -447,3 +450,55 @@ def test_eng01_what_is_in_hand_stands_by_the_moves_and_in_every_fight_brief() ->
     let_go(sim)
     assert in_hand.by_the_moves(sim.state, DATA).startswith("In your hand: nothing. Dagger is not in hand")
     assert in_hand.by_the_moves(scene().state, DATA) == ""
+
+
+# A pick between turns (MF22.S17) ----------------------------------------------------------------------------
+
+HOLE = "Conjure a spear and drop on it"
+
+
+def at_the_hole() -> tuple[Simulation, str]:
+    """Stair, turn 75: a full rest, three paths started, and a scene whose choices are marked in its words."""
+    sim = scene(*MAGIC, "slip_away")
+    sim.emit("affinity_woke", {"affinity": "arcane", "value": 25, "rank": 2, "reason": "rite"})
+    sim.emit("time_advanced", {"minutes": 600, "span": "rest", "reason": "sleep"})
+    sim.emit("skill_gained", {"skill": "mana_shield", "rank": 1, "rarity": "common"})
+    sim.emit("skill_offers_cleared", {})
+    sim.emit("skill_offered", {"level": 0, "options": ["held_edge"], "taught": True, "rest": True})
+    carry_paths(sim, ["right_weapon", "hidden"])
+    assert menu(sim, *opens(HOLE)).accepted
+    told = "He could drop on it <<ODDS 1>>, ask Benn <<ODDS 2>>, or look round <<ODDS 3>>."
+    text, shown, _ = stamp_odds(told, sim.state, DATA)
+    sim.emit("odds_shown", shown_event(sim.state, DATA, shown, text))
+    return sim, text
+
+
+def taps(sim: Simulation, text: str) -> list[int | None]:
+    return [row.get("n") for row in shown_odds(text, sim.state, DATA)]
+
+
+def test_eng01_a_pick_between_turns_keeps_the_scenes_choices() -> None:
+    sim, text = at_the_hole()
+    before = [a.label for a in sim.state.suggested]
+    pick_skill(sim, "held_edge")
+    assert "held_edge" in sim.state.skills
+    carry_paths(sim, ["right_weapon", "pour"])
+    assert [a.label for a in sim.state.suggested] == before and taps(sim, text) == [1, 2, 3]
+
+
+def test_eng01_a_swapped_out_path_closes_the_choice_that_fights_with_its_spell() -> None:
+    sim, text = at_the_hole()
+    carry_paths(sim, ["hidden", "pour"])
+    assert taps(sim, text) == [None, 2, 3]
+    assert shown_odds(text, sim.state, DATA)[0]["text"] == CLOSED
+    assert "whose path they don't carry" in menu(sim, *opens(HOLE)).reason
+    # Typed all the same: the fight's menu doesn't ask for the spell that it refuses.
+    sim.said, sim.suggested = HOLE, False
+    foes = {"foes": [{"name": "Eel", "tier": 1, "threat": "standard", "creature": "eel"}], "reason": "x"}
+    assert apply_tool(sim, "start_fight", foes).accepted
+    assert (
+        "aren't carrying this path"
+        in menu(sim, strike("Conjure a spear and thrust", **CONJURE), TALK, BLOCK).reason
+    )
+    done = menu(sim, FISTS, TALK, BLOCK)
+    assert done.accepted, done.reason

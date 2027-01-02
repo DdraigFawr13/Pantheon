@@ -535,6 +535,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S15 before a fight the character would probably lose, the player hears so with their chance, and chooses; a fight that goes badly shows its ways out (found in play, `Stair`, turn 76: Level 5 on a floor a Tier above, with no word before it). **Built 2027-01-02** (D-323, `docs/playtests/forecast-2027-01-02.md`).
 
 - S16 the plan for every skill's growth to stay true to what the skill is for, evolutions too (owner, 2027-01-02: "that should be true for all skill evolutions just to be clear"). **Planned 2027-01-02, docs only** (D-325, `docs/specs/true-growth.md`); **approved the same day** (round `questions-true-growth-1`); the builds are MF23.
+- S17 a pick between turns keeps the scene's choices (reported from play, `Stair`, turn 75). They were never lost: outside a fight they are tapped in the words of the scene. What a pick can close is a choice that starts a fight with a weapon whose path was swapped out; that one is no longer offered. **Built 2027-01-02** (D-316 "MF22.S17").
 
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 
