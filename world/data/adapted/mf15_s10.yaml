@@ -1,5 +1,5 @@
-# MF15.S10 (D-247; docs/specs/joined-new.md): 12 joined skills, each for two of the new affinities. The rules are in
-# `engine/own/joined_new.py`.
+# MF15.S10 (D-247; docs/specs/joined-new.md): 12 joined skills, each for two of the new affinities, and Held Edge from
+# ChatGPT's version (MF21.S7d, D-309). The rules are in `engine/own/joined_new.py`.
 slice: mf15_s10
 
 effects:
@@ -15,6 +15,7 @@ effects:
   - {id: own_mf7_sand_copy, affinity: conjuring, name: Sand Copy, kind: own, params: {does: rule, hits: 1, says: "a copy of one of your standing things, for one use: a sword does {hits} at the end of next turn, a shield or a net waits as the real one does"}, grows: {}}
   - {id: own_mf7_arm_your_creature, affinity: summoning, name: Arm Your Creature, kind: own, params: {does: rule, hits: 2, held: 1, says: "a sword: its next attack does {hits} more; a shield: it can protect you 1 more time; a net: the next foe it protects you from is held for {held} turn"}, grows: {}}
   - {id: own_mf7_take_its_turn, affinity: time, name: Take Its Turn, kind: own, params: {does: rule, exchanges: 3, one_foe: 1, says: "hit or miss, you make another move; your creature stands still for {exchanges} turns, this one too"}, grows: {}}
+  - {id: own_mf7_held_edge, affinity: conjuring, name: Held Edge, kind: own, params: {does: rule, hits: 1, mana: 8, says: "a blade waits for next turn: a good hit with your first attack then gets past a block and does {hits} more; with no attack, you get up to {mana} mana back"}, grows: {}}
 
 skills:
   - {id: pendulum, name: Pendulum, affinity: force, joins: time, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_pendulum],
@@ -53,3 +54,6 @@ skills:
   - {id: take_its_turn, name: Take Its Turn, affinity: time, joins: summoning, leans: your_creature, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_take_its_turn],
      fx: "1 hit. Hit or miss, you make another move this turn. Your creature pays for it: it stands still in time for 3 turns, this one included, and neither attacks nor protects you. You owe nothing",
      can: "Takes a few breaths from a creature you called and gives them to you, to do two things at once."}
+  - {id: held_edge, name: Held Edge, affinity: conjuring, joins: arcane, form: ward, rarity: uncommon, pool: mana, cost: 16, cooldown: 3, affinity_only: true, effects: [own_mf7_held_edge],
+     fx: "Block, and a blade of mana waits beside you. It goes with your first attack next turn: a good hit then gets past a block and does 1 more hit. Hit or miss, the blade is then gone. If you don't attack that turn, it turns back into up to 8 mana",
+     can: "Holds a sharp edge still in the air, where there is no room to swing a blade: for a rope, a strap, a seal."}

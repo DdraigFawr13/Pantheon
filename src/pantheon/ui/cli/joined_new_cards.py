@@ -1,4 +1,5 @@
-"""The cards of the 12 joined skills of MF15.S10 (D-247), whose rules are in `engine/own/joined_new.py`.
+"""The cards of the joined skills of MF15.S10 (D-247) and of Held Edge (MF21.S7d, D-309), whose rules
+are in `engine/own/joined_new.py`.
 
 Each is written by hand to the standard of docs/specs/ability-text.md, with its numbers from the effect rows.
 """
@@ -7,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from pantheon.engine import prices
 from pantheon.ui.cli.adapted_cards_s6 import numbers
 from pantheon.ui.cli.cards import Card
 from pantheon.ui.cli.path_cards import NO_LOCK
@@ -167,6 +169,18 @@ def _take_its_turn(use: Use) -> Card:
     ])  # fmt: skip
 
 
+def _held_edge(use: Use) -> Card:
+    p = numbers(use)
+    more = use.more(p["hits"], later=True)
+    return block_card(use, "Block, and keep a blade of mana for next turn.", [
+        "It goes with your first attack next turn, with any skill or none. If that is a "
+        f"[[good_hit|good hit]], it gets past a [[blocking|block]] and the foe loses {more}.",
+        "Whatever you roll for that attack, the blade is then gone.",
+        "If you don't attack next turn, the blade turns back into mana when the turn ends: you get up to "
+        f"{prices.now(use.state, p['mana'])} back.",
+    ])  # fmt: skip
+
+
 WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
     "pendulum": _pendulum,
     "bursting_double": _bursting_double,
@@ -180,4 +194,5 @@ WRITTEN: dict[str, Callable[[Use], Card]] = {  # By skill id.
     "sand_copy": _sand_copy,
     "arm_your_creature": _arm_your_creature,
     "take_its_turn": _take_its_turn,
+    "held_edge": _held_edge,
 }

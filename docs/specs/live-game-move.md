@@ -9,7 +9,7 @@ Status: **Accepted** (owner, 2027-01-02, round `questions-live-move-1`: Claude t
 - **The whole move was rehearsed** against a local copy of the `saves` branch: a new run beside the six games, two made-up story notes brought in, a push, a turn, a second push. Only the run's own file changed.
 - **There is no way back for turns played on `main`:** after one turn ChatGPT's version refuses the save (`unknown event type: rival_magic_set`).
 - **Found, and mended by S7b (PR 543): a newer save did not load.** ChatGPT's version writes `guard_stopped` when a foe's block stops an attack, and `main` refused it. Now it loads and changes nothing.
-- **Found: Held Edge would go dead.** ChatGPT's version can offer this skill at a full rest to someone with both Arcane and Conjuring, as this character has. A save that holds it loads on `main`, but `main` has no such skill, so it would be a bare name with no rules. **Likely:** in S7b's scripted play on copies from turn 39, ChatGPT's version offered it in 15 of 16 games, and most of those picked it (that thread's count, 2027-01-02).
+- **Found, and mended by S7d: Held Edge would go dead.** ChatGPT's version can offer this skill at a full rest to someone with both Arcane and Conjuring, as this character has. A save that holds it loads on `main`, but `main` has no such skill, so it would be a bare name with no rules. **Likely:** in S7b's scripted play on copies from turn 39, ChatGPT's version offered it in 15 of 16 games, and most of those picked it (that thread's count, 2027-01-02).
 
 ## What the live version has and main lacks
 
@@ -47,10 +47,10 @@ Everything else from D-274 to D-308 came in with S1 to S6b.
 
 ## The slices
 
-- **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stops if the save holds Held Edge or has it on offer, until S7d is built.
+- **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stopped at Held Edge until S7d was built.
 - **S7, the move,** after S5, S7b and S7d. Steps below. Fixes F17.
 - **S7c, the page,** after the move: the rows marked S7c. A mock-up first for the Journal and the week, since they change a screen.
-- **S7d, Held Edge, before the move:** by `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Its id stays the one in ChatGPT's version, so a save that holds it or has it on offer fits.
+- **S7d, Held Edge, before the move:** **built 2027-01-02** (D-309 "S7d as built"). By `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Its id stays the one in ChatGPT's version, so a save that holds it or has it on offer fits.
 - **S7e, the late techniques** (one more trick for five skills grown twice, three new ways to grow), after the move and before the character reaches Tier 2; designed and tested the same way.
 
 ## The move, step by step

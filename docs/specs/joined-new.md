@@ -98,3 +98,27 @@ Each kit without the skill, then with it. Wins in %, Level 1, a short plan; 500 
 - **Uses that exist:** `Path.again`, `order_price`, `put` and `can_stop`, `can_give_in`, `poison.give`, `move_stock`, `arcane.CAST`.
 - Measure at Level 1 and Level 2, 1,000 fights for any result within 2 points of 97 %.
 - New joined skills change what is offered at a full rest, so check that seeds and old saves still replay.
+
+## Held Edge (MF21.S7d, D-309)
+
+A thirteenth, for Conjuring with Arcane, which the list above had left out. It comes from ChatGPT's version (D-268 there) with its id, `held_edge`, so a save that holds it or has it on offer carries over. Block, Uncommon, 16 mana, waits 3 turns, needs no path, offered at a full rest once a skill of each side is known.
+
+- **What it does:** block, and a blade of mana waits beside you. It goes with your first attack next turn: a good hit then gets past a block and does 1 more hit. Hit or miss, the blade is then gone. If you don't attack that turn, it turns back into up to 8 mana when the turn ends.
+- **The rules, exactly:** the blade comes whatever the block's roll was. Any attack takes it, with any skill or none, and only the first of two in a turn. A Success at a cost doesn't get past a block, as with every rule that goes through one. The mana is never more than is missing. In a fight from before prices doubled (MF18.S1) it is 4, half like the price.
+- **A clever use:** when a foe blocks, a heavy attack follows. Hold the blade while it blocks. Then either strike, or block again and take the mana.
+- **What keeps it apart:** Mana Blade gives mana for a hit, and the hammer gets through a block at once. This asks you to choose next turn, once you see what the foe does.
+- **Changed from ChatGPT's version:** no number. The card says that only a good hit gets past a block, and the mana follows the old prices in an old fight. Its Tier 2 trick, Recall, is not in: S7e brings it with the other late techniques.
+
+**Measured** (rules 2026.12.251, Level 1, wins against two elites in %, 2,000 fights a cell, `_edge` in `scripts/own_kits/joined_new.py` or the same at heavy blows only):
+
+| Kit | Without | With |
+|---|---|---|
+| Conjuring today (no path) | 23.9 | 24.9 |
+| Arcane today (no path) | 12.3 | 17.0 |
+| Things That Stand and The Right Weapon | 39.9 | 36.9 |
+| Living Torch, the strongest kit of all | 82.4 | 83.6 |
+| Living Torch, Common | 82.7 | 83.4 |
+
+- **Under the 85 % line everywhere tried.** The eight strongest kits of other affinities were tried too, 300 fights each. Living Torch is a Flame kit, so that hand needs three affinities.
+- **Its own kit holds** (200 fights, Level 2): 94 % against one elite, 42 % against two.
+- **Weak rather than strong.** It helps a hand with few blocks. Beside both of Conjuring's paths a plan that uses it at every heavy blow does worse, since their own blocks are better. The skill lab says the same: "not worth a turn", hardly ever clearly best for a hand of Falling Anvil and Scatter Spikes, with no gain. The numbers stay ChatGPT's all the same, as the owner asked for that skill; raising them waits for play.
