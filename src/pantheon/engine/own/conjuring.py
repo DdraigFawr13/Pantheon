@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import NamedTuple
 
-from pantheon.engine import foe_hp, prices, skill_growth, techniques, weapon_magic
+from pantheon.engine import evolutions, foe_hp, prices, skill_growth, techniques, weapon_magic
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import CLEAN
@@ -54,6 +54,8 @@ STONE = "turn_to_statues"  # The last turn in which what stands is stone.
 AXE, HAMMER, SPEAR = SHAPES = ("axe", "hammer", "spear")  # What Every Weapon uses at once.
 MADE = (*SHAPES, SWORD, SHIELD)  # What Conjure Weapon makes (D-319): a thin sword and a round shield too.
 STAFF = "staff"  # One more, with Walking Staff (D-268).
+COPY = weapon_magic.COPY  # And one with Copy Weapon: what the foe uses (D-327, `own/evolutions.py`).
+COPIED = "copied"  # On a foe: the turn in which a copy of its weapon met it.
 SHAPE, PICKED = "shape", "shape_now"  # The shape used last, or two; the one picked for the attack now made.
 OUT = "shape_out"  # The weapon made last, which a shield doesn't take the place of.
 SWING = "shape_swing"  # What the next plain attack does too, with One More Swing (`skill_ways.py`).
@@ -254,7 +256,8 @@ class ThingsThatStand(Path):
 
 def weapon_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ...]:
     """What Conjure Weapon can make, in a fight and outside one."""
-    return (*MADE, STAFF) if techniques.ready(state, data, skill.id) else MADE
+    found = (*MADE, STAFF) if techniques.ready(state, data, skill.id) else MADE
+    return (*found, COPY) if evolutions.has(state, evolutions.COPY) else found
 
 
 def free_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ...]:
@@ -262,6 +265,14 @@ def free_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ..
     again = state.fight is None or skill_growth.has(state, skill, SAME_AGAIN)
     last = [] if again else fight_of(state).own_words.get(SHAPE, "").split()
     return tuple(s for s in weapon_shapes(state, data, skill) if s not in last)
+
+
+def uses(state: GameState, skill: Skill | None, shape: str) -> bool:
+    """Whether the attack now made is made with this shape."""
+    if skill is None:  # A plain attack with what was made has it once more, with One More Swing.
+        return bool(state.conjured) and fight_of(state).own_words.get(SWING) == shape
+    picked = fight_of(state).own_words.get(PICKED) if skill.id == "conjure_weapon" else None
+    return picked == shape
 
 
 class RightWeapon(Path):
@@ -294,18 +305,21 @@ class RightWeapon(Path):
         if choice == STAFF and (staff := techniques.of(data, "conjure_weapon")):
             back = prices.now(state, staff.params["stamina"])
             words[STAFF] = f"You use a staff: you get up to {back} stamina back, even if you miss."
+        if choice == COPY and (copy := evolutions.row_of(data, evolutions.COPY)) is not None:
+            more, less = copy.params["more"], copy.params["less"]
+            words[COPY] = (
+                "You use a copy of what the foe uses: it goes through a block, and any attack of that foe "
+                f"does {less} % less damage this turn. Against a heavy attack it does {more} % more damage."
+            )
         return [words[choice]] if choice in words else []
 
     def _uses(self, state: GameState, skill: Skill | None, shape: str) -> bool:
-        if skill is None:  # A plain attack with what was made has it once more, with One More Swing.
-            return bool(state.conjured) and fight_of(state).own_words.get(SWING) == shape
-        picked = fight_of(state).own_words.get(PICKED) if skill.id == "conjure_weapon" else None
-        return skill.id == "every_weapon" or picked == shape
+        return (skill is not None and skill.id == "every_weapon") or uses(state, skill, shape)
 
     def ignores_guard(
         self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
     ) -> bool:
-        return self._uses(state, skill, HAMMER)
+        return self._uses(state, skill, HAMMER) or (foe.intent == "guard" and uses(state, skill, COPY))
 
     def extra_hits(
         self,
@@ -323,6 +337,8 @@ class RightWeapon(Path):
         now = _now(sim.state)
         if shape == SPEAR and foe is not None:
             note(sim, SPEARED, now, foe)
+        if shape == COPY and foe is not None:
+            note(sim, COPIED, now, foe)
         if shape in (AXE, SWORD):
             note(sim, AXED if shape == AXE else FENCED, now)
         if shape == STAFF and (staff := techniques.of(sim.rules.data, "conjure_weapon")):

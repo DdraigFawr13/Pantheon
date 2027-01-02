@@ -3188,8 +3188,17 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 
 ## D-327 Level 10 evolutions for characters with affinities (MF23.S5)
 
-- **Status:** Approved (owner, 2027-01-02, round `questions-evolutions-1`, closed: every recommendation taken, the examples are "what I meant", no veto). Not built; MF23.S6 builds it. Follows D-317 and D-325 (6).
+- **Status:** Approved (owner, 2027-01-02, round `questions-evolutions-1`, closed: every recommendation taken, the examples are "what I meant", no veto). Built in MF23.S6 ("S6 as built" below). Follows D-317 and D-325 (6).
 - **Decision:** as in `docs/specs/evolutions.md`: (1) at the Level 10 Trial one skill evolves, and everything it had stays; (2) at Level 8 the player picks two of their three most used skills; (3) after the Trial they choose one of four: two for the first skill, one for the second and one that joins both; (4) the four are written for that character between Level 8 and the Trial, can be read on the page as soon as they are ready, and the choice waits until they are; (5) +5 to the stat the skill rolls, as a class evolution gives; (6) alone, an evolution may add up to 10 points to the hard fights won at Tier 2.
 - **Why:** the owner wants evolutions true to the skill (D-317), and in 2026-12-13's round asked for "2 to 4 options built from your affinities". A skill brings its affinity along, so the four options serve both. Writing them for two picked skills keeps the work to four for each character.
 - **Affinity magic, phase B (D-136):** upgrade becomes one skill evolving, fuse the joined evolution; wake needs nothing new.
 - **Measured:** four examples for Mana Blade and Conjure Weapon, 600 hard fights each at Level 15: between 1.8 fewer and 3.2 more won in 100 (a gap of up to about 5 can be chance). Table in the spec.
+
+### D-327 "S6 as built" (MF23.S6)
+
+- **Status:** Built 2027-01-02, rules 2026.12.265 (ENG-12, ENG-07). The texts and numbers are Claude's, within the approved design: Assumed.
+- **Built:** the two picks from Level 8 and the choice after the Trial, on the page beside a move or alone, in this chat and in the terminal (`engine/evolutions.py`, `ui/cli/evolution_cards.py`); +5 to the stat the skill rolls; the card on the Character page, which shows each of the four as soon as it is written; the line for whoever builds the game when one is missing. The four for Mana Blade and Conjure Weapon: rows in `world/data/skill_evolutions.yaml`, rules in `engine/own/evolutions.py`.
+- **Different from the design, and why:** the spec's "Changed in the build". The main one: a foe that is hit cleanly doesn't attack that turn, so a weaker attack is worth something only after a hit at a cost or a miss.
+- **Assumed:** (1) an evolution's name stands beside the skill's, as a growth's does, so there is no name to turn down; (2) a joined one has its words under the first skill; (3) if Conjure Weapon is picked first, one of its two isn't written yet, so the choice waits for it; (4) one evolution in all for now, as Level 20's is designed later; (5) a weapon skill's +5 goes to Vigor or Agility; (6) what the blade swallowed stays in it between fights, until it swallows another; (7) a skill that is forgotten is no longer picked.
+- **Measured:** at Level 15 on top of two growths each, 1,200 hard fights a row: +5.4 to +6.7 won in 100; without growth, 400 a row: +5.7 to +8.5; at Level 11, 400 a row: +1.3 to +10.3 (chance moves these by about 5). No kind of fight is won more than 69.7 % of the time. `docs/playtests/evolutions-2027-01-02.md`.
+- **Not tried:** any of them in a told scene, the sides outside fights, and whether they are fun.

@@ -1,4 +1,5 @@
-"""Which skills that characters hold have no ways of their own to grow yet (MF23, D-325).
+"""Which skills that characters hold have no ways of their own to grow yet (MF23, D-325), and which evolutions
+are still to be written for a character who picked the skills for them (D-327).
 
   uv run python scripts/waiting_ways.py <save> [<save> ...]
 
@@ -14,7 +15,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from pantheon.engine import skill_growth
+from pantheon.engine import evolutions, skill_growth
 from pantheon.engine.state import GameState
 from pantheon.engine.traits import plain_skill
 from pantheon.storage.db import Database
@@ -34,6 +35,16 @@ def waiting(state: GameState, data: GameData) -> list[tuple[int, str]]:
         if progress := skill_growth.progress(state, data, skill):
             found.append((max(0, progress[1] - progress[0]), skill.name))
     return sorted(found)
+
+
+def unwritten(state: GameState, data: GameData) -> list[tuple[str, ...]]:
+    """The skills, or pairs of them, whose evolution this character waits for (docs/specs/evolutions.md). One
+    skill may stand there twice."""
+    rows = [
+        [s for i in p.skills if (s := plain_skill(state, data, i)) is not None]
+        for p in evolutions.missing(state, data)
+    ]
+    return [tuple(s.name for s in row) for row in rows]
 
 
 def last_state(save: Path) -> GameState | None:
@@ -66,6 +77,8 @@ def main(paths: Sequence[str]) -> int:
         print(f"{path.name}: {state.name}, {len(found)} skills without ways of their own")
         for left, name in found:
             print(f"  {name}: {f'grows after {left} more uses' if left else 'ready to grow, and waits'}")
+        for names in unwritten(state, data):
+            print(f"  no evolution written for {' and '.join(names)}")
     return 0
 
 

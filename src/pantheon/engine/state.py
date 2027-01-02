@@ -934,6 +934,15 @@ class GrowthOffer(BaseModel):
     old: str = ""  # The shared or affinity way that may be traded for one of the skill's own (D-325).
 
 
+class EvolvedSkill(BaseModel):
+    """One evolution the player chose (MF23.S6, D-327, `engine/evolutions.py`)."""
+
+    id: str
+    skills: list[str]  # One, or the two it joins.
+    tier: int  # The Tier it came with.
+    stat: str | None = None  # What its bonus went to; None while the player still has to say.
+
+
 class WayUse(BaseModel):
     """What the player said about how a grown skill is used in the move under way (D-258)."""
 
@@ -1726,6 +1735,8 @@ class GameState(BaseModel):
     skill_deeds: dict[str, dict[str, int]] = Field(default_factory=dict)  # Skill to way to times done.
     growth_offer: GrowthOffer | None = None
     way_asks: list[dict[str, str]] = Field(default_factory=list)  # What ways still have to ask (MF18.S7e).
+    evolution_picks: list[str] = Field(default_factory=list)  # The skills picked to evolve (MF23.S6, D-327).
+    skill_evolutions: list[EvolvedSkill] = Field(default_factory=list)
     old_growth: bool = False  # Begun before skills grew this way, and not told of it yet.
     counted_day: int = 0  # The day of `counted_today`: a skill's uses outside fights that counted.
     counted_today: dict[str, int] = Field(default_factory=dict)
@@ -2442,6 +2453,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.way_asks = [a for a in state.way_asks if a["skill"] != payload["skill"]]
             if state.growth_offer is not None and state.growth_offer.skill == payload["skill"]:
                 state.growth_offer = None
+            if payload["skill"] in state.evolution_picks:
+                state.evolution_picks.remove(payload["skill"])
         case "sworn_off":
             state.sworn_off = payload["to"]
         case "luck_called":
@@ -2602,6 +2615,14 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             ]
             if payload.get("rewritten"):
                 state.skill_growth[payload["skill"]].rewritten = payload["rewritten"]
+        case "evolution_picked":  # MF23.S6, D-327.
+            state.evolution_picks.append(payload["skill"])
+        case "skill_evolved":
+            named = {k: payload[k] for k in ("skills", "tier")}
+            state.skill_evolutions.append(EvolvedSkill(id=payload["evolution"], **named))
+        case "evolution_stat":
+            next(e for e in state.skill_evolutions if e.stat is None).stat = payload["stat"]
+            state.stats[payload["stat"]] += payload["bonus"]
         case "skill_named":
             state.skill_growth[payload["skill"]].name = payload["name"]
         case "skill_deeds_noted":

@@ -755,6 +755,7 @@ _LINK = re.compile(r"\[\[[^|\]]*\|([^\]]*)\]\]")
 def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     """What the narrator is told of grown skills: the ways that work by the player's word, as `GrownUse` names
     them, `lasts` of a `cast`, the ones that work by themselves, and the player's own name for the skill."""
+    from pantheon.engine import evolutions
     from pantheon.engine.own import ways as own_ways
 
     if data.skill_growth is None:
@@ -762,7 +763,8 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
     for skill_id in state.skills:
         mine, skill = grown(state, skill_id), _canon(state, data, skill_id)
-        if not mine.ways or skill is None:
+        evolved = [e.name for e in evolutions.of_skill(state, data, skill_id)]  # No growth (D-327).
+        if skill is None or not (mine.ways or evolved):
             continue
         said = [_SAY[w] for w in mine.now if w in _SAY]
         if MIX in mine.now:
@@ -777,6 +779,7 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
         trick = [techniques.text(t)] if (t := techniques.ready(state, data, skill_id)) else []
         found[skill_id] = {
             **({"called": mine.name} if mine.name else {}),
+            **({"evolved": evolved} if evolved else {}),
             **({"grown": said} if said else {}),
             **({"cast": ["lasts"]} if ALL_DAY in mine.now else {}),
             **({"by_itself": [*itself, *trick]} if itself or trick else {}),

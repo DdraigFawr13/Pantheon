@@ -1038,6 +1038,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   // A skill offer waits in the same way (MF14.S4). `pointOpen` is the kind of the one whose card is open.
   let pointOpen = null;
   const slotOf = (g) => g.slot || g.kind; // A new character has several skill picks at once (MF17.S2).
+  const EVOLVES = ["evolution_pick", "skill_evolution", "evolution_stat"]; // The Level 10 evolutions (D-327).
   const inHand = (g) => [].concat(picks[slotOf(g)] || []);
   function pointWaits(s) { // Placed between turns only; a card with a pick on it stays in view while the turn is written.
     return (s.retired || s.dead ? [] : s.choice_groups || []).filter((g) => g.waits && (!s.in_progress || (pointOpen === g.kind && inHand(g).length)));
@@ -1049,7 +1050,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     pointOpen = kind; showTab("story"); render(); $("due").scrollIntoView({ block: "start" }); }
   // The line itself. On the story it also shuts the card, and "Not now" drops the pick; on the Character page it only opens it.
   function pointLine(g, open) {
-    const box = el("div", "wline"), skill = g.kind !== "point", grows = ["growth", "talent_growth"].includes(g.kind), many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
+    const box = el("div", "wline"), skill = g.kind !== "point", grows = ["growth", "talent_growth", ...EVOLVES].includes(g.kind), many = g.count > 1, held = open ? [] : inHand(g).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const going = open ? [] : (along[g.kind] || []).map((id) => (g.options.find((o) => o.id === id) || { name: id }).name);
     const b = el("button", null, open ? "Not now" : going.length ? "Change" : skill ? "See it" : many ? "Place them" : "Place it"); b.type = "button";
     b.setAttribute("aria-expanded", String(open)); b.setAttribute("aria-controls", "due");
@@ -1144,6 +1145,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (point && (from.point || []).length <= point.count) (from.point || []).filter((id) => named(point, id)).forEach((id) => found.push({ kind: "point", id, text: `${named(point, id).name} +1`, item: `point ${id}` }));
     (from.skill || []).filter((id) => named(skill, id)).forEach((id) => found.push({ kind: "skill", id, text: `${named(skill, id).name}`, item: `skill ${id}` }));
     (from.growth || []).filter((id) => named(growth, id)).forEach((id) => found.push({ kind: "growth", id, text: `${growth.title}: ${named(growth, id).name}`, item: `growth ${id}` })); // D-258.
+    EVOLVES.forEach((kind) => { const g = offer(kind); (from[kind] || []).filter((id) => named(g, id)).forEach((id) => found.push({ kind, id, text: `${g.title}: ${named(g, id).name}`, item: `${kind} ${id}` })); });
     // D-261: a new feat (kind `talent`) and how it grows may go in one move, the feat first.
     (from.talent || []).filter((id) => named(talent, id)).forEach((id) => found.push({ kind: "talent", id, text: `${talent.first ? "Talent" : "Feat"}: ${named(talent, id).name}`, item: `talent ${id}` }));
     (from.talent_growth || []).filter((id) => named(grown, id) && canGrow(named(grown, id), from)).forEach((id) => found.push({ kind: "talent_growth", id, text: `${named(grown, id).name} grows: ${named(grown, id).about.lead}`, item: `talent_growth ${id}` }));
@@ -3103,6 +3105,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         return li;
       }), ""));
     });
+    const evolves = s.evolutions ? card(s.evolutions.title) : null; // D-327: each stands here as soon as it is written.
+    if (evolves) {
+      if (s.evolutions.line) evolves.append(el("div", "sub", s.evolutions.line));
+      evolves.append(list(s.evolutions.rows.map((r) => {
+        const li = el("li"), head = el("div", r.about ? "skillrow" : ""); head.append(el("strong", null, r.name), el("div", "sub", r.of));
+        li.append(r.about ? cardRow(`evolution:${r.name}`, head, r.about) : head);
+        return li;
+      }), ""));
+    }
     const aff = card("Affinities", s.affinity_room || "");
     const values = s.affinity_values || {};
     const weavable = s.weavable || {};
@@ -3140,7 +3151,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const job = s.profession_card ? card(s.profession, `Profession · level ${s.profession_level}`) : null;
     if (job) job.append(about(s.profession_card.about));
     const compass = buildCompass(s); if (compass) box.append(compass);
-    box.append(...[who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
+    box.append(...[who, mine, lasting, talent, stats, pathsCard(s), rareCard(s), skills, evolves, lessonsCard(s), job, aff, weaves, titles].filter(Boolean));
     if (named) placeNaming();
     charEmpty = [
       ...(s.ruleset === "affinity" && !(s.known_weaves || []).length ? [["Weaves", "in a fight, type how a spell should change, such as \"make the fire spread\""]] : []),

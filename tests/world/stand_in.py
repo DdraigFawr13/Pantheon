@@ -60,6 +60,7 @@ def shut(folder: Path, name: str) -> dict[str, Any]:
     weapons = folder / "weapon_skills.yaml"
     left = [s for s in read_yaml(weapons.read_text(encoding="utf-8")) if s not in gone]
     weapons.write_text(yaml.safe_dump(left), encoding="utf-8")
+    (folder / "skill_evolutions.yaml").unlink(missing_ok=True)  # Written for skills of such affinities (D-327).
     path.write_text(yaml.safe_dump({**kept, "open": False}), encoding="utf-8")
     return kept
 

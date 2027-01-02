@@ -32,6 +32,7 @@ from pantheon.engine import (
     casting,
     companion,
     equipment,
+    evolutions,
     foe_hp,
     gear,
     home,
@@ -149,6 +150,7 @@ from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
     danger_cards,
+    evolution_cards,
     foe_lines,
     growth_cards,
     improve_words,
@@ -541,6 +543,7 @@ def _skill_lines(state: GameState, world: World) -> list[str]:
     for skill_id, rank in state.usable_skills.items():
         skill = known.get(skill_id)
         ways = [skill_growth.way_name(world.data, w) for w in skill_growth.ways_of(state, skill_id)]
+        ways += evolution_cards.names(state, world.data, skill_id)
         level = f" · {', '.join(ways)}" if ways else ""
         if skill_id not in state.skills:
             level = " · visiting"  # A guest's spell (D-197).
@@ -1415,6 +1418,14 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                     f"[bold]Growth:[/bold] {skill(p['skill'])}: {skill_growth.way_name(data, way)}. "
                     f"{skill_growth.way_text(data, way, grower)}"
                 )
+            case "evolution_picked":
+                place = "first" if p["place"] == 1 else "second"
+                lines.append(f"[bold]Evolution:[/bold] {skill(p['skill'])} is the {place} skill you pick")
+            case "skill_evolved" if data is not None and (row := evolutions.row_of(data, p["evolution"])):
+                whose = " and ".join(skill(s) for s in p["skills"])
+                lines.append(f"[bold]Evolution:[/bold] {whose}: {row.name}. {evolutions.text(row)}")
+            case "evolution_stat":
+                lines.append(f"[bold]Evolution:[/bold] {p['stat'].capitalize()} +{p['bonus']}")
             case "skill_named":
                 lines.append(f"[bold]Skill named:[/bold] {skill(p['skill'])} is now {escape(p['name'])}")
             case "foe_spared":
@@ -2192,13 +2203,19 @@ def _player_choices(sim: Simulation, ask: Ask, console: Console) -> None:
             for o in growth_cards.options(sim.state, data)
         ]
         skill_growth.choose(sim, _pick(ask, console, growth_cards.title(sim.state, data), grown))
+    while asked := next(iter(evolution_cards.groups(sim.state, data)), None):  # D-327.
+        rows = [
+            (o["id"], f"{o['name']}: {plain(o['about']['lead'])}" if "about" in o else o["name"])
+            for o in asked["options"]
+        ]
+        evolution_cards.COMMANDS[asked["kind"]](sim, _pick(ask, console, asked["title"], rows))
     if sim.state.branch_offers:
         branch_list = [b for b in (branch_of(data, o) for o in sim.state.branch_offers) if b is not None]
         picks = [(b.id, f"{b.name}: {branch_rule(b, data)}") for b in branch_list]
         choose_branch(sim, _pick(ask, console, "Your affinity branches", picks))
     if sim.state.needs_evolution:
-        evolutions = [(e.id, e.name) for e in evolution_options(sim.state, data)]
-        choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolutions))
+        evolved = [(e.id, e.name) for e in evolution_options(sim.state, data)]
+        choose_evolution(sim, _pick(ask, console, "Choose your evolved class", evolved))
     _talent_choice(sim, ask, console)  # An old timeline's offer comes once it has a class.
 
 

@@ -101,13 +101,18 @@ type Ruled = tuple[GrownWay, OwnThing, Way]
 def rules_of(state: GameState, data: GameData, skill_id: str) -> list[Ruled]:
     """Every way with a rule here that a held skill has: its affinity's own, and those written for the skill
     alone (`own/skill_ways.py`), each with its row."""
-    from pantheon.engine.own import skill_ways
+    from pantheon.engine.own import evolutions, skill_ways
 
-    if skill_id not in state.skill_growth or not affinity_on(state):
+    if not affinity_on(state):
         return []
     found, way = rule_of(state, data, skill_id), of_skill(state, data, skill_id)
     mine: list[Ruled] = [(*found, way)] if found is not None and way is not None else []
-    return [*mine, *skill_ways.rules_of(state, data, skill_id)]
+    return [
+        *mine,
+        *skill_ways.rules_of(state, data, skill_id),
+        # No growth, but its words are said the same way (D-327).
+        *evolutions.rules_of(state, data, skill_id),
+    ]
 
 
 def _fights(state: GameState, data: GameData, skill_id: str) -> list[Ruled]:
@@ -229,6 +234,10 @@ class GrownWay(Path):
 
     def unready(self, state: GameState, data: GameData, row: OwnThing, word: str) -> str | None:
         """Why this word can't be said now; None if it can."""
+        return None
+
+    def not_at(self, state: GameState, data: GameData, row: OwnThing, word: str, foe: Foe) -> str | None:
+        """Why this word can't go with an attack on this foe; None if it can."""
         return None
 
     def says(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
@@ -1463,11 +1472,14 @@ def _checked(state: GameState, data: GameData, skill_id: str, said: str, args: F
         if len([w for w in words if w in way.says]) > 1:
             raise Rejected(f"grown.says for {skill_id} takes one of: {', '.join(way.says)}")
     later = {w for rule, _, _ in mine for w in rule.later}
+    aim = next((f for f in fight_of(state).reachable if f.id == args.target), None)
     if not with_it and (not set(words) & later or {*words} & ({*known} - later)):
         raise Rejected(f"grown.says for {skill_id} goes with a move that uses that skill")
     for rule, row, way in mine:
         for word in words:
             if word in way.says and (why := rule.unready(state, data, row, word)) is not None:
+                raise Rejected(f"{way.name}: {why}")
+            if aim is not None and word in way.says and (why := rule.not_at(state, data, row, word, aim)):
                 raise Rejected(f"{way.name}: {why}")
         if args.grown is not None and args.grown.small and "break" in words:
             raise Rejected(f"{way.name} is for the whole skill, not its small version")

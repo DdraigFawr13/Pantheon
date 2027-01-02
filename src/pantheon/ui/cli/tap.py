@@ -24,7 +24,8 @@ RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
 FROM_TURN = re.compile(r"; turn: (\d+)$")
 ORDER = re.compile(rf"; companion: ({'|'.join(ORDER_WORDS)})$")
-SMALL = r"(?:(?:point|skill|ready|talent|swap) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
+ONE_WORD = "point|skill|ready|talent|swap|evolution_pick|skill_evolution|evolution_stat"
+SMALL = rf"(?:(?:{ONE_WORD}) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
 TALENT = re.compile(r"; talent: (\w+(?::\w+)*(?: \w+(?::\w+)*)*)$")
@@ -271,6 +272,9 @@ def along(items: str) -> Steps:
         "point": ["choose", "--"],
         "skill": ["choose", "--"],
         "growth": ["choose", "--"],
+        "evolution_pick": ["choose", "--"],  # D-327.
+        "skill_evolution": ["choose", "--"],
+        "evolution_stat": ["choose", "--"],
         "talent": ["choose", "--"],
         "swap": ["choose", "--"],  # A small task of the Ledger for another (D-256).
         "talent_growth": ["choose", "--"],

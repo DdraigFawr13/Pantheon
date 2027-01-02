@@ -240,6 +240,30 @@ class SkillGrowth(_Strict):
         return self
 
 
+class SkillEvolution(Way):
+    """What a skill, or two together, may become at a Trial (MF23.S6, D-327). Its rule is in
+    `engine/own/evolutions.py`, and who is offered it in `engine/evolutions.py`. It is no growth."""
+
+    skills: tuple[str, ...] = Field(min_length=1, max_length=2)  # Two: it joins them. Words go with the first.
+    kind: Literal["further", "new", "joined"]  # The skill's purpose taken further, or turned on something new.
+
+    @model_validator(mode="after")
+    def _joins_two(self) -> SkillEvolution:
+        if (len(set(self.skills)) == 2) != (self.kind == "joined"):
+            raise ValueError(f"evolution {self.id}: a joined one names two skills, any other names one")
+        return self
+
+
+class SkillEvolutions(_Strict):
+    """Evolutions for characters with affinities (docs/specs/evolutions.md)."""
+
+    from_level: int = Field(ge=1)  # The player picks the two skills from here on.
+    from_tier: int = Field(ge=2)  # The choice opens once the Trial has brought this Tier.
+    shown: int = Field(ge=2)  # How many of the most used skills they pick from.
+    bonus: int = Field(ge=0)  # To the stat that the evolved skill rolls.
+    rows: tuple[SkillEvolution, ...]
+
+
 class Condition(_Strict):
     """A state on a foe that changes what its shown intent does (magic S1: `held`; S3 the rest)."""
 
@@ -2931,6 +2955,7 @@ class GameData(_Strict):
     purposes: tuple[Purpose, ...] = ()
     sizes: Sizes | None = None
     skill_growth: SkillGrowth | None = None
+    skill_evolutions: SkillEvolutions | None = None
     talent_growth: TalentGrowth | None = None
     unique_talents: UniqueTalents | None = None  # D-261; None in canon without them: none are dealt.
     ledger_tasks: LedgerTasks | None = None  # D-256; None in canon without them: none are dealt.
