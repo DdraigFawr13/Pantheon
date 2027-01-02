@@ -3167,3 +3167,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Limits:** whether foes came unasked is the narrator's word. The guess uses no tricks, tonics or plans.
 - **Old saves** load the same. In `Stair`'s fight under way the page shows the ways out at once.
 - **Checked:** `tests/test_fight_warning_d323.py` (nine planted faults each fail a test); the six saved games, where only the two fights a Tier above would have had a card; the page at 390 and 360 px, light and dark. Not checked: a fresh narrator on the new words.
+
+## D-325 Every skill grows in its own ways, written when a character learns it (MF22.S16)
+
+- **Status:** Accepted (owner, 2027-01-02, round `questions-true-growth-1`: every recommendation picked, no default vetoed, and the examples feel true: "Yes, this is what I meant"). Not built. The rule itself is settled in D-317; this is how every skill gets there, and it replaces "Not done, Proposed" there. It also replaces D-258's shared ways in new offers.
+- **Decision:** as in `docs/specs/true-growth.md`: (1) a skill grows only in five ways of its own, and the shared ways are no longer offered; (2) the five are written when a character learns the skill, and a growth that comes sooner waits; (3) one of the five is its affinity's idea, done that skill's way; (4) a way chosen before stays, and may be traded once; (5) the best two of a skill's five are measured together too; (6) evolutions for characters with affinities get a design of their own before `Stair` reaches Level 10, and the class ones wait for a class character near it; (7) a milestone of its own, MF23.
+- **Why:** five ways each for the 663 skills would take about 123 builds (estimate; D-317's 22 counted one way a skill), while the characters in play hold 17 that still need them. A shared way that is only filtered stays a shared way, which is what the owner turned down.
+- **Found:** Level 10 evolutions belong to classes: 63 of the 76 add a separate bonus to the class's trait, and characters with affinities get none.
