@@ -96,7 +96,7 @@ from pantheon.engine.commands import (
     second_affinity_options,
 )
 from pantheon.engine.due import mark_due
-from pantheon.engine.leftoff import dated, left_off
+from pantheon.engine.leftoff import commitments, dated, left_off
 from pantheon.engine.legend_fights import swear_off
 from pantheon.engine.legend_rolls import (
     LESSON_TITLE,
@@ -300,7 +300,7 @@ from pantheon.ui.cli.rare_cards import rare_card
 from pantheon.ui.cli.rare_cards import screen as rare_screen
 from pantheon.ui.cli.rolls import affinity_words
 from pantheon.ui.cli.sheet_cards import profession_card, setup_meanings, stat_card
-from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text
+from pantheon.ui.cli.skill_cards import lessons_card, list_text, offer_text, skill_uses
 from pantheon.ui.cli.talent_cards import talent_card, talent_views
 from pantheon.ui.cli.trick_cards import is_trick
 from pantheon.ui.cli.weave_cards import change_cards, weave_card, woven_card, woven_choice, woven_lines
@@ -2998,6 +2998,9 @@ class Session:
                         "filled": clock.filled if value >= clock.segments else "",
                     }
                 )
+        missed = state.companion is not None and state.companion.search_until is not None
+        behind = {"left_behind": True} if missed else {}  # Only one may come along, so it is theirs.
+        dues = phone.deadline_rows(state, data)
         held = talent_views(state, data)
         nameless = talents.unnamed(state)  # An optional rename, never a gate (D-080 (11)).
         naming = next(({**t, "optional": True} for t in held if nameless and t["id"] == nameless.id), None)
@@ -3025,7 +3028,11 @@ class Session:
                     ),
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
                     "affinity": skills[k].affinity or "" if k in skills else "",
-                    **(list_text(state, data, skills[k]) if k in skills else {"fx": ""}),
+                    **(
+                        {**list_text(state, data, skills[k]), "uses": skill_uses(data, skills[k])}
+                        if k in skills
+                        else {"fx": ""}
+                    ),
                 }
                 for k, rank in state.usable_skills.items()
             ],
@@ -3063,7 +3070,7 @@ class Session:
             "shards": shard_cards.rows(state, data),
             "rumours": list(state.rumours),
             "cast": [
-                *([pet] if (pet := beasts.card(state, data)) else []),
+                *([{**pet, **behind}] if (pet := beasts.card(state, data)) else []),
                 *(
                     {
                         "name": n.name,
@@ -3078,7 +3085,11 @@ class Session:
                             else {}
                         ),
                         **({"past": lived} if (lived := past.person_line(state, data, n)) else {}),
-                        **({"companion": card} if (card := companion.person_card(state, data, n)) else {}),
+                        **(
+                            {"companion": card, "commitments": commitments(state, n.name), **behind}
+                            if (card := companion.person_card(state, data, n))
+                            else {}
+                        ),
                         **(
                             {"rows": extra}
                             if (extra := trust.warmed_row(state, n) + written.person_rows(n))
@@ -3201,7 +3212,10 @@ class Session:
             "stories_done": story_cards.past(state, data),
             "left_off": phone.left_off_card(
                 left_off(state, data, rows[-1][0] if rows else None), rows[-1][1] if rows else ""
-            ),
+            )
+            | ({"undated": phone.undated(state, data)} if dues else {}),
+            "deadlines": dues,
+            "story_page": phone.story_page(self.db_path),
             "given": [{"name": g.name, "what": g.what} for g in state.given],
             "prose": [line for line in prose.split("\n") if line.strip()] if prose else [],
             "ledger": [self.pretty(line) for line in plain if line not in prose],

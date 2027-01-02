@@ -719,6 +719,26 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 .storynotes .keptnote.off .said { color: var(--muted); }
 .storynotes .keptnote button { min-width: 108px; }
 .storynotes .keptnote button[aria-checked="true"] { background: var(--brass-soft); }
+/* MF21.S7c (D-309): the Journal's jump buttons and Deadlines, the skill filter, the week's review. */
+.jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.jumps button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem/1.2 var(--prose); cursor: pointer; }
+.jumps button span { color: var(--muted); font-weight: 400; margin-left: 5px; }
+.jumps button.mate { border-color: var(--brass); }
+.deadlines .lastday { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; border-top: 1px dashed var(--line); padding-top: 8px; font: 1rem/1.45 var(--prose); }
+.deadlines .lastday.first { border-top: 0; padding-top: 0; }
+.deadlines .lastday b { font-weight: 600; white-space: nowrap; }
+.deadlines .lastday.soon b { color: var(--blood); }
+.deadlines .lastday small { grid-column: 1 / -1; color: var(--muted); font-size: .95rem; }
+.person .owed { margin: 4px 0 0; padding-left: 1.1em; font: 1rem/1.45 var(--prose); }
+.person .owed li { border: 0; padding: 0; }
+.skillfilter { display: grid; gap: 4px; color: var(--muted); font: .95rem var(--prose); }
+.skillfilter select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--ink); font: 1rem var(--prose); }
+.yourweek { border-left: 3px solid var(--brass); background: var(--brass-soft); border-radius: 0 6px 6px 0; padding: 10px 12px; display: grid; gap: 8px; font: 1rem/1.45 var(--prose); }
+.yourweek h3 { margin: 0; color: var(--brass); font: 700 1.05rem/1.2 var(--display); letter-spacing: .03em; }
+.yourweek div span { display: block; color: var(--muted); }
+.yourweek .todo { color: var(--blood); }
+.week .weekpick .pick[aria-pressed="true"] .pname::before { content: "\2713\00a0"; }
+
 </style>
 
 <header class="bar"><div class="wrap">
@@ -1155,7 +1175,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     namingBox.hidden = true; namingBox.replaceChildren(); $("sent").after(namingBox); // It may sit on the Character tab (D-157).
     delete $("earlier").dataset.key; delete $("roll").dataset.key;
     $("actions").hidden = true; $("own").hidden = true; delete $("own").dataset.sentHid;
-    picks = {}; pointOpen = null; weekOpen = false; weekPicks = []; weekFor = {};
+    picks = {}; pointOpen = null; weekOpen = false; weekPicks = []; weekFor = {}; skillUse = "";
     ["character", "journal", "codex"].forEach((t) => { $("tab-" + t).hidden = true; }); // The chosen tab is kept for the next screen.
     $("tab-story").style.display = "grid";
   }
@@ -1714,31 +1734,43 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   let weekOpen = false, weekPicks = [], weekFor = {};
   function renderWeek(w, blocked) {
     const box = $("week"); box.replaceChildren(); box.hidden = !w || blocked || !weekOpen;
-    if (!w) { weekOpen = false; weekPicks = []; } // Taken or closed: the next one starts fresh.
+    if (!w) { weekOpen = false; weekPicks = []; weekFor = {}; } // Taken or closed: the next one starts fresh.
     if (box.hidden) return;
-    box.append(el("h2", null, w.title), el("div", "sub", "Choose two. A third tap swaps out the first."));
+    weekPicks = weekPicks.filter((id) => w.picks.some((p) => p.id === id && !p.off)); // One that closed since is let go.
+    box.append(el("h2", null, w.title), el("div", "sub", "Choose two. To change one, tap it again first."));
     const picks = el("div", "picks wide");
     w.picks.forEach((p) => {
       const wrap = el("div", "weekpick"), b = el("button", "pick"), on = weekPicks.includes(p.id);
-      b.type = "button"; b.disabled = !!p.off; b.setAttribute("aria-pressed", String(on));
-      b.append(el("span", "pname", p.name), el("span", "pblurb", p.off || p.gives));
-      b.addEventListener("click", () => { weekPicks = on ? weekPicks.filter((x) => x !== p.id) : [...weekPicks, p.id].slice(-2); render(); });
+      const full = !on && !p.off && weekPicks.length === 2;
+      b.type = "button"; b.disabled = !!p.off || full; b.setAttribute("aria-pressed", String(on));
+      b.append(el("span", "pname", p.name), el("span", "pblurb", p.off || (full ? "You have two already." : p.gives)));
+      b.addEventListener("click", () => { weekPicks = on ? weekPicks.filter((x) => x !== p.id) : [...weekPicks, p.id]; if (on) delete weekFor[p.id]; render(); });
       wrap.append(b);
       if (on && p.targets) {
         const pick = el("select"); pick.setAttribute("aria-label", p.ask);
         p.targets.forEach((t) => { const o = el("option", null, t.name); o.value = t.id; pick.append(o); });
-        pick.value = weekFor[p.id] || p.targets[0].id; weekFor[p.id] = pick.value;
-        pick.addEventListener("change", () => { weekFor[p.id] = pick.value; });
+        if (p.targets.length > 1) pick.prepend(new Option(`${p.ask}?`, ""));
+        const held = p.targets.some((t) => t.id === weekFor[p.id]) ? weekFor[p.id] : "";
+        weekFor[p.id] = pick.value = held || (p.targets.length > 1 ? "" : p.targets[0].id);
+        pick.addEventListener("change", () => { weekFor[p.id] = pick.value; render(); });
         wrap.append(pick);
       }
       picks.append(wrap);
     });
-    box.append(picks, el("div", "gl", w.cost));
-    (w.warns || []).forEach((t) => box.append(el("div", "warn", t)));
+    const mine = el("div", "yourweek"), chosen = weekPicks.map((id) => w.picks.find((p) => p.id === id));
+    mine.setAttribute("aria-live", "polite"); mine.append(el("h3", null, "Your week"));
+    chosen.forEach((p, i) => {
+      const t = (p.targets || []).find((x) => x.id === weekFor[p.id]), line = el("div", null, `${i + 1}. ${p.name}`);
+      line.append(p.targets && !t ? el("span", "todo", `Choose above: ${p.ask.toLowerCase()}?`) : el("span", null, t ? t.name : p.gives)); mine.append(line);
+    });
+    if (chosen.length < 2) mine.append(el("div", null, chosen.length ? "2. Nothing chosen yet" : "Nothing chosen yet."));
+    mine.append(el("div", null, w.cost)); (w.warns || []).forEach((t) => mine.append(el("div", "warn", t)));
+    const ready = chosen.length === 2 && chosen.every((p) => !p.targets || weekFor[p.id]);
+    box.append(picks, mine);
     const row = el("div", "prow"), go = el("button", "primary", "Take the week"), back = el("button", "back", "Not now");
-    go.type = back.type = "button"; go.disabled = weekPicks.length !== 2;
+    go.type = back.type = "button"; go.disabled = !ready;
     go.addEventListener("click", () => send("Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; "), go, "A week"));
-    back.addEventListener("click", () => { weekOpen = false; weekPicks = []; render(); });
+    back.addEventListener("click", () => { weekOpen = false; weekPicks = []; weekFor = {}; render(); });
     row.append(go, back); box.append(row);
   }
 
@@ -2094,8 +2126,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       t.prose.forEach((line) => d.append(paragraph(line)));
       box.append(d);
     });
+    if (cloud || !s.story_page) return;
     const link = el("a", "elink", "Older turns: every turn in full");
-    link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W#turns"; link.target = "_blank"; link.rel = "noopener";
+    link.href = s.story_page + "#turns"; link.target = "_blank"; link.rel = "noopener";
     box.append(link);
   }
 
@@ -2944,14 +2977,16 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     if ((s.injuries || []).length) stats.append(el("div", "sub", "Lasting wounds: " + s.injuries.join(", ")));
     const skills = card("Skills and spells", "", s.skills_help || "What you have learned to do. A higher rank is better. A spell is a skill that belongs to an affinity, such as Water.");
-    skills.append(list((s.skill_list || []).map((k) => {
+    const skillRows = list((s.skill_list || []).map((k) => {
       const li = el("li"), head = rich("div", null, `${k.name} · rank ${k.rank}` + (k.grown ? ` · [[growth|${k.grown}]]` : ""));
       if (k.rarity) head.append(el("span", "pill", k.rarity));
       if (k.affinity) head.append(el("span", "pill", k.affinity));
       if (k.fx) head.append(el("div", "sub", k.fx));
       li.append(k.about ? skillRow(`skill:${k.name}`, head, k.about) : head);
       return li;
-    }), "No skills yet."));
+    }), "No skills yet.");
+    const filter = skillFilter(s.skill_list || [], skillRows); if (filter) skills.append(filter);
+    skills.append(skillRows);
     if ((s.loose_tricks || []).length) { const l = el("div", "loose"); l.append(el("h4", null, "Tricks without a skill")); s.loose_tricks.forEach((n) => l.append(pastNote(n))); skills.append(l); }
     (s.speciality_list || []).forEach((g) => {
       skills.append(el("div", "sub", g.category));
@@ -3008,13 +3043,37 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     drawBars = false; // The bars grow once, when the level's card opened the sheet.
   }
 
+  // What a skill is for, by the engine's word for it (`skill_cards.skill_uses`), in the order of the list.
+  const USES = { Attack: "Attack", Defend: "Block", Heal: "Heal", Cleanse: "End Strained or Exhausted", Companion: "Help a companion", Move: "Move", Control: "Hold a foe back", Sense: "Look and listen", Open: "Open what is shut", Cross: "Get across", Find: "Find what is hidden", Persuade: "Win somebody over" };
+  let skillUse = "";
+  function skillFilter(rows, ul) {
+    const uses = Object.keys(USES).filter((u) => rows.some((k) => (k.uses || []).includes(u)));
+    if (rows.length < 6 || uses.length < 2) return null;
+    const box = el("label", "skillfilter", "What do you want to do?"), pick = el("select");
+    pick.append(new Option(`Show all ${rows.length}`, ""), ...uses.map((u) => new Option(`${USES[u]} (${rows.filter((k) => (k.uses || []).includes(u)).length})`, u)));
+    const show = () => { skillUse = pick.value; rows.forEach((k, i) => { ul.children[i].hidden = !!skillUse && !(k.uses || []).includes(skillUse); }); };
+    pick.value = uses.includes(skillUse) ? skillUse : ""; pick.addEventListener("change", show); show(); box.append(pick);
+    return box;
+  }
+  function jumpTo(t) {
+    t.tabIndex = -1; t.focus({ preventScroll: true });
+    t.style.scrollMarginTop = `${document.querySelector("header.bar").offsetHeight + 12}px`; t.scrollIntoView({ block: "start" });
+  }
   function renderJournal(s) {
     const box = $("tab-journal"); box.replaceChildren();
-    if (s.left_off && s.left_off.waiting.length) {
-      const left = card("Where you left off", "", "Up to three things that wait for you. Things that can't wait come first, then things with a date, then the newest.");
+    const jumps = el("nav", "jumps"); jumps.setAttribute("aria-label", "Go to a part of the Journal"); box.append(jumps);
+    const dues = s.deadlines || [];
+    if (dues.length) {
+      const c = card("Deadlines", "", "Everything you know of that has a last day, the soonest first."); c.classList.add("deadlines");
+      dues.forEach((d, n) => { const r = el("div", "lastday" + (n ? "" : " first") + (d.soon ? " soon" : "")); r.append(el("span", null, d.text), el("b", null, d.left), el("small", null, `by ${d.date}`)); c.append(r); });
+      box.append(c);
+    }
+    if (s.left_off && dues.length) s = { ...s, left_off: { ...s.left_off, ...s.left_off.undated } };
+    if (s.left_off && (s.left_off.waiting.length || (dues.length && s.left_off.last))) {
+      const left = card("Where you left off", "", dues.length ? "Your last move, and up to three things that wait for you with no last day. Things that can't wait come first, then the newest." : "Up to three things that wait for you. Things that can't wait come first, then things with a date, then the newest.");
       left.classList.add("leftoff");
       lastMove(left, s.left_off);
-      left.append(el("div", "lhead", "Waiting on you"), ...s.left_off.waiting.map(waitRow));
+      if (s.left_off.waiting.length) left.append(el("div", "lhead", "Waiting on you"), ...s.left_off.waiting.map(waitRow));
       if (s.left_off.more) left.append(el("div", "wafter", `${threads(s.left_off.more)} below, under Threads.`));
       box.append(left);
     }
@@ -3034,9 +3093,9 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     tale.append(scenes);
     if (story.waiting) tale.append(el("div", "sub owed", story.waiting));
     if (cloud) tale.querySelector("h3").after(cloud.chapters(s, el));
-    else [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
+    else if (s.story_page) [["Read it as a novel", ""], ["Every turn in full", "#turns"]].forEach(([text, at]) => {
       const link = el("a", "elink", text);
-      link.href = "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W" + at; link.target = "_blank"; link.rel = "noopener";
+      link.href = s.story_page + at; link.target = "_blank"; link.rel = "noopener";
       tale.append(link);
     });
     box.append(tale);
@@ -3085,12 +3144,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       const tone = { trusted: " lvlpill", friendly: " lvlpill", wary: " warn", hostile: " warn" }[n.disposition] || "";
       head.append(el("strong", null, n.name));
       if (!n.is_beast) head.append(el("span", "pill" + tone, n.disposition[0].toUpperCase() + n.disposition.slice(1)));
-      if (n.companion) head.append(el("span", "pill", n.waiting ? "Waiting" : "With you"));
+      if (n.companion) head.append(el("span", "pill", n.waiting ? "Waiting" : n.left_behind ? "Left behind" : "With you"));
       if (n.past) head.append(el("span", "pill", "Once yours"));
       if (n.gone) head.append(el("span", "pill warn", n.fate || "Lost"));
       li.append(head, el("div", "sub", `${n.role} · Tier ${n.tier}`));
       if (n.past) li.append(el("div", "past", n.past));
       [...(n.companion || []), ...(n.rows || [])].forEach(([k, v]) => { const p = el("div", "with"); p.append(el("b", null, k + ": "), document.createTextNode(v)); li.append(p); });
+      if ((n.commitments || []).length) { const p = el("div", "with"), ul = el("ul", "owed"); p.append(el("b", null, "You promised:")); n.commitments.forEach((t) => ul.append(el("li", null, t))); p.append(ul); li.append(p); }
       if (n.is_beast) { // MF.S6c: a beast has no opinions; one button lets it wait or calls it back.
         if (n.beast) {
           const o = el("div", "orders"), b = el("button", null, n.beast.label); b.type = "button";
@@ -3108,7 +3168,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
         });
         return box;
       };
-      if (deeds.length) li.append(why(deeds.slice(0, 3))); else li.append(el("div", "none", "Nothing between you yet."));
+      if (deeds.length) li.append(why(deeds.slice(0, 3))); else if (!(n.commitments || []).length) li.append(el("div", "none", "Nothing between you yet."));
       if (deeds.length > 3) {
         const older = el("details", "older");
         older.append(el("summary", null, `${deeds.length - 3} more`), why(deeds.slice(3)));
@@ -3152,6 +3212,15 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     }
     const ny = notYet(empty);
     if (ny) box.append(ny);
+    const count = { Threads: rows.length, People: (s.cast || []).length, Places: (s.places || []).length };
+    box.querySelectorAll(":scope > .card").forEach((c) => {
+      const h = c.querySelector("h3"), name = h && h.firstChild.textContent.trim(); if (!name || name === "Where you left off" || name === "Deadlines" || name === "Not yet") return;
+      const b = el("button", null, name); b.type = "button"; if (count[name]) b.append(el("span", null, count[name])); b.addEventListener("click", () => jumpTo(c)); jumps.append(b);
+    });
+    (s.cast || []).forEach((n, i) => {
+      if (!n.companion || n.gone) return;
+      const b = el("button", "mate", n.name); b.type = "button"; b.append(el("span", null, n.waiting ? "waiting" : n.left_behind ? "left behind" : "with you")); b.addEventListener("click", () => jumpTo(people.querySelectorAll(".person")[i])); jumps.append(b);
+    });
   }
 
   // The home card (MF.S8, D-176): ready-made strings from the engine; `off` says why a button can't be used.

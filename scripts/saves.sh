@@ -2,7 +2,9 @@
 # Keep saves on the `saves` branch as text files (D-041). Cloud containers are wiped, so `push` runs after
 # every committed turn. Each named run (D-149) is its own file, so several games can play at once from
 # different threads: the run `main` is pantheon.sql (Ddraig's game), any other run is runs/<run>.sql, and
-# a run's game page link, data/page.url, travels beside it as pantheon.url or runs/<run>.url.
+# a run's game page link, data/page.url, travels beside it as pantheon.url or runs/<run>.url. So does the link
+# of the page that tells its story, data/story.url, as pantheon.story.url or runs/<run>.story.url (D-309 S7c):
+# the Table page links to that page alone, and shows no link for a run without one.
 #
 #   scripts/saves.sh pull [--run <name>]   load a run's save (default: the run loaded here, else main)
 #   scripts/saves.sh pull ... --discard    the same, giving up turns here that were never pushed
@@ -36,7 +38,7 @@
 # `push` stops when the branch's copy of this run is not the one this save was loaded from or last pushed
 # (data/.branch), because another thread has pushed turns that a push from here would replace (D-159).
 #
-# `delete` moves a run's files to deleted/<run>.sql and .url on the branch (D-192), so nothing is lost and no
+# `delete` moves a run's files to deleted/<run>.sql, .url and .story.url on the branch (D-192), so nothing is lost and no
 # other step sees the run: not the list, not a new game's past characters. The run loaded here is refused.
 # Until it is restored its name stays taken, and `pull` and `push` refuse it, so a thread that still has it
 # open cannot save it back.
@@ -48,6 +50,8 @@ RUN_FILE=data/.run
 BASE=data/.base
 BRANCH=data/.branch
 PAGE=data/page.url
+STORY=data/story.url
+MAIN_STORY=https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W # Published before the links were kept here.
 RUNS_JSON=data/runs.json
 PAST=data/past.json
 HAD=data/had-talents.txt
@@ -84,7 +88,7 @@ list_files() {
   FILES=$(git ls-tree -r --name-only refs/remotes/origin/saves 2>/dev/null) || FILES=""
 }
 
-# The branch path of a run's save (.sql) or page link (.url).
+# The branch path of a run's save (.sql), page link (.url) or story link (.story.url).
 path_of() {
   if [ "$1" = main ]; then echo "pantheon.$2"; else echo "runs/$1.$2"; fi
 }
@@ -172,7 +176,7 @@ move_run() {
       return 1
     fi
     tree=$(
-      for ext in sql url; do
+      for ext in sql url story.url; do
         from=$(path_of "$1" "$ext"); to="deleted/$1.$ext"
         [ "$2" = delete ] || { from="deleted/$1.$ext"; to=$(path_of "$1" "$ext"); }
         blob=$(git rev-parse -q --verify "$parent:$from") || continue
@@ -196,6 +200,11 @@ move_run() {
 # Write the run's file to stdout, or fail when the branch does not have it.
 show() {
   on_branch "$1" && git show "refs/remotes/origin/saves:$1"
+}
+
+# Load one of the run's links ($1, url or story.url) into the file $2, or drop the last run's.
+load_link() {
+  if show "$(path_of "$run" "$1")" > "$2.new"; then mv "$2.new" "$2"; else rm -f "$2.new" "$2"; fi
 }
 
 # List the other runs' ended characters for a new game. A run that cannot be read only leaves nobody.
@@ -289,10 +298,12 @@ case "$step" in
       uv run -q pantheon session import "$DUMP"
       branch_hash "$run" > "$BRANCH"
       local_hash > "$BASE" || rm -f "$BASE"
-      if show "$(path_of "$run" url)" > "$PAGE.new"; then mv "$PAGE.new" "$PAGE"; else rm -f "$PAGE.new" "$PAGE"; fi
+      load_link url "$PAGE"
+      load_link story.url "$STORY"
+      [ "$run" != main ] || [ -f "$STORY" ] || echo "$MAIN_STORY" > "$STORY"
       grep -q character_created "$DUMP" || ended_characters # Pushed before anyone was made: still a new game.
     else
-      rm -f "$DUMP.new" "$PAGE" "$BASE"
+      rm -f "$DUMP.new" "$PAGE" "$STORY" "$BASE"
       if [ -f "$DB" ]; then
         aside="$DB.$(date -u +%Y%m%d-%H%M%S).bak"
         mv "$DB" "$aside"
@@ -317,6 +328,8 @@ case "$step" in
     sql_blob=$(git hash-object -w "$DUMP")
     url_blob=""
     [ -f "$PAGE" ] && url_blob=$(git hash-object -w "$PAGE")
+    story_blob=""
+    [ -f "$STORY" ] && story_blob=$(git hash-object -w "$STORY")
     # A save pulled before data/.branch existed starts from data/.base, which held the same copy.
     [ -f "$BRANCH" ] || cat "$BASE" > "$BRANCH" 2>/dev/null || true
     # Each try starts from the branch as it is now and changes only this run's files, so a push racing
@@ -336,6 +349,7 @@ case "$step" in
       tree=$({
         edit "$sql_blob" "$(path_of "$run" sql)"
         [ -z "$url_blob" ] || edit "$url_blob" "$(path_of "$run" url)"
+        [ -z "$story_blob" ] || edit "$story_blob" "$(path_of "$run" story.url)"
       } | new_tree "$parent")
       if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
         echo "$sql_blob" | tee "$BASE" > "$BRANCH"

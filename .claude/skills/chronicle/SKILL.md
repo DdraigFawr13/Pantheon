@@ -11,7 +11,7 @@ description: Publish the story so far of the owner's Pantheon character as a pho
 
 1. If `data/pantheon.db` is missing or may be stale, `scripts/saves.sh pull` (it never overwrites a local save, GAME-05).
 2. `uv run -q pantheon chronicle --format html --out data/chronicle.html` (add `--timeline <prefix>` for an older timeline; the default is the latest).
-3. Publish `data/chronicle.html` with the Artifact tool. The first time, pass `icon` `book` and let the page's own `<title>` name it. Afterwards, pass the chronicle page's URL from `docs/HANDOFF.md` ("Pages") as `url`, so the link stays the same; if HANDOFF has none yet, record the new URL there under "Pages".
+3. Each run has a story page of its own, and its link is in `data/story.url` (a pull brings it). Publish `data/chronicle.html` with the Artifact tool, with that link as `url`, so it stays the same. If the file is missing, this run has no story page yet: publish a new one with `icon` `book`, let the page's own `<title>` name it, write its link to `data/story.url`, run `scripts/saves.sh push`, and send the Table page its screen again, which now shows the link. Never publish one run's story to another run's page.
 4. Reply with one line and the link. The page is private until the owner shares it.
 
 ## Write up a playtest

@@ -4,11 +4,14 @@ nothing."""
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any
 
 from pantheon.engine import offers, talents
+from pantheon.engine.calendar import day_and_month
 from pantheon.engine.checks import MINUS, NO_ROLL, face
-from pantheon.engine.leftoff import LeftOff
+from pantheon.engine.leftoff import LeftOff, deadlines, left_off
 from pantheon.engine.preview import Modifier, modifier, preview_text
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.talent_days import toll_held
@@ -138,6 +141,30 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
 def modifier_rows(mine: Modifier) -> dict[str, Any]:
     """The modifier as every card of the page draws it: the sum, its parts, and what else decides."""
     return {"sum": mine.sum, "parts": [list(p) for p in mine.parts], "says": mine.says}
+
+
+def deadline_rows(state: GameState, data: GameData) -> list[dict[str, Any]]:
+    """The Journal's Deadlines card (MF21.S7c, D-309): each thing with its last day and the days left."""
+    rows = []
+    for due in deadlines(state, data):
+        days = due.day - state.day
+        left = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
+        rows.append({"text": due.text, "date": day_and_month(due.day), "left": left, "soon": days <= 2})
+    return rows
+
+
+def story_page(db_path: Path) -> str:
+    """The page that tells this run's story, kept beside the save (`scripts/saves.sh`); empty without one."""
+    kept = db_path.with_name("story.url")
+    link = kept.read_text(encoding="utf-8").strip() if kept.exists() else ""
+    return link if re.fullmatch(r"https://claude\.ai/(code/)?artifact/[A-Za-z0-9-]+", link) else ""
+
+
+def undated(state: GameState, data: GameData) -> dict[str, Any]:
+    """What waits without a last day, for the Journal: the rest stands in its Deadlines card."""
+    listed = [d.hook for d in deadlines(state, data)]
+    card = left_off_card(left_off(state, data, without=listed), "")
+    return {"waiting": card["waiting"], "more": card["more"]}
 
 
 def left_off_card(left: LeftOff, last_said: str) -> dict[str, Any]:

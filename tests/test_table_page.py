@@ -423,7 +423,7 @@ def test_d206_fated_start_on_the_create_form(game: Game, tmp_path: Path) -> None
 def test_table_page_links_to_the_novel_and_the_record() -> None:
     page = TABLE_PAGE.read_text(encoding="utf-8")
     assert '["Read it as a novel", ""], ["Every turn in full", "#turns"]' in page
-    assert '38YWQkoJp5EMmx7UDXVU2W#turns"; link.target' in page  # The Story tab's older turns.
+    assert 's.story_page + "#turns"; link.target' in page  # The Story tab's older turns.
 
 
 def test_screen_says_when_the_character_is_dead(game: Game, tmp_path: Path) -> None:
@@ -502,7 +502,7 @@ def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
         'tag: "WEEK", odds: s.week.hint',
         "renderWeek(s.week, blocked);",
         '"Pantheon week: " + weekPicks.map((id) => [id, weekFor[id]].filter(Boolean).join(" ")).join("; ")',
-        '"Choose two. A third tap swaps out the first."',
+        '"Choose two. To change one, tap it again first."',
         '"Take the week"',
         '"Not now"',
     ):
@@ -514,7 +514,7 @@ def test_mf_s10_the_week_row_and_card_draw_what_the_engine_fills_in() -> None:
         "w.warns",
         "w.picks",
         "p.name",
-        "p.off || p.gives",
+        "p.off || (full",
         "p.targets",
         "p.ask",
     ):

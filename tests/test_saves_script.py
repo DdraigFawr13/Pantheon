@@ -182,6 +182,30 @@ def test_d149_the_page_link_travels_with_the_run_and_list_shows_it(setup) -> Non
     assert "tier2" in listed.stdout and "https://claude.ai/artifact/abc" in listed.stdout
 
 
+def test_d309_each_run_keeps_the_link_of_its_own_story(setup) -> None:  # type: ignore[no-untyped-def]
+    clone, remote_file = setup
+    a, b = clone("a"), clone("b")
+    a.save("first")
+    assert a.run("push", "--run", "main").returncode == 0
+    a.save("tier2")
+    (a.path / "data" / ".run").unlink()
+    (a.path / "data" / ".branch").unlink()
+    (a.path / "data" / "story.url").write_text("https://claude.ai/artifact/abc\n")
+    assert a.run("push", "--run", "tier2").returncode == 0
+    assert remote_file("runs/tier2.story.url") == "https://claude.ai/artifact/abc\n"
+    story = b.path / "data" / "story.url"
+    assert b.run("pull", "--run", "tier2").returncode == 0
+    assert story.read_text() == "https://claude.ai/artifact/abc\n"
+    assert b.run("pull", "--run", "main").returncode == 0  # Its page is older than the links kept here.
+    assert story.read_text() == "https://claude.ai/artifact/38YWQkoJp5EMmx7UDXVU2W\n"
+    assert b.run("delete", "--run", "tier2").returncode == 0
+    assert remote_file("runs/tier2.story.url") is None and remote_file("deleted/tier2.story.url")
+    assert b.run("restore", "--run", "tier2").returncode == 0
+    assert remote_file("runs/tier2.story.url") == "https://claude.ai/artifact/abc\n"
+    assert b.run("pull", "--run", "brand-new").returncode == 0
+    assert not story.exists()  # A new game has no story page, and never another run's.
+
+
 def test_m5_s1_pull_lists_every_run_for_the_table_page(setup) -> None:  # type: ignore[no-untyped-def]
     import json
 
