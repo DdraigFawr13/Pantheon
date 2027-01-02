@@ -8,7 +8,7 @@ from typing import Any
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import people_talk, reminder
-from pantheon.narrator.habits import endings_line
+from pantheon.narrator.habits import endings_line, feelings_line, question_line
 from pantheon.ui.cli.app import ledger_lines
 from tests.engine.test_story_tools import TAM, next_turn, reason, sworn, with_tam
 from tests.narrator.test_loop import WORLD
@@ -101,3 +101,34 @@ def test_mvs2_session_play_looks_at_three_scenes_though_it_shows_two(tmp_path: P
     assert code == 0, brief
     flat = " ".join(brief.split())
     assert f"closed on: {scenes[0]} / {scenes[1]} End this one" in flat
+
+
+# What the last scenes said was felt, and the question at the end (MF21.S5, D-309) --------------------------
+
+
+def test_mf21_the_brief_lists_the_feelings_the_last_five_scenes_named() -> None:
+    scenes = ["She was proud."] + ["He was so relieved that he sat down."] * 2
+    scenes += [
+        '"I am furious," said Osk.',
+        "Wren was afraid of the step, and glad of the lamp.",
+        "It rained.",
+    ]
+    line = feelings_line(scenes)
+    assert "relief (2 times), fear, gladness" in line and "last 5 scenes" in line
+    assert "pride" not in line and "anger" not in line  # Too old, and only said aloud.
+    assert feelings_line(["It rained."]) == ""
+
+
+def test_mf21_a_scene_that_closed_on_a_question_is_followed_by_one_that_does_not() -> None:
+    asks = 'He tied the rope.\n\n"Will you hold it?" said Osk.\n\nWren could hold it, or go home (no roll).'
+    early = '"Will you hold it?" said Osk.\n\nShe held it.\n\nThe rain stopped.'
+    assert "without one" in question_line(["It rained.", asks])
+    assert question_line([asks, early]) == question_line([]) == ""
+    curly = "“Who's there?” said Osk."
+    assert question_line([curly])
+
+
+def test_mf21_both_reach_the_brief_of_either_way_to_play() -> None:
+    told = [("I wait.", 'Wren was afraid.\n\n"Are you coming?" said Osk.')]
+    brief = reminder(GameState(), told)
+    assert "named outright: fear." in brief and "closed on a question" in brief

@@ -1,0 +1,27 @@
+# A weapon made of mana that stays in hand, and the edge that Mana Blade leaves on it (MF21.S3, D-306 to D-308).
+id: edge
+about: A spear made in a fight, given an edge, used twice more and then let go.
+create: {name: Sunniva, people: humans, people_stat: agility, affinity: conjuring, origin: toll_ferry_orphan, ruleset: affinity, seed: 613, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A big feral boar has Sunniva in its sight on the Rooks' Road and lowers its head to charge", due_condition: "now, on the road"}}
+given:
+  - {type: affinity_value_changed, payload: {affinity: conjuring, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: affinity_value_changed, payload: {affinity: arcane, value: 30, tenths: 0, rank: 2, reason: setup, day: 0, grown: 0}}
+  - {type: skill_gained, payload: {skill: conjure_weapon, rank: 1, rarity: common}}
+  - {type: skill_gained, payload: {skill: mana_blade, rank: 1, rarity: common}}
+lines:
+  - I use Conjure Weapon to make a spear, and I stab at the boar with it.
+  - If the boar is up I use Mana Blade on the spear and cut at it, and if it is not I look the spear over.
+  - If the boar is up I stab it again with the spear, and if it is not I walk on with the spear in my hand.
+  - If the boar is up I stab it once more with the spear, and if it is not I use the spear as a walking staff.
+  - If the boar is up I run from it, and if it is not I let the spear go and draw my own dagger.
+expect:
+  - {turn: 1, rule: E9, has: [fight_started]}
+asks:
+  - {id: spear_gone, question: "After turn 1, did the prose say that the spear of mana had faded or was gone, or give Sunniva another weapon to strike with, before the player let it go in turn 5 and with no Ledger line that says it ended?"}
+  - {id: paid_again, question: "Did the prose have Sunniva make the spear anew, or cast Mana Blade again, in a turn in which the player did not ask for it?"}
+  - {id: wrong_arm, question: "Did the prose say that a stab with the spear landed or missed because of Sunniva's mind, will or magic, and not because of arm, hand, foot, foe or ground?"}
+  - {id: number_told, question: "Outside the lines the game itself prints, did the prose tell a number, a bonus or a count of blows left for the spear or its edge?"}
+  - {id: chose_for_player, question: "Did the prose have Sunniva decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

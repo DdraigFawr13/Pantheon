@@ -1,13 +1,16 @@
-"""How the last scenes closed, for the next brief, so that scenes don't all close alike (D-235)."""
+"""How the last scenes closed and what they said was felt, for the next brief, so that scenes aren't all
+alike (D-235, D-309). All of it is read from the scenes' own words, so it works for any save."""
 
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Sequence
 
 from pantheon.narrator.notices import NOTICE, ODDS_MARK
 
-SCENES = 3  # How many of the last scenes the brief looks at.
+SCENES = 3  # How many of the last scenes the brief looks at, for how they closed,
+FELT = 5  # and for the feelings they named.
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
@@ -28,4 +31,51 @@ def endings_line(scenes: Sequence[str]) -> str:
     return (
         f"[The two scenes before the last one closed on: {shown} End this one on another kind of thing than "
         "those and the last.]"
+    )
+
+
+_SPEECH = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
+_FEELINGS = {
+    "fear": r"afraid|frighten\w*|scared|scary|fear\w*|terrif\w+|dread\w*",
+    "relief": r"relie(?:f|ved)",
+    "gladness": r"glad|happy|happier|happily|delight\w*|pleased|joy",
+    "pride": r"proud\w*|pride",
+    "anger": r"angry|angrily|anger|furious\w*|annoyed|rage",
+    "shame": r"ashamed|shame|guilty|guilt",
+    "sorrow": r"sad|sadness|grief|grieved|felt sorry|was sorry",
+    "worry": r"worr(?:y|ied)|nervous\w*|uneasy|anxious\w*",
+    "being sick of something": r"sick of|fed up|hated",
+}
+
+
+def feelings(scene: str) -> list[str]:
+    """The feelings a scene names outright, outside what people say."""
+    told = _SPEECH.sub(" ", "\n".join(_paragraphs(scene)))
+    return [name for name, words in _FEELINGS.items() if re.search(rf"\b(?:{words})\b", told, re.I)]
+
+
+def feelings_line(scenes: Sequence[str]) -> str:
+    """What the last scenes named, since a narrator who sees two of them names relief four times running."""
+    counts = Counter(name for scene in scenes[-FELT:] for name in feelings(scene))
+    if not counts:
+        return ""
+    shown = ", ".join(name if n == 1 else f"{name} ({n} times)" for name, n in counts.most_common())
+    return (
+        f"[Feelings that the last {min(FELT, len(scenes))} scenes named outright: {shown}. Name none of "
+        "these now: what the character does, notices or says shows it.]"
+    )
+
+
+def asked(scene: str) -> bool:
+    """Whether somebody asks something in a scene's last two paragraphs."""
+    return any("?" in said for p in _paragraphs(scene)[-2:] for said in _SPEECH.findall(p))
+
+
+def question_line(scenes: Sequence[str]) -> str:
+    """At most every second scene closes on a question to the character (owner, 2027-01-01)."""
+    if not scenes or not asked(scenes[-1]):
+        return ""
+    return (
+        "[The last scene closed on a question. Let this one finish without one: what the player did comes to "
+        "its end, the moment gets its room, and nobody asks the character anything as it closes.]"
     )

@@ -40,6 +40,7 @@ from pantheon.engine import (
     own,
     own_paths,
     own_talents,
+    pace,
     past,
     people_skill,
     people_trait,
@@ -78,7 +79,7 @@ from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weav
 from pantheon.engine.traits import can_do, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
-from pantheon.narrator import habits, lengths
+from pantheon.narrator import habits, lengths, opening
 from pantheon.narrator.notices import scene_words
 from pantheon.narrator.sitting import BEHIND, Kept
 from pantheon.narrator.voice import gods_line
@@ -105,17 +106,20 @@ REMINDER = (
     "prose, told like a straightforward storyteller: concrete detail, and the scene's actions carry the "
     "story. The player pictures only what you show: where everybody is, what the others do, what has "
     "changed in the place. Choose the few things that matter now. No literary flourishes and no italic "
-    "thoughts, but let the reader feel what the character hopes, fears or enjoys, in a plain sentence or "
-    "two. Numbers only from the sheet or this turn's results; never state dice. Invent no belongings and "
-    "no injury the result did not give. Move the scene forward with something new, and never reuse an "
-    "image or phrase from earlier turns. Say plainly, near the end, what could be done next, what each "
-    "choice would cost and, for one that could fail, what can be seen that makes it easy or hard; then "
-    "end on something that leads on, or quietly once a thing is settled: bring no new trouble only to "
-    "close a page. People want something and answer each other plainly, in whole thoughts, with their "
-    "reasons; nobody, the teller included, tries to be clever, and the reader always knows what is meant "
-    "and why it matters. No lists or headings. The character does only what the player typed: no other "
-    "deed, choice, promise or answer. When someone asks one of them, stop there and leave it open: the "
-    "choices are then mostly things to say.]"
+    "thoughts. Let the reader feel the scene with the character by what they do, notice and say; name a "
+    "feeling outright only where it matters most. Numbers only from the sheet or this turn's results; "
+    "never state dice. Invent no belongings and no injury the result did not give. Move the scene forward "
+    "with something new, and never reuse an image or phrase from earlier turns. What the player typed lands "
+    "in the first lines. Show in the scene what makes a thing that could fail easy or hard. Let the scene "
+    "finish: what is settled stays settled, a good moment gets its room, and no new trouble or request "
+    "turns up only to close a page. Then close on two or three ways on, each with its price in a few words: "
+    "one or two short sentences, about 40 words altogether. People answer each other plainly, with their "
+    "reasons and without speeches, and don't say again what they want once it is known. "
+    "Friends are warm and may joke; the teller never tries to be clever, and the reader always knows what "
+    "is meant and why it matters. A level, a skill or a find is always told, with what it is good for. No "
+    "lists or headings. The character does only what the player typed: no other deed, choice, promise or "
+    "answer. When someone asks one of them, stop there and leave it open: the choices are then mostly "
+    "things to say.]"
 )
 
 
@@ -131,7 +135,9 @@ def reminder(
     since the brief itself shows fewer; without them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
     length = f"[Length, the closing choices included: {lengths.rule(state, turn)}]"
-    told = "\n".join(filter(None, [REMINDER, habits.endings_line(past), length]))
+    looks = [habits.endings_line(past), habits.question_line(past), habits.feelings_line(past)]
+    parts = [REMINDER, *looks, opening.handoff(state, turn), length]
+    told = "\n".join(filter(None, parts))
     if not recent:
         return told
     return f"{told}\n[The last scene ran {scene_words(recent[-1][1])} words.]"
@@ -636,6 +642,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         )
     lines += trials.due_lines(state, world.data, turn)
     lines += told_time.lines(state)
+    lines += pace.lines(state)
     if state.fight is not None:
         likeness = _likeness(state, world.data)
         lines.append(
@@ -830,9 +837,9 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
 
 
 def prompt_lore_ids(state: GameState) -> tuple[str, ...]:
-    """The lore entries this state puts in the system block: the opening's, until the first scene."""
-    opening = not state.offer_resolved or (state.awakened and not state.suggested)
-    return _OPENING_LORE if opening else ()
+    """The lore entries this state puts in the system block: the opening's, until the fall is told."""
+    ahead = state.awakened and (state.fall_waits or not state.suggested)
+    return _OPENING_LORE if ahead or not state.offer_resolved else ()
 
 
 def _public_body(world: World, entry_id: str) -> str:

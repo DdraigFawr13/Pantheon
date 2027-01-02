@@ -29,6 +29,7 @@ from pantheon.engine import (
     legend_people,
     offers,
     own,
+    pace,
     past,
     pointers,
     quiet,
@@ -84,7 +85,7 @@ from pantheon.llm.client import LLMClient, LLMReply, LLMUnavailable, ToolCall
 from pantheon.memory import budget
 from pantheon.memory.budget import Memory
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import fallback, foe_moves, lengths
+from pantheon.narrator import fallback, foe_moves, lengths, outcomes
 from pantheon.narrator.assemble import assemble, latest_rest, state_view
 from pantheon.narrator.notices import CHECK_MARKER, place_notices
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
@@ -95,7 +96,8 @@ from pantheon.world.schemas import GameData
 
 MOMENT = (  # What suggest_actions says of the moment, for "Where you left off" (D-242).
     "In its now, say in one short sentence what is going on as the scene ends, and in here who is there: a "
-    'list with one entry a person, such as ["Tam Reed", "Osk, the miller\'s boy"], or [] for nobody.'
+    'list with one entry a person, such as ["Tam Reed", "Osk, the miller\'s boy"], or [] for nobody. '
+    "In its place, give what this scene newly showed of where things are here, or []."
 )
 REFEREE_PROMPT = (
     "[Referee step, no story yet. If the player is attempting something physical, risky, stealthy, forceful "
@@ -123,6 +125,8 @@ REFEREE_PROMPT = (
     "skill always costs its price: if the player uses one for anything else and nothing could fail, call "
     "cast with purpose other. Set grave only "
     "when a failure could cost what can't be put right: a life, someone's freedom, a home, a bond. "
+    "Searching for what somebody hid, following a trail and telling a lie that matters are checks when the "
+    "player could fail and that would make the story more interesting. "
     "Asking a question, talking, looking around and walking somewhere safe are never checks: "
     "for those, reply with the single word NONE.]"
 )
@@ -281,7 +285,8 @@ SCRIBE_PROMPT = (
     "someone to move into their home and they would. introduce_npc or introduce_location the first "
     "time an invented person or place matters, and reuse the known ones; someone from the story so far who "
     "is not in the known people is introduced when they next appear, with why. advance_time whenever the "
-    "scene took real time, such as a journey or a sleep (rest is a night's sleep and ends the next morning, "
+    "scene took real time: minutes for a search, a walk, a long talk or a meal, hours for a job of work, a "
+    "journey or a sleep (rest is a night's sleep and ends the next morning, "
     "so add no hours for it; short_rest is about an hour). travel_to when the character arrives at a known "
     "place. train when the "
     "character spends days training a skill; cure_injury when their own healing skill cures an Injury; "
@@ -353,9 +358,10 @@ STEP_RULES = {
     "scribe step": (
         SCRIBE_PROMPT,
         "[Scribe step, no more story, by its rules in your instructions: record only what this scene "
-        "really did, then suggest_actions with 3 to 4 actions, one non-violent, one with a cost or risk. No "
-        "label is longer than twelve words, and no label or cost has a digit. In a fight each has a fight "
-        f"instead of a check, and one is a trick when a scene has told of something to use. {MOMENT}]",
+        "really did, the time it took among it, then suggest_actions with 3 to 4 actions, one non-violent, "
+        "one with a cost or risk. No label is longer than twelve words, and no label or cost has a digit. In "
+        "a fight each has a fight instead of a check, and one is a trick when a scene has told of something "
+        f"to use. {MOMENT}]",
     ),
 }
 # Before the prose, outside a fight (D-121).
@@ -477,6 +483,11 @@ def trial_notes(sim: Simulation) -> str:
                 notes.append(talk)
         notes += [f"[{trials.standing(state, sim.rules.data)}]", TRIAL_APPROACHES.format(**words)]
     return "\n".join(notes)
+
+
+def scene_notes(sim: Simulation) -> str:
+    """What the turn's result asks of the prose, once its roll is made: a Trial's, or how a fight went."""
+    return "\n".join(filter(None, [trial_notes(sim), outcomes.notes(sim)]))
 
 
 def trial_opening(sim: Simulation) -> str:
@@ -1210,6 +1221,7 @@ def take_turn(
     sim.said, sim.told = player_input, [*told]
     legend_back.begin(sim)
     wayback.begin(sim)
+    pace.begin(sim)
     stories.begin(sim)
     fight_tricks.note_told(sim)
     if reroll_ask is not None:
@@ -1283,7 +1295,7 @@ def take_turn(
             run.offer_toll(messages, reroll_ask)
             run.offer_way(messages, reroll_ask)
             run.offer_luck(messages, reroll_ask)
-        if notes := trial_notes(sim):
+        if notes := scene_notes(sim):
             run.add_note(messages, notes)
         if longer := lengths.outcome_note(state, sim.state, (t for t, _ in sim.events), turn):
             run.add_note(messages, longer)
@@ -1367,5 +1379,6 @@ def settle_turn(sim: Simulation, narration: str) -> None:
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
     told_time.settle(sim, narration)  # The last hour the story named (D-266).
     pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
+    pace.settle(sim)  # Dice, clock and gains that the next brief reminds of (MF21.S5).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

@@ -62,6 +62,7 @@ from pantheon.engine import (
     own,
     own_story,
     own_talents,
+    pace,
     past,
     people_skill,
     people_trait,
@@ -1695,6 +1696,33 @@ class SuggestActions(_Args):
         description="true only when the scene ends at rest inside a town: nobody waits for an answer, "
         "nothing is about to happen, and the character could stay there for days. The page then holds out "
         "a week in town. false on the road, outside the town, or in the middle of anything.",
+    )
+    scene_need: str | None = Field(
+        default=None,
+        max_length=160,
+        description="What is still undone here, in one plain sentence, such as 'Tam is still under the "
+        "cart.' Leave it out when it is as before; an empty string once settled or left behind.",
+    )
+    aside: bool = Field(
+        default=False,
+        description="true when the player turned to something else while scene_need still waits.",
+    )
+    place: list[Annotated[str, Field(max_length=140)]] = Field(
+        default_factory=list,
+        max_length=4,
+        description="What this scene newly showed of where things are and a later one could get wrong: ways "
+        "in and out, which side, what broke and how. One plain sentence each, such as 'The cellar hatch is "
+        "behind the bar, and its hinge is snapped.'",
+    )
+    small: str = Field(
+        default="",
+        max_length=140,
+        description="A small thing of this scene worth bringing back much later, if there was one: a gift, a "
+        "joke, a habit, a way two people do something.",
+    )
+    fall: Literal["", "waits", "told"] = Field(
+        default="",
+        description="Only while the morning at the mill goes on: told when this scene told the fall.",
     )
 
 
@@ -5926,7 +5954,11 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("at least one action must name a visible cost or risk in its cost field")
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
-    sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled]})
+    pace.check_fall(sim, args.fall)
+    more = pace.menu(sim, args.scene_need, args.aside, args.place, args.small)
+    sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled], **more})
+    if args.fall == "told" and sim.state.fall_waits:
+        sim.emit("fall_told", {})
     if args.now.strip() or args.here or args.calm:
         here = [p.model_dump() for p in present(sim.state, args.here)]
         calm = {"calm": True} if args.calm and not args.pressing else {}
