@@ -2666,7 +2666,7 @@ class WrittenRules(_Strict):
 
 
 class AlliesRules(_Strict):
-    """Who fights beside the character for one fight, companion or not (MF22.S14, D-321)."""
+    """Who fights beside the character for one fight, companion or not (MF22.S14, D-322)."""
 
     most: int = Field(ge=1)  # Beside the character at once, a companion among them.
     more_hp: int = Field(ge=0, le=200)  # Percent of its plain HP that each foe gains for each past the first.

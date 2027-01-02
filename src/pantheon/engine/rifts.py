@@ -283,7 +283,7 @@ def no_rest(state: GameState, what: str) -> None:
 
 
 # Words of a move that may be a night's sleep. Whether it is one, the narrator reads.
-_NIGHT = re.compile(
+NIGHT = re.compile(
     r"\b(?:sleep(?:s|ing)?|asleep|nap|doze|bed(?:roll|ding)?|camp|lie down|turn in|full rest|nights?"
     r"|rest(?! of\b)|(?:un)?till? (?:the )?(?:morning|dawn))\b",
     re.IGNORECASE,
@@ -293,7 +293,7 @@ _NIGHT = re.compile(
 def night_line(state: GameState, said: str) -> str:
     """For the narrator, when the player's move may be a night inside a rift (D-266): they hear before it that
     it gives no rest. Empty in the scene that ends the rift's own story, where sleep works (MF11.S16)."""
-    if state.rift is None or state.fight is not None or not _NIGHT.search(said):
+    if state.rift is None or state.fight is not None or not NIGHT.search(said):
         return ""
     if state.rift.story and state.story_closing == state.rift.rift:
         return ""

@@ -1,5 +1,5 @@
 """People who fight beside the character though no companion: for one fight, with turns of their own
-(MF22.S14, D-321).
+(MF22.S14, D-322).
 
 They fight by the companion's rules (`engine/companion.py`): the same styles, the same dice, and foes that
 grow to match. The first beside the character has `Fight.ally`, the place that skills and Talents for a

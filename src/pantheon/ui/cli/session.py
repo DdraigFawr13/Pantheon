@@ -40,6 +40,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    day_away,
     equipment,
     fight_tricks,
     first_names,
@@ -185,7 +186,7 @@ from pantheon.engine.unique.kept import SOURCE as UNIQUE_SOURCE
 from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import arrivals, foe_moves, lengths, opening
+from pantheon.narrator import arrivals, days, foe_moves, lengths, opening
 from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
@@ -476,6 +477,7 @@ class Pending:
     trial_fight: bool = False  # That turn is the fight way of the one that is on (MF8.S10b).
     looked: list[str] = field(default_factory=list)  # Floors and foes `look` described (D-260).
     unreached: list[str] = field(default_factory=list)  # Of those, what a rolled turn may leave out (D-315).
+    day_asked: bool = False  # `finish` has stopped once over a day of rest (D-321).
     says: dict[str, str] = field(default_factory=dict)  # The page's words for the unique Talent (D-261).
     trial_out: str = ""  # "leave" or "yield": no turn, only a card that waits for the player's go (D-233).
 
@@ -761,6 +763,7 @@ class Session:
         legend_back.begin(sim)
         wayback.begin(sim)
         pace.begin(sim)
+        day_away.begin(sim)
         stories.begin(sim)
         fight_tricks.note_told(sim)
         could_forget: list[str] = []
@@ -1155,11 +1158,12 @@ class Session:
         self.tell_story_notes(sitting, pending.timeline)
         sitting.save()
         out(escape(violence_line(state, self.config.violence)))
-        if offered := offers_line(state, pending.player_input):
+        assert self.world.data is not None
+        day = days.line(state, self.world.data, pending.player_input)
+        if offered := offers_line(state, pending.player_input, day):
             out(escape(offered))
         if talk := gods_talk(due, pending.player_input, fitted.recent):
             out(escape(talk))
-        assert self.world.data is not None
         if people := people_talk(state, self.world.data, pending.player_input, fitted.recent, pending.turn):
             out(escape(people))
         end = reminder(state, fitted.recent, scenes=self.last_scenes(pending), turn=pending.turn)
@@ -1636,6 +1640,7 @@ class Session:
                 "the same `session finish` again."
             )
         self.seen_first(pending, run)
+        self.day_first(pending, run)
         before_turn = self.db.load_state(pending.timeline)
         self.all_told(before_turn, run.sim.state, prose)
         types = [t for t, _ in run.sim.events]
@@ -1738,6 +1743,29 @@ class Session:
                 "character this turn, and the prose doesn't name them. Show what each did, as "
                 "`Engine fight:` says, then run the same `session finish` again."
             )
+
+    def day_first(self, pending: Pending, run: Replay) -> None:
+        """A scene in which the character rests for a day or is away shows what came up meanwhile, or why it
+        was quiet (D-321). The stop costs no try and comes once a turn: the words may tell it another way."""
+        day = run.sim.day_away
+        if pending.day_asked or day is None:
+            return
+        if {day_away.CAME_UP, day_away.QUIET}.isdisjoint(t for t, _ in run.sim.events):
+            return
+        assert self.world.data is not None
+        known = bool(days.line(self.db.load_state(pending.timeline), self.world.data, pending.player_input))
+        if known and day_away.told_in(day, pending.narration or ""):
+            return
+        held = self.need_pending()
+        held.day_asked = True
+        self.save_pending(held)
+        self.console.print(escape(days.words(day)))
+        raise SessionError(
+            "Nothing was committed, and no try was used. "
+            + ("The scene doesn't seem to show what that day held. " if known else "")
+            + "Work it into the prose, or leave the prose as it is where it tells this already, then run the "
+            "same `session finish` again."
+        )
 
     def commit(self, pending: Pending | None = None) -> None:
         pending = pending or self.need_pending()

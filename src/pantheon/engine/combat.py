@@ -191,13 +191,13 @@ def start_fight(
         )
     rules = sim.rules.data.companions
     tougher = rules.tougher if ally and more is None and rules is not None else 1
-    # Each one past the first beside the character makes every foe tougher by a part of its HP (D-321).
+    # Each one past the first beside the character makes every foe tougher by a part of its HP (D-322).
     part = rules.allies.more_hp * (len(fighters) - 1) if rules and rules.allies and fighters else 0
 
     def _full(hits: int, tier: int) -> dict[str, int]:  # HP for each of its hits, by its tier (MF9.S3).
         size = table.hit_hp_at(tier)
         # What a foe gains for those beside the character is sized by what they can do: one a Tier above them
-        # gains hits of their own tier (D-321).
+        # gains hits of their own tier (D-322).
         theirs = min(size, table.hit_hp_at(ally["tier"])) if ally else size
         whole = hits * size + hits * theirs * ((tougher - 1) * 100 + part) // 100
         return {"hp": whole, "max_hp": whole, "hit_hp": size}

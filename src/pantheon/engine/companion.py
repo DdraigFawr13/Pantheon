@@ -625,7 +625,7 @@ def fight_over(sim: Simulation, result: str) -> None:
     ally = fight.ally if fight is not None else None
     if ally is None or ally.hits_left or ally.carried or result not in ("fled", "reckoning"):
         return
-    if ally.guest:  # They get out by themselves, hurt: nobody is lost over one fight (D-321).
+    if ally.guest:  # They get out by themselves, hurt: nobody is lost over one fight (D-322).
         return
     if result == "fled" and any(
         t.params["act"] == "flee" and t.way(1) for t in working(sim.state, sim.rules.data, "once")

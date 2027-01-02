@@ -139,7 +139,7 @@ ally_traits:
   warden: {kind: bulwark, name: Bulwark, does: "The first blow meant for them each exchange lands on you. Stays on until you tap it off."}
   oathknight: {kind: edge, name: Sworn Edge, does: "Your touch gives them back 1 hit, with your next move. 10 mana, once an exchange.", mana: 10, hits: 1}
   marshal: {kind: rally, name: Rally, does: "They act once more. Once a fight.", hit: 5}
-# Anyone else who fights beside the character, for one fight, by the same rules (MF22.S14, D-321). The first brings
+# Anyone else who fights beside the character, for one fight, by the same rules (MF22.S14, D-322). The first brings
 # one more foe, or foes twice as tough, as a companion does; each further one makes every foe tougher. Sizes measured
 # with scripts/companion_sim.py --allies.
 allies:

@@ -1,4 +1,4 @@
-"""MF22.S14 (D-321): people who fight beside the character, through the session and on the Table page."""
+"""MF22.S14 (D-322): people who fight beside the character, through the session and on the Table page."""
 
 import json
 import shutil

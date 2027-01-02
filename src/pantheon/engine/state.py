@@ -202,7 +202,7 @@ class Npc(BaseModel):
     kept_in: str = ""  # The story whose rift holds them, as they were first met or heard of there.
     shut_in: bool = False  # Held, while the character is outside.
     seen: int = 0  # The last turn that ended with them there, as `moment_told` says (MF11.S16).
-    fights_as: str = ""  # Their style, from the first fight they were an ally in (MF22.S14, D-321).
+    fights_as: str = ""  # Their style, from the first fight they were an ally in (MF22.S14, D-322).
 
     @property
     def away(self) -> bool:
@@ -433,7 +433,7 @@ class Ally(BaseModel):
     carried: bool = False  # Down, and taken out of the fight by a skill that has grown For Two (D-258).
     touched: bool = False  # Sworn Edge was used this exchange.
     rallied: bool = False  # Rally was used this fight.
-    guest: bool = False  # No companion: beside the character for this fight alone (MF22.S14, D-321).
+    guest: bool = False  # No companion: beside the character for this fight alone (MF22.S14, D-322).
 
 
 class Location(BaseModel):
@@ -459,6 +459,9 @@ class Action(BaseModel):
     rare: str | None = None  # The rarer ability that is this action's whole fight move, which never rolls.
     opens_fight: bool = False  # Picking it starts a fight, and nothing rolls first (D-312).
     casts_first: str | None = None  # The skill that makes the weapon it says it uses, with no roll (D-316).
+
+
+MOST_STRANGERS = 12
 
 
 class Present(BaseModel):
@@ -1077,11 +1080,11 @@ class Fight(BaseModel):
     lost_last: int = 0  # What the exchange before cost, for an `undo`.
     undone: bool = False  # Its one use this fight is spent.
     # Who fights beside the character: the one that skills and Talents for a companion reach (MF.S6), and the
-    # others, who are there only while `ally` is (MF22.S14, D-321, `engine/allies.py`).
+    # others, who are there only while `ally` is (MF22.S14, D-322, `engine/allies.py`).
     ally: Ally | None = None
     more_allies: list[Ally] = Field(default_factory=list)
     stays_out: list[str] = Field(default_factory=list)  # People there who keep out of it, by id.
-    aids: int = 0  # How often somebody's help has healed the character in it (D-321).
+    aids: int = 0  # How often somebody's help has healed the character in it (D-322).
     own: dict[str, int] = Field(default_factory=dict)  # What the affinities' paths keep (MP3.S2, D-199):
     own_words: dict[str, str] = Field(default_factory=dict)  # numbers, and words. `own_changed` moves them.
     # What may still leave a mark, to its skill (MF7): an effect or a shell, by the effect, or GROUND.
@@ -1648,6 +1651,11 @@ class GameState(BaseModel):
     asides: int = 0  # and the scenes in a row that went to something else.
     placed: list[str] = Field(default_factory=list)  # Where things are here, as scenes told it.
     spot: str = ""  # Where within it the character stands, by the narrator's word (D-318).
+    # Days away (`engine/day_away.py`, D-321); these four are absent from older saves.
+    days_away: int = 0  # Days of rest or away, each with its own shape,
+    came_up: list[str] = Field(default_factory=list)  # and what they brought, the latest last.
+    lapsed: list[str] = Field(default_factory=list)  # What ran out with no scene telling it.
+    strangers: list[str] = Field(default_factory=list)  # Named in a scene, latest last; some now have a card.
     small: list[Small] = Field(default_factory=list)  # Small things that may come back, oldest first.
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
@@ -3899,6 +3907,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.pressed = payload["count"]
         case "gains_noted":
             state.gains_untold = list(payload["gains"])
+        case "day_away" | "quiet_day":
+            state.days_away += 1
+            state.came_up = [*(k for k in state.came_up if k not in payload["keys"]), *payload["keys"]]
+        case "lapses_noted":
+            state.lapsed = list(payload["lapsed"])
         case "morning_begun":
             state.fall_waits = True
         case "fall_told":
@@ -3920,6 +3933,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for person in state.npcs:
                 if person.name in there:
                     person.seen = state.moment.turn
+            new = [p.name for p in state.moment.here if p.role and p.name not in state.strangers]
+            state.strangers = [*state.strangers, *new][-MOST_STRANGERS:]
         case "thing_given":  # A thing told of again keeps its place, with the new words.
             told = Given(**payload)
             if all(g.name != told.name for g in state.given):

@@ -1,4 +1,4 @@
-"""MF22.S14 (D-321, ENG-12): anyone can fight beside the character for one fight, with turns of their own."""
+"""MF22.S14 (D-322, ENG-12): anyone can fight beside the character for one fight, with turns of their own."""
 
 import json
 from typing import Any
