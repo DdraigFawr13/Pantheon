@@ -443,6 +443,7 @@ INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',2,21,'I can''
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',3,26,'Dialogue at the beginning was unclear and hard to follow. Don''t know what a millrace is. It says the eels moth? Also you did something with a curtain and then tge curtain parted that sounded like ai',1);
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',4,34,'Wait why does the man have a hole in his cheek? Do I know this man?',1);
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',5,35,'Wait I don''t understand why this person is here and how they have the ledger and what he is talking about. I need more clarity for what is happening and why. Particularly when encountering new people or things',1);
+INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',6,46,'sorrel was wet to the neck and said so sounds stupid and like ai.',1);
 CREATE TABLE summary (
     timeline_id TEXT NOT NULL REFERENCES timeline(id),
     level TEXT NOT NULL CHECK (level IN ('scene', 'chapter')),
