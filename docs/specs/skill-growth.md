@@ -54,6 +54,10 @@ After 5 and after 15 successful uses a skill grows, and the player picks one of 
 - **Three more ways:** Catch Your Breath, Last Reserve and Field Practice. Each makes the skill cheaper at one kind of moment, and only the best price counts. An offer at the third growth holds one of them: Catch Your Breath if the skill was used after a block, else Last Reserve if it was used at half price, else one drawn. Insight traded in and Rewrite It never give one.
 - **One more trick for five skills**, by itself, from Tier 2 on and after two growths for good: `techniques` in `world/data/skill_growth.yaml`. What Rewrite It lends doesn't count.
 
+## Ways of one skill alone (MF22.S9, D-317)
+
+A skill's growth stays true to what the skill is for (owner, 2027-01-02). A skill with rows of its own (`skill:` in `world/data/skill_growth.yaml`, five or more, each with a rule in `engine/own/skill_ways.py`) is offered only those, and Rewrite It gives it one of them. Mana Blade is the first. To write some: name the skill's core in one line, build each way on it, and hold each to the line for strength below.
+
 ## The affinity's own ways
 
 The owner added this on the round (2026-12-27): "Some growth should be exclusive to the affinity the spell is from (where applicable)".

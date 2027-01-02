@@ -55,6 +55,7 @@ from pantheon.engine.own import (
     promises,
     sand,
     shadow,
+    skill_ways,
     song,
     space,
     spirit,
@@ -179,6 +180,7 @@ def _paths(state: GameState, data: GameData) -> Sequence[tuple[Path, OwnThing]]:
     found = [(joined.rule_of(skill), row) for skill, row in skills if not _small(state, skill)]
     found += [(RULES[row.id], row) for row in rows if row.id in RULES]
     found += ways.running(state, data)  # MF18.S7e.
+    found += skill_ways.running(state, data)  # After the skill's own rule, which gives the mana (D-317).
     if len(found) > 1:
         found.sort(key=lambda f: _place(f[0].before or JOINED_BEFORE.get(f[1].id, f[1].id)))
     return found

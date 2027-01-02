@@ -124,6 +124,8 @@ def test_eng07_d269_every_skill_has_a_last_growth_with_a_late_way() -> None:
             continue
         state.skill_growth[skill.id] = GrownSkill(ways=["stronger", "stronger"])
         ways = {w.id for w in skill_growth.fitting(state, DATA, skill)}
+        if skill_growth.own_rows(TABLE, skill):  # It has five of its own in place of all of these (D-317).
+            continue
         assert LATE & ways and len(ways) >= TABLE.least, skill.id
         assert ("fieldwork" in ways) == (skill.form in ("shape", "sense")), skill.id
         assert ("catch_breath" in ways) == (skill.form != "shape"), skill.id

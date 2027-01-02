@@ -1012,13 +1012,18 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
         gaps = {name for text in texts for _, name, _, _ in Formatter().parse(text) if name is not None}
         known = {"percent", "more", "affinity", *way.params}
         problems += [f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - known)]
-        if way.affinity is not None and not way.outside:
-            problems.append(f"skill growth {way.id}: an affinity's own way says what it does outside fights")
+        if (way.affinity is not None or way.skill is not None) and not way.outside:
+            problems.append(f"skill growth {way.id}: a way of its own says what it does outside fights")
     skills = [t.skill for t in data.skill_growth.techniques]
     problems += [f"skill growth: {s} has two techniques" for s in sorted(set(skills)) if skills.count(s) > 1]
     for t in data.skill_growth.techniques:  # One for a skill of an affinity that is not open yet waits with it.
         gaps = {name for _, name, _, _ in Formatter().parse(t.text) if name is not None}
         problems += [f"skill growth {t.name}: unknown gap {g}" for g in sorted(gaps - set(t.params))]
+    whose = [w.skill for w in rows if w.skill is not None]  # One of an affinity not open yet waits with it.
+    enough = data.skill_growth.ways + len(data.skill_growth.uses) - 1
+    for s in dict.fromkeys(whose):  # Its last growth still offers a full choice.
+        if whose.count(s) < enough:
+            problems.append(f"skill growth: {s} has {whose.count(s)} ways of its own and needs {enough}")
     owners = [w.affinity for w in rows if w.affinity is not None]
     problems += [f"skill growth: {a} has two ways" for a in sorted({a for a in owners if owners.count(a) > 1})]
     return problems

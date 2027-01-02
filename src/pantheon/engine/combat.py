@@ -1206,7 +1206,7 @@ def _attack(
         words += landed
         left = foe.hp
     if own_move:
-        skill_growth.did(sim, skill, skill_growth.CARRY, dropped)
+        skill_growth.brought_down(sim, skill, dropped)
         words += _spare(sim, foe, skill)
     return words, hits, left, dropped, struck
 
@@ -1379,7 +1379,7 @@ def land_long(
     words += own.landed(sim, skill, target, short)
     ran = sum(f.settled for f in state.fight.foes) - ran  # One that ran was not brought down.
     dropped = up - len(state.fight.standing) - ran
-    skill_growth.did(sim, skill, skill_growth.CARRY, dropped)
+    skill_growth.brought_down(sim, skill, dropped)
     done = {"summary": " ".join(words), "block": block, "walled": walled, "dropped": dropped}
     return {**done, "opens": True}
 
