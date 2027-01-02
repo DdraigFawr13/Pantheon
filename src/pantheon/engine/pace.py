@@ -109,8 +109,9 @@ def menu(sim: Simulation, need: str | None, aside: bool, place: list[str], small
 
 
 def _note(sim: Simulation, found: list[str]) -> None:
-    # Before the first scene everything is new, and the morning is told before the Ledger opens.
-    kept = [] if sim.turn <= 1 else list(dict.fromkeys(found))[-MOST_GAINS:]
+    # What the character starts with is no gain, and the morning is told before the Ledger opens.
+    start = sim.turn < 1 or (sim.turn == 1 and sim.state.fall_waits)
+    kept = [] if start else list(dict.fromkeys(found))[-MOST_GAINS:]
     if kept != sim.state.gains_untold:
         sim.emit("gains_noted", {"gains": kept})
 

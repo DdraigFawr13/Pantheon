@@ -105,6 +105,21 @@ def test_f14_a_gain_of_the_players_own_step_between_two_turns_is_told_of_too(sta
     assert "a new skill" in brief(sim.state)
 
 
+def test_f14_a_level_from_the_first_scene_is_told_of_in_the_second(state: GameState) -> None:
+    """Found by the narrator check: a game that opens on a story turn lost what its first scene gained."""
+    up = ("level_up", {"level": 2, "gains": {"vigor": 2}})
+    for waits, told in (
+        (False, True),
+        (True, False),
+    ):  # Told after the fall, since the morning has no Ledger.
+        sim = Simulation(
+            state.model_copy(deep=True, update={"fall_waits": waits}), RngStreams.from_seed(3), RULES, 1
+        )
+        sim.events.append(up)
+        pace.settle(sim)
+        assert ("a new level" in " ".join(sim.state.gains_untold)) is told
+
+
 # 2F15 and F21: what is still undone, and a scene that goes to something else ------------------------------
 
 

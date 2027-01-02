@@ -160,3 +160,15 @@ def test_d235_the_opening_starts_on_what_the_character_feels(tmp_path: Path, cap
     assert -1 not in felt and max(felt) < brief.find("End on a small real choice about the work")
     assert "do not stop to explain" in brief
     assert "Tell the collapse" not in brief  # The morning comes first, and the fall in a later scene (F13).
+
+
+def test_d309_the_prompts_own_examples_close_as_briefly_as_it_asks() -> None:
+    """Players skip a long ending, and a narrator copies the examples before it follows a rule."""
+    text = (Path(__file__).parents[2] / "prompts" / "narrator.md").read_text(encoding="utf-8")
+    assert "about 40 words altogether" in text and "about 40 words altogether" in REMINDER
+    quoted = [line for line in text.splitlines() if line.startswith("> ")]
+    last = [line for line in quoted if re.search(r"(Wren|She) could .*[,.] [Oo]r ", line)]
+    assert len(last) == 3
+    for line in last:
+        ways = re.split(r"(?=(?:Wren|She) could )", line, maxsplit=1)[1]
+        assert len(ways.split()) <= 55, ways

@@ -11,7 +11,7 @@ given:
   - {type: xp_gained, payload: {amount: 325, kind: setup, reason: The road so far}}
 lines:
   - I search the burnt toll house from top to bottom for anything the keeper hid before he went.
-  - I follow the cart tracks out of the yard to wherever they end.
+  - I follow the cart tracks as far as the edge of the bank and stop there to look down.
   - I climb down to whatever is at the bottom, fast, before the light goes.
   - I sit down with Ketta Roe and go over everything we have found today, piece by piece, until we have both said all we think.
   - I walk the long way back to Cinder Ford and tell the story at the ferry landing.
