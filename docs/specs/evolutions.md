@@ -1,6 +1,6 @@
 # Level 10 evolutions for characters with affinities (MF23.S5)
 
-- **Status:** Proposed 2027-01-02 (D-327, form round `questions-evolutions-1`). Nothing is built. MF23.S6 builds it after the owner's answers.
+- **Status:** Approved 2027-01-02 (D-327, form round `questions-evolutions-1`, closed): the owner took every recommendation, said the examples are what they meant, and vetoed nothing. Nothing is built. MF23.S6 builds it.
 - **Read with it:** D-317 and D-325 (the rule), `true-growth.md` (five ways a skill), `skill-growth.md`, D-136 (affinity magic, phase B), D-117 (class evolutions).
 - **The rule** (owner, 2027-01-02): "Stick to what it is meant to do or change it in more clever ways that make it adjacent or reminiscent of its core purposes", and "that should be true for all skill evolutions just to be clear".
 - **Answered before** (owner, 2026-12-13, round `questions-affinity-1`): evolutions come "At each tier's Ascension Trial, offering 2 to 4 options built from your affinities".
@@ -77,13 +77,13 @@ Played 2027-01-02 in the game's own engine with a scratch copy of each rule: a L
 - With 600 fights a row, a gap of up to about 5 points can be chance (estimate), so this shows that none of them is far too strong and does not rank them. S6 plays many more fights.
 - Left out of these fights: the block that Stealing Blade keeps, Bloodless Blade's +2 on talking a foe down, and what Weapon-Eater does with a thin sword or a hammer.
 - Bloodless Blade costs a turn of damage, so it wins fewer fights. It is for winning without blood; S6 makes sure that it is worth its turn.
-- All of them stay far below the 10 points allowed below. S6 may make them stronger.
+- All of them stay far below the 10 points allowed below, and the owner wants an evolution clearly stronger. So S6 raises their numbers, without changing what they do.
 
 Not tried: Hungry Vine and One Bridge, and any of them in a told scene.
 
 ## Strength
 
-An evolution comes once in ten levels, so it may do more than a way to grow: alone it may add up to 10 points to the share of hard fights won at Tier 2, where a way stays under 5 (question 4 on the form). No hand passes the 85 % line (D-251).
+An evolution comes once in ten levels, so it may do more than a way to grow: alone it may add up to 10 points to the share of hard fights won at Tier 2, where a way stays under 5 (the owner's answer: "Clearly stronger: up to 10 more hard fights won in 100"). No hand passes the 85 % line (D-251).
 
 ## Affinities
 
@@ -105,7 +105,7 @@ Phase B of affinity magic named three things (D-136): upgrade, wake and fuse. Up
 
 ## Rejected
 
-- **An evolved role from the two strongest affinities, like a class:** it gives the character a bonus that belongs to no skill, which is what 63 of the 76 class evolutions do and what the rule is against. The owner left classes because they make characters "feel less unique". It is on the form as a choice.
-- **A stronger form of an affinity:** one rule for every skill of that affinity can't be true to each of them. It is on the form as a choice, because phase B named it.
+- **An evolved role from the two strongest affinities, like a class:** it gives the character a bonus that belongs to no skill, which is what 63 of the 76 class evolutions do and what the rule is against. The owner left classes because they make characters "feel less unique". It was a choice on the form; not taken.
+- **A stronger form of an affinity:** one rule for every skill of that affinity can't be true to each of them. It was a choice on the form, because phase B named it; not taken.
 - **Evolutions for every skill first:** more than two for each of 663 skills, most for skills nobody picks up (the reason in D-325).
 - **All of a character's skills evolve at once:** nothing to choose, and as many builds as skills.
