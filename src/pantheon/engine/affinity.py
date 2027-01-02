@@ -31,6 +31,22 @@ def on(state: GameState) -> bool:
     return state.ruleset == AFFINITY  # `named`, without the call: a fight asks this most of all.
 
 
+def offer_carry(sim: Simulation, rested: bool = False) -> dict[str, str]:
+    """Open the choice of which paths to carry, where there is one now: a full rest has ended (`rested`), or a
+    skill was learned since (D-320). Returns what a result tells the narrator, once for each opening."""
+    state, data = sim.state, sim.rules.data
+    if not on(state) or not own_paths.may_choose(state, data) or (state.own_swap and not rested):
+        return {}
+    if not state.own_swap:
+        sim.emit("own_swap_opened", {"turn": sim.turn})
+    up = own_paths.carried(state, data)
+    return {
+        "paths": "The player may choose which 2 paths to carry, until the next fight or the next day. "
+        f"Carried now: {', '.join(t.name for t in up)}. "
+        f"Not carried: {', '.join(t.name for t in own_paths.started(state, data) if t not in up)}."
+    }
+
+
 def band(rules: AffinityRules, value: int) -> int:
     """The rank a value sits in: the count of band starts at or below it (0 to 5)."""
     return sum(1 for start in rules.bands if value >= start)

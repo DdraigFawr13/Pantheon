@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from pantheon.engine import own, own_paths
 from pantheon.engine.effects import Active
+from pantheon.engine.state import GameState
 from pantheon.ui.cli import new_cards
 from pantheon.ui.cli.cards import adds, adds_with, count, listed
 from pantheon.ui.cli.path_cards import FIRST, NO_LOCK, PATHS
@@ -709,6 +710,27 @@ def _stops(use: Use, a: Active) -> bool:
     return a.params["does"] in STOPS or joined_freeze or (named is not None and named.effect == "no_blow")
 
 
+def _when_swapped(state: GameState, skill: Skill, what: str) -> str:
+    """When the player can carry the skill's path: now or once they know it, or after a full rest (D-320)."""
+    if not state.rest_over:
+        return f"You can choose {what} after your next full rest."
+    known = "You" if skill.id in state.skills else "Once you know the skill, you"
+    return f"{known} can choose {what}, until your next fight or the next day."
+
+
+def missing_path(state: GameState, data: GameData, skill: Skill) -> str:
+    """What an offer says first of a skill that can't be used as its path is not carried; empty for any other
+    one (D-320)."""
+    path, up = own_paths.path_of(data, skill), own_paths.carried(state, data)
+    if path is None or skill.id in path.older or path in up or len(up) < own_paths.CARRIED:
+        return ""
+    lead = "To use this, change your paths." if state.rest_over else "You can't use this at first."
+    return (
+        f"{lead} It needs the [[path|path]] [[path_{path.id}|{path.name}]], and you carry {len(up)} others, "
+        f"the most you can. {_when_swapped(state, skill, 'it in place of one of them')}"
+    )
+
+
 def _carrying(use: Use, path: OwnThing) -> list[str]:
     """Whether the character carries the path of a skill that works only with it, or would by learning the
     skill, and what learning it does to the affinity's other path (`own_paths.is_open`)."""
@@ -720,7 +742,7 @@ def _carrying(use: Use, path: OwnThing) -> list[str]:
     elif begun or len(up) >= most:
         said = [
             f"You can use the skill only while you carry this [[path|path]]. You carry {most} others now, "
-            "the most you can. After a full rest you can choose this one in place of one of them."
+            f"the most you can. {_when_swapped(state, use.skill, 'this one in place of one of them')}"
         ]
     else:
         said = ["You start this [[path|path]] when you learn the skill, and you carry it from then on."]
