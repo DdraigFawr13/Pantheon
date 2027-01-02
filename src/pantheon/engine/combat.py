@@ -372,13 +372,15 @@ def _whole_blow(state: GameState, data: GameData, foe: Foe) -> int:
     if has_effect(data, foe, "half_blow"):
         percent //= 2  # Blinded: the blow is halved, rounded down, after every cut (magic S3).
     percent = adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, percent))
+    percent = weapon_magic.past_shield(state, data, percent)
     return unique_kept.blow(state, data, foe, percent)  # D-261.
 
 
 def _shrunk(state: GameState, data: GameData, foe: Foe, points: int) -> int:
     """The foe's blow once all that halves or quarters it has, and nothing else."""
     points = points // 2 if has_effect(data, foe, "half_blow") else points
-    return adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, points))
+    points = adapted_talents.distrusts(state, data, foe, own.blow(state, data, foe, points))
+    return weapon_magic.past_shield(state, data, points)
 
 
 def _points(state: GameState, data: GameData, foe: Foe) -> int:

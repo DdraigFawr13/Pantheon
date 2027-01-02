@@ -40,7 +40,7 @@ def _casting(kit: kits.Kit, attacks: set[str]) -> Any:
             for move in moves
             if move.get("skill")
             for way in ways
-            if way.split(":")[1] != move["skill"]
+            if (way.count(":") == 2) == (way.split(":")[1] == move["skill"])  # Two weapons: one skill twice.
         ]
         return [*pairs, *moves]
 

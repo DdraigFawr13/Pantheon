@@ -390,6 +390,40 @@ rows:
     text: "If you hit with Mana Blade and your mana is full after that, the mana you have no room for goes into your weapon. Your next weapon attack in this fight does {more} % more damage. If that attack misses, the bonus is gone."
     outside: "If your mana is full, you can make the blade shine as bright as a torch for an hour."
     params: {more: 30}
+  # Conjure Weapon makes the weapon the moment needs, and another one right after it (D-319).
+  - id: let_it_fly
+    name: Let It Fly
+    skill: conjure_weapon
+    fits: [fights]
+    text: "When you make a new weapon and hit with it, the one you made before it in this fight flies at another foe. That foe loses {percent} % of a plain attack's damage."
+    outside: "You can throw a weapon you made as far as you can see, and it hits what you aimed at if nothing is in the way. Then it is gone."
+    params: {percent: 35}
+  - id: same_again
+    name: Same Again
+    skill: conjure_weapon
+    fits: [fights]
+    text: "You may choose the weapon you used last, as often as you like."
+    outside: "You can also make a second one just like it for somebody beside you. It lasts for one hour."
+  - id: one_more_swing
+    name: One More Swing
+    skill: conjure_weapon
+    fits: [fights]
+    text: "If your next attack uses no skill, it does once more what the axe, the hammer, the spear or the thin sword does. Any other attack loses this."
+    outside: "A weapon you made also works as the tool it looks like, for as long as you hold it: the axe fells a tree, the hammer drives a post."
+  - id: break_on_them
+    name: Break on Them
+    skill: conjure_weapon
+    fits: [fights]
+    text: "If you miss with the weapon you make, it breaks on the foe. The foe still loses {percent} % of a plain attack's damage, and the weapon is gone."
+    outside: "You can make a weapon you made burst with a loud crack, whenever you like and as far as you can see."
+    params: {percent: 10}
+  - id: made_to_last
+    name: Made to Last
+    skill: conjure_weapon
+    fits: [fights]
+    text: "What you make stays when you sleep or fall unconscious. While you hold a weapon you made, your attacks without a skill do {more} % more damage."
+    outside: "You can give a weapon you made to somebody else, and it lasts for a week."
+    params: {more: 20}
 # One more trick for a skill that has grown `technique_after` times for good, by itself (D-268, D-270).
 techniques:
   - skill: arcane_bolt

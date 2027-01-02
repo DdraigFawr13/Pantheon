@@ -93,6 +93,7 @@ from pantheon.engine import (
     vows,
     way_out,
     weapon_magic,
+    weapon_words,
     whereabouts,
     written,
 )
@@ -1594,8 +1595,8 @@ class Cast(_Warned, _Paid):
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
         "stamina skill used outside a fight where nothing could fail (conjure_weapon always, practice "
-        "too, with the shape in target: axe, hammer, spear, or staff once it has Walking Staff): it is paid "
-        "for, and the engine sets no other effect."
+        "too, with the shape in target: axe, hammer, spear, sword, shield, or staff once it has Walking "
+        "Staff): it is paid for, and the engine sets no other effect."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -5308,6 +5309,8 @@ def _use(sim: Simulation, args: Cast) -> dict[str, Any]:
     skill, pool, cost = _use_terms(sim.state, sim.rules.data, args)
     _pay_outside(sim, skill, args, pool, cost, USE)
     limits.use(sim, skill, None)
+    if cost and sim.state.fight is None:
+        magic.count_practice(sim, skill, USE)
     return {"summary": own.use(sim, skill, args.target)}
 
 
@@ -5340,23 +5343,24 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
 
 def _field_shape(state: GameState, data: GameData, skill: Skill, target: str) -> str:
     shapes = weapon_shapes(state, data, skill)
-    named = [s for s in shapes if re.search(rf"\b{s}\b", target.lower())]
+    named = weapon_words.shapes_in(target, shapes)
     if len(named) != 1:
         raise Rejected(f"name one weapon in target: {', '.join(shapes)}")
     return named[0]
 
 
-def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
-    """A paid field use with no roll. Weapon preparation persists. Other effects
-    are narrated (D-242)."""
+def _other(sim: Simulation, args: Cast, first: str | None = None) -> dict[str, Any]:
+    """A paid field use with no roll. Weapon preparation persists. Other effects are narrated (D-242).
+    `first`: the weapon just made together with this one (D-319)."""
     skill, pool, cost = _other_terms(sim.state, sim.rules.data, args)
     _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
     if weapon_magic.makes(skill):
-        weapon_magic.make(sim, skill, _field_shape(sim.state, sim.rules.data, skill, args.target))
+        weapon_magic.make(sim, skill, _field_shape(sim.state, sim.rules.data, skill, args.target), first)
     elif weapon_magic.sharpens(skill):
         weapon_magic.sharpen(sim, skill)
     limits.use(sim, skill, None)
     rare_field.wish_over(sim, skill.id)
+    magic.count_practice(sim, skill, offers.OTHER)
     skill_growth.did_outside(sim, skill, offers.OTHER, args.target)
     said = f"{skill.name} is used and paid for. It heals, opens or wins nothing by the rules."
     if skill.weapon is not None:
@@ -5378,7 +5382,7 @@ def _pair(state: GameState, data: GameData, args: Cast) -> tuple[Held, Cast, Cas
     assert args.formula
     first = args.model_copy(update={"formula": None})
     second = Cast(**args.formula.model_dump(), stat=args.stat, challenge_tier=args.challenge_tier)
-    if first.skill.lower() == second.skill.lower():
+    if first.skill.lower() == second.skill.lower() and not _two_weapons(state, data, first, second):
         raise Rejected("choose two different spells")
     if args.weave:
         raise Rejected("two spells cast together take no weave")
@@ -5412,10 +5416,28 @@ def _pair(state: GameState, data: GameData, args: Cast) -> tuple[Held, Cast, Cas
     return talent, first, second
 
 
+def _two_weapons(state: GameState, data: GameData, first: Cast, second: Cast) -> bool:
+    """One skill may be cast twice at once to make two different weapons (D-319)."""
+    skill = weapon_magic.of(data, first.skill)
+    if skill is None or not weapon_magic.makes(skill):
+        return False
+    if {first.purpose.lower(), second.purpose.lower()} != {offers.OTHER}:
+        raise Rejected(f"to make two weapons at once, both take purpose {offers.OTHER}")
+    if len({_field_shape(state, data, skill, s.target) for s in (first, second)}) == 1:
+        raise Rejected("name two different weapons, one in each target")
+    return True
+
+
 def _combine(sim: Simulation, args: Cast) -> dict[str, Any]:
-    talent, first, second = _pair(sim.state, sim.rules.data, args)
+    state, data = sim.state, sim.rules.data
+    talent, first, second = _pair(state, data, args)
     result = _single_cast(sim, first)
-    extra = _single_cast(sim, second, result if "check_id" in result else None)
+    if first.skill.lower() == second.skill.lower():
+        skill = weapon_magic.of(data, first.skill)
+        assert skill is not None
+        extra = _other(sim, second, _field_shape(state, data, skill, first.target))
+    else:
+        extra = _single_cast(sim, second, result if "check_id" in result else None)
     assert talent.row.pair is not None
     said = {"talent": talent.id, "skills": [first.skill, second.skill], "minutes": talent.row.pair.minutes}
     sim.emit("formula_cast", said)
@@ -5636,13 +5658,13 @@ def equip_item(sim: Simulation, item_id: str) -> None:
         raise Rejected(f"{item.name} cannot be worn or wielded")
     if state.fight is not None:
         raise Rejected("there is no time to change gear in a fight")
-    if state.equipped.get(item.kind) == item.id and not (state.conjured and item.kind == "weapon"):
+    if state.equipped.get(item.kind) == item.id and not (weapon_magic.made(state) and item.kind == "weapon"):
         raise Rejected(f"{gear.called(state, item)} is already in use")
     sim.emit("item_equipped", {"slot": item.kind, "item": item.id})
 
 
 def unequip_item(sim: Simulation, slot: str) -> None:
-    if slot == "weapon" and sim.state.conjured and sim.state.fight is None:
+    if slot == "weapon" and weapon_magic.made(sim.state) and sim.state.fight is None:
         weapon_magic.dismiss(sim)
         return
     if slot not in sim.state.equipped:

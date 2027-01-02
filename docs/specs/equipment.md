@@ -33,6 +33,9 @@ Work on armour never takes the last 3 points off an attack.
 A skill with a `weapon` field makes a weapon (`makes`) or gives the weapon in hand an edge (`attacks`). Today one skill does each.
 
 - **Made:** +1 to hit and 6 more damage. It stays in hand after the attack and covers the character's own weapon, whose stars and rune rest meanwhile. It ends when the player dismisses it, switches weapon, goes down or has a full rest. It is not an item: it can't be sold, given or improved.
+- **The shapes** (D-319): an axe, a hammer, a spear, a thin sword and a round shield, for everybody who has the skill, and a staff with Walking Staff. What each does to the attack that makes it is in the path The Right Weapon; any word for a shape will do (rapier, buckler).
+- **The other hand** (`GameState.other_hand`): a round shield goes there, beside a made weapon or the character's own, and takes `cover` percent off every attack for as long as it is held. A second weapon goes there only when two are made at once, and adds `second` percent of its damage to weapon attacks, never to spells. One or the other: a new one takes the old one's place. A new main weapon leaves the other hand as it is.
+- **When they end:** the other hand empties whenever the made weapon would end. If the made weapon alone leaves the hand, the second weapon is then the one in hand, and a shield stays.
 - **The edge:** 3 more damage on each hit of the next 2 weapon attacks. A miss uses one up; a block does not. It counts for weapon attacks only: a spell neither gets it nor uses it up. A second edge starts the count again and never adds to the first. Without a weapon in hand, sharpening is refused before it costs anything.
 - **Both grow:** 1 more damage at 35 Intellect, and 1 more for every 15 after that, at most 8.
 - **The stat rolled** for these two attacks is Vigor for a strong one or Agility for a quick one. When the call names another stat, the better of the two counts, and Vigor when they are equal.
@@ -49,7 +52,7 @@ Saves from ChatGPT's version don't say which skill made a weapon. They load, and
 
 ## Check it
 
-    uv run pytest tests/engine/test_equipment.py tests/engine/test_weapon_magic.py tests/engine/test_gear_and_magic_faults_d309.py
+    uv run pytest tests/engine/test_equipment.py tests/engine/test_weapon_magic.py tests/engine/test_two_hands_d319.py tests/engine/test_gear_and_magic_faults_d309.py
     uv run pytest tests/test_session.py -k equipment
     uv run pytest -n auto -m kit_fights
     uv run python scripts/balance_gear.py

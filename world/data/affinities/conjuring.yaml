@@ -59,9 +59,9 @@ own_things:
     name: The Right Weapon
     skills: [conjure_weapon, every_weapon]
     offer: [conjure_weapon]
-    params: {axe: 1, open: 50, spear: 50}   # axe: more hits; open: percent more damage in return. spear: percent less.
-    short: "Make a new weapon for each attack: an axe, a hammer or a spear, but never the last one again."
-    text: "Each time you attack with Conjure Weapon you choose what you make. An axe does 1 more hit, but leaves you open: attacks on you do half as much damage again this turn. A hammer goes through a block. A spear keeps the foe off: if it still attacks you this turn, it does half damage. You can't choose the one you used last."
+    params: {axe: 1, open: 50, spear: 50, sword: 25}   # axe: more hits; open: percent more damage in return. spear: percent less. sword: percent of a hit in answer.
+    short: "Make a new weapon for each attack: an axe, a hammer, a spear, a thin sword or a round shield, but never the last one again."
+    text: "Each time you attack with Conjure Weapon you choose what you make. An axe does 1 more hit, but leaves you open: attacks on you do half as much damage again this turn. A hammer goes through a block. A spear keeps the foe off: if it still attacks you this turn, it does half damage. A thin sword hits back: if a foe attacks you this turn, the first one that does takes a quarter of a hit. A round shield goes in your other hand and stays there: attacks on you do 15 % less damage. You can't choose the one you used last."
     meets: "The weapon you change out of stands beside you, if fewer than three things do, and attacks as a sword does."
 epics:
   - id: castle_until_dawn
@@ -80,7 +80,7 @@ effects:
   - {id: own_conjure_shield, affinity: conjuring, name: Conjure Shield, kind: own, params: {does: stand, thing: shield, says: "a shield stands beside you"}, grows: {}}
   - {id: own_conjure_net, affinity: conjuring, name: Conjure Net, kind: own, params: {does: stand, thing: net, says: "a net stands beside you"}, grows: {}}
   - {id: own_all_swords_strike, affinity: conjuring, name: All Swords Strike, kind: own, params: {does: all_blades, one_foe: 1, says: "1 more hit for each sword or weapon that stands beside you"}, grows: {}}
-  - {id: own_conjure_weapon, affinity: conjuring, name: Conjure Weapon, kind: own, params: {does: one_shape, says: "you choose an axe, a hammer or a spear"}, grows: {}}
+  - {id: own_conjure_weapon, affinity: conjuring, name: Conjure Weapon, kind: own, params: {does: one_shape, says: "you choose an axe, a hammer, a spear, a thin sword or a round shield"}, grows: {}}
   - {id: own_every_weapon, affinity: conjuring, name: Every Weapon, kind: own, params: {does: every_shape, one_foe: 1, says: "axe, hammer and spear at once"}, grows: {}}
   - {id: own_falling_anvil, affinity: conjuring, name: Falling Anvil, kind: own, params: {does: rule, hits: 1, exchanges: 2, says: "the foe is prone ({exchanges}), and loses {hits} more if it was about to make a heavy attack"}, grows: {}}
   - {id: own_lead_armour, affinity: conjuring, name: Lead Armour, kind: own, params: {does: rule, defence: 15, less: 75, turns: 2, says: "for {turns} turns, attacks on you do {defence} points less, or a foe can't block and its heavy attacks do {less} % less"}, grows: {}}
@@ -131,9 +131,9 @@ skills:
      can: "Sends every blade you have made at one thing: a barred gate, a thick rope, a tree across the road."}
   - {id: conjure_weapon, name: Conjure Weapon, affinity: conjuring, form: bolt, rarity: common, pool: mana, cost: 10, affinity_only: true, effects: [own_conjure_weapon],
      # Kept in hand after the attack (D-306): `hit` in hundredths, as an item's.
-     weapon: {makes: [axe, hammer, spear], hit: 5, damage: 6, grows_with: intellect, grows_from: 35, grows_each: 15, grows_most: 8},
-     fx: "1 hit with a weapon you make on the spot. Choose an axe (1 more hit, but it leaves you open), a hammer (through a block) or a spear (keeps the foe off), but not the one you used last",
-     can: "Puts an axe, a hammer or a spear in your empty hand: to fell a post, break a lock, reach across a gap."}
+     weapon: {makes: [axe, hammer, spear, sword, shield], second: 50, cover: 15, hit: 5, damage: 6, grows_with: intellect, grows_from: 35, grows_each: 15, grows_most: 8},
+     fx: "1 hit with a weapon you make on the spot. Choose an axe (1 more hit, but it leaves you open), a hammer (through a block), a spear (keeps the foe off), a thin sword (hits back) or a round shield (in your other hand, against all attacks), but not the one you used last",
+     can: "Puts an axe, a hammer, a spear, a thin sword or a round shield in your hand: to fell a post or cover a friend."}
   - {id: every_weapon, name: Every Weapon, affinity: conjuring, form: bolt, rarity: uncommon, pool: mana, cost: 16, cooldown: 4, affinity_only: true, effects: [own_every_weapon],
      fx: "1 hit with axe, hammer and spear at once, so you get the good of all three, and the axe doesn't leave you open",
      can: "Sets axe, hammer and spear to work at once on one thing: a wall of planks, a wreck, a locked wagon."}

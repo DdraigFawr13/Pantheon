@@ -1543,6 +1543,9 @@ class GameState(BaseModel):
     conjured_by: str | None = None  # and the skill. None on a save from before it was kept.
     edge_attacks: int = 0  # How many more weapon attacks the edge on the weapon in hand lasts,
     edge_by: str | None = None  # and the skill that put it there.
+    other_hand: str | None = (
+        None  # What a skill made for the other hand: a shield or a second weapon (D-319).
+    )
     loose: weapon_magic.Loose | None = None  # The weapon that left the hand, until it is back (D-316).
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
@@ -2507,8 +2510,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.fight is not None:  # A woven move has resolved: the next use of the skill is plain.
                 state.fight.weave_skill, state.fight.weave = None, []
             if payload["clean"]:  # Only clean uses count toward a discovery (A6).
-                key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
-                state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
+                if not payload.get("practice"):  # With no roll, it teaches the skill alone (D-319).
+                    key = f"{payload['affinity'] or 'martial'}:{payload['form']}"
+                    state.skill_uses[key] = state.skill_uses.get(key, 0) + 1
                 skill = payload.get("skill")
                 if skill and not payload.get("uncounted"):
                     state.skill_clean_uses[skill] = state.skill_clean_uses.get(skill, 0) + 1
@@ -2754,10 +2758,12 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "gear_improved":
             pass  # A failed try: what it cost follows as its own events.
         case "weapon_ready":
+            new = bool(payload["shape"]) and state.conjured is None
+            state.other_hand = payload.get("other")
             state.conjured = payload["shape"]
             state.conjured_by = payload.get("by")
             state.edge_attacks, state.edge_by = payload["attacks"], payload.get("edge_by")
-            if payload["shape"] and state.loose is not None and state.loose.made:
+            if new and state.loose is not None and state.loose.made:
                 state.loose = None  # One made weapon at a time.
         case "weapon_left":
             weapon_magic.left_hand(state, payload)
@@ -3315,7 +3321,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.stats[payload["stat"]] += payload["bonus"]
             state.needs_evolution = False
         case "downed":
-            weapon_magic.clear(state)
+            weapon_magic.fades(state)
             state.downed = True
         case "xp_gained":
             state.xp += payload["amount"]
@@ -3486,7 +3492,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if behind and (payload.get("span") == "rest" or state.minutes - behind.minutes >= 24 * 60):
                 state.left_fight = None  # Nobody waits that long (MF16.S10c).
             if payload.get("span") == "rest":
-                weapon_magic.clear(state)
+                weapon_magic.fades(state)
                 equipment.recharge(state)
                 state.short_rests = 0
                 state.meals = 0

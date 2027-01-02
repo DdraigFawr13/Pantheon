@@ -169,7 +169,7 @@ def told(sim: Simulation, now: str, where: str) -> dict[str, Any]:
             raise Rejected("in a fight picking it up is the player's move: guard with take_up")
         done = back(sim)
     elif now == "gone":
-        if not sim.state.conjured:
+        if not weapon_magic.made(sim.state):
             raise Rejected("only a weapon that a skill made can be gone; say dropped, thrown, given or taken")
         weapon_magic.dismiss(sim)
         done = {"summary": f"In hand now: {holds(sim.state, sim.rules.data) or 'nothing'}."}
@@ -229,13 +229,17 @@ _AWAY = (
     r"hand(?:s|ed) over|g[ia]ves? up|"
     r"lo(?:ses|st|sing) (?:his|her|their|my|your|its|the) (?:grip|hold) (?:on|of))"
 )
-_MINE = r"(?:(?:his|her|their|my|your|the|a|an|own|conjured|made|\w+ed|long|heavy|big|old) )*"
+_MINE = r"(?:(?:his|her|their|my|your|the|a|an|own|conjured|made|\w+ed|long|heavy|big|old|thin|slim|round) )*"
 
 
 def _words(state: GameState, data: GameData, weapon: str, made: bool) -> str:
     """A pattern for what a scene may call this weapon."""
     item = None if made else data.item_of(weapon)
-    names = [weapon] if item is None else [item.name.split()[-1], called(state, data, weapon, made)]
+    names = (
+        [weapon, *(["rapier"] if made and weapon == "sword" else [])]
+        if item is None
+        else [item.name.split()[-1], called(state, data, weapon, made)]
+    )
     return "|".join(sorted({re.escape(n.casefold()) for n in names}, key=len, reverse=True))
 
 
@@ -303,7 +307,9 @@ def check_choices(sim: Simulation, actions: Sequence[Action]) -> list[Action]:
 
 def by_the_moves(state: GameState, data: GameData) -> str:
     """What is in hand, for the line above the moves. Outside a fight only when it matters to one of them."""
-    matters = state.fight is not None or state.conjured or state.edge_attacks or state.loose is not None
+    matters = (
+        state.fight is not None or weapon_magic.made(state) or state.edge_attacks or state.loose is not None
+    )
     if not matters and not any(a.opens_fight for a in state.suggested):
         return ""
     return f"{weapon_words.in_hand_line(state, data, 'In your hand')} {lies(state, data)}".strip()

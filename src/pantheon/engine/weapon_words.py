@@ -27,12 +27,16 @@ KINDS = {
     "mace": ("mace", "club", "flail"),
     "staff": ("staff", "quarterstaff"),
 }
+# A shield counts only where a label makes one (D-319): any other may be armour, a spell's or the story's.
+SHIELDS = ("shield", "buckler")
 _KIND_OF = {word: kind for kind, words in KINDS.items() for word in words}
 _ANY = "|".join(sorted(_KIND_OF, key=len, reverse=True))
+_KIND_OF |= dict.fromkeys(SHIELDS, weapon_magic.SHIELD)
+_MADE = "|".join([_ANY, *SHIELDS])
 # Somebody else's (his axe, the guard's axe) never fits: only these may stand before the weapon.
 _ONE = (
     r"(?:(?:the|a|an|your|another|second|new|same|own|conjured|made|glowing|heavy|long|short|old|big|"
-    r"small) )+"
+    r"small|thin|slim|round) )+"
 )
 _END = r"(?!['\u2019]s|[- ](?:hand|arm|man|men|wound|point)\b)\b"
 _USE = (
@@ -42,7 +46,7 @@ _USE = (
 _USES = re.compile(rf"\b(?:(?:{_USE}) {_ONE}|(?:your|conjured) )({_ANY}){_END}", re.I)
 # The words by which a label says that the weapon is made now, by the spell.
 _MAKES = re.compile(
-    rf"\b(?:re)?(?:conjure|conjuring|summon|make|making|form|shape|create|call up|into) {_ONE}({_ANY})\b",
+    rf"\b(?:re)?(?:conjure|conjuring|summon|make|making|form|shape|create|call up|into) {_ONE}({_MADE})\b",
     re.I,
 )
 _NEW = re.compile(rf"\b(?:a|an|another|new) conjured ({_ANY})\b", re.I)
@@ -52,10 +56,16 @@ def _kinds(text: str) -> set[str]:
     return {_KIND_OF[w] for w in re.findall(r"[a-z]+", text.casefold()) if w in _KIND_OF}
 
 
+def shapes_in(text: str, shapes: tuple[str, ...]) -> list[str]:
+    """Which of a skill's shapes the text names, by any word for them: a rapier is the thin sword."""
+    named = _kinds(text)
+    return [s for s in shapes if s in named]
+
+
 def held(state: GameState, data: GameData) -> set[str]:
     """What the weapon in hand may be called."""
     if state.conjured:
-        return _kinds(state.conjured)
+        return _kinds(f"{state.conjured} {state.other_hand or ''}")
     return _item(state, data, state.equipped.get("weapon", ""))
 
 
@@ -123,4 +133,5 @@ def in_hand_line(state: GameState, data: GameData, lead: str = "In hand now") ->
     if state.conjured:
         return f"{lead}: {magic}."
     name = gear.called(state, item) if item is not None else "nothing"
-    return f"{lead}: {name}{magic.removeprefix('Equipped weapon') if state.edge_attacks else ''}."
+    more = magic.removeprefix("Equipped weapon") if state.edge_attacks or state.other_hand else ""
+    return f"{lead}: {name}{more}."

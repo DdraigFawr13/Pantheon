@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import skill_growth
+from pantheon.engine import skill_growth, weapon_magic
 from pantheon.engine.rng import RngStreams
 from pantheon.engine.state import Foe, GameState, apply_event, own_copy
 from pantheon.engine.talents_held import Held, every, one, working
@@ -327,6 +327,8 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
             row["cast"] = (
                 "Add formula={skill, purpose, target} for the second spell. Pay both, share one check."
             )
+            if any(weapon_magic.makes(weapon_magic.of(data, s)) for s in state.skills):
+                row["cast"] += " Conjure Weapon may be both, with two shapes: two weapons at once."
         if gift:
             row["gift_ready"] = parts.gift_ready(state, held)
         if held.kind == unique_kept.KIND:
