@@ -1,6 +1,10 @@
 # Ddraig at the Sunken Stair
 
-Open campaign · ChatGPT Table · Turns 1–26
+Closed log · ChatGPT Table · Turns 1–39
+
+**This log ends here (2027-01-02).** The game moved to the shared Table page, where Claude tells it. The save holds every turn, these 39 included, so new turns are not added here.
+
+**Reworded after play (noted 2027-01-02).** Three turns were changed here after they were first written down, and the text below is the later one, as in the save: turn 16 on 2026-12-30 (Sorrel's affinities became Stone and Life, 40d42cb), turn 25 on 2026-12-30 (Binding awakening, c8d6b99) and turn 27 on 2026-12-30 and 2026-12-31 (Inventive Formula, 223237d and b980adb). The first wording is in this file's history.
 
 The opening follows character creation. The first player message comes in turn 2. Parentheses show the Table’s check information.
 
