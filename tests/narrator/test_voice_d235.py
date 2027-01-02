@@ -25,6 +25,7 @@ TOLD = (
     "straightforward storyteller",
     "No italic thoughts",
     "People talk to each other",
+    "The reader sees people while they talk",  # The owner's pick of 2027-01-02 (D-313).
     "The teller never tries to be clever",
     "Friends are warm with each other",  # The owner's pick of 2027-01-01 (D-309), from here to "Let a scene".
     "Name a feeling outright only where it matters most",
