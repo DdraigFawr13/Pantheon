@@ -532,6 +532,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S12 a skill learned between a full rest and the next fight or day can be used straight away, although it starts a third path, and its offer says so before the pick (found in play, `Stair`, turn 75). **Built 2027-01-02** (D-320).
 - S13 a day of rest or time away shows who came by, what is owed or waiting and why the character goes on, or says why it was quiet (owner, 2027-01-02, `Stair`, turn 75: "did nobody come talk to us after we were gone for the day?"). **Built 2027-01-02** (D-321, `docs/playtests/eval-2027-01-02-d.md`).
 - S14 allies who are no companion take turns of their own in a fight, at the start or joining later, and the narrator can't leave one out (owner, 2027-01-02, `Stair`, turn 81). Help outside the rolls heals twice a fight at most. **Built 2027-01-02** (D-322).
+- S15 before a fight the character would probably lose, the player hears so with their chance, and chooses; a fight that goes badly shows its ways out (found in play, `Stair`, turn 76: Level 5 on a floor a Tier above, with no word before it). **Built 2027-01-02** (D-323, `docs/playtests/forecast-2027-01-02.md`).
 
 - S16 the plan for every skill's growth to stay true to what the skill is for, evolutions too (owner, 2027-01-02: "that should be true for all skill evolutions just to be clear"). **Planned 2027-01-02, docs only** (D-325, `docs/specs/true-growth.md`); it waits for the owner's answers on round `questions-true-growth-1`.
 

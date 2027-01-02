@@ -207,6 +207,7 @@ def test_d078_the_fight_panel_shows_element_conditions_and_intent_notes(game: Ga
     foes.write_text(json.dumps({"foes": [SALAMANDER, HOUND], "reason": "it lunges"}), encoding="utf-8")
     code, out = game("tool", "start_fight", "--file", str(foes))
     assert code == 0 and "Rejected" not in out, out
+    assert game("go")[0] == 0  # Two foes, one a Tier above: the player is told first (D-323).
     assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0 and game("commit")[0] == 0
     with Database.open(game.db) as db:
         tid = db.latest_timeline()

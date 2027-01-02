@@ -37,6 +37,7 @@ from pantheon.engine import (
     casting,
     clever_moves,
     companion,
+    danger,
     day_away,
     deeds,
     effects,
@@ -1251,7 +1252,7 @@ class FoeArg(_Args):
     threat: str = Field(description="minion, standard or elite.")
     affinity: str | None = Field(
         default=None,
-        description="The foe's element, such as flame or frost; leave out if none.",
+        description="The foe's element, such as flame; left out, none.",
     )
     kind: str | None = Field(
         default=None,
@@ -1266,7 +1267,7 @@ class FoeArg(_Args):
     was: Literal["standard", "elite"] | None = Field(
         default=None,
         description="Only when something the character did before the fight, shown in the story, made this "
-        "foe weaker: the threat it had before, one step above threat. It pays as that.",
+        "foe weaker: the threat it had before, one step above threat.",
     )
 
 
@@ -1294,21 +1295,21 @@ class StartFight(_Args):
     tracked: bool = Field(
         default=False, description="True if the character tracked this quarry first. One a day."
     )
-    indoors: bool = Field(default=False, description="True under a roof or underground, out of the weather.")
+    indoors: bool = Field(default=False, description="True under a roof or underground.")
     scouted: bool = Field(
         default=False,
         description="True to spend the `scout` spell on a `Lasting:` line that looked at this place or these "
-        "foes: each foe's next moves show.",
+        "foes: their next moves show.",
     )
     back: bool = Field(
         default=False,
         description="Only when the due material says the character may come back into the fight they left, "
-        "and they do. No foes, grudge or ambush with it.",
+        "and they do.",
     )
     left: LeftBehind | None = Field(
         default=None,
         description="Only when the due material names a clean cast made here just now that matters in this "
-        "fight: it holds from the start, no roll. Not with a foe's was.",
+        "fight: it holds from the start, no roll.",
     )
     beside: list[BesideArg] = Field(
         default_factory=list,
@@ -1318,6 +1319,10 @@ class StartFight(_Args):
     stays_out: list[str] = Field(
         default_factory=list,
         description="Friends here who would not fight.",
+    )
+    sprung: bool = Field(
+        default=False,
+        description="True if foes bring the fight and no move of the player led to it.",
     )
 
 
@@ -6114,6 +6119,12 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     for action in settled:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
+    if not waits and not casting.building(sim.state) and danger.losing(sim.state):
+        out = danger.ways_out(sim.state)
+        if not any(a.fight is not None and a.fight.move == out[0] for a in actions):
+            raise Rejected(
+                f"this fight goes badly, so one action is a way out of it: fight with move {out[0]}"
+            )
     _check_casting(sim, settled)
     if not waits and not casting.building(sim.state):
         settled = in_hand.check_choices(sim, settled)
