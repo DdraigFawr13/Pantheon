@@ -45,7 +45,7 @@ def plain_one(form: str, **where: Any) -> str:
         and s.pool
         and not s.effects
         and all(getattr(s, k) == v for k, v in where.items())
-        and "two" in {w.id for w in skill_growth.fitting(state, DATA, s)}
+        and "two" in {w.id for w in skill_growth.shared(state, DATA, s)}
     )
 
 
@@ -81,7 +81,7 @@ def with_mana(sim: Simulation) -> Simulation:
 def test_eng07_the_outside_ways_fit_by_form() -> None:
     state = GameState()
     for skill in DATA.skills_on(True):
-        ways = {w.id for w in skill_growth.fitting(state, DATA, skill)}
+        ways = {w.id for w in skill_growth.shared(state, DATA, skill)}
         if not ways:
             continue
         form = skill.form

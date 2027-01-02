@@ -95,13 +95,29 @@ def rule_of(state: GameState, data: GameData, skill_id: str) -> tuple[GrownWay, 
     return (RULES[way.id], _row(skill_id, way)) if way is not None else None
 
 
-def _fights(state: GameState, data: GameData, row: OwnThing) -> bool:
-    """Whether the way does anything in a fight for its skill."""
+type Ruled = tuple[GrownWay, OwnThing, Way]
+
+
+def rules_of(state: GameState, data: GameData, skill_id: str) -> list[Ruled]:
+    """Every way with a rule here that a held skill has: its affinity's own, and those written for the skill
+    alone (`own/skill_ways.py`), each with its row."""
+    from pantheon.engine.own import skill_ways
+
+    if skill_id not in state.skill_growth or not affinity_on(state):
+        return []
+    found, way = rule_of(state, data, skill_id), of_skill(state, data, skill_id)
+    mine: list[Ruled] = [(*found, way)] if found is not None and way is not None else []
+    return [*mine, *skill_ways.rules_of(state, data, skill_id)]
+
+
+def _fights(state: GameState, data: GameData, skill_id: str) -> list[Ruled]:
+    """Those of its ways that do something in a fight for this skill."""
     from pantheon.engine.traits import plain_skill
 
-    assert data.skill_growth is not None
-    skill, way = plain_skill(state, data, row.skills[0]), row.id.removeprefix(f"{row.skills[0]}__")
-    return skill is not None and skill_growth.in_fights(data, skill, data.skill_growth.way(way))
+    skill = plain_skill(state, data, skill_id)
+    if skill is None:
+        return []
+    return [r for r in rules_of(state, data, skill_id) if skill_growth.in_fights(data, skill, r[2])]
 
 
 # What the rules read ----------------------------------------------------------------------------------------
@@ -218,6 +234,13 @@ class GrownWay(Path):
     def says(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
         """The words for the card under a move with its skill: what it adds now, if the skill works."""
         return ""
+
+    def tells(self, state: GameState, row: OwnThing) -> str:
+        """What only the narrator needs to know of what it holds now, outside a fight."""
+        return ""
+
+    def used_on(self, sim: Simulation, row: OwnThing, target: str) -> None:
+        """Its skill was used well outside a fight, on what the player said."""
 
     def holds_now(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
         """The words for the card under any move: what is there for this turn already."""
@@ -642,7 +665,7 @@ def _mend_ally(sim: Simulation, row: OwnThing) -> list[str]:
 class BearFruit(GrownWay):
     """Growth."""
 
-    later = ("eat", "give")
+    later: tuple[str, ...] = ("eat", "give")
 
     def held(self, state: GameState, row: OwnThing) -> int:
         return int(state.skill_notes.get(row.id, {}).get("fruit", 0))
@@ -1362,36 +1385,41 @@ RULES: dict[str, GrownWay] = {
 # What the player says ---------------------------------------------------------------------------------------
 
 
-def able(state: GameState, data: GameData, skill_id: str) -> dict[str, str]:
-    """The words that can be said about a skill's own way now, each with what it does."""
-    found, way = rule_of(state, data, skill_id), of_skill(state, data, skill_id)
-    if found is None or way is None or state.fight is None:
+def able(state: GameState, data: GameData, skill_id: str) -> dict[str, tuple[str, bool]]:
+    """The words that can be said now about a skill's ways: what each does, and whether it goes with any
+    move."""
+    if state.fight is None:
         return {}
-    rule, row = found
-    if not _fights(state, data, row):
-        return {}
-    if rule.free_text:
-        return {"<the thing, in a few words>": "the small thing that falls into the character's hand"}
-    return {w: does for w, does in way.says.items() if rule.unready(state, data, row, w) is None}
+    found: dict[str, tuple[str, bool]] = {}
+    for rule, row, way in _fights(state, data, skill_id):
+        if rule.free_text:
+            found["<the thing, in a few words>"] = (
+                "the small thing that falls into the character's hand",
+                False,
+            )
+        for word, does in way.says.items():
+            if rule.unready(state, data, row, word) is None:
+                found[word] = (does, word in rule.later)
+    return found
 
 
 def told(state: GameState, data: GameData, skill_id: str) -> dict[str, Any]:
-    """For the narrator's sheet: in a fight the words a choice takes now, outside one what the way does."""
-    found, way = rule_of(state, data, skill_id), of_skill(state, data, skill_id)
-    if found is None or way is None:
+    """For the narrator's sheet: in a fight the words a choice takes now, outside one what the ways do."""
+    found = rules_of(state, data, skill_id)
+    if not found:
         return {}
-    rule, row = found
     if state.fight is None:
-        fruit_ = (
-            {"eat": f"cast, purpose use, target fruit: eats one of {rule.held(state, row)}"}
-            if (isinstance(rule, BearFruit) and rule.held(state, row))
-            else {}
-        )
-        known = rule.lasts(state, row)
-        return {"outside_fights": f"{way.name}: {way.outside}", **({"now": known} if known else {}), **fruit_}
+        eat = next((r.held(state, row) for r, row, _ in found if isinstance(r, BearFruit)), 0)
+        held = [(row.name, r.tells(state, row) or r.lasts(state, row)) for r, row, _ in found]
+        known = " ".join(f"{name}: {kept}." for name, kept in held if kept)
+        return {
+            "outside_fights": " ".join(f"{way.name}: {way.outside}" for _, _, way in found),
+            **({"now": known} if known else {}),
+            **({"eat": f"cast, purpose use, target fruit: eats one of {eat}"} if eat else {}),
+        }
     words = able(state, data, skill_id)
-    later = {w: does for w, does in words.items() if w in rule.later}
-    now = {w: does for w, does in words.items() if w not in rule.later}
+    later = {w: does for w, (does, any_move) in words.items() if any_move}
+    now = {w: does for w, (does, any_move) in words.items() if not any_move}
     return {
         **({"says": now} if now else {}),
         **({"any_move": later} if later else {}),
@@ -1415,36 +1443,38 @@ def check(state: GameState, data: GameData, args: FightMove) -> dict[str, list[s
 
 
 def _checked(state: GameState, data: GameData, skill_id: str, said: str, args: FightMove) -> list[str]:
-    mine, way = rule_of(state, data, skill_id), of_skill(state, data, skill_id)
-    if mine is None or way is None or not _fights(state, data, mine[1]):
-        raise Rejected(f"grown.says is for a skill that has grown its affinity's own way, not {skill_id}")
-    rule, row = mine
+    mine = _fights(state, data, skill_id)
+    if not mine:
+        raise Rejected(f"grown.says is for a skill that has grown a way that takes words, not {skill_id}")
     with_it = (args.skill or "").lower() == skill_id and args.trick is None
     words = said.lower().split()
-    if rule.free_text:
+    if named_thing := next((way for rule, _, way in mine if rule.free_text), None):
         thing = re.sub(r"[^\w' -]", "", " ".join(words)).strip()
         if not with_it or not thing or len(thing) > THING:
             raise Rejected(
-                f"{way.name} takes the name of a small thing, {THING} letters at most, with its skill"
+                f"{named_thing.name} takes the name of a small thing, {THING} letters at most, with its skill"
             )
         return thing.split()
     foes = [f.id for f in fight_of(state).reachable]
-    known = {**way.says, **dict.fromkeys(foes, "")}
-    if not words or not set(words) <= set(known):
-        raise Rejected(f"grown.says for {skill_id} takes: {', '.join(way.says) or 'a foe'}, and a foe's id")
-    if len([w for w in words if w in way.says]) > 1:
-        raise Rejected(f"grown.says for {skill_id} takes one of: {', '.join(way.says)}")
-    if not with_it and not set(words) & set(rule.later):
+    known = [w for _, _, way in mine for w in way.says]
+    if not words or not set(words) <= {*known, *foes}:
+        raise Rejected(f"grown.says for {skill_id} takes: {', '.join(known) or 'a foe'}, and a foe's id")
+    for _, _, way in mine:
+        if len([w for w in words if w in way.says]) > 1:
+            raise Rejected(f"grown.says for {skill_id} takes one of: {', '.join(way.says)}")
+    later = {w for rule, _, _ in mine for w in rule.later}
+    if not with_it and (not set(words) & later or {*words} & ({*known} - later)):
         raise Rejected(f"grown.says for {skill_id} goes with a move that uses that skill")
-    for word in words:
-        if word in way.says and (why := rule.unready(state, data, row, word)) is not None:
-            raise Rejected(f"{way.name}: {why}")
-    if args.grown is not None and args.grown.small and "break" in words:
-        raise Rejected(f"{way.name} is for the whole skill, not its small version")
-    if isinstance(rule, DeadHands) and "wait" not in words:
-        named = next((f for f in fight_of(state).reachable if f.id in words), None)
-        if named is not None and named.threat != ELITE and not may_stop(state, data, named):
-            raise Rejected(f"{named.name} was stopped a short while ago, so no hand can hold it yet")
+    for rule, row, way in mine:
+        for word in words:
+            if word in way.says and (why := rule.unready(state, data, row, word)) is not None:
+                raise Rejected(f"{way.name}: {why}")
+        if args.grown is not None and args.grown.small and "break" in words:
+            raise Rejected(f"{way.name} is for the whole skill, not its small version")
+        if isinstance(rule, DeadHands) and "wait" not in words:
+            named = next((f for f in fight_of(state).reachable if f.id in words), None)
+            if named is not None and named.threat != ELITE and not may_stop(state, data, named):
+                raise Rejected(f"{named.name} was stopped a short while ago, so no hand can hold it yet")
     return words
 
 
@@ -1479,20 +1509,19 @@ def in_hand(state: GameState, data: GameData) -> list[tuple[str, tuple[str, int]
     return [(thing, (row.name, row.params["chances"])) for thing, row in made if thing]
 
 
-def used_outside(sim: Simulation, skill: Skill) -> None:
-    """A skill was used well outside a fight: Tie Two Skills minds when."""
+def used_outside(sim: Simulation, skill: Skill, target: str = "") -> None:
+    """A skill was used well outside a fight: Tie Two Skills minds when, and a way of its own on what."""
     for rule, row in running(sim.state, sim.rules.data):
         if isinstance(rule, TieTwoSkills):
             rule.note_use(sim, row, skill.id)
+    for rule, row, _ in rules_of(sim.state, sim.rules.data, skill.id):
+        rule.used_on(sim, row, target)
 
 
 def fruit(state: GameState, data: GameData, skill_id: str) -> tuple[BearFruit, OwnThing] | None:
     """The skill's rule, if there is a fruit of it to eat."""
-    found = rule_of(state, data, skill_id)
-    if found is None or not isinstance(found[0], BearFruit):
-        return None
-    rule, row = found[0], found[1]
-    return (rule, row) if rule.held(state, row) else None
+    found = ((r, row) for r, row, _ in rules_of(state, data, skill_id) if isinstance(r, BearFruit))
+    return next(((r, row) for r, row in found if r.held(state, row)), None)
 
 
 def forget(sim: Simulation, skill_id: str, kind: str) -> None:

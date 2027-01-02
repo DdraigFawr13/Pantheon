@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.263"  # D-316 MF22.S17: a choice closes with the path its spell needs
+RULES_VERSION = "2026.12.264"  # D-325 MF23.S1: a skill grows only in its own ways
 SCHEMA_VERSION = 4

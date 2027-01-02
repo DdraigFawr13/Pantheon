@@ -979,6 +979,7 @@ class Session:
     def refresh_offer(self) -> bool:
         """Before a screen shows it, draw an open Talent offer again when an older draw made it (D-197), and
         make the one swap offer a fated character is owed (D-207) and one more Talent a Level brought (D-257).
+        A choice of how a skill grows that older rules made, and a trade they owe, are dealt here too (D-325).
         A character made before D-214 who has not begun starts by its rule. True when an offer was dealt: no
         turn has pushed it yet, and one that is lost is dealt again, with other cards once the pool has
         changed (D-261)."""
@@ -989,16 +990,16 @@ class Session:
         state = self.trim_start(tid, state)
         due = talents.stale(state) or talents.legend_swap_due(state)
         due = due or talent_growth.offer_due(state, self.rules.data)
+        due = due or (skill_growth.due(state, self.rules.data) and not state.old_growth)
         if not due or not state.created or state.retired or state.dead:
             return False
-        return self.make_offers(state).talent_offers != state.talent_offers
+        now = self.make_offers(state)
+        return (now.talent_offers, now.growth_offer) != (state.talent_offers, state.growth_offer)
 
     def deal_offer(self) -> None:
         """`refresh_offer`, and what keeps a new offer as it was dealt."""
         if self.refresh_offer():
-            self.console.print(
-                "A Talent offer was dealt. Run `scripts/saves.sh push` now, so it stays as it is."
-            )
+            self.console.print("An offer was dealt. Run `scripts/saves.sh push` now, so it stays as it is.")
 
     def ready_state(self, tid: str, state: GameState) -> GameState:
         """The state a turn begins from, once every offer owed is made; refused while a choice is open."""
@@ -1688,6 +1689,19 @@ class Session:
         self.mark_used(calls_file)
         words = scene_words(self.db.last_scene(pending.timeline))
         self.console.print(lengths.line(words, asked))
+        self.say_unwritten(before_turn, run.sim.state)
+
+    def say_unwritten(self, before: GameState, now: GameState) -> None:
+        """A skill learned this turn whose ways to grow aren't written yet: somebody has to (D-325)."""
+        data = self.world.data
+        if data is None:
+            return
+        new = [s for s in data.skills if s.id in now.skills and s.id not in before.skills]
+        if waiting := ", ".join(s.name for s in new if skill_growth.waits(now, data, s)):
+            self.console.print(
+                f"For whoever builds the game, not for the player: no ways to grow are written for {waiting} "
+                "yet (D-325). Tell the coordinator, once."
+            )
 
     def read_calls(self, path: Path) -> list[dict[str, Any]]:
         """The scribe step's calls from their file, in order."""

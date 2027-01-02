@@ -591,12 +591,11 @@ def test_eng07_a_ghost_scares_its_foe_on_a_later_turn_and_once(dice: Dice) -> No
 def test_eng07_arcane_rewrites_itself_at_each_full_rest(dice: Dice) -> None:
     skill = spell("rewrite_it")
     sim = awake(skill)
-    sim.state.skill_clean_uses[skill] = 5
+    sim.emit("growth_chosen", {"skill": skill, "way": "rewrite_it"})
+    sim.emit("way_asks", {"skill": skill, "ask": "rewrite"})
     skill_growth.offer(sim)
-    assert sim.state.growth_offer is not None and "rewrite_it" in sim.state.growth_offer.options
-    skill_growth.choose(sim, "rewrite_it")
     asked = sim.state.growth_offer
-    assert asked is not None and asked.ask == "rewrite" and "half" in asked.options  # At once.
+    assert asked is not None and asked.ask == "rewrite" and "half" in asked.options
     assert not {*OWN, *(o for o in asked.options if o not in skill_options(asked.options))} & set(
         asked.options
     )
@@ -749,8 +748,8 @@ def test_eng07_a_way_does_nothing_when_its_skill_fails(dice: Dice) -> None:
     [
         ({"cinder_shot": "sideways"}, "takes: front, behind"),
         ({"cinder_shot": "front behind"}, "takes one of"),
-        ({"rime_dart": "front"}, "grown its affinity's own way"),
-        ({"nothing": "front"}, "grown its affinity's own way"),
+        ({"rime_dart": "front"}, "has grown a way that takes words"),
+        ({"nothing": "front"}, "has grown a way that takes words"),
         ({"cinder_shot": ""}, "takes"),
     ],
 )
@@ -768,61 +767,12 @@ def test_eng07_a_word_goes_with_the_move_that_uses_its_skill(dice: Dice) -> None
 # The offer --------------------------------------------------------------------------------------------------
 
 
-def offered(
-    skill: str, uses: int = 5, *had: str, values: dict[str, int] | None = None, seed: int = 1
-) -> list[str]:
-    sim = awake(skill, *([] if skill == "cinder_shot" else ["cinder_shot"]))  # One to tie it to.
-    sim.rng = type(sim.rng).from_seed(seed)
-    for name, value in (values or {}).items():
-        sim.state.affinities[name], sim.state.affinity_values[name] = 1, value
-    sim.state.skill_clean_uses[skill] = uses
-    if had:
-        sim.state.skill_growth[skill] = GrownSkill(ways=list(had))
-    skill_growth.offer(sim)
-    return sim.state.growth_offer.options if sim.state.growth_offer is not None else []
-
-
-@pytest.mark.parametrize("way", list(OWN))
-def test_eng07_the_first_growth_offers_the_affinitys_own_way_until_it_is_had(way: str) -> None:
-    found = offered(spell(way))
-    assert len({o.partition(":")[0] for o in found}) == 3
-    assert [o for o in found if o.partition(":")[0] in OWN and o.partition(":")[0] == way]
-    assert not {o.partition(":")[0] for o in found} & (set(OWN) - {way})
-    again = offered(spell(way), 15, "half")
-    assert way in {o.partition(":")[0] for o in again}
-    assert not {o.partition(":")[0] for o in offered(spell(way), 15, way)} & set(OWN)
-
-
-def test_eng07_a_joined_skill_gets_the_way_of_the_stronger_affinity() -> None:
-    skill = next(
-        s
-        for s in DATA.skills_on(True)
-        if len(s.affinities) == 2 and s.pool and s.form == "bolt" and not s.needs
-    )
-    one, two = (next(w.id for w in OWN.values() if w.affinity == a) for a in skill.affinities)
-    strong = {skill.affinities[0]: 60, skill.affinities[1]: 40}
-
-    def own_of(**more: Any) -> set[str]:
-        return {o.partition(":")[0] for o in offered(skill.id, **more)} & set(OWN)
-
-    assert own_of(values=strong) == {one}
-    assert own_of(values=dict(zip(strong, (40, 60), strict=True))) == {two}
-    even = {next(iter(own_of(values=dict.fromkeys(strong, 50), seed=n))) for n in range(1, 12)}
-    assert even == {one, two}
-
-
-def test_eng07_a_tie_is_offered_with_each_skill_it_can_be_tied_to() -> None:
-    skill = spell("tie_two_skills")
-    sim = awake(skill, "cinder_shot")
-    sim.state.skill_clean_uses[skill] = 5
-    skill_growth.offer(sim)
-    assert sim.state.growth_offer is not None
-    assert "tie_two_skills:cinder_shot" in sim.state.growth_offer.options
-    for found in options(sim.state, DATA):
-        check_text(found["about"], sim.state)
-    skill_growth.choose(sim, "tie_two_skills:cinder_shot")
-    assert sim.state.skill_growth[skill].tied == "cinder_shot"
-    assert replay(sim.events, GameState()).skill_growth == sim.state.skill_growth
+def test_eng07_no_growth_offers_an_affinitys_way_any_more() -> None:
+    """Over all of the canon (D-325). Who has one keeps it, or trades it once the skill has its own."""
+    state = awake().state
+    for skill in DATA.skills_on(True):
+        state.affinities = dict.fromkeys(skill.affinities, 1)
+        assert not {w.id for w in skill_growth.fitting(state, DATA, skill)} & set(OWN), skill.id
 
 
 def test_eng07_none_of_them_is_there_on_the_class_rules() -> None:

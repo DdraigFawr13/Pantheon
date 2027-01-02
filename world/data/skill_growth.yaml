@@ -9,9 +9,11 @@ ways: 3
 least: 2
 name_after: 2  # Growths, before the player may give the skill a name.
 technique_after: 2  # Growths, before a skill of `techniques` gets its trick, from Tier `last_from_tier` on (D-268).
-own_way_at: 1  # The growth from which its affinity's own way takes the third place, until it has that way.
-# Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card, and
-# `percent` is what the build tunes. `by_form` has the text for a skill of that form where it differs, and `told`
+# A skill is offered only the rows with its own `skill`, at the end of the list, and waits while it has none
+# (D-325, docs/specs/true-growth.md). The shared ways and the affinities' ways before them are offered no more: they
+# work for a skill that has one, and Rewrite It still gives the shared ones to a skill with no rows of its own.
+# Each way: `fits` says for which skills (engine/skill_growth.py, `FITS`), `did` ends "You ..." on the card and
+# counts the deed `deed` names, or the one with the way's id, and `percent` is what the build tunes. `by_form` has the text for a skill of that form where it differs, and `told`
 # marks a way that works by itself outside fights too, so the narrator is given its text. A way with an `affinity`
 # is for skills of that affinity alone. The order settles ties.
 rows:
@@ -362,6 +364,8 @@ rows:
     fits: [fights]
     text: "A foe that blocks feeds the blade. If the foe you hit with Mana Blade is blocking, it loses {more} % more HP, and you get up to {mana} more mana back."
     outside: "Cut a magic wall with Mana Blade, and it has a gap you can step through for one minute."
+    did: "used it while a foe was blocking"
+    deed: blocking_near
     params: {more: 15, mana: 8}
   - id: edge_through
     name: Piercing Edge
@@ -369,12 +373,16 @@ rows:
     fits: [fights]
     text: "The weapon attacks you make with the edge that Mana Blade leaves get through a block too."
     outside: "Mana Blade can pass through one plain thing, such as a door or a shield, without a mark, and cut what is right behind it."
+    did: "used it more than once in a fight"
+    deed: again
   - id: thirsty_edge
     name: Thirsty Edge
     skill: mana_blade
     fits: [fights]
     text: "The edge that Mana Blade leaves lasts for {attacks} more weapon attack. Each weapon attack you make with it gives you up to {mana} mana back if it hits."
     outside: "While you hold Mana Blade against a magic thing, such as a lock or a lamp, that thing doesn't work."
+    did: "used it with less than half your mana left"
+    deed: half
     params: {attacks: 1, mana: 4}
   - id: drain_strength
     name: Drain Strength
@@ -382,6 +390,8 @@ rows:
     fits: [fights]
     text: "Mana Blade takes strength from the foe along with the mana. If you hit, that foe's attack next turn does {less} % less damage."
     outside: "Touch a person with the flat side of Mana Blade, and they are tired for an hour. It doesn't hurt them."
+    did: "used it while a foe was about to make a heavy attack"
+    deed: heavy_near
     params: {less: 30}
   - id: overflow
     name: Full Blade
@@ -389,6 +399,8 @@ rows:
     fits: [fights]
     text: "If you hit with Mana Blade and your mana is full after that, the mana you have no room for goes into your weapon. Your next weapon attack in this fight does {more} % more damage. If that attack misses, the bonus is gone."
     outside: "If your mana is full, you can make the blade shine as bright as a torch for an hour."
+    did: "used it with almost all your mana left"
+    deed: full_pool
     params: {more: 30}
   # Conjure Weapon makes the weapon the moment needs, and another one right after it (D-319).
   - id: let_it_fly
@@ -397,6 +409,8 @@ rows:
     fits: [fights]
     text: "When you make a new weapon and hit with it, the one you made before it in this fight flies at another foe. That foe loses {percent} % of a plain attack's damage."
     outside: "You can throw a weapon you made as far as you can see, and it hits what you aimed at if nothing is in the way. Then it is gone."
+    did: "used it with two or more foes standing"
+    deed: split
     params: {percent: 35}
   - id: same_again
     name: Same Again
@@ -404,18 +418,24 @@ rows:
     fits: [fights]
     text: "You may choose the weapon you used last, as often as you like."
     outside: "You can also make a second one just like it for somebody beside you. It lasts for one hour."
+    did: "used it more than once in a fight"
+    deed: again
   - id: one_more_swing
     name: One More Swing
     skill: conjure_weapon
     fits: [fights]
     text: "If your next attack uses no skill, it does once more what the axe, the hammer, the spear or the thin sword does. Any other attack loses this."
     outside: "A weapon you made also works as the tool it looks like, for as long as you hold it: the axe fells a tree, the hammer drives a post."
+    did: "brought foes to 0 HP with it"
+    deed: carry
   - id: break_on_them
     name: Break on Them
     skill: conjure_weapon
     fits: [fights]
     text: "If you miss with the weapon you make, it breaks on the foe. The foe still loses {percent} % of a plain attack's damage, and the weapon is gone."
     outside: "You can make a weapon you made burst with a loud crack, whenever you like and as far as you can see."
+    did: "used it while a foe was about to make a heavy attack"
+    deed: heavy_near
     params: {percent: 10}
   - id: made_to_last
     name: Made to Last
@@ -423,7 +443,154 @@ rows:
     fits: [fights]
     text: "What you make stays when you sleep or fall unconscious. While you hold a weapon you made, your attacks without a skill do {more} % more damage."
     outside: "You can give a weapon you made to somebody else, and it lasts for a week."
+    did: "used it outside a fight"
+    deed: outside
     params: {more: 20}
+  # Feeding Vine puts a vine on a foe, and the vine feeds you (MF23.S1).
+  - id: ripe_vine
+    name: Ripe Vine
+    skill: feeding_vine
+    fits: [fights]
+    text: "When the foe with your vine falls, the vine leaves you a fruit. Eating it takes no turn and heals {heal} % of your HP. You can hold {most}, and keep them until your next full rest."
+    outside: "Plant the vine on a tree or a bush, and by the next morning it has a fruit for you, in winter too. It is a meal for one person."
+    did: "brought foes to 0 HP with it"
+    deed: carry
+    params: {heal: 5, most: 2}
+    says:
+      "eat": "eat one"
+  - id: sleeping_vine
+    name: Sleeping Vine
+    skill: feeding_vine
+    fits: [fights]
+    text: "Before a fight, you may plant the vine on somebody who doesn't notice. It sleeps until your next full rest at most. If a fight with them starts before that, it wakes at full strength. It lets go at the end of the first turn, unless Feeding Vine hits in that turn."
+    outside: "While the vine sleeps on somebody, you feel which way they went, and about how far."
+    did: "used it while hidden, or just before a fight began"
+    deed: unseen
+  - id: feed_a_friend
+    name: Feed a Friend
+    skill: feeding_vine
+    fits: [fights]
+    text: "With any move, you may let the vine feed your companion this turn instead of you. They get 1 [[companion_hits|hit]] back. This works once in a fight."
+    outside: "The vine can feed somebody else for a night. What it drinks keeps them fed and warm."
+    did: "used it with your companion beside you"
+    deed: two
+    says:
+      "companion": "the vine feeds the companion this turn, once in a fight"
+  - id: tug_the_vine
+    name: Tug the Vine
+    skill: feeding_vine
+    fits: [fights]
+    text: "When the vine is at full strength, you may tug it with any move, and its foe stumbles. This turn, that foe's attack does {less} % less damage, and a block doesn't help it. Then the vine has to get strong again."
+    outside: "The vine is a rope too. It holds your weight, and lets go when you say so."
+    did: "used it while a foe was about to make a heavy attack"
+    deed: heavy_near
+    params: {less: 50}
+    says:
+      "tug": "tug the vine: its foe stumbles this turn"
+  - id: pick_your_meal
+    name: Pick Your Meal
+    skill: feeding_vine
+    fits: [fights]
+    text: "With any move, you may have the vine feed you mana this turn instead of HP: up to {mana} mana."
+    outside: "You taste what the vine drinks. So you know if a plant, an animal or a well is sick or poisoned."
+    did: "used it with less than half your mana left"
+    deed: half
+    params: {mana: 4}
+    says:
+      "mana": "the vine feeds mana instead of HP this turn"
+  # Hearthward leaves a warmth that waits in you, grows, and heals you once you are hurt (MF23.S1).
+  - id: pass_it_on
+    name: Pass It On
+    skill: hearthward
+    fits: [fights]
+    text: "With any move, you may give the warmth that waits in you to somebody else. Your companion gets 1 [[companion_hits|hit]] back, once in a fight. Or a foe feels it, and talking that foe into giving up gets {chances}."
+    outside: "You can give the warmth to somebody by holding their hand. It lasts them through one cold night."
+    did: "used it with your companion beside you"
+    deed: two
+    params: {chances: 10}
+    says:
+      "companion": "the warmth goes to the companion, once in a fight"
+      "foe": "the warmth goes to a foe, who is then easier to talk into giving up"
+  - id: let_it_wait
+    name: Let It Wait
+    skill: hearthward
+    fits: [fights]
+    text: "With any move, you may tell the warmth to wait. Then it doesn't heal you this turn, even if attacks hurt you, and goes on growing. Once it has waited like this, it can grow until it heals {most} % of your HP."
+    outside: "The warmth can wait in you for a whole week, and it comes when you call it."
+    did: "used it while you weren't hurt"
+    deed: unhurt
+    params: {most: 34}
+    says:
+      "wait": "the warmth doesn't heal this turn, and goes on growing"
+  - id: take_it_with_you
+    name: Take It with You
+    skill: hearthward
+    fits: [fights]
+    text: "If you win a fight while the warmth still waits in you, it stays. Your next fight starts with it, as warm as it was. It is gone after your next full rest."
+    outside: "You can leave the warmth in a thing you can carry, such as a stone or a blanket. It stays warm until your next full rest."
+    did: "used it outside a fight"
+    deed: outside
+  - id: tend_the_warmth
+    name: Tend the Warmth
+    skill: hearthward
+    fits: [fights]
+    text: "Each turn you block while the warmth waits in you, it grows as if it had waited {turns} more turns."
+    outside: "Sit still with the warmth for an hour, and it fills the room or the tent, for everyone in it, until morning."
+    did: "used it on the turn after a block"
+    deed: after_block
+    params: {turns: 2}
+  - id: take_the_worst
+    name: Take the Worst
+    skill: hearthward
+    fits: [fights]
+    text: "With any move, you may use up the warmth that waits in you as a shield. Then it doesn't heal you, but this turn all attacks on you do {less} % less damage."
+    outside: "For a minute, you can hold something burning hot or freezing cold in your bare hands, and it doesn't hurt you."
+    did: "stopped heavy attacks with it"
+    deed: strike_back
+    params: {less: 40}
+    says:
+      "shield": "the warmth is used up, and attacks do less damage this turn"
+  # Grow Food makes a meal where there was none. It works only outside fights, so the narrator tells these (MF23.S1).
+  - id: bush_that_stays
+    name: Bush That Stays
+    skill: set_a_table
+    fits: [fights]
+    text: ""
+    outside: "You may grow the food on a small bush that stays for a month. Each morning it has a meal for one person who comes by."
+    did: "used it on a place"
+    deed: bigger
+  - id: taste_of_home
+    name: Taste of Home
+    skill: set_a_table
+    fits: [fights]
+    text: ""
+    outside: "You may grow the dish that one person misses most, even if you can't name it. They tell you a memory that goes with it."
+    did: "used it for somebody you know"
+    deed: person
+  - id: bitter_to_foes
+    name: Bitter to Foes
+    skill: set_a_table
+    fits: [fights]
+    text: ""
+    outside: "The food tastes bitter to anyone at the table who means to harm you. You can see it in their face."
+    did: "used it more than once in the same place on one day"
+    deed: all_day
+  - id: seeds_to_go
+    name: Seeds to Go
+    skill: set_a_table
+    fits: [fights]
+    text: ""
+    outside: "You may keep the meal as a handful of seeds and give them away. Within a month, whoever drops them on the ground has a meal for one, even where you can't go."
+    did: "used it to get through hunger or hard weather"
+    deed: endure
+  - id: open_table
+    name: Open Table
+    skill: set_a_table
+    fits: [fights]
+    text: ""
+    outside: "There is enough for everyone who sits down to eat with you, up to thirty people. While they eat, none of them starts a fight."
+    did: "used it with your companion beside you"
+    deed: two
 # One more trick for a skill that has grown `technique_after` times for good, by itself (D-268, D-270).
 techniques:
   - skill: arcane_bolt

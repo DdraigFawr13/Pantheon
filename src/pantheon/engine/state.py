@@ -913,6 +913,7 @@ class GrownSkill(BaseModel):
     trades: int = 0  # Insight levels from before D-258 that may still be traded for a way, once each.
     tied: str | None = None  # The skill that Tie Two Skills ties it to (MF18.S7e).
     rewritten: str | None = None  # The shared way Rewrite It gives it now, as an offer names it.
+    kept: list[str] = Field(default_factory=list)  # Old ways kept when a trade was open (D-325).
 
     @property
     def now(self) -> list[str]:
@@ -930,6 +931,7 @@ class GrowthOffer(BaseModel):
     did: dict[str, int] = Field(default_factory=dict)  # The deeds that put a way on offer, and how often.
     trade: bool = False  # It is for a level of Insight that may also stay as it is.
     ask: str = ""  # No growth, but what a way it has asks: `rewrite` or `forget` (MF18.S7e).
+    old: str = ""  # The shared or affinity way that may be traded for one of the skill's own (D-325).
 
 
 class WayUse(BaseModel):
@@ -2203,9 +2205,13 @@ def _grow(state: GameState, payload: dict[str, Any]) -> None:
     skill, way = payload["skill"], payload["way"]
     grown = state.skill_growth.setdefault(skill, GrownSkill())
     state.growth_offer = None
+    if old := payload.get("old"):
+        _trade_way(state, skill, old, way)
+        return
     if payload.get("trade"):
         grown.trades -= 1
-        if way == STRONGER:  # Kept.
+        if way == STRONGER:  # Kept, and not asked about again (D-325).
+            grown.kept += [STRONGER] if payload.get("kept") else []
             return
         grown.ways[grown.ways.index(STRONGER)] = way
         state.insight[skill] -= 1
@@ -2217,6 +2223,28 @@ def _grow(state: GameState, payload: dict[str, Any]) -> None:
             state.insight[skill] = state.insight.get(skill, 0) + 1
     grown.mix = payload.get("affinity", grown.mix)
     grown.tied = payload.get("tied", grown.tied)
+
+
+def _trade_way(state: GameState, skill: str, old: str, way: str) -> None:
+    """A way from before D-325 stays for good, or one of the skill's own takes its place, and all that it held
+    is gone."""
+    grown = state.skill_growth[skill]
+    if way == old:
+        grown.kept.append(old)
+        return
+    grown.ways[grown.ways.index(old)] = way
+    state.skill_notes.pop(f"{skill}__{old}", None)
+    if old == STRONGER:
+        state.insight[skill] -= 1
+        if not state.insight[skill]:
+            del state.insight[skill]
+    elif old == "mix":
+        grown.mix = None
+    elif old == "tie_two_skills":
+        grown.tied = None
+    elif old == "rewrite_it":
+        grown.rewritten = None
+    state.way_asks = [a for a in state.way_asks if a["skill"] != skill]
 
 
 def _fight_deeds(state: GameState, fight: Fight) -> None:
@@ -2559,6 +2587,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.skill_growth[skill] = GrownSkill(ways=[STRONGER] * levels, trades=levels)
         case "growth_offered":
             state.growth_offer = GrowthOffer(**payload)
+        case "growth_withdrawn":  # Made by older rules, and made again by those of today (D-325).
+            state.growth_offer = None
         case "growth_chosen":
             _grow(state, payload)
         case "way_asks":  # An affinity's own way has a question for the player (MF18.S7e).

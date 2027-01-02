@@ -27,6 +27,9 @@ def title(state: GameState, data: GameData) -> str:
     name = _named(state, data, offered.skill)
     if offered.trade:
         return f"{name}: keep Stronger, or trade it once for another way to grow"
+    if offered.old:
+        old = skill_growth.way_name(data, offered.old)
+        return f"{name}: keep {old}, or trade it once for a way of its own"
     if offered.ask == REWRITE:
         return f"{name}: choose its way until your next full rest"
     if offered.ask == FORGET:
@@ -56,6 +59,10 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
     if offered.trade:
         stays = "The skill stays as it is. This step of Stronger can't be traded later."
         found.append({"id": KEEP, "name": "Keep Stronger", "detail": "", "about": card(stays)})
+    if offered.old:
+        was = skill_growth.way_name(data, offered.old)
+        stays = f"The skill keeps {was} for good. It can't be traded later."
+        found.append({"id": KEEP, "name": f"Keep {was}", "detail": "", "about": card(stays)})
     if offered.ask:
         now = skill_growth.grown(state, offered.skill).rewritten
         if now is None:
@@ -110,10 +117,9 @@ def grown_lines(state: GameState, data: GameData, skill_id: str) -> list[str]:
         for w in has
         if w != STRONGER
     ]
-    if (found := ways.rule_of(state, data, skill_id)) is not None and (
-        kept := found[0].lasts(state, found[1])
-    ):
-        said.append(f"{found[1].name}: {kept}.")
+    for rule, row, _ in ways.rules_of(state, data, skill_id):
+        if kept := rule.lasts(state, row):
+            said.append(f"{row.name}: {kept}.")
     if steps:
         times = "" if steps == 1 else f", {steps} times"
         said.append(f"Stronger{times}: the numbers on this card count it already.")
@@ -128,10 +134,13 @@ def grows_fact(state: GameState, data: GameData, skill_id: str) -> list[tuple[st
     done, wanted = found
     if state.growth_offer is not None and state.growth_offer.skill == skill_id:
         return [("[[growth|Growth]]", "You can choose now how it grows.")]
-    return [("[[growth|Growth]]", _until(max(0, wanted - done)))]
+    return [("[[growth|Growth]]", _until(max(0, wanted - done), skill_growth.waits(state, data, skill)))]
 
 
-def _until(left: int) -> str:
+def _until(left: int, waits: bool) -> str:
+    """`waits`: its ways to grow are not written yet (D-325)."""
+    if not left and waits:
+        return "It is ready to grow. Its own ways to grow are still being written, so the choice comes later."
     if not left:
         return "It is ready to grow. You choose how once no fight is on."
     return f"It grows after {count(left, 'more successful use')}."
@@ -148,7 +157,7 @@ def nearest(state: GameState, data: GameData, most: int = 3) -> list[dict[str, s
             found.append((-1, skill.name, title(state, data)))
         elif progress := skill_growth.progress(state, data, skill):
             left = max(0, progress[1] - progress[0])
-            found.append((left, skill.name, _until(left)))
+            found.append((left, skill.name, _until(left, skill_growth.waits(state, data, skill))))
     return [{"name": name, "next": line} for _, name, line in sorted(found)[:most]]
 
 

@@ -1387,6 +1387,9 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]Insight:[/bold] {skill(p['skill'])} reached insight {p['level']}")
             case "growth_told":
                 lines.append(f"[bold]Skills grow:[/bold] {escape(p['text'])}")
+            case "growth_offered" if data is not None and p.get("old"):
+                old = skill_growth.way_name(data, p["old"])
+                lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade {old} for a way of its own")
             case "growth_offered" if p.get("trade"):
                 lines.append(f"[bold]Growth:[/bold] {skill(p['skill'])} may trade Stronger for another way")
             case "growth_offered" if p.get("ask") == skill_growth.FORGET:

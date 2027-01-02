@@ -543,14 +543,14 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 
 Approved 2027-01-02 (round `questions-true-growth-1`, D-325, `docs/specs/true-growth.md`). Each slice is a fresh session.
 
-- S1 a skill grows only in its own ways, a growth whose ways aren't written waits, and nobody forgets one; the ways of Feeding Vine, Hearthward and Grow Food.
+- S1 a skill grows only in its own ways, a growth whose ways aren't written waits, and nobody forgets one; the ways of Feeding Vine, Hearthward and Grow Food. **Built 2027-01-02** (D-325 "S1 as built").
 - S2 the ways of Swear an Oath, Tie Together, Mana Shield and Held Edge.
 - S3 and S4 the ten skills of the other games, each game when it is played again.
 - S5 the design of Level 10 evolutions for characters with affinities, growing out of the skills they use most; docs only, with a form of its own, before `Stair` reaches Level 10. **Done 2027-01-02**, approved on round `questions-evolutions-1` (D-327, `docs/specs/evolutions.md`).
 - S6 their build. The 76 class evolutions are redone when a character with a class gets close to Level 10.
 - After S2, a small build when a character learns new skills: five ways each.
 
-**Waits on:** S2 on S1; S3 and S4 on those games being played again; S6 on S5's form. S5 waits on nothing.
+**Waits on:** S3 and S4 on those games being played again; S2 and S6 wait on nothing.
 
 ## Next playtests
 
