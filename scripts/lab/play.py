@@ -7,21 +7,16 @@ Here is what it can do in a turn and how a fight is judged. `plan.py` finds how 
 
 from __future__ import annotations
 
-import ast
-import random
-import re
 from collections.abc import Sequence
-from typing import Any
 
 import balance_sim as bench
 
 from lab.hand import GUARDS, skill_of
-from pantheon.engine import answers, own
+from pantheon.engine.forecast import Move
+from pantheon.engine.forecast import play as play  # The game's own forecast plays by it too.
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation
-from pantheon.engine.tools import apply_tool
 
-Move = dict[str, Any]
 MOVE_OF = {"bolt": "attack", "strike": "attack", **dict.fromkeys(GUARDS, "guard"), "move": "flee",
            "mend": "cast", "bind": "cast", "sense": "cast"}  # fmt: skip
 PLAIN_ATTACK, PLAIN_GUARD = "a plain attack", "a plain guard"
@@ -32,8 +27,6 @@ FIGHTS: dict[str, tuple[str, ...]] = {
     "1 elite": ("elite",),
     "2 elites": ("elite",) * 2,
 }
-MOST_CHOICES = 4
-_LISTED = re.compile(r"one of (\[.*?\])")
 
 
 def targets(state: GameState) -> list[str]:
@@ -53,32 +46,6 @@ def moves_for(sim: Simulation, stat: str, skill_id: str) -> list[Move]:
 def plain_moves(sim: Simulation, stat: str) -> list[tuple[str, Move]]:
     hits = [(PLAIN_ATTACK, {"move": "attack", "stat": stat, "target": t}) for t in targets(sim.state)]
     return [*hits, (PLAIN_GUARD, {"move": "guard", "stat": stat})]
-
-
-def play(sim: Simulation, move: Move, rnd: random.Random) -> tuple[bool, str]:
-    """Play one move, naming a foe or a choice where the engine asks for one. Whether it was accepted, and the
-    engine's words: the turn's summary or the refusal."""
-    result = apply_tool(sim, "fight_move", move)
-    if not result.accepted and "target" not in move and "target" in result.reason:
-        move = {**move, "target": targets(sim.state)[0]}
-        result = apply_tool(sim, "fight_move", move)
-    if not result.accepted and "choice" not in move and (listed := _LISTED.search(result.reason)):
-        options = list(ast.literal_eval(listed.group(1)))
-        for choice in rnd.sample(options, min(len(options), MOST_CHOICES)):
-            result = apply_tool(sim, "fight_move", {**move, "choice": choice})
-            if result.accepted:
-                break
-    if not result.accepted:
-        return False, result.reason
-    said = [str(result.data.get("summary", ""))]
-    while (held := answers.asked(sim.state)) is not None:
-        row = skill_of(sim.rules.data, held.skill)
-        choice = rnd.choice(list(own.asks(sim.state, sim.rules.data, row, held.target)))
-        answer = {"move": "attack", "stat": move["stat"], "skill": held.skill, "target": held.target}
-        result = apply_tool(sim, "fight_move", {**answer, "choice": choice})
-        assert result.accepted, result.reason
-        said.append(str(result.data.get("summary", "")))
-    return True, " ".join(said)
 
 
 def over(sim: Simulation) -> bool:

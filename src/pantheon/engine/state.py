@@ -1580,6 +1580,7 @@ class GameState(BaseModel):
     hooks: list[Hook] = Field(default_factory=list)
     rumours: list[str] = Field(default_factory=list)
     suggested: list[Action] = Field(default_factory=list)
+    dangers_told: dict[str, int] = Field(default_factory=dict)  # Losing fights, by day (D-323).
     odds_shown: list[int] = Field(default_factory=list)  # The `suggested` the scene gave odds for (D-188).
     odds_seen: dict[int, int] = Field(default_factory=dict)  # Their chances then, for the engine (D-240).
     mods_seen: dict[int, list[tuple[str, int]]] = Field(
@@ -3187,6 +3188,9 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if state.rift is not None and not state.rift.story and payload["result"] in WON:
                 state.rift.won = True
                 state.rift.won_day = state.day
+        case "danger_told":  # Only today's count, so the older ones go.
+            today = {k: d for k, d in state.dangers_told.items() if d == payload["day"]}
+            state.dangers_told = {**today, payload["key"]: payload["day"]}
         case "rift_entered":
             state.left_fight = None  # Each of these leaves the place of a fight left behind (MF16.S10c).
             state.spot = ""

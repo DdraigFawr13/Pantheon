@@ -459,6 +459,13 @@ FIGHT_SUGGEST = json.dumps(
 )
 
 
+# With 1 HP left the menu has a way out (D-323).
+WAY_OUT = FIGHT_SUGGEST.replace(
+    '{"label": "Shout for the ferryman"}',
+    '{"label": "Run for the ferry", "fight": {"move": "flee", "stat": "agility"}}',
+)
+
+
 def _start_a_fight(game: Game, tmp_path: Path) -> None:
     game.aftermath()
     assert game("begin", "I step out to meet whatever is growling")[0] == 0
@@ -1207,7 +1214,7 @@ def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_p
             break
         assert game("forget", "x")[0] != 0  # Nothing to stay up from.
         assert game.narrate("Wren braced.\n<<CHECK>>\nThe hound circled.")[0] == 0
-        assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
+        assert game("tool", "suggest_actions", WAY_OUT)[0] == 0
         assert game("commit")[0] == 0
     else:  # pragma: no cover
         pytest.fail("no blow landed")
@@ -1219,7 +1226,7 @@ def test_d207_session_forget_gives_a_skill_up_before_the_prose(game: Game, tmp_p
     assert check in out  # The same dice.
     assert game.narrate("Wren fell, and did not.\n<<CHECK>>\nSomething was gone.")[0] == 0
     assert game("forget", options[0])[0] != 0  # Never after the prose.
-    assert game("tool", "suggest_actions", FIGHT_SUGGEST)[0] == 0
+    assert game("tool", "suggest_actions", WAY_OUT)[0] == 0
     code, out = game("commit")
     assert code == 0 and "A Skill for a Life:" in out, out
     state, _ = game.state()

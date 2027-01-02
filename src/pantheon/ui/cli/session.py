@@ -21,7 +21,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from rich.console import Console
 from rich.markup import escape
@@ -40,6 +40,7 @@ from pantheon.engine import (
     casting,
     changes,
     companion,
+    danger,
     day_away,
     equipment,
     fight_tricks,
@@ -231,6 +232,7 @@ from pantheon.ui.cli import (
     blows,
     branch_cards,
     compass,
+    danger_cards,
     foe_lines,
     glossary,
     growth_cards,
@@ -317,6 +319,16 @@ from pantheon.world.schemas import GameData
 PLAYING = ".playing"
 # What a change of the rules says once to a game from before it.
 RULE_NEWS = frozenset({"prices_changed", "bars_changed", "deeds_told", "growth_told"})
+DARED = (  # After the go on a fight they would probably lose (D-323).
+    "The player knows what they are walking into and goes ahead. Take the step that stopped again as it was, "
+    "if this says nothing else. Let the scene show the danger in what can be seen and heard, and leave the "
+    "chance to the card."
+)
+STAYED_OUT = "the player was told of this danger and chose to stay out of that fight"
+STAYS_OUT = (
+    "The player was told how dangerous it is and stays out. Tell what the roll did, and end the scene before "
+    "that fight or that floor; the calls that lead there are refused this turn."
+)
 LOOK_FIRST = (  # Before the prose, near a rift (D-260).
     "If this scene goes into the rift, down to its next floor or into a fight with its foes, see them first: "
     "write only the calls that lead there to data/calls.json and run `session look data/calls.json`. It "
@@ -344,6 +356,7 @@ SCREEN_STEPS = frozenset(
         "forget",
         "swear-off",
         "talent",
+        "look",
         "finish",
         "commit",
         "abandon",
@@ -479,6 +492,11 @@ class Pending:
     unreached: list[str] = field(default_factory=list)  # Of those, what a rolled turn may leave out (D-315).
     day_asked: bool = False  # `finish` has stopped once over a day of rest (D-321).
     says: dict[str, str] = field(default_factory=dict)  # The page's words for the unique Talent (D-261).
+    facing: dict[str, Any] | None = None  # A fight they'd probably lose, told and not entered yet (D-323).
+    facing_call: dict[str, Any] | None = None  # The referee's call that starts it: `go` runs it.
+    dared: list[dict[str, Any]] = field(default_factory=list)  # Such fights the player went on into.
+    stays_out: list[str] = field(default_factory=list)  # And those they backed off from, by key.
+    weighed: dict[str, int] = field(default_factory=dict)  # The chances found this turn.
     trial_out: str = ""  # "leave" or "yield": no turn, only a card that waits for the player's go (D-233).
 
     @property
@@ -486,6 +504,7 @@ class Pending:
         """A preview, a breaking choice's price or a Trial's odds wait for the player's `go`."""
         return (
             self.preview is not None
+            or self.facing is not None
             or (self.breaks is not None and not self.break_go)
             or (self.trial and not self.trial_go)
             or bool(self.trial_out)
@@ -817,6 +836,7 @@ class Session:
                 allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         results = []
         for call in pending.calls:
+            self.tell_dared(pending, sim, call["name"])
             result = apply_tool(sim, call["name"], call["args"])
             results.append(result)
             if result.accepted:
@@ -827,6 +847,13 @@ class Session:
                     summaries += [result.data["summary"]] if "summary" in result.data else []
                     allowed |= self._replay_reroll(pending, sim, outcomes, summaries)
         return Replay(sim, results, allowed, outcomes, summaries, fighting, downed, owed, could_forget, moves)
+
+    @staticmethod
+    def tell_dared(pending: Pending, sim: Simulation, name: str) -> None:
+        """Record the dangers the player went on into, just before the call that leads there (D-323)."""
+        for row in pending.dared if name in danger.LEADS else ():
+            if not danger.was_told(sim.state, row["key"]):
+                danger.told(sim, danger.of_payload(row["danger"]), **row["more"])
 
     def told(self, state: GameState) -> list[str]:
         """The scenes the player has read: what a trick may quote (D-254)."""
@@ -1317,10 +1344,12 @@ class Session:
                     out(escape(told))
         if pending.waiting:
             self.show_preview(pending)
-            go = "goes ahead" if pending.preview is None else "rolls it"
+            go = "goes ahead" if pending.preview is None or pending.facing is not None else "rolls it"
             out(f"Step: show the player the preview and wait. `session go` {go}; `abandon` backs off.")
             return
         names = self.offered(pending, run)
+        if pending.stays_out and pending.narration is None:
+            out(STAYS_OUT)
         if run.sim.trial_opens:
             out(escape(trial_opening(run.sim)))
             out("Step: `session tool set_trial --file data/tool.json`, then the prose.")
@@ -1469,7 +1498,13 @@ class Session:
             self.next_step(pending, run)
             return
         before = len(run.sim.events)
-        result = apply_tool(run.sim, name, args)
+        faced = self.faces(pending, run, name, args)
+        if faced is not None and not isinstance(faced, str):
+            pending.facing, pending.facing_call = faced.payload(), {"name": name, "args": args}
+            self.save_pending(pending)
+            self.next_step(pending, run)
+            return
+        result = ToolResult(name, False, reason=faced) if faced else apply_tool(run.sim, name, args)
         if not result.accepted:
             note = self.reject(pending, name, result.reason, args)  # NAR-06: nothing kept, retries counted.
             self.console.print(f"[yellow]{escape(note)}[/yellow]")
@@ -1621,7 +1656,11 @@ class Session:
             if name not in names:
                 refused.append((name, f"not available now. Tools now: {', '.join(names) or 'none'}", None))
                 continue
-            result = apply_tool(run.sim, name, args)
+            faced = self.faces(pending, run, name, args)
+            if faced is not None and not isinstance(faced, str) and not refused:
+                self.stop_before(faced, pending.weighed, "finish")
+            kept_out = faced if isinstance(faced, str) else ""
+            result = ToolResult(name, False, reason=kept_out) if kept_out else apply_tool(run.sim, name, args)
             if result.accepted:
                 pending.calls.append({"name": name, "args": args})
             else:
@@ -1678,6 +1717,11 @@ class Session:
             names = self.offered(pending, run, scribe=True)
             if call["name"] not in names:
                 raise SessionError(f"{call['name']} is not available now. Tools now: {', '.join(names)}.")
+            faced = self.faces(pending, run, call["name"], call["args"])
+            if isinstance(faced, danger.Danger):
+                self.stop_before(faced, pending.weighed, "look")
+            if faced:
+                raise SessionError(f"{call['name']}: {faced}. Nothing was recorded or counted.")
             result = apply_tool(run.sim, call["name"], call["args"])
             if not result.accepted:
                 raise SessionError(
@@ -1689,6 +1733,38 @@ class Session:
             return
         self.show_looks(pending, looks)
         self.console.print("Now the prose, then `session finish` with these calls among the others.")
+
+    def faces(
+        self, pending: Pending, run: Replay, name: str, args: dict[str, Any]
+    ) -> danger.Danger | str | None:
+        """The fight this call leads into, when the player would probably lose it and hasn't been told
+        (D-323), or why the call is refused: they were, and stayed out. Foes that come unasked leave them no
+        choice, so that is only noted for the Ledger."""
+        if name not in danger.LEADS or not isinstance(args, dict):
+            return None
+        self.tell_dared(pending, run.sim, name)
+        found = danger.ahead(run.sim, name, args, pending.weighed)
+        if found is None or any(row["key"] == found.key for row in pending.dared):
+            return None
+        if found.key in pending.stays_out:
+            return STAYED_OUT
+        if name == "start_fight" and args.get("sprung") is True:
+            pending.dared.append({"key": found.key, "danger": found.payload(), "more": {"sprung": True}})
+            self.tell_dared(pending, run.sim, name)
+            return None
+        return found
+
+    def stop_before(self, found: danger.Danger, weighed: dict[str, int], step: str) -> NoReturn:
+        """Show the player the danger and wait. Nothing of this step is kept."""
+        held = self.need_pending()
+        held.facing, held.weighed = found.payload(), weighed
+        self.save_pending(held)
+        self.show_preview(held)
+        raise SessionError(
+            "Nothing was committed, and no try was used. The player hears of this danger first: show the "
+            f"preview and wait. `session go` goes in, and then you run the same `session {step}` again; "
+            "`abandon` backs off."
+        )
 
     def show_looks(self, pending: Pending, looks: dict[str, str]) -> None:
         """Describe these, and note that this narrator has read them."""
@@ -1957,6 +2033,9 @@ class Session:
                 trial_go=pending.trial_go,
                 trial_fight=pending.trial_fight,
                 trial_out=pending.trial_out,
+                dared=pending.dared,
+                stays_out=[*pending.stays_out, *([pending.facing["key"]] if pending.facing else [])],
+                weighed=pending.weighed,
             )
             run = self.replay(kept)
         except SessionError:
@@ -2001,7 +2080,7 @@ class Session:
             self.console.print(
                 f"[red bold]{escape(breaking_price(self.world.data, pending.breaks))}[/red bold]"
             )
-        if (shown := self.trial_card(pending, state)) is not None:
+        if (shown := self.before_card(pending, state)) is not None:
             self.console.print(f"Preview: {escape(shown['text'])}")
             for line in map(unmarked, shown["about"]["does"] if "about" in shown else []):
                 self.console.print(f"  {escape(line)}")
@@ -2020,9 +2099,13 @@ class Session:
         if stakes:
             self.console.print(f"  At stake: {escape(stakes)}. Nothing has been rolled yet.")
 
-    def trial_card(self, pending: Pending, state: GameState) -> dict[str, Any] | None:
-        """The card that waits before a Trial opens, or before the player fights, leaves or yields one."""
+    def before_card(self, pending: Pending, state: GameState) -> dict[str, Any] | None:
+        """The card that waits before a Trial opens, or before the player fights, leaves or yields one, and
+        before a fight they would probably lose (D-323)."""
         assert self.world.data is not None
+        if pending.facing is not None:
+            found = danger.of_payload(pending.facing)
+            return danger_cards.card(state, found, rolled=self.rolled_turn() is not None)
         if pending.trial_out:
             return tier_cards.before_step(state, self.world.data, pending.trial_out)
         if pending.trial_fight:
@@ -2126,7 +2209,7 @@ class Session:
             return None
         state = self.preview_state(pending)
         assert self.world.data is not None
-        if (shown := self.trial_card(pending, state)) is not None:
+        if (shown := self.before_card(pending, state)) is not None:
             return {k: shown[k] for k in ("text", "stakes", "about") if k in shown}
         price = breaking_price(self.world.data, pending.breaks) if pending.breaks else ""
         if pending.preview is None:
@@ -2287,6 +2370,15 @@ class Session:
             raise SessionError("No preview is waiting. Start a turn with `session begin`.")
         if pending.trial_out:
             self.trial_way_out(pending.trial_out)
+            return
+        if pending.facing is not None:
+            row = {"key": pending.facing["key"], "danger": pending.facing, "more": {}}
+            pending.dared.append(row)
+            call, pending.facing, pending.facing_call = pending.facing_call, None, None
+            pending.calls += [call] if call is not None else []
+            self.save_pending(pending)
+            self.console.print(DARED)
+            self.next_step(pending, self.replay(pending))
             return
         pending.break_go, pending.trial_go = pending.breaks is not None, pending.trial
         check, pending.preview = pending.preview, None
@@ -3533,6 +3625,7 @@ class Session:
         brings = last_breath_brings(state, self.rules) if state.downed else ""
         return {
             "exchange": fight.exchange,
+            **({"way_out": words} if (words := danger_cards.way_out(state)) else {}),
             "last_breath": state.last_breath,
             **({"last_breath_says": brings} if brings else {}),
             "momentum": adds(fight.momentum) if fight.momentum else "",
