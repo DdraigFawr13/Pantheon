@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from pantheon.engine import effects, foe_hp, own_paths, prices
+from pantheon.engine import effects, foe_hp, own_paths, prices, techniques
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import Active, Spend, active, helped_at
 from pantheon.engine.magic import HELD, hit_conditions, hit_length
@@ -679,7 +679,11 @@ class HeldEdge(Mine):
         if act.kind != "attack" or not self._waits(sim.state, row):
             return []
         note(sim, row.id, None)
-        return ["The blade that waited goes with the attack, and is gone."]
+        words = ["The blade that waited goes with the attack, and is gone."]
+        recall = techniques.ready(sim.state, sim.rules.data, row.id)
+        if recall is not None and act.outcome is Outcome.FAILURE:
+            words.append(gain_mana(sim, prices.now(sim.state, recall.params["mana"]), recall.name))
+        return words
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         if self._waits(sim.state, row):

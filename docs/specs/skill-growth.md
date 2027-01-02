@@ -49,6 +49,11 @@ After 5 and after 15 successful uses a skill grows, and the player picks one of 
 | **Last All Day** | blocks and skills for outside fights | 313 | Used outside a fight, it can last until your next full rest. You can have one skill lasting this way at a time. | used it again while its first use still helped you |
 | **Stronger** | skills with a number that grows | 159 | Today's Insight: each number on its card that can grow goes up one step. | (fills a place when fewer than three others fit) |
 
+## Only from the third growth on (MF21.S7e, D-309)
+
+- **Three more ways:** Catch Your Breath, Last Reserve and Field Practice. Each makes the skill cheaper at one kind of moment, and only the best price counts. An offer at the third growth holds one of them: Catch Your Breath if the skill was used after a block, else Last Reserve if it was used at half price, else one drawn. Insight traded in and Rewrite It never give one.
+- **One more trick for five skills**, by itself, from Tier 2 on and after two growths for good: `techniques` in `world/data/skill_growth.yaml`. What Rewrite It lends doesn't count.
+
 ## The affinity's own ways
 
 The owner added this on the round (2026-12-27): "Some growth should be exclusive to the affinity the spell is from (where applicable)".

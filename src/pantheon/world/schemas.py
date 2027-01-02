@@ -200,6 +200,17 @@ class Way(_Strict):
     says: dict[str, str] = Field(default_factory=dict)  # The words of a choice it leaves, and what each does.
     told: bool = False  # It works by itself outside fights too, so the narrator reads its text.
     again: bool = False  # It may be taken more than once, and fills a place when too few others fit.
+    late: bool = False  # Only ever the last growth, from Tier `last_from_tier` on (D-269).
+
+
+class Technique(_Strict):
+    """One more trick that a skill gets by itself once it has grown often enough (D-268, D-270). What it does is
+    in the skill's own rule; `engine/techniques.py` says when."""
+
+    skill: str
+    name: str
+    text: str  # On the card: its `params` are filled in.
+    params: dict[str, int] = Field(default_factory=dict)
 
 
 class SkillGrowth(_Strict):
@@ -212,7 +223,9 @@ class SkillGrowth(_Strict):
     least: int = Field(ge=1)
     name_after: int = Field(ge=1)
     own_way_at: int = Field(ge=1)
+    technique_after: int = Field(default=2, ge=1)
     rows: tuple[Way, ...]
+    techniques: tuple[Technique, ...] = ()  # From Tier `last_from_tier` on, after `technique_after` growths.
 
     def way(self, way_id: str) -> Way:
         return next(w for w in self.rows if w.id == way_id)

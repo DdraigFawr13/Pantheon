@@ -1013,6 +1013,11 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
         problems += [f"skill growth {way.id}: unknown gap {g}" for g in sorted(gaps - known)]
         if way.affinity is not None and not way.outside:
             problems.append(f"skill growth {way.id}: an affinity's own way says what it does outside fights")
+    skills = [t.skill for t in data.skill_growth.techniques]
+    problems += [f"skill growth: {s} has two techniques" for s in sorted(set(skills)) if skills.count(s) > 1]
+    for t in data.skill_growth.techniques:  # One for a skill of an affinity that is not open yet waits with it.
+        gaps = {name for _, name, _, _ in Formatter().parse(t.text) if name is not None}
+        problems += [f"skill growth {t.name}: unknown gap {g}" for g in sorted(gaps - set(t.params))]
     owners = [w.affinity for w in rows if w.affinity is not None]
     problems += [f"skill growth: {a} has two ways" for a in sorted({a for a in owners if owners.count(a) > 1})]
     return problems

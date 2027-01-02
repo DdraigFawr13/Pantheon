@@ -155,6 +155,7 @@ from pantheon.engine.oaths import (
     raise_level,
 )
 from pantheon.engine.own import ways
+from pantheon.engine.own.conjuring import weapon_shapes
 from pantheon.engine.own.parts import Path
 from pantheon.engine.people_skill import SPECIALITY_BONUS
 from pantheon.engine.progression import (
@@ -1565,7 +1566,8 @@ class Cast(_Warned, _Paid):
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
         "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
-        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target."
+        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target (or "
+        "staff, once it has Walking Staff)."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -5257,7 +5259,7 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
     if args.weave:
         raise Rejected("a use with no roll takes no weave")
     if weapon_magic.makes(skill):
-        _field_shape(skill, args.target)
+        _field_shape(state, data, skill, args.target)
     elif weapon_magic.sharpens(skill) and not weapon_magic.armed(state):
         raise Rejected(f"{skill.name} needs a weapon in hand")
     if args.lasts:
@@ -5265,11 +5267,11 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
     return skill, *_outside_price(state, data, skill, args)
 
 
-def _field_shape(skill: Skill, target: str) -> str:
-    assert skill.weapon is not None
-    named = [s for s in skill.weapon.makes if re.search(rf"\b{s}\b", target.lower())]
+def _field_shape(state: GameState, data: GameData, skill: Skill, target: str) -> str:
+    shapes = weapon_shapes(state, data, skill)
+    named = [s for s in shapes if re.search(rf"\b{s}\b", target.lower())]
     if len(named) != 1:
-        raise Rejected(f"name one weapon in target: {', '.join(skill.weapon.makes)}")
+        raise Rejected(f"name one weapon in target: {', '.join(shapes)}")
     return named[0]
 
 
@@ -5279,7 +5281,7 @@ def _other(sim: Simulation, args: Cast) -> dict[str, Any]:
     skill, pool, cost = _other_terms(sim.state, sim.rules.data, args)
     _pay_outside(sim, skill, args, pool, cost, offers.OTHER)
     if weapon_magic.makes(skill):
-        weapon_magic.make(sim, skill, _field_shape(skill, args.target))
+        weapon_magic.make(sim, skill, _field_shape(sim.state, sim.rules.data, skill, args.target))
     elif weapon_magic.sharpens(skill):
         weapon_magic.sharpen(sim, skill)
     limits.use(sim, skill, None)
@@ -5322,7 +5324,7 @@ def _pair(state: GameState, data: GameData, args: Cast) -> tuple[Held, Cast, Cas
             terms = _use_terms if purpose == USE else _other_terms
             row, pool, cost = terms(state, data, spell)
             if purpose == offers.OTHER and weapon_magic.makes(row):  # The second finds a weapon in hand.
-                state = state.model_copy(update={"conjured": _field_shape(row, spell.target)})
+                state = state.model_copy(update={"conjured": _field_shape(state, data, row, spell.target)})
         else:
             request, row, _ = _cast_terms(state, data, spell)
             level = list(Difficulty).index(Difficulty(request.difficulty))

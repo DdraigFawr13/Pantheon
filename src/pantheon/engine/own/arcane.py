@@ -10,7 +10,7 @@ a skill that costs mana, and Charged Blade.
 
 from __future__ import annotations
 
-from pantheon.engine import prices
+from pantheon.engine import prices, techniques
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.own.joined import Joined, Mine, NextHit
@@ -289,6 +289,13 @@ class ArcaneBolt(NextHit):
 
     key = CIRCLES
 
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        """Crossfire (D-270)."""
+        circles = skill is None and bool(fight_of(state).own.get(CIRCLES))
+        return circles and techniques.ready(state, data, row.id) is not None
+
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         missed = act.kind == "attack" and act.outcome is Outcome.FAILURE and self.is_mine(act.skill, row)
         if not missed or fight_of(sim.state).own.get(CIRCLES):
@@ -298,7 +305,10 @@ class ArcaneBolt(NextHit):
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
         up = fight_of(state).own.get(CIRCLES)
-        return [f"{row.name}: a bolt circles, your next good hit does more"] if up else []
+        if not up:
+            return []
+        past = ". A plain attack gets past a block" if techniques.ready(state, data, row.id) else ""
+        return [f"{row.name}: a bolt circles, your next good hit does more{past}"]
 
 
 class ArcaneWard(Mine):
@@ -339,7 +349,13 @@ class ArcaneWard(Mine):
 
 class ManaBlade(Mine):
     def hit(self, sim: Simulation, row: OwnThing, blow: Blow) -> list[str]:
-        return [gain_mana(sim, prices.now(sim.state, row.params["mana"]), row.name)] if blow.hits else []
+        if not blow.hits:
+            return []
+        low = sim.state.mana * 4 <= sim.state.max_mana  # Before the hit gives any back.
+        words = [gain_mana(sim, prices.now(sim.state, row.params["mana"]), row.name)]
+        if low and (deep := techniques.ready(sim.state, sim.rules.data, row.id)):
+            words.append(gain_mana(sim, prices.now(sim.state, deep.params["mana"]), deep.name))
+        return words
 
 
 class DrawInMana(Mine):
