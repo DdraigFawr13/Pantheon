@@ -4,6 +4,16 @@ For a narrator that can't reach claude.ai, such as ChatGPT. The Cloud page is th
 
 **Until MF21.S7 the owner's live game stays on ChatGPT's own version.** Don't open its save with this one.
 
+## Bring a game here
+
+A save from ChatGPT's own version is checked first, on a copy (MF21.S7b). The files you give are never changed.
+
+1. Keep the zip that ChatGPT gave as it is. It needs `game.db`, `game.story-notes.db`, `receipts.sqlite`, `game.turn.json` if there is one, and any file beside them that ends in `-wal` or `-shm`: the newest turns may be in those.
+2. Make a checkout of its version: `git worktree add ../chatgpt origin/codex/chatgpt-table`, then `uv sync` in it.
+3. `uv run python scripts/chatgpt_save.py <zip> --turn <last turn> --other ../chatgpt --out data/moved/game.db`
+
+It writes the save only if nothing is wrong. Each line that begins with STOP is a reason not to move the game: tell the owner. A skill "which has no rules here" must be built first. Never put the save on GitHub to ask about it.
+
 ## Start it
 
 1. `uv sync --python 3.14`, then put the save at `data/cloud/game.db` (git ignores the folder). With no save, the page opens on a new character.

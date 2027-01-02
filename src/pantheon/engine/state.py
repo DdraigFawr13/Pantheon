@@ -2982,7 +2982,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             if payload.get("left"):
                 state.last_cast = None
             clever_moves.tricked(state, payload)
-        case "attack_blocked":
+        case "attack_blocked" | "guard_stopped":  # The second is ChatGPT's version's (D-309 "S7b").
             pass  # For the Ledger's line (MF11.S17).
         case "opening_used":
             assert state.fight is not None
