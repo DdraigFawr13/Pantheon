@@ -53,10 +53,14 @@ def test_eng_12_a_scene_that_forgets_an_ally_is_not_saved(fought: Game) -> None:
     assert code == 0 and "Beside the character in this fight: Tam." in out
     guard = json.dumps({"move": "guard", "stat": "vigor"})
     assert fought("tool", "fight_move", guard)[0] == 0
-    code, out = finish(fought, "She held the stair, and the soot-coloured things circled.", [SUGGESTED])
+    code, out = finish(
+        fought, "<<CHECK>>\n\nShe held the stair, and the soot-coloured things circled.", [SUGGESTED]
+    )
     assert code == 1 and "Tam fought beside the character this turn" in out and "no try was used" in out
     assert fought.state()[1] == turn
-    code, out = finish(fought, "She held the stair while Tam kept the nearest off her.", [SUGGESTED])
+    code, out = finish(
+        fought, "<<CHECK>>\n\nShe held the stair while Tam kept the nearest off her.", [SUGGESTED]
+    )
     assert code == 0, out
     assert fought.state()[1] == turn + 1
 
