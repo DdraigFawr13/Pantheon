@@ -1,4 +1,5 @@
-"""The 12 joined skills between two of MF15's affinities (MF15.S10, D-247; docs/specs/joined-new.md).
+"""The joined skills between two of MF15's affinities (MF15.S10, D-247; docs/specs/joined-new.md), and Held
+Edge from ChatGPT's version (MF21.S7d, D-309).
 What each does is taken from that spec. The rules are ENG-01's."""
 
 from typing import Any
@@ -31,6 +32,7 @@ HIT, MISS = Outcome.SUCCESS, Outcome.FAILURE
 ALL = tuple(s.id for s in DATA.skills if any(e.startswith("own_mf7_") for e in s.effects) and s.id in (
     "pendulum", "bursting_double", "throw_what_stands", "teach_a_spell", "buried_spell", "brew_poison",
     "imaginary_poison", "poisoned_long_ago", "hourglass", "sand_copy", "arm_your_creature", "take_its_turn",
+    "held_edge",
 ))  # fmt: skip
 STAND = ("conjure_sword", "conjure_shield", "conjure_net")
 CALL = ("summon_hunter", "summon_giant", "send_it_forward", "fight_as_one")
@@ -572,6 +574,86 @@ def test_eng01_a_still_creature_neither_attacks_nor_goes_forward(force: Any) -> 
     assert [lost(wait(sim), "f1") for _ in range(3)] == [0, 0, 1]
 
 
+# Held Edge --------------------------------------------------------------------------------------------------
+
+
+def back(done: dict[str, Any]) -> list[int]:
+    return [e["mana"] for e in of(done["events"], "pools_restored") if e.get("reason") == "Held Edge"]
+
+
+def held(*more: str) -> Simulation:
+    """The turn after Held Edge: the blade waits."""
+    sim = ready("held_edge", *more)
+    done = use(sim, "held_edge")
+    assert of(done["events"], "form_applied") and not struck(done) and not back(done)
+    return sim
+
+
+@pytest.mark.parametrize(("intent", "without"), [("strike", 1), ("guard", 0)])
+def test_eng01_d309_the_first_attack_after_held_edge_does_more_and_gets_past_a_block(
+    force: Any, intent: str, without: int
+) -> None:
+    force(HIT)
+    sim = held()
+    assert "Held Edge: attack now" in chips(sim)
+    done = move(armed(sim, intent), move="attack", target="f1")
+    assert struck(done) == 2 and back(done) == [] and "Held Edge" not in chips(sim)
+    after = move(armed(sim, intent), move="attack", target="f1")
+    assert struck(after) == without and back(after) == []
+
+
+@pytest.mark.parametrize("roll", [MISS, Outcome.SUCCESS_AT_COST])
+def test_eng01_d309_a_poor_roll_spends_the_blade_and_gives_no_mana(force: Any, roll: Outcome) -> None:
+    """Nor does a Success at a cost get past a block, as with every rule that goes through one."""
+    force(HIT)
+    sim = held()
+    force(roll)
+    done = move(armed(sim, "guard"), move="attack", target="f1")
+    assert struck(done) == 0 and back(done) == [] and "Held Edge" not in chips(sim)
+    force(HIT)
+    assert struck(move(armed(sim, "guard"), move="attack", target="f1")) == 0
+
+
+def test_eng01_d309_a_turn_with_no_attack_turns_the_blade_back_into_mana_once(force: Any) -> None:
+    force(HIT)
+    sim = held()
+    assert back(wait(sim)) == [8] and "Held Edge" not in chips(sim)
+    assert back(wait(sim)) == []
+    assert struck(move(armed(sim, "strike"), move="attack", target="f1")) == 1
+
+
+def test_eng01_d309_the_mana_back_is_never_more_than_is_missing_nor_than_half_the_price(force: Any) -> None:
+    force(HIT)
+    sim = held()
+    sim.state.mana_spent = 3
+    assert sum(back(wait(sim))) <= 3
+    sim = ready("held_edge")
+    sim.state.old_prices = True  # A fight from before prices doubled (MF18.S1): all of it is half.
+    use(sim, "held_edge")
+    assert "up to 4 mana" in chips(sim) and back(wait(sim)) == [4]
+
+
+def test_eng01_d309_only_the_first_of_two_attacks_in_a_turn_has_the_blade(force: Any) -> None:
+    force(HIT)
+    sim = held(*CALL, "take_its_turn")
+    called(sim)  # No attack this turn, so the mana comes back.
+    sim.state.cooldowns.clear()
+    use(sim, "held_edge")
+    first = use(sim, "take_its_turn", "attack", intent="guard")
+    assert struck(first) == 2
+    second = move(shows(sim, 0, "guard"), move="attack", target="f1")
+    assert struck(second) == 0 and back(second) == []
+
+
+def test_ui_d309_the_odds_card_shows_what_the_blade_does_to_a_block(force: Any) -> None:
+    force(HIT)
+    sim = armed(held(), "guard")
+    with_it = shown(sim, "attack", None, target="f1")
+    wait(sim)
+    assert with_it != shown(armed(sim, "guard"), "attack", None, target="f1")
+    assert "block" in str(skill_card(sim.state, DATA, "held_edge"))
+
+
 # All of them ------------------------------------------------------------------------------------------------
 
 
@@ -587,7 +669,7 @@ def test_eng01_a_creature_is_needed_for_three_of_them(force: Any) -> None:
 
 
 def test_ui_every_card_says_its_rule_and_what_it_can_do() -> None:
-    assert len(ALL) == 12
+    assert len(ALL) == 13
     sim = ready(*ALL)
     for skill in ALL:
         said = str(skill_card(sim.state, DATA, skill))
