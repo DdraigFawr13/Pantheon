@@ -1,6 +1,6 @@
 # Moving the live game to main (MF21.S7)
 
-Status: **Proposed** (2027-01-01, MF21.S7a). The owner's choices are on the form inbox, round `questions-live-move-1`. Nothing has been moved. Compared: `codex/chatgpt-table` at d2151dc0 with `main` at a8c3d71 (rules 2026.12.249), and a copy of the save at turn 39.
+Status: **Accepted** (owner, 2027-01-02, round `questions-live-move-1`: Claude tells the story on the shared Table page; the game and its notes go on the public `saves` branch; all of ChatGPT's further skills come, tested in fights first; no default vetoed). Nothing has been moved. Compared: `codex/chatgpt-table` at d2151dc0 with `main` at a8c3d71 (rules 2026.12.249), and a copy of the save at turn 39.
 
 ## What was tried (on copies)
 
@@ -17,9 +17,9 @@ Status: **Proposed** (2027-01-01, MF21.S7a). The owner's choices are on the form
 |---|---|---|
 | D-267 connector bridge | Plays through a private ChatGPT connector, without the preview page | Leave. See Security |
 | D-267 shorter scenes | 160 to 240 words a turn, 265 to 375 at big moments; `main` asks for 250 to 350 and 400 to 550 | MF21.S5 settles it, with the voice |
-| D-268 Held Edge | A skill for Arcane with Conjuring: block now, then strike past a block or take mana back | Owner's choice; if yes, S7d |
-| D-268 to D-270 late techniques | From Tier 2, a skill grown twice gets one more trick (five skills), and three new ways for a third growth | Owner's choice; if yes, S7d, before Tier 2 |
-| D-268 tricks for skills that do no damage | They may also take Quick Trick and their affinity's way | With S7d |
+| D-268 Held Edge | A skill for Arcane with Conjuring: block now, then strike past a block or take mana back | Bring (owner), S7d, before the move |
+| D-268 to D-270 late techniques | From Tier 2, a skill grown twice gets one more trick (five skills), and three new ways for a third growth | Bring (owner), S7e, before Tier 2 |
+| D-268 tricks for skills that do no damage | They may also take Quick Trick and their affinity's way | With S7e |
 | D-268, D-270 early foes | At Levels 1 to 3 a lone foe opens carefully, and a pair changes when one falls | Leave: the character is nearly past it, and fights were measured without it |
 | D-271 filter in the skill list | Show only skills for attack, healing and so on | Bring, S7c |
 | D-271 cleansing order on cards | Says what a cleansing skill would clear now | Bring, S7c |
@@ -47,17 +47,18 @@ Everything else from D-274 to D-308 came in with S1 to S6b.
 
 ## The slices
 
-- **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stops if the save holds Held Edge or has it on offer; then that part of S7d is built before the move.
-- **S7, the move,** after S5, S7b and the owner's answers. Steps below. Fixes F17.
+- **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stops if the save holds Held Edge or has it on offer, until S7d is built.
+- **S7, the move,** after S5, S7b and S7d. Steps below. Fixes F17.
 - **S7c, the page,** after the move: the rows marked S7c. A mock-up first for the Journal and the week, since they change a screen.
-- **S7d, the skills,** if chosen: by `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Late techniques before the character reaches Tier 2.
+- **S7d, Held Edge, before the move:** by `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Its id stays the one in ChatGPT's version, so a save that holds it or has it on offer fits.
+- **S7e, the late techniques** (one more trick for five skills grown twice, three new ways to grow), after the move and before the character reaches Tier 2; designed and tested the same way.
 
 ## The move, step by step
 
 1. The owner ends the sitting in ChatGPT with a finished turn: no fight, no preview and no question open. ChatGPT plays no further turn.
 2. The owner asks ChatGPT for one zip and uploads it here. Words to paste: "Stop the Table server. Put these in one zip and give me the file: data/cloud/game.db, data/cloud/game.story-notes.db if it exists, data/cloud/receipts.sqlite, data/cloud/game.turn.json if it exists (a turn in progress), and any file beside them whose name ends in -wal or -shm. Change nothing. Tell me the last turn's number."
 3. Keep the zip untouched in the project files. Run `scripts/chatgpt_save.py` as `docs/CHATGPT.md`, "Bring a game here", says, with the turn number as told. It works on a copy and writes the save to play on, notes included, only if nothing is wrong.
-4. Each line that begins with STOP holds the move; tell the owner. **If it names Held Edge:** chosen for `main`, build that part of S7d, merge it, and run the script again on the same zip; the owner plays no turn in between. Not chosen and only on offer: the owner turns it down in ChatGPT and sends a new zip. Not chosen but held: ask the owner again, since it can't be taken off a save.
+4. Each line that begins with STOP holds the move; tell the owner. If it names a skill with no rules here, that skill is built first and the script run again on the same zip; the owner plays no turn in between.
 5. Load the save it wrote as a new run (proposed name `Stair`) with the shared page's link, and push. The table thread updates to `main`, republishes the page and switches to it.
 6. The owner compares the Character tab with ChatGPT's page, then plays one turn.
 7. F17: on `play/ddraig-voice` the log's heading gets the right turns and a dated note names the two turns reworded after play (16 and 27); then that log ends, since the save holds every turn. The first scene on `main` accounts for the lamp in half a line, if it still matters.
