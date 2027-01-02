@@ -989,7 +989,7 @@ def _settle(
     # Somebody with a name is no "it" (MF11.S13).
     it, its = ("them", "their") if foe.creature is None and foe.kind is None else ("it", "its")
     pays = (  # One more foe, for a companion's sake, pays nothing (D-170).
-        "This foe pays no experience and no loot. It is here only because a companion fights beside you."
+        "This foe pays no experience and no loot. It is here only because you don't fight alone."
         if foe.extra and not state.in_trial_fight
         else "Then you have passed. A Trial's fight pays no experience and no loot."
         if state.in_trial_fight

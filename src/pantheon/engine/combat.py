@@ -12,6 +12,7 @@ from typing import Any
 
 from pantheon.engine import (
     adapted_talents,
+    allies,
     ally_parts,
     bestiary,
     casting,
@@ -150,13 +151,17 @@ def start_fight(
     was: Sequence[str | None] = (),
     trial: int | None = None,
     own_foes: Sequence[tuple[str, bool]] = (),
+    beside: Sequence[dict[str, Any]] = (),
+    stays_out: Sequence[str] = (),
 ) -> dict[str, Any]:
     """`trial`: the fight way of a Trial (D-233), and the percent of its HP its foe starts with. The character
     is alone in it, and its foe counts for nothing else.
     `was` is each foe's threat before the character's plan weakened it (D-232).
     `creatures` names what each foe is, for the bestiary; None, or none given, is a person (MF.S3).
     `grudge` marks the one foe as come back, with its extra hits (MF.S7).
-    `own_foes`, in a loop story's rift: which of its own foes each is, and whether it is `unpaid` (D-264)."""
+    `own_foes`, in a loop story's rift: which of its own foes each is, and whether it is `unpaid` (D-264).
+    `beside`: who fights with the character for this fight alone (`allies.come_along`), and `stays_out` who
+    is there and does not (MF22.S14)."""
     state, table = sim.state, sim.rules.data.combat
     listed = list(foes)
     named = sim.rules.data.affinities.all_named()
@@ -172,7 +177,10 @@ def start_fight(
             raise Rejected(f"threat must be one of {sorted(table.threats)}")
         if tier > state.tier + table.max_tier_above:
             raise Rejected(f"{name} is too far above this character's tier to fight in exchanges")
-    ally = companion.fighter(state, sim.rules.data) if trial is None else None
+    fighters = list(beside) if trial is None else []
+    own_ally = companion.fighter(state, sim.rules.data) if trial is None else None
+    fighters = [own_ally, *fighters] if own_ally is not None else fighters
+    ally = fighters[0] if fighters else None
     more = companion.one_more([t for _, _, t in listed], table.max_foes - len(listed)) if ally else None
     if more is not None:  # A near equal at the character's side brings one more foe (D-170).
         name, tier, threat = listed[more]
@@ -183,10 +191,16 @@ def start_fight(
         )
     rules = sim.rules.data.companions
     tougher = rules.tougher if ally and more is None and rules is not None else 1
+    # Each one past the first beside the character makes every foe tougher by a part of its HP (D-321).
+    part = rules.allies.more_hp * (len(fighters) - 1) if rules and rules.allies and fighters else 0
 
     def _full(hits: int, tier: int) -> dict[str, int]:  # HP for each of its hits, by its tier (MF9.S3).
         size = table.hit_hp_at(tier)
-        return {"hp": hits * size, "max_hp": hits * size, "hit_hp": size}
+        # What a foe gains for those beside the character is sized by what they can do: one a Tier above them
+        # gains hits of their own tier (D-321).
+        theirs = min(size, table.hit_hp_at(ally["tier"])) if ally else size
+        whole = hits * size + hits * theirs * ((tougher - 1) * 100 + part) // 100
+        return {"hp": whole, "max_hp": whole, "hit_hp": size}
 
     drawn = [
         {
@@ -194,7 +208,7 @@ def start_fight(
             "name": name,
             "tier": tier,
             "threat": threat,
-            **_full((table.threats[threat].hits + (grudge.extra_hits if grudge else 0)) * tougher, tier),
+            **_full(table.threats[threat].hits + (grudge.extra_hits if grudge else 0), tier),
             "intent": _draw_intent(sim, kinds[number - 1] if number <= len(kinds) else None),
             **(
                 {"affinity": affinities[number - 1]}
@@ -239,6 +253,8 @@ def start_fight(
             **({"ambush": True} if ambush else {}),
             **({"tracked": True} if tracked else {}),
             **({"ally": ally, "tougher": more is None} if ally else {}),
+            **({"more_allies": fighters[1:]} if fighters[1:] else {}),
+            **({"stays_out": list(stays_out)} if stays_out else {}),
         },
     )
     effects.ready_counts(sim)
@@ -264,8 +280,11 @@ def start_fight(
     )
     notes = [f"{CAUGHT} The next move is free of blows, so offer ways to use it."] if ambush else []
     if ally is not None:
-        grew = f"{listed[-1][0]} is there too" if more is not None else "every foe has more HP than usual"
-        notes.append(f"{ally['name']} fights beside the character, so {grew}.")
+        grew = [f"{listed[-1][0]} is there too"] if more is not None else []
+        grew += ["every foe has more HP than usual"] if more is None or part else []
+        names = " and ".join(f["name"] for f in fighters)
+        fight_word = "fights" if len(fighters) == 1 else "fight"
+        notes.append(f"{names} {fight_word} beside the character, so {' and '.join(grew)}.")
     return {"foes": len(drawn), **({"note": " ".join(notes)} if notes else {})}
 
 
@@ -566,6 +585,7 @@ def _end_exchange(
     dropped += effects.body_strikes(sim) if not ended and not settling else 0  # As the companion holds back.
     if not ended:
         companion.act(sim, target, not settling)  # A foe they fell is not counted in `dropped` (D-170).
+        allies.act(sim, target, not settling)  # And whoever else fights beside the character (MF22.S14).
         effects.gather(sim)  # Low Water (MP.S2).
         effects.scar(sim, hurt)  # MP2.S10.
         dropped += own.end(sim, act, hurt, hitters, opened)  # Each affinity's own paths (MP3).
@@ -1858,8 +1878,13 @@ def resolve_exchange(
     beside = aimed
     if ended is None and block == 100 > unkept and new_talents.ally_open(state, sim.rules.data):  # D-257.
         beside = [f for f in hitters if met_part.get(f.id, 0) < 100]
+    met_by_ally = len(sim.events)
     drawn, said = companion.draw(sim, beside)  # The companion meets only what is left (D-198, rule 7).
     words += said
+    taken_for = {p["foe"] for t, p in sim.events[met_by_ally:] if t == "companion_spared"}
+    still = [f for f in beside if f not in drawn and f.id not in taken_for]
+    more_drawn, said = allies.draw(sim, still)  # Then the others beside the character (MF22.S14).
+    drawn, words = [*drawn, *more_drawn], [*words, *said]
     if ended is None:  # One that went for the companion instead is still to come (D-257).
         known = [f for f in aimed if f not in drawn and new_talents.misses(state, sim.rules.data, f)]
         words += new_talents.dodged(sim, known)

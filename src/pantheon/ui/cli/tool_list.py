@@ -20,10 +20,10 @@ FIRST = (  # The roll that comes before the prose, then what most scenes need, t
     "introduce_npc",
     "register_hook",
     "remember_deed",
-    "grant_xp",
     "advance_time",
     "start_fight",
     "cast",
+    "grant_xp",
     "resolve_hook",
     "fight_move",
 )

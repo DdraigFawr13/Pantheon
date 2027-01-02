@@ -27,6 +27,7 @@ from pydantic_core import ErrorDetails
 from pantheon.engine import (
     adapted_talents,
     affinity,
+    allies,
     ally_parts,
     answers,
     arcs,
@@ -1248,24 +1249,30 @@ class FoeArg(_Args):
     threat: str = Field(description="minion, standard or elite.")
     affinity: str | None = Field(
         default=None,
-        description="The foe's element, an affinity id such as flame or frost; leave out if none.",
+        description="The foe's element, such as flame or frost; leave out if none.",
     )
     kind: str | None = Field(
         default=None,
-        description="A foe kind id from the foe list; required inside a rift; tier and threat must match.",
+        description="A foe kind id from the foe list; required in a rift; tier and threat must match.",
     )
     creature: str | None = Field(
         default=None,
-        description="What sort of creature it is, in the plain singular, such as wolf for a scarred wolf; "
-        "reuse a name from the creatures list when it is one of those. Not needed with kind.",
+        description="The sort of creature, singular, such as wolf for a scarred wolf; reuse a name "
+        "from the creatures list if it is one. Not with kind.",
     )
-    person: bool = Field(
-        default=False, description="True when the foe is a person of any people, not a creature."
-    )
+    person: bool = Field(default=False, description="True for a person of any people, not a creature.")
     was: Literal["standard", "elite"] | None = Field(
         default=None,
         description="Only when something the character did before the fight, shown in the story, made this "
-        "foe weaker: the threat it had before, one step above threat. The engine pays for it as that.",
+        "foe weaker: the threat it had before, one step above threat. It pays as that.",
+    )
+
+
+class BesideArg(_Args):
+    name: str
+    style: Literal["blade", "shield", "mender"] | None = Field(
+        default=None,
+        description="blade strikes, shield takes blows, mender heals; left out, by their work.",
     )
 
 
@@ -1280,28 +1287,45 @@ class StartFight(_Args):
     reason: str
     ambush: bool = Field(
         default=False,
-        description="True if the character strikes first, unseen. Then no foe strikes in the first exchange.",
+        description="True if the character strikes first, unseen: no foe strikes in the first exchange.",
     )
     tracked: bool = Field(
-        default=False, description="True if the character tracked this quarry down first. One a day."
+        default=False, description="True if the character tracked this quarry first. One a day."
     )
-    indoors: bool = Field(
-        default=False, description="True under a roof or underground, where the weather does not reach."
-    )
+    indoors: bool = Field(default=False, description="True under a roof or underground, out of the weather.")
     scouted: bool = Field(
         default=False,
-        description="True to spend the `scout` spell on a `Lasting:` line in the due material, when it "
-        "looked at this place or these foes: each foe's next moves show.",
+        description="True to spend the `scout` spell on a `Lasting:` line that looked at this place or these "
+        "foes: each foe's next moves show.",
     )
     back: bool = Field(
         default=False,
-        description="True only when the due material says the character may come back into the fight they "
-        "left, and they do: the same foes, as they were left. No foes, grudge or ambush with it.",
+        description="Only when the due material says the character may come back into the fight they left, "
+        "and they do. No foes, grudge or ambush with it.",
     )
     left: LeftBehind | None = Field(
         default=None,
-        description="Only when the due material names a clean cast made here just now, and what it did "
-        "matters in this fight: it holds from the start, with no roll. Not together with a foe's was.",
+        description="Only when the due material names a clean cast made here just now that matters in this "
+        "fight: it holds from the start, no roll. Not with a foe's was.",
+    )
+    beside: list[BesideArg] = Field(
+        default_factory=list,
+        description="Each known person here who would fight for the character. A companion or beast is in "
+        "it anyway.",
+    )
+    stays_out: list[str] = Field(
+        default_factory=list,
+        description="Friends here who would not fight.",
+    )
+
+
+class JoinFight(_Args):
+    """A known person in the scene steps into the fight under way and fights beside the character until it
+    ends, with turns of their own. Only someone who would; it asks the player nothing."""
+
+    name: str = Field(description="The known person's name.")
+    style: Literal["blade", "shield", "mender"] | None = Field(
+        default=None, description="As in start_fight's beside; left out, the game goes by their work."
     )
 
 
@@ -1400,7 +1424,12 @@ class FightMove(_Args):
     )
     order: Literal["strike", "cover", "tend", "back", "combine"] | None = Field(
         default=None,
-        description="Only when the player tells their companion what to do; it lasts until changed.",
+        description="Only when the player tells their companion, or another who fights beside them, what to "
+        "do; it lasts until changed.",
+    )
+    order_to: str | None = Field(
+        default=None,
+        description="Whom order is for, when more than one fights beside the character; left out, the first.",
     )
     ally_trait: bool | None = Field(
         default=None,
@@ -2583,12 +2612,13 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             amount = state.wounds
             _sleep(sim, args.reason)
         elif args.source.startswith("aid:"):
+            allies.check_aid(state, sim.rules.data)
             amount = min(math.ceil(state.max_hp * table.heal_percent["aid"] / 100), state.wounds)
         else:
             raise Rejected("source must be rest or aid:<name>")
-    sim.emit(
-        "effect_applied", {"kind": args.kind, "amount": amount, "source": args.source, "reason": args.reason}
-    )
+    helped = {"fight_aid": True} if state.fight is not None and args.source.startswith("aid:") else {}
+    row = {"kind": args.kind, "amount": amount, "source": args.source, "reason": args.reason}
+    sim.emit("effect_applied", {**row, **helped})
     if args.kind == "damage" and state.hp == 0:
         weapon_magic.end(sim, "you went down")
         sim.emit("downed", {"reason": args.reason})
@@ -3718,6 +3748,10 @@ def _start_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     return done
 
 
+def _for_first(sim: Simulation, args: FightMove) -> str | None:
+    return companion.order_for_first(sim, args.order, args.order_to)
+
+
 ONE_DOWN = {"elite": "standard", "standard": "minion"}  # What a plan leaves of a foe (D-232).
 
 
@@ -3731,6 +3765,8 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if sim.state.in_story_rift and (args.back or args.grudge is not None):  # D-264.
         raise Rejected("in there the only foes are the story's own and people; name them in foes")
     if args.back:
+        if args.beside or args.stays_out:
+            raise Rejected("whoever fought beside the character is still there; no beside with back")
         if args.foes or args.grudge is not None or args.ambush or args.tracked:
             raise Rejected("back brings the foes that were left; no foes, grudge, ambush or tracked with it")
         lead_foe.check_back(sim.state, data)
@@ -3740,6 +3776,7 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     if args.grudge is not None:
         rare_story.check_fight(sim, [])
         back = grudges.rematch(sim, args.grudge, len(args.foes))
+        beside, out = allies.come_along(sim, _beside(args), args.stays_out, [back.name])
         return start_fight(
             sim,
             [(back.name, back.tier, back.threat)],
@@ -3749,6 +3786,8 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
             [back.kind],
             [back.creature],
             back,
+            beside=beside,
+            stays_out=out,
         )
     rifts.check_foes(sim.state, data, [f.kind for f in args.foes])  # First: it names the floor's kinds.
     affinities = []
@@ -3782,6 +3821,9 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
     rare_story.check_fight(sim, [f.name for f in args.foes])
     companion.protect(sim.state, [f.name for f in args.foes if f.person])
     written.protect(sim.state, data, [f.name for f in args.foes if f.person])
+    beside, out = allies.come_along(
+        sim, _beside(args), args.stays_out, [f.name for f in args.foes if f.person]
+    )
     return start_fight(
         sim,
         [(f.name, f.tier, f.threat) for f in args.foes],
@@ -3792,7 +3834,13 @@ def _open_fight(sim: Simulation, args: StartFight) -> dict[str, Any]:
         creatures,
         was=[f.was for f in args.foes],
         own_foes=story_loop.own_foes(sim.state, data, comers),
+        beside=beside,
+        stays_out=out,
     )
+
+
+def _beside(args: StartFight) -> list[tuple[str, str | None]]:
+    return [(b.name, b.style) for b in args.beside]
 
 
 def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
@@ -4054,14 +4102,16 @@ def _fight_trick(sim: Simulation, args: FightMove) -> dict[str, Any]:
     assert trick is not None
     request = _fight_terms(state, data, args)
     if args.order is not None:
-        companion.check_order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
     price = _skill_cost(state, data, args) if args.skill is not None else (None, 0, 0)
     if args.ally_trait is not None:
-        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+        ally_parts.check_trait(
+            sim, args.ally_trait, _for_first(sim, args), price[1] if price[0] == "mana" else 0
+        )
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None)  # A spell that was building is lost, also this same one.
     if args.order is not None:
-        companion.order(sim, args.order)
+        companion.order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     backlash = _spend_skill(sim, args, price) if args.skill is not None else None
@@ -4702,9 +4752,9 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
         talent_moves.check(sim.state, sim.rules.data, plain, None)
         own.check_choice(sim.state, sim.rules.data, args.choice)
         if args.order is not None:
-            companion.check_order(sim, args.order)
+            companion.check_order(sim, args.order, args.order_to)
         if args.ally_trait is not None:
-            ally_parts.check_trait(sim, args.ally_trait, args.order)
+            ally_parts.check_trait(sim, args.ally_trait, _for_first(sim, args))
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None) if whole else ""
     fell = 0
@@ -4718,7 +4768,7 @@ def _fight_rare(sim: Simulation, args: FightMove, used: RareUse) -> dict[str, An
         return {"rare": row.id, **done}
     if whole or not sim.state.fight.standing:  # With no foe left, the move it rode is not needed.
         if whole and args.order is not None:
-            companion.order(sim, args.order)
+            companion.order(sim, args.order, args.order_to)
         if whole and args.ally_trait is not None:
             ally_parts.use_trait(sim, args.ally_trait)
         done["summary"] = f"{lost} {done['summary']}".strip()
@@ -4767,8 +4817,8 @@ def _fight_idle(sim: Simulation, args: FightMove, said: str) -> dict[str, Any]:
     if args.weave or args.talent or args.trait or args.ally_trait or args.rare is not None:
         raise Rejected("this turn is spent doing nothing, so nothing else goes with it")
     if args.order is not None:  # It costs no move (D-170).
-        companion.check_order(sim, args.order)
-        companion.order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
+        companion.order(sim, args.order, args.order_to)
     done = {"summary": said}
     return {"check_id": None, **resolve_exchange(sim, "still", None, None, choice=args.choice, done=done)}
 
@@ -4827,11 +4877,13 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if not _offered_before(state, args):
         _check_offer(sim, args, sim.said)
     if args.order is not None:
-        companion.check_order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
     woven = None
     price = _skill_cost(state, sim.rules.data, args) if args.skill is not None else (None, 0, 0)
     if args.ally_trait is not None:
-        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+        ally_parts.check_trait(
+            sim, args.ally_trait, _for_first(sim, args), price[1] if price[0] == "mana" else 0
+        )
     plain = skill_data(state, sim.rules.data, args.skill)  # A weave never turns a flight into a step.
     if args.weave:
         assert plain is not None
@@ -4844,7 +4896,7 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         "" if by_ally else casting.on_move(sim, args.move, args.skill)
     )  # Held, cut short or dropped (D-210).
     if args.order is not None:  # It costs no move, and a refused move gives no order (D-170).
-        companion.order(sim, args.order)
+        companion.order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     did = skill_growth.deeds(state, sim.rules.data, plain)  # As it stands before it is paid for (D-258).
@@ -4979,15 +5031,17 @@ def _fight_long(sim: Simulation, args: FightMove, long: str) -> dict[str, Any]:
     skill = skill_data(state, data, args.skill)
     assert skill is not None
     if args.order is not None:
-        companion.check_order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
     price = _skill_cost(state, data, args)
     if args.ally_trait is not None:
-        ally_parts.check_trait(sim, args.ally_trait, args.order, price[1] if price[0] == "mana" else 0)
+        ally_parts.check_trait(
+            sim, args.ally_trait, _for_first(sim, args), price[1] if price[0] == "mana" else 0
+        )
     due = own.choice_price(state, data, skill, args.choice)
     lands = long == "finish" or casting.unseen(state)
     lost = casting.on_move(sim, "cast", None) if long == "begin" else ""  # Another spell was building.
     if args.order is not None:
-        companion.order(sim, args.order)
+        companion.order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     did = skill_growth.deeds(state, data, skill)
@@ -5524,9 +5578,9 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
     if act == new_talents.KEEP and (held := talents.with_act(state, sim.rules.data, act)) is not None:
         new_talents.check_keep(state, held, (None, 0, 0))
     if args.order is not None:
-        companion.check_order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
-        ally_parts.check_trait(sim, args.ally_trait, args.order)
+        ally_parts.check_trait(sim, args.ally_trait, _for_first(sim, args))
     lost = casting.on_move(sim, "item", None)  # D-210.
     own.take_price(sim, due)
     opened, up = len(sim.events), len(state.fight.standing)
@@ -5542,7 +5596,7 @@ def _fight_item(sim: Simulation, args: FightMove) -> dict[str, Any]:
         called = ""
     vows.drank(sim, item)
     if args.order is not None:
-        companion.order(sim, args.order)
+        companion.order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     resolved = resolve_exchange(
@@ -5566,14 +5620,14 @@ def _fight_talent(sim: Simulation, args: FightMove) -> dict[str, Any]:
     own.check_choice(state, sim.rules.data, args.choice)
     due = own.check_price(state, sim.rules.data, None, args.choice)
     if args.order is not None:
-        companion.check_order(sim, args.order)
+        companion.check_order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
-        ally_parts.check_trait(sim, args.ally_trait, args.order)
+        ally_parts.check_trait(sim, args.ally_trait, _for_first(sim, args))
     opened = len(sim.events)
     lost = casting.on_move(sim, args.move, None)  # D-210.
     own.take_price(sim, due)
     if args.order is not None:
-        companion.order(sim, args.order)
+        companion.order(sim, args.order, args.order_to)
     if args.ally_trait is not None:
         ally_parts.use_trait(sim, args.ally_trait)
     done = {"summary": f"{lost} {adapted_talents.medic(sim, args)}".strip()}
@@ -6266,6 +6320,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "craft": (Craft, _craft),
     "gather": (GatherArgs, _gather),
     "start_fight": (StartFight, _start_fight),
+    "join_fight": (JoinFight, lambda sim, a: allies.join(sim, a.name, a.style)),
     "end_fight": (EndFight, _end_fight),
     "fight_move": (FightMove, _fight_turn),
     "cast": (Cast, _cast),
