@@ -270,7 +270,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
     "stories", "fight_tricks", "talent_growth", "ledger_tasks", "unique_talents",
-    "weapon_skills",
+    "weapon_skills", "skill_evolutions",
 )
 
 
@@ -659,6 +659,7 @@ def _magic_problems(data: GameData, affinities: set[str], classes: set[str]) -> 
         problems
         + _talent_problems(data, affinities, classes)
         + _growth_problems(data, affinities)
+        + _skill_evolution_problems(data)
         + _talent_growth_problems(data, affinities)
         + _unique_talent_problems(data, affinities)
         + _task_problems(data)
@@ -1026,6 +1027,21 @@ def _growth_problems(data: GameData, affinities: set[str]) -> list[str]:
             problems.append(f"skill growth: {s} has {whose.count(s)} ways of its own and needs {enough}")
     owners = [w.affinity for w in rows if w.affinity is not None]
     problems += [f"skill growth: {a} has two ways" for a in sorted({a for a in owners if owners.count(a) > 1})]
+    return problems
+
+
+def _skill_evolution_problems(data: GameData) -> list[str]:
+    """Evolutions: ids once each, skills that exist, two sides, and texts whose gaps can be filled (D-327)."""
+    if data.skill_evolutions is None:
+        return []
+    rows, skills = data.skill_evolutions.rows, {s.id for s in data.skills}
+    problems = ["skill evolutions: ids must be unique"] if len({r.id for r in rows}) != len(rows) else []
+    for row in rows:
+        gaps = {name for t in (row.text, row.outside) for _, name, _, _ in Formatter().parse(t) if name is not None}
+        problems += [f"skill evolution {row.id}: unknown gap {g}" for g in sorted(gaps - set(row.params))]
+        problems += [f"skill evolution {row.id}: unknown skill {s}" for s in row.skills if s not in skills]
+        if not row.outside:
+            problems.append(f"skill evolution {row.id}: it says what it does outside fights")
     return problems
 
 

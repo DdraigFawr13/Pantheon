@@ -43,6 +43,7 @@ from pantheon.engine import (
     danger,
     day_away,
     equipment,
+    evolutions,
     fight_tricks,
     first_names,
     foe_hp,
@@ -233,6 +234,7 @@ from pantheon.ui.cli import (
     branch_cards,
     compass,
     danger_cards,
+    evolution_cards,
     foe_lines,
     glossary,
     growth_cards,
@@ -1703,6 +1705,17 @@ class Session:
                 "yet (D-325). Tell the coordinator, once."
             )
 
+    def say_evolutions(self, state: GameState) -> None:
+        """Skills were picked to evolve, and not all of it is written yet: somebody has to (D-327)."""
+        data = self.world.data
+        if data is None or evolutions.to_pick(state, data):
+            return
+        if waiting := "; ".join(" and ".join(p.skills) for p in evolutions.missing(state, data)):
+            self.console.print(
+                f"For whoever builds the game, not for the player: no evolution is written yet for {waiting} "
+                "(D-327). Tell the coordinator, once."
+            )
+
     def read_calls(self, path: Path) -> list[dict[str, Any]]:
         """The scribe step's calls from their file, in order."""
         try:
@@ -2498,7 +2511,10 @@ class Session:
             self.console.print(
                 f"Can wait: {escape(line)} (`session choose growth <id>`, between any two turns)"
             )
-        for line in talent_growth_cards.waiting_lines(state, self.world.data):
+        for line in (
+            *talent_growth_cards.waiting_lines(state, self.world.data),
+            *evolution_cards.waiting_lines(state, self.world.data),
+        ):
             self.console.print(f"Can wait: {escape(line)}")
         if state.fight is None and (named := growth_cards.naming(state, self.world.data)) is not None:
             self.console.print(
@@ -2580,6 +2596,7 @@ class Session:
         if state.growth_offer is not None and state.fight is None:
             group("growth", growth_cards.title(state, data), [])
             groups[-1] |= {"options": growth_cards.options(state, data), "waits": True}  # D-258.
+        groups += evolution_cards.groups(state, data)  # MF23.S6.
         if state.discovery_offer is not None:
             found = known_skills(state, data)[state.discovery_offer]
             group(
@@ -2787,6 +2804,7 @@ class Session:
             "talent_name": talents.name_talent,
             "talent_growth": talent_growth.choose,
             "growth": skill_growth.choose,
+            **evolution_cards.COMMANDS,
             "skill_name": skill_growth.name_skill,
             "swap": tasks.swap,
         }
@@ -2809,6 +2827,8 @@ class Session:
         self.commit_commands(sim)
         for line in ledger_lines(sim.events, self.world.data):
             self.console.print(f"  {line}")
+        if kind == evolution_cards.PICK:
+            self.say_evolutions(sim.state)
         if kind == "offer" and sim.state.oaths:
             self.console.print(sheet(sim.state, self.world), soft_wrap=False)
         for line in self.choices_due(sim.state, self.begun()):
@@ -3194,7 +3214,10 @@ class Session:
                     "name": skills[k].name if k in skills else k.replace("_", " ").capitalize(),
                     "rank": rank,
                     "grown": ", ".join(
-                        skill_growth.way_name(data, w) for w in skill_growth.ways_of(state, k)
+                        [
+                            *(skill_growth.way_name(data, w) for w in skill_growth.ways_of(state, k)),
+                            *evolution_cards.names(state, data, k),
+                        ]
                     ),
                     "rarity": state.skill_rarity.get(k, skills[k].rarity if k in skills else ""),
                     "affinity": skills[k].affinity or "" if k in skills else "",
@@ -3206,6 +3229,7 @@ class Session:
                 }
                 for k, rank in state.usable_skills.items()
             ],
+            "evolutions": evolution_cards.page(state, data),
             "loose_tricks": move_cards.loose(state, data),
             "speciality_list": [
                 {

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 
 LASTS = "made_to_last"  # The way to grow by which what was made stays (`own/skill_ways.py`).
+COPY = "copy"  # The shape that is a copy of what a foe uses (D-327).
 SHIELD = "shield"  # The one shape that is held beside the weapon and is none itself (D-319).
 CALLED = {"sword": "thin sword", SHIELD: "round shield"}  # Where a shape's name says more than its id.
 
@@ -69,18 +70,23 @@ def made(state: GameState) -> bool:
     return bool(state.conjured or state.other_hand)
 
 
+def _can_make(skill: Skill, shape: str) -> bool:
+    """A copy is made by a skill that makes weapons, though no row lists it: an evolution adds it."""
+    return skill.weapon is not None and (shape in skill.weapon.makes or (shape == COPY and makes(skill)))
+
+
 def maker(state: GameState, data: GameData) -> Skill | None:
     """The skill that made the weapon in hand. ChatGPT's saves don't name it: then the first that could."""
     if state.conjured is None:
         return None
     named = row_of(data.skills, state.conjured_by or "")
-    return named or next((s for s in data.skills if s.weapon and state.conjured in s.weapon.makes), None)
+    return named or next((s for s in data.skills if _can_make(s, state.conjured)), None)
 
 
 def _other_by(state: GameState, data: GameData) -> Skill | None:
     """The skill that made what is in the other hand."""
     shape = state.other_hand
-    return next((s for s in data.skills if s.weapon and shape in s.weapon.makes), None) if shape else None
+    return next((s for s in data.skills if _can_make(s, shape)), None) if shape else None
 
 
 def second(state: GameState, data: GameData) -> int:
@@ -165,6 +171,10 @@ def make(sim: Simulation, skill: Skill, shape: str, first: str | None = None) ->
         _emit(sim, state.conjured, state.conjured_by, state.edge_attacks, state.edge_by, shape)
     else:
         _emit(sim, shape, skill.id, 0, None, state.other_hand)
+        from pantheon.engine.own import evolutions  # It is built on this module.
+
+        if (by := row_of(sim.rules.data.skills, evolutions.edge_waits(sim) or "")) is not None:  # D-327.
+            sharpen(sim, by)
 
 
 def sharpen(sim: Simulation, skill: Skill) -> None:

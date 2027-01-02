@@ -12,6 +12,7 @@ from pantheon.engine.own import ways
 from pantheon.engine.skill_growth import FORGET, HALF, KEEP, MIX, REWRITE, SPARE, SPLIT, STRIKE_BACK
 from pantheon.engine.state import STRONGER, Foe, GameState
 from pantheon.engine.traits import plain_skill, skill_data
+from pantheon.ui.cli import evolution_cards
 from pantheon.ui.cli.cards import Card, card, count, plain
 from pantheon.world.schemas import GameData, Skill
 
@@ -166,7 +167,8 @@ def with_growth(state: GameState, data: GameData, skill_id: str, made: Card) -> 
     if skill_id not in state.skills:
         return made
     trick = techniques.card_line(state, data, skill_id)
-    does = [*made["does"], *grown_lines(state, data, skill_id), *trick]
+    evolved = evolution_cards.lines(state, data, skill_id)  # D-327.
+    does = [*made["does"], *grown_lines(state, data, skill_id), *trick, *evolved]
     facts = [*made.get("facts", []), *grows_fact(state, data, skill_id)]
     return {**made, "does": does, **({"facts": facts} if facts else {})}
 

@@ -1,0 +1,52 @@
+# What a skill becomes at the Level 10 Trial, for characters with affinities (docs/specs/evolutions.md, D-327). Each
+# rule is in engine/own/evolutions.py, under the row's id.
+#
+# From Level `from_level` the player picks two of their `shown` most used skills. Once the Trial has brought Tier
+# `from_tier` they choose one of four, as soon as all four stand here: for the first skill its `further` row and its
+# `new` one, for the second its first row, and the `joined` row of both. `bonus` goes to the stat the skill rolls.
+from_level: 8
+from_tier: 2
+shown: 3
+bonus: 5
+rows:
+  # Mana Blade: a blade that passes through blocks and siphons mana.
+  - id: stealing_blade
+    name: Stealing Blade
+    kind: further
+    skills: [mana_blade]
+    fits: [fights]
+    text: "Besides mana, the blade siphons what the foe is doing, and keeps it until you use it. Hit a foe that is about to make a heavy attack, at a cost too: your next weapon attack that hits does {more} % more damage, and if that foe still attacks you this turn, it does {less} % less. Hit a foe that is blocking: you keep its block, and once, with any move, it can stop {block} % of the damage you would take in a turn. You can keep one thing at a time, and it is gone when the fight ends."
+    outside: "The blade can lift a spell off one thing and keep it for an hour. Touch another thing with it, and the spell is on that one."
+    params: {less: 60, more: 100, block: 70}
+    says:
+      "block": "the block that the blade stole stops part of the damage of this turn, and is used up"
+  - id: bloodless_blade
+    name: Bloodless Blade
+    kind: new
+    skills: [mana_blade]
+    fits: [fights]
+    text: "Once for each foe, you may let the blade pass through the foe as it passes through a block: the foe loses no HP, and you siphon everything it has. If you hit, at a cost too, you get up to {mana} mana back. The foe can't attack this turn or in the {turns} turns after it, and talking it into giving up gets {chances} for the rest of the fight. This can't be done to a foe that something else stopped in the last three turns."
+    outside: "The blade can pass through a person without a scratch and cut only the magic in them, such as a curse or a charm."
+    params: {mana: 40, turns: 3, chances: 10}
+    says:
+      "through": "the blade passes through the foe without a wound, and takes its strength to attack for a few turns"
+  # Conjure Weapon: the weapon that the moment needs, and another right after.
+  - id: copy_weapon
+    name: Copy Weapon
+    kind: further
+    skills: [conjure_weapon]
+    fits: [fights]
+    text: "You can make one more weapon with Conjure Weapon: a copy of what the foe uses, its claws too. It answers what that foe does this turn. Against a heavy attack, yours does {more} % more damage. Against a block, yours gets through. Hit or miss, if that foe still attacks you this turn, it does {less} % less damage. As with any weapon you make, you can't choose it twice in a row."
+    outside: "You can copy any weapon you see. Nobody can tell the two apart by looking. The copy lasts for an hour."
+    params: {more: 75, less: 60}
+  # Both: the blade eats what the other skill makes.
+  - id: weapon_eater
+    name: Weapon-Eater
+    kind: joined
+    skills: [mana_blade, conjure_weapon]
+    fits: [fights]
+    text: "If you hit with Mana Blade while you hold a weapon you made, the blade may swallow that weapon, and does a part of its work until it swallows another. You get up to {mana} mana back, and the blade's edge goes on the next weapon you make. Axe: {axe} % more damage. Spear: hit or miss, if the foe still attacks you this turn, it does {spear} % less damage. Hammer: {hammer} % more damage to a foe that is blocking. Thin sword: the first foe that attacks you this turn loses {sword} % of a plain attack's damage. Staff: you get up to {staff} stamina back. Copy of the foe's weapon: {copy} % more damage to a foe about to make a heavy attack."
+    outside: "The blade can swallow anything you conjured. You get the mana back, and the blade can take that thing's shape once."
+    params: {mana: 16, axe: 50, spear: 50, hammer: 50, sword: 25, staff: 6, copy: 50}
+    says:
+      "swallow": "the blade swallows the made weapon in hand, if it hits"

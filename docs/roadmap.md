@@ -547,10 +547,11 @@ Approved 2027-01-02 (round `questions-true-growth-1`, D-325, `docs/specs/true-gr
 - S2 the ways of Swear an Oath, Tie Together, Mana Shield and Held Edge.
 - S3 and S4 the ten skills of the other games, each game when it is played again.
 - S5 the design of Level 10 evolutions for characters with affinities, growing out of the skills they use most; docs only, with a form of its own, before `Stair` reaches Level 10. **Done 2027-01-02**, approved on round `questions-evolutions-1` (D-327, `docs/specs/evolutions.md`).
-- S6 their build. The 76 class evolutions are redone when a character with a class gets close to Level 10.
+- S6 their build: the two picks at Level 8, the choice after the Trial, +5, the Character page, and the four for Mana Blade and Conjure Weapon. **Built 2027-01-02** (D-327 "S6 as built", `docs/playtests/evolutions-2027-01-02.md`). The 76 class evolutions are redone when a character with a class gets close to Level 10.
 - After S2, a small build when a character learns new skills: five ways each.
+- After S6, a small build of four evolutions for each character that reaches Level 8 and picks other skills.
 
-**Waits on:** S3 and S4 on those games being played again; S2 and S6 wait on nothing.
+**Waits on:** S3 and S4 on those games being played again; S2 waits on nothing; the four evolutions of a character wait on its picks at Level 8.
 
 ## Next playtests
 

@@ -1,6 +1,6 @@
 # Level 10 evolutions for characters with affinities (MF23.S5)
 
-- **Status:** Approved 2027-01-02 (D-327, form round `questions-evolutions-1`, closed): the owner took every recommendation, said the examples are what they meant, and vetoed nothing. Nothing is built. MF23.S6 builds it.
+- **Status:** Approved 2027-01-02 (D-327, form round `questions-evolutions-1`, closed): the owner took every recommendation, said the examples are what they meant, and vetoed nothing. **Built 2027-01-02** (MF23.S6, D-327 "S6 as built"): the whole choice, and the four for Mana Blade and Conjure Weapon. Their texts and numbers as they are now: `world/data/skill_evolutions.yaml`; the section "Changed in the build" says what differs from here.
 - **Read with it:** D-317 and D-325 (the rule), `true-growth.md` (five ways a skill), `skill-growth.md`, D-136 (affinity magic, phase B), D-117 (class evolutions).
 - **The rule** (owner, 2027-01-02): "Stick to what it is meant to do or change it in more clever ways that make it adjacent or reminiscent of its core purposes", and "that should be true for all skill evolutions just to be clear".
 - **Answered before** (owner, 2026-12-13, round `questions-affinity-1`): evolutions come "At each tier's Ascension Trial, offering 2 to 4 options built from your affinities".
@@ -22,7 +22,7 @@ At the Level 10 Trial one skill evolves. At Level 8 the player picks two of thei
 | When | after 5, 15 and 30 successful uses | once a Tier, after the Trial |
 | Which skills | every skill that is used | one of the two the player picked, or both joined |
 | What it changes | a side of the skill: its price, its aim, what it leaves | how the skill is played: each one brings a new choice or a new thing to use it on |
-| Name | the player's, after two growths | a new name, which the player may turn down |
+| Name | the player's, after two growths | a name of its own, which stands beside the skill's (built so: the skill keeps its name, so there is nothing to turn down) |
 
 ## Rules
 
@@ -62,7 +62,14 @@ Written for skills the owner's characters hold. Numbers are first guesses. The f
 
 **Turned down while writing:** Mana Blade through one foe into the next (Split It and Carry Through again, which the owner turned down); Mana Blade that takes a foe's strength for good (Drain Strength made longer, and without blocks the blade has nothing to pass through); a blade that swallows a made weapon for 50 % more damage (a plain bonus); Conjure Weapon with two shapes in one (Every Weapon does it); a vine that passes your burns to the foe (foes put no such thing on a character). A fresh reviewer read the first draft, and three of these went out on its findings.
 
-## Measured
+## Changed in the build
+
+- **A foe that you hit cleanly doesn't attack you that turn** (the game's own rule, `combat._LANDED`), so "its attack does half damage" on a hit did nothing. Stealing Blade now also takes a heavy attack when the hit comes at a cost, and only then is that attack weaker. Copy Weapon and the swallowed spear work hit or miss, as the real spear does.
+- **Bloodless Blade** works at a cost too, and the foe can't attack for three turns after that one, not one. Otherwise it lost more fights than it won.
+- **Every number went up**: `world/data/skill_evolutions.yaml`, measured in `docs/playtests/evolutions-2027-01-02.md`.
+
+## Measured in the design
+
 
 Played 2027-01-02 in the game's own engine with a scratch copy of each rule: a Level 15 character whose Mana Blade and Conjure Weapon have both grown twice, against four kinds of hard fight, 150 fights of each (600 a row).
 

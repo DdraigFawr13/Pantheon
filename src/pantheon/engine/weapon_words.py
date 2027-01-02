@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from pantheon.engine import gear, weapon_magic
+from pantheon.engine import evolutions, gear, weapon_magic
 from pantheon.engine.timeline import Rejected
 
 if TYPE_CHECKING:
@@ -49,6 +49,9 @@ _MAKES = re.compile(
     rf"\b(?:re)?(?:conjure|conjuring|summon|make|making|form|shape|create|call up|into) {_ONE}({_MADE})\b",
     re.I,
 )
+# A copy of what somebody uses, for a character whose spell can make one (Copy Weapon, D-327).
+_COPIES = re.compile(rf"\b(?:re)?(?:conjure|conjuring|summon) {_ONE}copy\b", re.I)
+_COPY = re.compile(r"\b(?:copy|copied)\b", re.I)
 _NEW = re.compile(rf"\b(?:a|an|another|new) conjured ({_ANY})\b", re.I)
 
 
@@ -58,12 +61,18 @@ def _kinds(text: str) -> set[str]:
 
 def shapes_in(text: str, shapes: tuple[str, ...]) -> list[str]:
     """Which of a skill's shapes the text names, by any word for them: a rapier is the thin sword."""
+    if weapon_magic.COPY in shapes and _COPY.search(
+        text
+    ):  # A copy of the guard's spear is no spear of yours.
+        return [weapon_magic.COPY]
     named = _kinds(text)
     return [s for s in shapes if s in named]
 
 
 def held(state: GameState, data: GameData) -> set[str]:
     """What the weapon in hand may be called."""
+    if state.conjured == weapon_magic.COPY:  # It may be a copy of anything.
+        return {*KINDS, weapon_magic.COPY}
     if state.conjured:
         return _kinds(f"{state.conjured} {state.other_hand or ''}")
     return _item(state, data, state.equipped.get("weapon", ""))
@@ -83,7 +92,12 @@ def carried(state: GameState, data: GameData) -> set[str]:
 def maker(state: GameState, data: GameData, kind: str) -> Skill | None:
     """The skill by which this character could make one."""
     for skill in data.skills:
-        if skill.id in state.skills and skill.weapon is not None and kind in skill.weapon.makes:
+        if skill.id not in state.skills or skill.weapon is None:
+            continue
+        copies = kind == weapon_magic.COPY and any(
+            e.id == evolutions.COPY for e in evolutions.of_skill(state, data, skill.id)
+        )
+        if copies or kind in skill.weapon.makes:
             return skill
     return None
 
@@ -97,6 +111,8 @@ def check(
     `rolls`: its roll is known already, so a weapon it makes has to come from its skill. Gives back the skill
     that a choice with no roll says it casts, whose price the engine then puts on the choice."""
     makes = {_KIND_OF[w.casefold()]: w for w in _MAKES.findall(label)}
+    if _COPIES.search(label) and evolutions.has(state, evolutions.COPY):
+        makes = {weapon_magic.COPY: "copy"}
     if skill is not None and weapon_magic.makes(skill):
         if not makes:
             raise Rejected(
