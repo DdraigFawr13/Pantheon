@@ -305,7 +305,7 @@ GOOD = {"label": "Bargain", "violent": False, "cost": "owes a favour"}
 @pytest.mark.parametrize(
     ("actions", "ok"),
     [
-        ([GOOD, {"label": "Run"}, {"label": "Hit", "violent": True}], True),
+        ([GOOD, {"label": "Run"}, {"label": "Draw your knife", "violent": True}], True),
         ([GOOD, {"label": "Run"}], False),
         ([GOOD] * 4, True),
         ([GOOD] * 5, False),

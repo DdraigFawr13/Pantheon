@@ -104,7 +104,8 @@ VIOLENCE = {
 REMINDER = (
     "[Narrator: write the scene once: third person, past tense, close on the character, in plain everyday "
     "prose, told like a straightforward storyteller: concrete detail, and the scene's actions carry the "
-    "story. The player pictures only what you show: where everybody is, what the others do, what has "
+    "story. People get the room; a thing gets a phrase, for what it does to somebody here. "
+    "The player pictures only what you show: where everybody is, what the others do, what has "
     "changed in the place. Choose the few things that matter now. No literary flourishes and no italic "
     "thoughts. Let the reader feel the scene with the character by what they do, notice and say; name a "
     "feeling outright only where it matters most. Numbers only from the sheet or this turn's results; "
