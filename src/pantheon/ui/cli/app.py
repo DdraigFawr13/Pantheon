@@ -1795,7 +1795,7 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(_facet_line(p, data))
             case "foe_hit":
                 lines.append(foe_lines.hit_line(p, _hit_reason(p, data)))
-            case "attack_blocked":
+            case "attack_blocked" | "guard_stopped":
                 lines.append(f"{p['name']} blocks, so this attack takes no HP from it")
             case "foes_swept" | "foes_turned" | "body_walked":  # Rare skills that act on foes (D-208).
                 lines.append(f"[bold]{escape(p['tag'])}[/bold]")
