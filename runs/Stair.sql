@@ -781,6 +781,8 @@ INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',774,74,'actions_su
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',775,74,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}], "now": "You are in the crew''s camp behind the mill, with a plan: go in on both sides of the column, so it can''t face you both.", "turn": 74}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',776,74,'odds_shown','{"actions": [1, 2, 3], "mods": [], "seen": []}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',777,74,'gains_noted','{"gains": []}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',778,75,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "mana_shield"}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',779,75,'gains_noted','{"gains": ["Mana Shield, a new skill (Block. For the rest of the fight, a third of the HP an attack would cost you comes out of your mana instead, while you have any)"]}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
