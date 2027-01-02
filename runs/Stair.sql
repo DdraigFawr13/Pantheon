@@ -381,6 +381,14 @@ INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',374,46,'actions_su
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',375,46,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}, {"name": "Benn Vale", "role": ""}], "now": "The landing and the steps are searched, and you have a waist line that makes the crossing to the chapel safe.", "turn": 46}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',376,46,'odds_shown','{"actions": [1, 2, 3], "mods": [], "seen": []}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',377,46,'gains_noted','{"gains": ["a new level (intellect went up), quicker to work things out and with more mana"]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',378,47,'stat_point_allocated','{"stat": "vigor"}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',379,47,'rift_descended','{"floor": 4, "name": "The Drowned Chapel", "reason": "Across the rope to the Drowned Chapel", "rift": "sunken_stair", "tier": 2}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',380,47,'time_advanced','{"minutes": 15, "reason": "Crossing to the chapel one at a time", "span": "minutes"}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',381,47,'actions_suggested','{"actions": [{"breaks": null, "check": {"added": "", "approach": "other", "asks": null, "category": null, "challenge_tier": 1, "difficulty": "hard", "find_companion": false, "follows": null, "grave": false, "grudge": null, "helped_by": null, "idea": null, "job": null, "overcome": null, "pay_with_coin": false, "pay_with_hp": false, "pay_with_stamina": false, "pay_with_time": false, "people_trait": false, "plan": "", "search": false, "sign": "He stood at the far end of the aisle with his back to them, in front of the low arch where the tunnels began", "skill": null, "speciality": null, "stakes": "He may turn and attack you in the water", "stat": "agility", "study": null, "trial": false, "trial_hook": null, "turned_on": false, "uses": null, "vow": null, "wilds": false, "without_plan": null}, "cost": "He has a sword, and may hear you in the water", "label": "Creep along the wall to the tunnels behind him", "leads_to": null, "rare": null, "tag": "agility", "violent": false}, {"breaks": null, "check": {"added": "", "approach": "other", "asks": null, "category": null, "challenge_tier": 1, "difficulty": "hard", "find_companion": false, "follows": null, "grave": false, "grudge": null, "helped_by": null, "idea": null, "job": null, "overcome": null, "pay_with_coin": false, "pay_with_hp": false, "pay_with_stamina": false, "pay_with_time": false, "people_trait": false, "plan": "", "search": false, "sign": "This one hasn\u2019t even looked at the lamp", "skill": null, "speciality": null, "stakes": "He may attack before you are ready", "stat": "presence", "study": null, "trial": false, "trial_hook": null, "turned_on": false, "uses": null, "vow": null, "wilds": false, "without_plan": null}, "cost": "He will know you are here", "label": "Call out and ask him about the book", "leads_to": null, "rare": null, "tag": "presence", "violent": false}, {"breaks": null, "check": null, "cost": "A few minutes in wet clothes", "label": "Watch him from the altar step with Sorrel", "leads_to": null, "rare": null, "tag": null, "violent": false}], "no_roll": 3, "placed": ["The altar step is the only dry spot in the chapel.", "The drowned rifter stands at the far end of the aisle, in front of the arch where the tunnels begin."], "scene_need": ""}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',382,47,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}, {"name": "a drowned rifter", "role": ""}], "now": "You are both across, and a drowned rifter stands between you and the tunnels. He hasn''t noticed you.", "turn": 47}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',383,47,'refusals_counted','{"counts": {"suggest_actions": 1}}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',384,47,'odds_shown','{"actions": [1, 2, 3], "mods": [[1, [["You are Tier 1", 4], ["Rift-sense", 2], ["Agility 20", -1]]], [2, [["You are Tier 1", 4], ["Rift-sense", 2], ["Presence 24", -1]]]], "seen": [[1, 45], [2, 45]]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',385,47,'gains_noted','{"gains": []}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -1474,5 +1482,22 @@ There was only the one. Benn told them how his crew had managed: the first one o
 Sorrel looked at the line in Ddraig’s hand, and then held out the lamp to him. “You found it. You go first, and I’ll mind the light until it comes back.”
 
 He could tie on and cross now (no roll), ask Benn what the chapel was like when he last stood in it (no roll), or go up to the grass for an hour first (no roll).',0,8775,0,0);
+INSERT INTO "turn" VALUES('28dc1be559d4418c93472a5a8124839e',47,'Tie on the waist line and cross to the chapel','Ddraig put one loop round his waist and the other over the big rope, and went down into the water. Something had come right in him while he was sorting through that bag. He had more magic to call on than when he came down here, and he saw at once how to work the line, which way to lean and when to let it slide. He was glad of it, because near the bottom the current took both his feet. The line held him, and he pulled himself along until his hand met stone.
+
+He came up in a chapel with the floor just under water. There were rows of pews, and at the front an altar with one dry step, where somebody’s boots still stood in a pair. He climbed up beside them and sent the line back.
+
+Sorrel came out coughing, with the lamp held up in her fist. “It’s dry,” she said, as soon as she could speak. “I nearly drowned myself to keep it dry, so I hope there’s something here worth looking at.”
+
+Then she turned the light round, and they both saw the man.
+
+He stood at the far end of the aisle with his back to them, in front of the low arch where the tunnels began. He had been a rifter once. The mail had rusted to his shoulders, an old sword hung from one hand, and in the other he held a tally-book and kept turning its wet pages.
+
+“Is he like Benn?” Sorrel whispered.
+
+“I don’t know. Benn heard us coming and said hello.” Ddraig watched the grey thumb turn another page. “This one hasn’t even looked at the lamp.”
+
+“Then he might not be anybody any more.” She moved closer to him on the step. “We have to get past him to reach the tunnels. If you’d rather just hit him, I’ll hold the light.”
+
+Ddraig could creep along the wall to the arch behind him (Agility +5), call out and ask about the book (Presence +5), or watch from the step to see if anybody was left in there (no roll).',0,8767,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
