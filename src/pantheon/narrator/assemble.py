@@ -65,6 +65,7 @@ from pantheon.engine import (
     trust,
     turns_up,
     vows,
+    weapon_magic,
     weapon_words,
     weeks,
     whereabouts,
@@ -549,6 +550,8 @@ def _skill_lines(state: GameState, data: GameData) -> list[str]:
         ways: list[str] = ["no fight move" if rule is None or rule.move == "none" else rule.move]
         ways += [f"cast: {', '.join(uses)}"] if uses else []
         move = f" ({'; '.join(ways)})"
+        if weapon_magic.makes(skill):  # D-319.
+            move += ", and making one outside a fight never rolls"
         long = f". {casting.sheet_words(skill).rstrip('.')}" if skill.long is not None else ""
         can = can_do(state, data, i)
         more = f"What it can really do: {can}" if can else ""

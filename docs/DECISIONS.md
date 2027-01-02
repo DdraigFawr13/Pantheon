@@ -3114,6 +3114,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Old saves** load the same and show place and floor at once; the spot comes with the next scene.
 - **Checked:** `tests/test_where_you_are_d318.py`; the line on every save of the `saves` branch that has a character; the page at 360 px dark and 390 px light.
 
+## D-319 Conjure Weapon makes more, and never fails outside a fight (MF22.S11)
+
+- **Status:** Accepted for the goal (owner, 2027-01-02, run `Stair`: "Conjure weapon should not require a roll out of combat. Just do it so I can upgrade the skill please", and before that "I want to use mana to experiment with conjure weapon a little bit. See what other things I can conjure"). How it works is Claude's, under "Assumed".
+- **What was wrong:** making a weapon with no roll was possible (`cast` with purpose `other`, D-306), but nothing stopped the narrator from asking for a roll, and in `Stair`'s turn 73 it did.
+- **No roll (first PR, `RULES_VERSION` 2026.12.257):** outside a fight the engine refuses a plain check that names a skill which makes a weapon, in a turn and in a choice on offer. It costs its mana and works. The refusal tells the narrator which call to make, and nothing is paid for it. It holds for every skill with `makes`, not for Conjure Weapon by name.
+- **Assumed:** (a) What is done with the weapon afterwards may still need a roll, which then names no skill. (b) Breaking a lock open with the spell (`cast`, purpose `open`) still rolls: that roll is the lock's. (c) In a fight it rolls as before, since it is an attack there.
+- **Still to come in this slice:** practice counts toward the skill's growth, with ways to grow of its own; a thin sword and a round shield as real shapes; two weapons at once with Inventive Formula.
+- **Checked:** `tests/engine/test_conjuring_outside_d319.py`.
+
 ## D-320 A skill learned after a rest can be used straight away (MF22.S12)
 
 - **Status:** Assumed (2027-01-02; found in play, run `Stair`, turn 75). Extends D-199 and D-203; no number changed.
