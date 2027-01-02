@@ -105,3 +105,24 @@ def score_line(scenes: Sequence[str]) -> str:
         f"{min(FELT, len(scenes))} scenes. Leave that out of this one, unless the player brings it up: these "
         "people have other things to talk of.]"
     )
+
+
+_BARE = 5  # Words told beside a spoken line that still show nobody: "said Benn, without looking up".
+
+
+def bare_talk(scene: str) -> tuple[int, int]:
+    """How many paragraphs with speech in them show next to nothing beside it, and how many there are."""
+    spoken = [p for p in _paragraphs(scene) if _SPEECH.search(p)]
+    return sum(len(_SPEECH.sub(" ", p).split()) <= _BARE for p in spoken), len(spoken)
+
+
+def bare_talk_line(scenes: Sequence[str]) -> str:
+    """Talk with nothing to see around it reads as choppy (owner, 2027-01-02, D-313). Told the count, a
+    narrator mends it; half of a talk's lines may still be bare."""
+    bare, spoken = bare_talk(scenes[-1]) if scenes else (0, 0)
+    if spoken < 3 or bare * 2 <= spoken:
+        return ""
+    return (
+        f"[In the last scene {bare} of {spoken} spoken passages had almost nothing around them to see. If "
+        "people talk in this one, let fewer lines be spoken, and show the speaker while they say them.]"
+    )

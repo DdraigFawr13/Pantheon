@@ -8,7 +8,14 @@ from typing import Any
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import people_talk, reminder
-from pantheon.narrator.habits import endings_line, feelings_line, question_line, score_line
+from pantheon.narrator.habits import (
+    bare_talk,
+    bare_talk_line,
+    endings_line,
+    feelings_line,
+    question_line,
+    score_line,
+)
 from pantheon.ui.cli.app import ledger_lines
 from tests.engine.test_story_tools import TAM, next_turn, reason, sworn, with_tam
 from tests.narrator.test_loop import WORLD
@@ -143,3 +150,37 @@ def test_mf21_both_reach_the_brief_of_either_way_to_play() -> None:
     told = [("I wait.", 'Wren was afraid.\n\n"Are you coming?" said Osk.')]
     brief = reminder(GameState(), told)
     assert "named outright: fear." in brief and "closed on a question" in brief
+
+
+# Talk with something to see around it (D-313) -------------------------------------------------------------
+
+BARE = '"Where is it?"\n\n"Down there," said Benn.\n\n"How far?"\n\nHe pointed. "Two flights. Mind the eels."'
+SEEN = (
+    '"Where is it?"\n\nBenn leaned off the step and felt about in the water. "Down there, two flights."\n\n'
+    'Sorrel wiped her palm down his sleeve and left a black streak. "Then I go first."'
+)
+
+
+HOUND = {"name": "Test Hound", "threat": "minion", "tier": 0, "creature": "dog"}
+
+
+def test_d313_bare_talk_counts_spoken_passages_with_nothing_around_them() -> None:
+    assert bare_talk(BARE) == (4, 4) and bare_talk(SEEN) == (1, 3)
+    assert bare_talk(BARE.replace('"', "\u201c", 1).replace('"', "\u201d", 1)) == (4, 4)
+    assert bare_talk("He ran down to the water.") == (0, 0)
+
+
+def test_d313_the_line_comes_after_a_bare_talk_only() -> None:
+    assert "4 of 4 spoken passages" in bare_talk_line([SEEN, BARE])
+    assert bare_talk_line([BARE, SEEN]) == bare_talk_line([]) == ""
+    assert bare_talk_line(['"Up!"\n\n"Run!"']) == ""  # Two cries are no conversation.
+    half = '"Where?"\n\n"There."\n\n' + SEEN.split("\n\n", 1)[1]
+    assert bare_talk(half) == (2, 4) and bare_talk_line([half]) == ""
+
+
+def test_d313_the_brief_says_it_outside_a_fight_only() -> None:
+    told = [("I ask.", BARE)]
+    assert "4 of 4 spoken passages" in reminder(GameState(), told)
+    sim = sworn()
+    assert apply_tool(sim, "start_fight", {"foes": [HOUND], "reason": "it comes"}).accepted
+    assert sim.state.fight is not None and "spoken passages" not in reminder(sim.state, told)

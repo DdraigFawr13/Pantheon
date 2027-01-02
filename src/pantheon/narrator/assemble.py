@@ -115,7 +115,9 @@ REMINDER = (
     "finish: what is settled stays settled, a good moment gets its room, and no new trouble or request "
     "turns up only to close a page. Then close on two or three ways on, each with its price in a few words: "
     "one or two short sentences, about 40 words altogether. People answer each other plainly, with their "
-    "reasons and without speeches, and don't say again what they want once it is known. "
+    "reasons and without speeches, and don't say again what they want once it is known. The reader sees them "
+    "while they talk: fewer spoken lines, each with something around it to be seen. What "
+    'somebody says is given as they say it or left out, never told in a tail such as "and said so". '
     "Friends are warm and may joke; the teller never tries to be clever, and the reader always knows what "
     "is meant and why it matters. A level, a skill or a find is always told, with what it is good for. No "
     "lists or headings. The character does only what the player typed: no other deed, choice, promise or "
@@ -140,6 +142,8 @@ def reminder(
     length = f"[Length, the closing choices included: {asked}]"
     looks = [habits.endings_line(past), habits.question_line(past), habits.feelings_line(past)]
     looks.append(habits.score_line(past))
+    if state.fight is None:  # Short cries are right in a fight.
+        looks.append(habits.bare_talk_line(past))
     parts = [REMINDER, *looks, handoff, length]
     told = "\n".join(filter(None, parts))
     if not recent:
