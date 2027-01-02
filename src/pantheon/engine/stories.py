@@ -813,6 +813,7 @@ def _running_lines(state: GameState, data: GameData, arc: Arc, turn: int | None)
         f"lists ways, or failed when it went wrong for good. {_quit_line(state, arc)} Once the last step "
         "closes, the scene after it tells how the story ends."
     )
+    lines += _lost_line(state, arc, [b for _, b in found], len(closed), turn)
     under_way = in_its_place(state, data, arc)  # A truth found on the way there proves no scene (MF11.S13).
     for _, beat in found:
         left = arcs.days_left(state, beat)
@@ -866,6 +867,24 @@ def _truth_lines(truths: Sequence[Truth], found: list[str]) -> list[str]:
 def _how(state: GameState, beat: Beat) -> str:
     way = next((w for w in beat.ways if w.id == state.beat_ways.get(beat.id)), None)
     return state.beats[beat.id] + (f", {way.id} ({way.text})" if way is not None else "")
+
+
+def _lost_line(state: GameState, arc: Arc, found: list[Beat], closed: int, turn: int | None) -> list[str]:
+    """After a lost fight of the story, until a step closes: the brief shows only the last scenes, so the loss
+    may be out of sight by the time the step that hung on it is settled (D-281)."""
+    fought = state.story.fought if state.story is not None else []
+    if not fought or fought[-1].won or fought[-1].after != closed or turn is None or state.story is None:
+        return []
+    opened = state.story.opened
+    asks = any(b.proof != "happens" and opened[b.id] < turn for b in found)
+    if state.fight is not None or state.dead or story_loop.goes_on(state) or not asks:
+        return []
+    result = next((row.lost for row in arc.foes if row.ref == fought[-1].foe), "")
+    return [
+        f"  The last fight of this story was lost: {result} That alone fails no step. Only when it put an "
+        "open step out of reach for good, record that step as failed, with the reason and no way. Otherwise "
+        "leave it open, and never fail a step that happens by itself."
+    ]
 
 
 def _ended_lines(state: GameState, data: GameData, turn: int | None) -> list[str]:

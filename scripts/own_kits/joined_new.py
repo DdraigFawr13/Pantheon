@@ -1,6 +1,6 @@
 """The joined skills between MF15's own affinities (MF15.S10, D-247; Held Edge: MF21.S7d, D-309), each added
-to a kit that already stands: it is held to that affinity's band, and beats the kit it was added to (`without`)
-in something."""
+to a kit that already stands: it is held to that affinity's band, and beats the kit it was added to
+(`without`) in something."""
 
 from __future__ import annotations
 

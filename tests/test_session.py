@@ -151,7 +151,8 @@ class Game:
                 self.choose_start()
         assert self("begin")[0] == 0
         assert self.narrate("The Stair gave way. The dark took her.")[0] == 0
-        assert self("tool", "suggest_actions", SUGGEST)[0] == 0
+        told = json.dumps({**json.loads(SUGGEST), "fall": "told"})  # The morning is over at once.
+        assert self("tool", "suggest_actions", told)[0] == 0
         assert self("commit")[0] == 0
 
     def started(self, seed: int = SEED) -> None:

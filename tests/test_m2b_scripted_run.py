@@ -99,7 +99,7 @@ def test_m2b_scripted_ten_turns_on_pantheon_play(tmp_path: Path, capsys: Any) ->
         *talk(),  # 1: the opening (D-059: no Dual Offer).
         LLMReply(text="NONE"),  # 2: a quiet turn, with closing-thought odds.
         LLMReply(text=scene("She could climb the rail <<ODDS 3>>, or ask who is there <<ODDS 1>>.")),
-        reply(call("suggest_actions", actions=marked)),  # 2: the closing-thought odds.
+        reply(call("suggest_actions", actions=marked, fall="told")),  # 2: the closing-thought odds.
         reply(call("request_check", **HARD)),  # 3a: previewed, then backed off.
         reply(call("request_check", **HARD)),  # 3b: previewed again, taken.
         LLMReply(text=scene("\n\n<<CHECK>>")),

@@ -24,6 +24,7 @@ class Length(NamedTuple):
 
 SHORT = Length(250, 350, 280)
 LONG = Length(400, 550, 430)
+OPENING = Length(180, 280, 220)  # The morning at the mill: the first page anybody reads (D-309).
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
 _BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})
 _THREATS = ("minion", "standard", "elite")  # Weakest first.
@@ -48,6 +49,9 @@ def turned(before: GameState, after: GameState) -> bool:
 
 def of_turn(before: GameState, after: GameState, types: Iterable[str], turn: int | None = None) -> Length:
     """The length asked of a scene, from the state on both sides of it and the types of its events."""
+    types = set(types)
+    if "morning_begun" in types:
+        return OPENING
     if not _BIG.isdisjoint(types) or turned(before, after) or story_turns(before, turn):
         return LONG
     return SHORT if before.fight is not None else EITHER
@@ -55,6 +59,8 @@ def of_turn(before: GameState, after: GameState, types: Iterable[str], turn: int
 
 def rule(state: GameState, turn: int | None = None) -> str:
     """What the brief asks for, before anything of the turn is settled."""
+    if turn is not None and turn <= 1:
+        return f"{OPENING.words}, so aim for about {OPENING.aim}: the game's first page."
     if story_turns(state, turn):
         return (
             f"{LONG.words}, so aim for about {LONG.aim}: this turn holds a moment of the story's own (D-263)."

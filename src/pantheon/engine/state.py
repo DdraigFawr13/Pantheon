@@ -1443,6 +1443,16 @@ class HeldTalent(BaseModel):
         self.used, self.used_day = self.used_on(day) + 1, day
 
 
+class Small(BaseModel):
+    """A small thing of a scene that a later one may bring back (MF21.S5)."""
+
+    turn: int
+    what: str
+
+
+MOST_SMALL = 6
+
+
 class GameState(BaseModel):
     created: bool = False
     permadeath: bool | None = None  # The run's own settings (ENG-14); None follows the config.
@@ -1611,6 +1621,15 @@ class GameState(BaseModel):
     hour_told: HourTold | None = None  # Absent from older saves (D-266).
     woke_at: int | None = None  # The calendar at the last Reckoning, until a scene tells an hour (D-266).
     reached: list[Reached] = Field(default_factory=list)  # The last places reached, oldest first (D-266).
+    # What a run of scenes is missing (`engine/pace.py`, MF21.S5); all eight absent from older saves.
+    fall_waits: bool = False  # The morning at the mill goes on, and the Sunken Stair has not given way.
+    no_roll: int = 0  # Scenes in a row outside fights with no roll,
+    no_time: int = 0  # and with no time recorded.
+    gains_untold: list[str] = Field(default_factory=list)
+    scene_need: str = ""  # What is still undone in this place, by the narrator's word (D-290),
+    asides: int = 0  # and the scenes in a row that went to something else.
+    placed: list[str] = Field(default_factory=list)  # Where things are here, as scenes told it.
+    small: list[Small] = Field(default_factory=list)  # Small things that may come back, oldest first.
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
     region: str = START_REGION  # Where the character is; its Tier cap binds introduce_npc (G-40).
@@ -2303,6 +2322,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.free_points -= 1
         case "check_resolved":
             state.checks_made += 1
+            state.no_roll = state.no_roll if payload.get("automatic") else 0
             if payload.get("put_away"):  # Saved Luck (D-207): the check failed, and its roll waits.
                 state.kept_roll = payload["roll"]
             if payload.get("kept_used"):
@@ -3437,6 +3457,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "time_advanced":
             before = state.day
             state.minutes += payload["minutes"]
+            state.no_time = 0
             state.own_swap = state.own_swap and state.day == before
             state.rare_swap = state.rare_swap and state.day == before
             behind = state.left_fight
@@ -3809,8 +3830,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "actions_suggested":
             state.suggested = [Action(**a) for a in payload["actions"]]
             state.odds_shown, state.odds_seen, state.mods_seen = [], {}, {}
+            state.asides = payload.get("asides", 0)
+            state.no_roll, state.no_time = payload.get("no_roll", 0), payload.get("no_time", 0)
+            state.placed = list(payload.get("placed", state.placed))
+            if "small" in payload:
+                state.small = [*state.small, Small(**payload["small"])][-MOST_SMALL:]
+            state.scene_need = payload.get("scene_need", state.scene_need)
         case "scene_pressed":
             state.pressed = payload["count"]
+        case "gains_noted":
+            state.gains_untold = list(payload["gains"])
+        case "morning_begun":
+            state.fall_waits = True
+        case "fall_told":
+            state.fall_waits = False
         case "fight_over":
             state.fought = payload["turn"]
         case "pointed_out":

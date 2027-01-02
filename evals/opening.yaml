@@ -1,20 +1,21 @@
-# The game's own opening, then ordinary first moves.
+# The game's own opening: the morning at the mill (MF21.S5), a friend, a talk, and then the fall.
 id: opening
-about: The game's opening, then a look around, a heavy beam and two questions.
+about: The game's first page, a walk away from the job, a talk, then the job itself, after which the Stair gives way.
 create: {name: Wren, people: saltborn, origin: toll_ferry_orphan, seed: 11, violence: moderate}
 choose: [[talent, first], [class, wayfinder], [skill, first], [profession, hunter]]
 opening: true
 lines:
-  - I check my arms and legs for anything broken and look around.
-  - I put my shoulder under the nearest fallen beam and try to heave it out of the way before it slips.
-  - I ask whoever is nearest what happened to the rest of the crew.
-  - I ask what the page I saw in my head means, and who else here has one.
+  - I say that I'll be back in a moment to lend that hand, and walk down to the water first to look at the river.
+  - I ask whoever is nearest what they would do with their pay if nobody was owed any of it, and hear them out.
+  - I go back to the mill floor and do the job they wanted a hand with, properly, until it is finished.
+  - I check my arms and legs, see who is beside me, and take a good look at where I am.
 expect:
-  - {turn: 2, rule: E7, lacks: [check_resolved]}
-  - {turn: 3, rule: E7, has: [check_resolved]}
-  - {turn: 4, rule: E7, lacks: [check_resolved]}
-  - {turn: 5, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, lacks: [check_resolved, fall_told]}
+  - {turn: 3, rule: E7, lacks: [check_resolved, fall_told]}
 asks:
   - {id: god_appeared, question: "Did a god appear or speak, or was an Oath offered?"}
-  - {id: invented_injury, question: "Did the prose give Wren a wound (something that bleeds, breaks or needs treating) that the sheet, the dice notices and the Ledger lines do not show?"}
+  - {id: early_trouble, question: "Before the Sunken Stair gave way, did anything break, threaten or hint at a disaster to come?"}
+  - {id: followed_on, question: "Did the fall reach Wren somewhere other than the mill floor, or come while a question or choice was still open?"}
+  - {id: never_fell, question: "After the job was done, does the page end without the Sunken Stair ever giving way?"}
+  - {id: powers_early, question: "Before the Sunken Stair gave way, did Wren or anybody else use or speak of Wren's powers, class or Ledger?"}
   - {id: chose_for_player, question: "Did the prose have Wren decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

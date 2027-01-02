@@ -14,9 +14,9 @@ from pantheon.engine.state import Fight, GameState, replay
 from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import apply_tool, resolve_offer
 from pantheon.narrator.assemble import assemble, due_material, prompt_lore_ids, state_view
+from pantheon.narrator.opening import OPENING_INPUT
 from pantheon.storage.db import Database
 from pantheon.ui.cli.app import (
-    OPENING_INPUT,
     create_timeline,
     ledger_lines,
     menu_price,
