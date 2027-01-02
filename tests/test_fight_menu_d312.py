@@ -22,7 +22,7 @@ from tests.test_session import FIGHT_SUGGEST, Game, _screen, _start_a_fight
 
 assert WORLD.data is not None
 DATA = WORLD.data
-GO = "Go in after the eel with the axe"
+GO = "Go in after the eel with the dagger"
 EEL = {"foes": [{"name": "Eel", "tier": 0, "threat": "standard", "creature": "eel"}], "reason": "it waits"}
 MENU: dict[str, Any] = {
     "actions": [

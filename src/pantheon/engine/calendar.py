@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import arcs, lasting, rival, trust
+from pantheon.engine import arcs, lasting, rival, trust, weapon_magic
 from pantheon.engine.oaths import lapse_offers, lapse_tests, schedule_tests
 from pantheon.engine.state import GameState
 from pantheon.engine.timeline import Simulation, change_standing
@@ -208,6 +208,8 @@ def pass_time(sim: Simulation, minutes: int, span: str, reason: str) -> None:
     from pantheon.engine import rare_story  # Here: see above.
 
     before, day = counted_days(sim.state.day), sim.state.day
+    if span == "rest":
+        weapon_magic.end(sim, "you slept")
     sim.emit("time_advanced", {"minutes": minutes, "span": span, "reason": reason})
     if sim.state.day > day and span != "rest":  # A full rest ends them itself.
         lasting.clear(sim, "day")

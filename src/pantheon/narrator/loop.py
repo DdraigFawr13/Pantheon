@@ -136,7 +136,8 @@ FIGHT_REFEREE_PROMPT = (
     "creature to learn its ways) or settle (with target: talk it down, calm, trick, bribe or scare it off, "
     "with no skill; with offer when the player offers something real that a scene has shown it wants) or "
     "trick (with trick: an idea with the place, a thing or a skill that wants something "
-    "other than a hit; the player sees its card before it rolls); stat is the stat the action "
+    "other than a hit; the player sees its card before it rolls); getting a "
+    "weapon back in hand is guard with take_up; stat is the stat the action "
     "really uses; skill only if a skill on the sheet applies. Reply with the single word NONE only for "
     "talk that asks nothing of a foe, in which case no exchange happens.]"
 )
@@ -255,7 +256,8 @@ TRIAL_REFEREE_PROMPT = (
 )
 TRIAL_FIGHT_SCRIBE_PROMPT = (
     "[Scribe step, no more story. The fight of a {name} is on: nothing pays, rests, travels or starts until "
-    "it ends. Record at most a new person or place that will matter later. Then call suggest_actions with "
+    "it ends. Record at most a new person or place that will matter later, and weapon_in_hand if the scene "
+    "let go of the weapon. Then call suggest_actions with "
     "three or four moves, each one brief plain line of at most twelve words with no digits and a fight "
     "(move, target, stat; skill if one applies). Offer attack, guard and settle, never flee or study. Make "
     "one the best answer to what the foe shows next, one non-violent, and give one a visible cost or risk "
@@ -329,7 +331,8 @@ SCRIBE_PROMPT = (
     "rests inside. adjust_inventory and adjust_currency when items or coin change hands in the story, at "
     "the economy list's prices; invent no item outside the item list. carry_thing when the story hands the "
     "character something else that matters, such as a key or a signed note, and with gone when it leaves "
-    "them. Always finish with suggest_actions: "
+    "them. weapon_in_hand when the scene lets go of the weapon in hand, or has it back. "
+    "Always finish with suggest_actions: "
     "3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in its cost "
     "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
     "a check (stat, difficulty, challenge_tier, stakes); talking, asking, looking and basic tasks have none. "
@@ -432,6 +435,7 @@ SCRIBE_TOOLS = (
     "close_core",
     "adjust_inventory",
     "adjust_currency",
+    "weapon_in_hand",
     "carry_thing",
     "start_fight",
     "end_fight",
@@ -1033,6 +1037,7 @@ class _Turn:
         prompt: str | None = None,
     ) -> None:
         """Record consequences after the prose. An outage leaves accepted events for the fallback (D-294)."""
+        self.sim.prose = narration
         messages += [
             {"role": "assistant", "content": [{"type": "text", "text": narration}]},
             {"role": "user", "content": prompt or scribe_prompt(names)},
@@ -1051,7 +1056,7 @@ class _Turn:
             again = scribe_prompt(("suggest_actions",), trial=self.sim.state)
             messages.append({"role": "user", "content": again})
             reply = self.call(messages, self.tools, fast=True)
-            self.run_tools(reply, {"suggest_actions"})
+            self.run_tools(reply, {"suggest_actions", "weapon_in_hand"} & {*names, "suggest_actions"})
 
 
 def is_trick(call: ToolCall) -> bool:
@@ -1144,7 +1149,8 @@ def turn_tools(
             tools = ("cast", "use_rare_skill", "start_fight")
         return tuple(n for n in tools if n != "use_rare_skill" or state.rare_known)
     if state.in_trial:
-        return (*TRIAL_TOOLS, owed.tool) if owed is not None else TRIAL_TOOLS
+        open_now = (*TRIAL_TOOLS, "weapon_in_hand") if state.in_trial_fight else TRIAL_TOOLS
+        return (*open_now, owed.tool) if owed is not None else open_now
     names: tuple[str, ...] = SCRIBE_TOOLS if state.offer_resolved else ("suggest_actions",)
     if not state.rare_known or state.fight is not None:  # Only for someone who has one (D-208).
         names = tuple(n for n in names if n != "use_rare_skill")

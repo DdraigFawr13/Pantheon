@@ -59,7 +59,7 @@ OPEN_TOOLS = frozenset(
     }
 )
 # And while it is fought: moves, and what a skill does on top of one, but no step.
-FIGHT_TOOLS = (OPEN_TOOLS - {"request_check"}) | {"fight_move", "cast"}
+FIGHT_TOOLS = (OPEN_TOOLS - {"request_check"}) | {"fight_move", "cast", "weapon_in_hand"}
 # What else a check can be for: a step of a Trial is for the Trial alone.
 _OTHER_PURPOSES = (
     "plan",

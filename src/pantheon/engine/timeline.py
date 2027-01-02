@@ -113,6 +113,8 @@ class Simulation:
         self.damaged_by: set[str] = set()
         self.xp_this_turn = 0
         self.ended_threads: list[int] = []  # Hooks the character ended, for `threads.settle` (MF8.S7).
+        self.prose = ""  # This turn's scene, once it is written, and whether the narrator has said what
+        self.hand_told = False  # became of the weapon in it (D-316).
         self.suggested = False
         self.pressing = False  # The scene ends in danger outside a fight (`engine/quiet.py`, D-266).
         self.gains_told: list[str] = []  # This turn's brief told of what was gained (`pace.begin`).

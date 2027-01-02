@@ -29,6 +29,7 @@ from pantheon.engine import (
     grudges,
     home,
     improve,
+    in_hand,
     jobs,
     lasting,
     legend_back,
@@ -64,6 +65,7 @@ from pantheon.engine import (
     trust,
     turns_up,
     vows,
+    weapon_words,
     weeks,
     written,
 )
@@ -418,6 +420,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "equipped": {**state.equipped, "weapon": f"conjured {state.conjured}"}
         if state.conjured
         else state.equipped,
+        **(in_hand.brief(state, data) if data else {}),
         **({"weapon_edge_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
         "standing": state.standing,
         "region": state.region,
@@ -671,6 +674,10 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
             + (f" What it is like: {likeness[f.id]}" if f.id in likeness else "")
             for f in state.fight.standing
         ]
+        lines.append(
+            f"{weapon_words.in_hand_line(state, world.data)} The scene and the choices use no other weapon "
+            "unless a choice says that it makes one."
+        )
         if state.fight.caught:
             lines.append(CAUGHT)
         if used := fight_tricks.used_line(state):

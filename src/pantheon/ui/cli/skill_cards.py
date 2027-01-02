@@ -14,7 +14,16 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
-from pantheon.engine import affinity, effects, lessons, own_paths, skill_growth, talents_held, weapon_magic
+from pantheon.engine import (
+    affinity,
+    effects,
+    in_hand,
+    lessons,
+    own_paths,
+    skill_growth,
+    talents_held,
+    weapon_magic,
+)
 from pantheon.engine.branches import added_condition
 from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
@@ -857,10 +866,12 @@ def _ungrown_card(state: GameState, data: GameData, skill_id: str) -> Card | Non
         return _with_can(can, _with_stat(use, _story_card(use)))
     made = rule_card(state, data, skill)
     made = _with_story(use, made) if skill.id in SAYS and not own else made
-    return _with_can(can, _with_stat(use, made))
+    return _with_can(can, _with_weapon(use, _with_stat(use, made)))
 
 
 ROLLS = "You roll"
+WORKS_WITH = "Works with"
+HELD = "In your hand now"
 
 
 def _with_stat(use: Use, made: Card) -> Card:
@@ -874,6 +885,18 @@ def _with_stat(use: Use, made: Card) -> Card:
     facts = list(made.get("facts", []))
     after = next((i for i, (name, _) in enumerate(facts, 1) if name == "Cost"), 0)
     return {**made, "facts": [*facts[:after], [ROLLS, said], *facts[after:]]}
+
+
+def _with_weapon(use: Use, made: Card) -> Card:
+    """The card of a skill that works with the weapon in hand, with which weapons will do (D-316)."""
+    if not in_hand.works_with_weapon(use.data, use.skill):
+        return made
+    now = in_hand.holds(use.state, use.data)
+    said = f"Any weapon you hold, your own or a conjured one. A hammer works as well as a blade. {HELD}: "
+    said += f"{now}." if now else "nothing."
+    if not now:
+        said += f" {in_hand.lies(use.state, use.data)}".rstrip()
+    return {**made, "facts": [*made.get("facts", []), [WORKS_WITH, said]]}
 
 
 def _stat_words(use: Use) -> str:

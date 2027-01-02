@@ -1376,7 +1376,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     if (rolled && !unread) keepStart(s);
 
     const stands = $("stands");
-    stands.textContent = s.trial_now ? s.trial_now.line : ""; stands.hidden = !s.trial_now;
+    stands.textContent = [s.trial_now ? s.trial_now.line : "", s.in_hand || ""].filter(Boolean).join(" "); stands.hidden = !stands.textContent; // D-316: what is in hand.
     const choices = $("choices"); choices.replaceChildren();
     const blocked = groups.some((g) => !g.waits) || !!s.oath_clash || !!s.retired; // M4.S5: a clash blocks every other move.
     if (!blocked) {

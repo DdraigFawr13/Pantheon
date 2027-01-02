@@ -19,6 +19,7 @@ from pantheon.engine import (
     fight_tricks,
     foe_hp,
     grudges,
+    in_hand,
     own,
     rare,
     rare_field,
@@ -290,6 +291,8 @@ def fight_card(state: GameState, rules: Rules, check: dict[str, Any] | None) -> 
         made = _attack(state, rules, foe, skill, stat, check.get("also") or (), check.get("choice"))
     elif move == "guard":
         made = _block(state, data, skill, stat, foe)
+        if take := check.get("take_up"):
+            chosen = [*chosen, in_hand.take_words(state, data, str(take))]
     elif move == "flee":
         made = _run(state, data, skill, stat, check.get("choice"))
     elif move == "cast" and skill is not None:

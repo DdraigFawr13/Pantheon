@@ -45,6 +45,7 @@ from pantheon.engine import (
     grudges,
     home,
     improve,
+    in_hand,
     jobs,
     lasting,
     lead_foe,
@@ -1385,6 +1386,12 @@ class FightMove(_Args):
         "Moving Spark where the spark goes next.",
     )
     item: str | None = Field(default=None, description="For item: a consumable the character carries.")
+    take_up: str | None = Field(
+        default=None,
+        description="Only with move guard and no skill, when the sheet shows weapon_out_of_hand and the "
+        "player goes for a weapon: it, for the one that left the hand, or the id of another weapon they "
+        "carry while the hand is empty. They block this turn and have it in hand at its end.",
+    )
     rare: RareUse | None = Field(
         default=None,
         description="Only when the player calls on a rarer ability: which, and what it needs. It goes on top "
@@ -1488,6 +1495,26 @@ class AdjustInventory(_Args):
     reason: str
     copy_index: int | None = Field(
         default=None, ge=0, alias="copy", description="Which copy goes, only when asked for it."
+    )
+
+
+class WeaponInHand(_Args):
+    """What this scene did with the weapon in the character's hand, when it left the hand or came back to it:
+    dropped, thrown, given away or taken. Call it before suggest_actions. Until it is back, the game counts
+    none of its numbers and offers none of its moves."""
+
+    now: Literal["dropped", "thrown", "given", "taken", "gone", "back", "kept"] = Field(
+        description="dropped or thrown: it left the hand and can be picked up again. given or taken: "
+        "somebody else has it. gone: a weapon that a skill made is let go and is no more. back: it is in the "
+        "hand again; in a fight that is the player's move instead (guard with take_up). kept: the scene only "
+        "seemed to let go of it. In a fight a weapon leaves the hand only when the player's own move says "
+        "so, and no foe takes it."
+    )
+    where: str = Field(
+        default="",
+        max_length=80,
+        description="When it left the hand: where it is now, in a few words with no digits, such as 'on a "
+        "line in the water under you'.",
     )
 
 
@@ -2550,6 +2577,7 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
         "effect_applied", {"kind": args.kind, "amount": amount, "source": args.source, "reason": args.reason}
     )
     if args.kind == "damage" and state.hp == 0:
+        weapon_magic.end(sim, "you went down")
         sim.emit("downed", {"reason": args.reason})
     return {"kind": args.kind, "hp": state.hp, "max_hp": state.max_hp, "downed": state.downed}
 
@@ -3778,6 +3806,7 @@ def _end_fight(sim: Simulation, args: EndFight) -> dict[str, Any]:
     legend_people.fight_ending(sim)
     vows.fight_ending(sim, result)
     sim.emit("fight_ended", {"result": "story", "reason": args.reason})
+    in_hand.fight_over(sim)
     loop_foes.fight_over(sim, fight)
     grudges.fight_over(sim, fight, result)
     rare_story.fight_ending(sim)
@@ -3813,6 +3842,9 @@ def _fight_terms(state: GameState, data: GameData, args: FightMove) -> RequestCh
         raise Rejected("a spell that is cut short takes no weave")
     effects.check_waiting(state, data, used)
     effects.check_body(state, data, used)
+    in_hand.check(state, data, used)
+    if args.take_up is not None:
+        in_hand.check_take(state, data, args.move, args.skill, args.take_up)
     own.check(state, data, used, args.target, args.choice, args.move, args.long is not None)
     talent_moves.check(state, data, args, used)
     act = _act(state, data, args)
@@ -4494,6 +4526,22 @@ def skill_price(state: GameState, data: GameData, args: FightMove) -> str:
     return f"{said}, more than you have left" if over else said
 
 
+def first_spell(state: GameState, data: GameData, action: Action) -> str | None:
+    """What a choice with no roll casts to make its weapon, and the price, for its card (D-316). Empty when
+    it casts nothing, None when the character can't pay."""
+    skill = skill_data(state, data, action.casts_first)
+    if skill is None:
+        return ""
+    try:
+        price = skill_price(state, data, FightMove(move="attack", stat="agility", skill=skill.id))
+    except Rejected:
+        return None
+    price = price or "nothing"
+    if action.opens_fight:
+        return f"The weapon is not made yet: {skill.name} makes it with your first move, for {price}."
+    return f"{skill.name} costs {price}."
+
+
 def _with_overdrive(state: GameState, data: GameData, skill: Skill, pool: str | None, cost: int) -> str:
     """The price in words, with the HP an `overdrive` skill takes on top; empty when it is free."""
     more = effects.overdrive_cost(state, data, skill)
@@ -4872,7 +4920,8 @@ def _made_move(sim: Simulation, args: FightMove) -> dict[str, Any]:
         )
     back = new_talents.reclaim(sim, opened, plain, *price[:2], was_full) if spends else ""
     tricked = new_talents.called_trick(sim, act, args.talent_target or args.target)
-    told = (kept, called, refunded, back, tricked, resolved["summary"])
+    taken = in_hand.take(sim, args.take_up) if args.take_up is not None else ""
+    told = (kept, called, refunded, back, tricked, resolved["summary"], taken)
     resolved["summary"] = " ".join(w for w in told if w)
     magic.count_use(sim, plain if act in talent_moves.ON_TOP else used, args.move, outcome)
     rare_field.wish_over(sim, args.skill)
@@ -5005,6 +5054,7 @@ def _cast_terms(state: GameState, data: GameData, args: Cast) -> tuple[RequestCh
         )
     if why := own.forbidden(state, data, skill):  # D-218.
         raise Rejected(why)
+    in_hand.check(state, data, skill)
     if args.lasts:
         skill_growth.check_lasts(state, data, skill, purpose.id)
     if purpose.skills:
@@ -5268,8 +5318,8 @@ def _other_terms(state: GameState, data: GameData, args: Cast) -> tuple[Skill, s
         raise Rejected("a use with no roll takes no weave")
     if weapon_magic.makes(skill):
         _field_shape(state, data, skill, args.target)
-    elif weapon_magic.sharpens(skill) and not weapon_magic.armed(state):
-        raise Rejected(f"{skill.name} needs a weapon in hand")
+    else:
+        in_hand.check(state, data, skill)
     if args.lasts:
         skill_growth.check_lasts(state, data, skill, offers.OTHER)
     return skill, *_outside_price(state, data, skill, args)
@@ -5567,6 +5617,8 @@ def equip_item(sim: Simulation, item_id: str) -> None:
     item = sim.rules.data.item_of(item_id)
     if item is None or not state.inventory.get(item.id):
         raise Rejected(f"the character carries no {item_id}")
+    if item.kind == "weapon" and not in_hand.spare_or_near(state, sim.rules.data, item.id):
+        raise Rejected(f"{in_hand.lies(state, sim.rules.data)} Get it back in the story first")
     if not item.equippable:
         raise Rejected(f"{item.name} cannot be worn or wielded")
     if state.fight is not None:
@@ -5904,6 +5956,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("now and here take no digits; write them in words")
     if len(args.here) > HERE_MOST:
         raise Rejected(f"here names at most {HERE_MOST}: keep those who matter most")
+    in_hand.check_scene(sim)
     minimum = 3
     if not sim.state.offer_resolved:  # The game's menu already offers swearing and refusing.
         actions = [a for a in actions if not _OATH_CHOICE.search(a.label)]
@@ -5966,6 +6019,11 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
     _check_casting(sim, settled)
+    if not waits and not casting.building(sim.state):
+        settled = in_hand.check_choices(sim, settled)
+        for action in settled:
+            if first_spell(sim.state, sim.rules.data, action) is None:
+                raise Rejected(f'"{action.label}" makes a weapon that the character can\'t pay for now')
     if waits or in_trial:
         pass  # The answers to a roll are what they are, and each approach in a Trial is a step of it.
     elif all(a.violent or a.opens_fight for a in actions):
@@ -6205,6 +6263,7 @@ _TOOLS: dict[str, tuple[type[_Args], Callable[[Simulation, Any], dict[str, Any]]
     "close_core": (CloseCore, lambda sim, a: rifts.close_core(sim, a.reason)),
     "adjust_inventory": (AdjustInventory, _adjust_inventory),
     "adjust_currency": (AdjustCurrency, _adjust_currency),
+    "weapon_in_hand": (WeaponInHand, lambda sim, a: in_hand.told(sim, a.now, a.where)),
     "carry_thing": (CarryThing, _carry_thing),
     "set_trial": (SetTrial, _set_trial),
     "suggest_actions": (SuggestActions, _suggest_actions),

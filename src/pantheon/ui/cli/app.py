@@ -34,6 +34,7 @@ from pantheon.engine import (
     foe_hp,
     gear,
     home,
+    in_hand,
     jobs,
     lasting,
     legend_back,
@@ -127,6 +128,7 @@ from pantheon.engine.timeline import Rejected, Rules, Simulation
 from pantheon.engine.tools import (
     FightMove,
     equip_item,
+    first_spell,
     own_stat,
     resolve_offer,
     skill_price,
@@ -631,6 +633,8 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
     if state.conjured or state.edge_attacks:
         lines.append(weapon_magic.describe(state, world.data))
+    if state.loose is not None:
+        lines.append(in_hand.lies(state, world.data))
     memory = next((o.memory for o in world.data.origins.origins if o.id == state.origin), None)
     if memory:
         lines.append(f"Before the fall: {escape(memory.experience)} {escape(memory.connection)}")
@@ -1633,6 +1637,10 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(f"[bold]{p['trait']}[/bold]{target}: once this fight")
             case "weapon_ready":
                 lines.append(weapon_magic.said(p))
+            case "weapon_left":
+                lines.append(f"{p['name']} left your hand: {p['loose']['where']}")
+            case "weapon_back":
+                lines.append(f"{p['name']} is in your hand again")
             case "skill_spent" if p["cost"]:
                 lines.append(f"{skill(p['skill'])}: -{p['cost']} {p['pool']}")
             case "guest_arrived":
@@ -2263,6 +2271,7 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
         + rare_field.chips(state, data)
     ):
         console.print(f"  You: {'; '.join(on_you)}", highlight=False)
+    console.print(f"  {in_hand.by_the_moves(state, data)}", highlight=False, markup=False)
     if (now := unique_cards.now_row(state, data)) is not None:
         console.print(f"  {escape(now['name'])}: {escape(now['says'])}", highlight=False)
     ally = companion.fight_card(state, world.data)
@@ -2336,6 +2345,7 @@ def inspect_option(state: GameState, world: World, rest: str, page: bool = False
     lines = [] if page else [f"[bold]{escape(action.label)}[/bold]"]
     if action.check is None:
         lines.append("No roll.")
+        lines += [spell] if world.data and (spell := first_spell(state, world.data, action)) else []
     else:
         assert world.data is not None
         check = own_stat(state, world.data, action.check)

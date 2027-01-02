@@ -54,7 +54,12 @@ def shut(folder: Path, name: str) -> dict[str, Any]:
     (folder / "adapted" / "mf15_s10.yaml").unlink(missing_ok=True)
     path = folder / "affinities" / f"{name}.yaml"
     listed = ("id", "place", "kind", "name", "adds", "mixes")
-    kept = {k: v for k, v in read_yaml(path.read_text(encoding="utf-8")).items() if k in listed}
+    whole = read_yaml(path.read_text(encoding="utf-8"))
+    kept = {k: v for k, v in whole.items() if k in listed}
+    gone = {s["id"] for s in whole.get("skills", [])}  # Its weapon moves leave that list too (D-316).
+    weapons = folder / "weapon_skills.yaml"
+    left = [s for s in read_yaml(weapons.read_text(encoding="utf-8")) if s not in gone]
+    weapons.write_text(yaml.safe_dump(left), encoding="utf-8")
     path.write_text(yaml.safe_dump({**kept, "open": False}), encoding="utf-8")
     return kept
 
