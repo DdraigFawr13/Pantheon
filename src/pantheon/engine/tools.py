@@ -1640,6 +1640,12 @@ class SuggestedAction(_Args):
         description="True when the label names a known person but the check asks them for nothing.",
     )
     fight: FightMove | None = Field(default=None, description="During a fight: the move this action makes.")
+    opens_fight: bool = Field(
+        default=False,
+        description="Outside a fight, true on the action that goes straight at a foe who is there: picking "
+        "it starts the fight with nothing rolled, and the player then picks a first move from the "
+        "fight's menu. No check with it.",
+    )
     breaks: str | None = Field(
         default=None,
         description="The id of a sworn Oath this action would break (at most one such action). The game "
@@ -5920,6 +5926,14 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
         raise Rejected("at most one action may break an Oath")
     if any(a.check is not None and a.check.added for a in actions):
         raise Rejected("added is only for the player's own move; leave it out of a suggested action")
+    opening = [a for a in actions if a.opens_fight]
+    if opening and (sim.state.fight is not None or sim.state.in_trial or waits):
+        raise Rejected("opens_fight is for a scene with no fight on and no Trial; leave it out")
+    if len(opening) > 1 or any(a.check is not None or a.purpose for a in opening):
+        raise Rejected("one action at most has opens_fight, and it has no check or purpose")
+    label = offers.opens(sim.state, sim.said) if sim.state.fight is None else None
+    if label and not any(t == "fight_started" for t, _ in sim.events):
+        raise Rejected(f'the player picked "{label}", which starts a fight: call start_fight first')
     for oath_id in breaking:
         breakable(sim.state, sim.rules.data, oath_id)
     if not waits and not in_trial:
@@ -5954,7 +5968,7 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     _check_casting(sim, settled)
     if waits or in_trial:
         pass  # The answers to a roll are what they are, and each approach in a Trial is a step of it.
-    elif all(a.violent for a in actions):
+    elif all(a.violent or a.opens_fight for a in actions):
         raise Rejected("at least one action must be non-violent")
     elif not any(a.cost for a in args.actions):
         raise Rejected("at least one action must name a visible cost or risk in its cost field")

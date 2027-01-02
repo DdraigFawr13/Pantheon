@@ -17,6 +17,7 @@ from pantheon.engine.checks import (
     FAR_BEYOND,
     NO_ROLL,
     ODDS_BANDS,
+    STARTS_FIGHT,
     TIER_STEPS,
     CheckRequest,
     Outcome,
@@ -51,7 +52,7 @@ _LOCKED = ("difficulty", "challenge_tier")
 _STAT = "(?:" + "|".join(STATS) + ")"
 _BAND = "(?:" + "|".join(word for _, word in ODDS_BANDS) + ")"
 _VALUE = rf"(?:{_BAND}(?: \d+ ?%)?|no chance|{FAR_BEYOND}|\d+ ?%|[+\-\u2212] ?\d+)"
-_ODDS = rf"(?:no roll|{_STAT}(?: check)?,?:? {_VALUE})"
+_ODDS = rf"(?:no roll|{STARTS_FIGHT}|{_STAT}(?: check)?,?:? {_VALUE})"
 _OWN_ODDS = re.compile(rf"\s*(?:\({_ODDS}\)|\[{_ODDS}\])", re.IGNORECASE)
 _BRACKETED = re.compile(rf"[(\[]\s*(?:(?:{_ODDS}|{_STAT}),?:?\s*)?(<<ODDS \d+>>)\s*[)\]]", re.IGNORECASE)
 
@@ -417,6 +418,28 @@ def _low_stat(stat: str, request: CheckRequest) -> list[str]:
     ]
 
 
+# A sentence and the space after it. It ends at . ! or ?, with any closing quotes or asterisks.
+_SENTENCE = re.compile(r".*?[.!?][\"\u201d\u2019*]*(?:\s+|$)|.+$", re.DOTALL)
+_BLANK_LINES = re.compile(r"\n\s*\n")
+
+
+def without_marked(text: str, mark: re.Pattern[str]) -> list[str]:
+    """The paragraphs of a scene without the sentences that hold a mark; no other word changes."""
+    kept = []
+    for block in _BLANK_LINES.split(text):
+        if mark.search(block):
+            block = "".join(s for s in _SENTENCE.findall(block) if not mark.search(s))
+        if block := block.strip():
+            kept.append(block)
+    return kept
+
+
+def in_fight(narration: str, mark: re.Pattern[str] = ODDS_MARKER) -> str:
+    """A scene that ends in a fight, without the sentences that weigh its moves: the fight's menu has them,
+    and it is the one place for them (D-312). Whole when it holds nothing else."""
+    return "\n\n".join(without_marked(narration, mark)) or mark.sub("", narration).strip()
+
+
 def strip_markers(narration: str) -> str:
     """Remove every marker and the space before it, for a turn with no actions to give odds for."""
     return _MARKER_AND_SPACE.sub("", engine_odds_only(narration))
@@ -434,8 +457,10 @@ def stamp_odds(narration: str, state: GameState, data: GameData) -> tuple[str, l
     """Print the character's modifier on each marked approach where the narrator put it.
 
     Returns the text, the action numbers shown in the order they stand, and the numbers with no such action,
-    which are removed.
+    which are removed. In a fight nothing is marked (`in_fight`).
     """
+    if state.fight is not None:
+        return engine_odds_only(in_fight(narration)), [], []
     suggested = state.suggested
     shown: list[int] = []
     missing: list[int] = []
@@ -448,7 +473,7 @@ def stamp_odds(narration: str, state: GameState, data: GameData) -> tuple[str, l
         shown.append(number)
         check = suggested[number - 1].check
         if check is None:
-            return f"{lead}(no roll)"
+            return f"{lead}({STARTS_FIGHT if suggested[number - 1].opens_fight else NO_ROLL})"
         return f"{lead}({modifier(state, data, check).mark})"
 
     return _MARKER_AND_SPACE.sub(odds, engine_odds_only(narration)), shown, sorted(set(missing))

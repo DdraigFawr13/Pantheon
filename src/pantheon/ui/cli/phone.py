@@ -10,7 +10,7 @@ from typing import Any
 
 from pantheon.engine import offers, talents
 from pantheon.engine.calendar import day_and_month
-from pantheon.engine.checks import MINUS, NO_ROLL, face
+from pantheon.engine.checks import MINUS, NO_ROLL, STARTS_FIGHT, face
 from pantheon.engine.leftoff import LeftOff, deadlines, left_off
 from pantheon.engine.preview import Modifier, modifier, preview_text
 from pantheon.engine.state import Action, GameState
@@ -20,7 +20,7 @@ from pantheon.narrator.notices import ODDS_MARK
 from pantheon.storage.db import Summary
 from pantheon.world.schemas import GameData
 
-_FREE = f"({NO_ROLL})"
+_FREE = (f"({NO_ROLL})", f"({STARTS_FIGHT})")  # The marks with no modifier.
 EARLIER_SHOWN = 3  # Turns shown folded above the current one (D-069 (2)).
 # In this order.
 MOMENTS = (("level_up", "level"), ("crossed", "tier"), ("class_chosen", "class"), ("oath_sworn", "oath"))
@@ -97,13 +97,16 @@ def _rolled(payload: dict[str, Any], final: dict[str, Any]) -> str:
     return f"You rolled {die}, {how} = {MINUS if total < 0 else ''}{abs(total)}. You needed {p['needed']}."
 
 
+OPENS = "The fight starts, with no roll first. Then you choose your first move from its menu."
+
+
 def _marked(narration: str, state: GameState) -> list[tuple[str, int, Action]]:
     """Each mark in the scene with the number and the approach it was printed for. Where the narrator wrote
     a "(no roll)" of its own, nobody can tell which are the engine's, so only the modifiers count."""
     marks = ODDS_MARK.findall(narration)
     ideas = [(n, state.suggested[n - 1]) for n in state.odds_shown]
-    if [m == _FREE for m in marks] != [offers.unrolled(state, n) for n, _ in ideas]:
-        marks = [m for m in marks if m != _FREE]
+    if [m in _FREE for m in marks] != [offers.unrolled(state, n) for n, _ in ideas]:
+        marks = [m for m in marks if m not in _FREE]
         ideas = [(n, a) for n, a in ideas if not offers.unrolled(state, n)]
     return [(m, n, a) for m, (n, a) in zip(marks, ideas, strict=True)] if len(marks) == len(ideas) else []
 
@@ -116,9 +119,12 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
     keeps the older suggestions, and an older save has no such event.
     """
     rows: list[dict[str, Any]] = []
+    if state.fight is not None:  # Its menu has the moves (D-312).
+        return rows
     for mark, n, action in _marked(narration, state):
         if action.check is None:
-            free = {"n": n, "mark": mark[1:-1], "label": action.label, "text": "No roll needed"}
+            text = OPENS if action.opens_fight else "No roll needed"
+            free = {"n": n, "mark": mark[1:-1], "label": action.label, "text": text}
             rows.append({**free, "sum": "", "parts": [], "says": []})
             continue
         row: dict[str, Any] = {

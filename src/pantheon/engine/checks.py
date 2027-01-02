@@ -212,6 +212,7 @@ def shown_chance(chance: int) -> int:
 
 
 NO_ROLL, FAR_BEYOND = "no roll", "far beyond you"
+STARTS_FIGHT = "starts a fight"  # The mark of an approach that goes straight at a foe (D-312).
 # The words odds had before D-259. Old scenes hold them, and a risk of something bad still has one.
 ODDS_BANDS = ((95, "certain"), (65, "likely"), (50, "fair"), (35, "possible"), (0, "unlikely"))
 _RISK_BANDS = tuple(band for band in ODDS_BANDS if band[1] != "fair")  # "Fair" would read as good news.

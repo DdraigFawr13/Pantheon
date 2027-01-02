@@ -177,6 +177,11 @@ FREE_REFEREE_PROMPT = (
     "character's, call cast for it now, with purpose use when its own text works with no roll, or else with "
     "purpose other, so that it is paid for; otherwise reply with the single word NONE.]"
 )
+OPENS_REFEREE_PROMPT = (
+    "[Referee step, no story yet. The last scene offered this move as the start of a fight, so nothing rolls "
+    "first: call start_fight now with the foes who are there. The player picks the first move after this "
+    "scene, from the fight's menu, so choose none for them.]"
+)
 DOWNED_NOTE = (
     "[The character is Downed and cannot act; what the player typed is only what they try. The engine has "
     "decided: {summary} Narrate exactly that.]"
@@ -329,7 +334,7 @@ SCRIBE_PROMPT = (
     "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
     "a check (stat, difficulty, challenge_tier, stakes); talking, asking, looking and basic tasks have none. "
     "A blow always has one, and so has an action whose cost names somebody's reach or slippery footing: the "
-    "game refuses it without. "
+    "game refuses it without. The one that goes straight at a foe who is there has opens_fight instead. "
     "A line only this character could choose gets a tag naming its Oath, class, profession or people, from "
     "the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
@@ -370,7 +375,13 @@ STEP_RULES = {
 # The longest words a first step adds to the assembled input, as the budget counts them.
 STEP_ROOM = max(
     budget.estimate(p)
-    for p in (REFEREE_PROMPT, FIGHT_REFEREE_PROMPT, FREE_REFEREE_PROMPT, TRIAL_REFEREE_PROMPT)
+    for p in (
+        REFEREE_PROMPT,
+        FIGHT_REFEREE_PROMPT,
+        FREE_REFEREE_PROMPT,
+        OPENS_REFEREE_PROMPT,
+        TRIAL_REFEREE_PROMPT,
+    )
 )
 OPENING_TRIES = 2  # For set_trial; then the engine says who judges.
 TRIAL_TOOLS = ("register_hook", "introduce_npc", "introduce_location", "advance_time", "suggest_actions")
@@ -813,7 +824,8 @@ class _Turn:
         ]
         asked = messages[:]
         self.add_note(asked, referee_prompt(self.sim.state, self.sim.said, opened=True))
-        for _ in range(self.max_retries + 1):
+        picked = offers.opens(self.sim.state, self.sim.said)  # No blow is in those words (D-312).
+        for _ in range(0 if picked else self.max_retries + 1):
             reply = self.call(asked, self.tools, fast=True)
             if not reply.tool_calls:
                 break
@@ -825,7 +837,7 @@ class _Turn:
                 return
             ran, results = step
             asked += [{"role": "assistant", "content": ran.blocks()}, {"role": "user", "content": results}]
-        self.add_note(messages, NOBODY_STRUCK.format(foes=_foes(self.sim.state), marker=CHECK_MARKER))
+        self.add_note(messages, NOBODY_STRUCK.format(foes=foe_names(self.sim.state), marker=CHECK_MARKER))
 
     def run_step(self, reply: LLMReply) -> tuple[LLMReply, list[dict[str, Any]]] | None:
         """Run a referee reply, and return it as it ran with its results. Outside a fight, what never rolls
@@ -915,7 +927,7 @@ class _Turn:
                 continue
             self.allowed |= numbers_in(result.data)
             self.log.append(f"ok {name}")
-            began_so = f"the fight is on: {_foes(self.sim.state)}."
+            began_so = f"the fight is on: {foe_names(self.sim.state)}."
             self.add_note(messages, DONE_FIRST.format(summary=result.data.get("summary", began_so)))
 
     def tell(self, messages: list[dict[str, Any]], reply: LLMReply, results: list[dict[str, Any]]) -> None:
@@ -1066,7 +1078,7 @@ def second_move_left(state: GameState) -> bool:
     return rare_field.move_left(state) and not state.downed and answers.asked(state) is None
 
 
-def _foes(state: GameState) -> str:
+def foe_names(state: GameState) -> str:
     return ", ".join(f"{f.id} {f.name}" for f in state.fight.standing) if state.fight is not None else ""
 
 
@@ -1081,8 +1093,10 @@ def referee_prompt(state: GameState, player_input: str, *, moved: bool = False, 
     a blow in the player's words lands in the same turn (MF11.S5d)."""
     if moved:
         return SECOND_MOVE_PROMPT
+    if offers.opens(state, player_input) and state.fight is None:
+        return OPENS_REFEREE_PROMPT
     if opened:
-        return FIRST_BLOW_PROMPT.format(foes=_foes(state))
+        return FIRST_BLOW_PROMPT.format(foes=foe_names(state))
     if state.fight is not None:
         extra = own.on_top(state)
         return " ".join(
@@ -1121,6 +1135,8 @@ def turn_tools(
             return ("fight_move",) if second_move_left(state) else ()
         if state.in_trial and state.fight is None:  # Only a step of it can roll (MF8.S10).
             return ("request_check",)
+        if offers.opens(state, player_input):  # The fight starts, and the first move is the next turn's.
+            return ("start_fight",) if state.fight is None else ()
         if state.fight is not None:
             return ("fight_move", "cast") if own.on_top(state) else ("fight_move",)
         tools: tuple[str, ...] = REFEREE_TOOLS

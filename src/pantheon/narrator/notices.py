@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pantheon.engine.checks import FAR_BEYOND, MINUS, NO_ROLL, ODDS_BANDS, signed, sum_words
+from pantheon.engine.checks import FAR_BEYOND, MINUS, NO_ROLL, ODDS_BANDS, STARTS_FIGHT, signed, sum_words
 from pantheon.engine.offers import plan_part
 from pantheon.engine.own.parts import TWICE
 from pantheon.engine.state import STATS, EventRecord
@@ -19,7 +19,7 @@ _BAND = rf"(?:{_WORD}(?: \d+%)?|no chance|\d+%)"
 # Scenes saved before D-259 hold odds there: "fair 59%", the word alone (before D-237) or the number alone
 # (before D-080). The novel cuts them all (MEM-05).
 NOTICE = re.compile(rf"\*\*\*(?:{_STAT} check\b|Rerolled:)[^*\n]*\*\*\*")
-ODDS_MARK = re.compile(rf"\((?:{NO_ROLL}|{_STAT} (?:[+{MINUS}]\d+|{FAR_BEYOND}|{_BAND}))\)")
+ODDS_MARK = re.compile(rf"\((?:{NO_ROLL}|{STARTS_FIGHT}|{_STAT} (?:[+{MINUS}]\d+|{FAR_BEYOND}|{_BAND}))\)")
 
 
 def scene_words(narration: str) -> int:
