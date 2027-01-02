@@ -796,6 +796,7 @@ INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',789,75,'gains_note
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',790,76,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "uncommon", "skill": "held_edge"}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',791,76,'gains_noted','{"gains": ["Held Edge, a new skill (Block, and a blade of mana waits beside you. It goes with your first attack next turn: a good hit then gets past a block and does 1 more hit. Hit or miss, the blade is then gone. If you don''t attack that turn, it turns back into up to 8 mana)"]}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',792,76,'own_carried','{"names": ["The Right Weapon", "Mana You Pour In"], "paths": ["right_weapon", "pour"]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',793,76,'way_answered','{"ask": "rewrite", "rewritten": "drink_the_block", "skill": "mana_blade"}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
