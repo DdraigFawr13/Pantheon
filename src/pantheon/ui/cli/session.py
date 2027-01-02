@@ -123,6 +123,7 @@ from pantheon.engine.preview import (
     ODDS_MARKER,
     ask_first,
     fix_terms,
+    in_fight,
     modifier,
     never_rolls,
     new_weave,
@@ -201,12 +202,14 @@ from pantheon.narrator.loop import (
     DOWNED_NOTE,
     NARRATE_DONE,
     NARRATE_OUTCOME,
+    NOBODY_STRUCK,
     OPENING_TRIES,
     OUTCOME_MEANINGS,
     REFEREE_TOOLS,
     SCRIBE_TOOLS,
     STEP_RULES,
     began,
+    foe_names,
     moves_note,
     numbers_in,
     referee_prompt,
@@ -216,7 +219,7 @@ from pantheon.narrator.loop import (
     trial_opening,
     turn_tools,
 )
-from pantheon.narrator.notices import CHECK_MARKER, place_notices, scene_words
+from pantheon.narrator.notices import CHECK_MARKER, ODDS_MARK, place_notices, scene_words
 from pantheon.narrator.sitting import RULES, Kept, Sitting, left_line
 from pantheon.narrator.validators import prose_problems, repeats_earlier_turn, strip_action_list
 from pantheon.storage.db import Database, ForkError, SaveError, StoryNote, Summary, TurnRecord
@@ -1026,9 +1029,9 @@ class Session:
             if chosen is not None and chosen.get("weave"):  # Its price is asked for only once (D-232).
                 chosen, price_first = {**chosen, "confirmed": True}, new_weave(chosen, state)
             breaks = action.breaks
-            if player_input and option in dict(offers.free(state)):
+            if player_input and (action.opens_fight or option in dict(offers.free(state))):
                 raise SessionError(
-                    "This approach was offered with no roll, and --option keeps only its label. If the "
+                    "This approach rolls nothing, and --option keeps only its label. If the "
                     "player's words add nothing, leave them out; if they add something, begin with the words "
                     "alone."
                 )
@@ -1331,6 +1334,8 @@ class Session:
                 out(escape(referee.replace("reply with the single word NONE", "write the prose")))
                 tools = " or ".join(f"`session tool {n} --file data/tool.json`" for n in names)
                 out(f"Step: {tools} if it rolls, else the prose.")
+            elif began(run.sim) and offers.opens(run.sim.state, pending.player_input):
+                out(escape(NOBODY_STRUCK.format(foes=foe_names(run.sim.state), marker=CHECK_MARKER)))
             after = self.offered(pending, run, scribe=True)
             if scribe:
                 owed = run.owed if run.owed is not None and run.owed.tool in after else None
@@ -2933,6 +2938,8 @@ class Session:
             if e["turn"] >= last and not (telling and e["turn"] > last and e["type"] in RULE_NEWS)
         ]
         prose = recent[0][1] if recent else ""
+        if state.fight is not None:  # A scene saved before D-312 still weighs the moves its menu has.
+            prose = in_fight(prose, ODDS_MARK)
         plain = [Text.from_markup(line).plain for line in ledger_lines(events, self.world.data)]
         oaths = {o.id: o.name for o in self.world.data.oaths}
         current = self.world.data.class_of(state.class_id)

@@ -67,7 +67,7 @@ def check_risks(actions: Iterable[Action], strained: bool = False) -> None:
     beside a climb, a haul and the like in a scene where the body has just failed (`strained`): the word is a
     promise that the game keeps (D-224, D-311)."""
     for action in actions:
-        if action.check is not None:
+        if action.check is not None or action.opens_fight:
             continue
         if found := _COULD_FAIL.search(action.cost or ""):
             why = f'its cost says "{found[0]}"'
@@ -89,12 +89,13 @@ def free(state: GameState) -> list[tuple[int, str]]:
     if state.fight is not None:
         return []
     marked = [n for n in state.odds_shown if n <= len(state.suggested)]
-    return [(n, state.suggested[n - 1].label) for n in marked if state.suggested[n - 1].check is None]
+    offered = [(n, state.suggested[n - 1]) for n in marked]
+    return [(n, action.label) for n, action in offered if action.check is None and not action.opens_fight]
 
 
 def unrolled(state: GameState, n: int) -> bool:
-    """Whether the last scene printed "(no roll)" beside this approach: it has no check, or one that could not
-    fail then, which has a sure chance and no modifier (D-263)."""
+    """Whether the last scene printed words and no modifier beside this approach: it has no check, or one that
+    could not fail then, which has a sure chance and no modifier (D-263)."""
     if state.suggested[n - 1].check is None:
         return True
     return state.odds_seen.get(n) == 100 and state.mods_seen.get(n) == []
@@ -108,6 +109,20 @@ def picked(state: GameState, said: str) -> str | None:
         if words in (plain(label), plain(f"{label} {tag or ''}")):
             return label
     return None
+
+
+def opens(state: GameState, said: str) -> str | None:
+    """The approach the last scene offered as the start of a fight that the player's move is, with nothing
+    added, or None. Also once that fight is on, until the turn ends (D-312)."""
+    words = plain(said)
+    return next(
+        (
+            a.label
+            for a in state.suggested
+            if a.opens_fight and words in (plain(a.label), plain(f"{a.label} {a.tag or ''}"))
+        ),
+        None,
+    )
 
 
 def says(label: str, said: str) -> bool:
@@ -181,6 +196,8 @@ def refuse_roll(state: GameState, said: str) -> None:
     """The word "(no roll)" is kept: nothing rolls for a move picked as it was offered."""
     if label := picked(state, said):
         raise Rejected(f'the last scene offered "{label}" with no roll, so nothing rolls: tell it as done')
+    if label := opens(state, said):
+        raise Rejected(f'the last scene offered "{label}" as the start of a fight: call start_fight')
 
 
 def check_added(state: GameState, said: str, added: str) -> None:
