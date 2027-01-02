@@ -52,6 +52,8 @@ from pantheon.engine import (
     weapon_history,
 )
 from pantheon.engine.combat import downed_exchange
+from pantheon.engine.danger import Danger, ahead, losing, ways_out
+from pantheon.engine.danger import told as tell_danger
 from pantheon.engine.due import mark_due
 from pantheon.engine.legend_rolls import keepable, passable, take_way
 from pantheon.engine.oaths import apply_breaking_choice, reroll, rerollable, rerolls_left
@@ -469,6 +471,12 @@ SUGGEST_PROMPT = (
     f"{MOMENT} Write no more prose.]"
 )
 
+LOSING_PROMPT = (  # A fight that goes badly (D-323).
+    "[This fight goes badly for the character, and the page says so. One of the actions is a way out of it: "
+    "a fight with move {move}{how}. Let the scene show that the way is there.]"
+)
+_HOW_OUT = {"flee": ", by a way the place really gives", "settle": ", for they can't run now"}
+
 SUMMARY_TOOLS = ("summarize_scene", "summarize_chapter")
 
 
@@ -534,6 +542,9 @@ def scribe_prompt(
     if trial is not None and trial.in_trial:
         prompt = TRIAL_FIGHT_SCRIBE_PROMPT if trial.in_trial_fight else TRIAL_SCRIBE_PROMPT
         prompt = prompt.format(**_trial_words(trial))
+    if trial is not None and losing(trial):
+        move = ways_out(trial)[0]
+        prompt = f"{prompt}\n\n{LOSING_PROMPT.format(move=move, how=_HOW_OUT[move])}"
     if "propose_vow" in names:
         prompt = f"{prompt}\n\n{VOW_PROMPT}"
     if owed is not None and owed.tool in names:
@@ -556,6 +567,7 @@ class TurnOutcome:
     summaries: list[Summary] = field(default_factory=list)  # Stored with the turn (M3).
     # What ran with no roll before the check in `preview`: `take_turn` runs it again first (D-240).
     first: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    backed_off: bool = False  # The player stayed out of a fight: nothing ran (D-323).
 
 
 _WHOLE_NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.]*[A-Za-z_])")  # Not the digits of an id such as f1 or t2_x.
@@ -575,6 +587,10 @@ def numbers_in(value: Any) -> set[int]:
     if isinstance(value, (list, tuple)):
         return set().union(*(numbers_in(v) for v in value)) if value else set()
     return set()
+
+
+class BackedOff(Exception):
+    """The player was told of a fight they would probably lose, and stays out of it (D-323)."""
 
 
 class _Turn:
@@ -598,6 +614,8 @@ class _Turn:
         self.told: list[str] = []  # The same, with what the player typed now: the names in use (D-240).
         self.locks: dict[str, dict[str, Any]] | None = None  # The turn's stat locks, when previews apply.
         self.preview: dict[str, Any] | None = None
+        self.dare: Callable[[GameState, Danger], bool] | None = None  # Asks before a fight they'd lose.
+        self.weighed: dict[str, int] = {}  # The chances found this turn (D-323).
         self.picked = False  # While what the player picked or said yes to is rolled.
         self.first: list[tuple[str, dict[str, Any]]] = []  # What ran with no roll, outside a fight (D-240).
         self.undo: tuple[dict[str, Any], str, dict[str, Any]] | None = None  # Before the last call (D-207).
@@ -733,12 +751,26 @@ class _Turn:
                 offer_trick(self.sim, {}, args, first=not self.moves)
             except Rejected as exc:
                 return ToolResult(name, False, reason=str(exc))
+        self.warn(name, args)
         keeps = one(self.sim.state, self.sim.rules.data, "saved_luck") is not None
         mark = self.sim.mark() if keeps else None
         result = apply_tool(self.sim, name, args)
         if mark is not None and result.accepted:
             self.undo = (mark, name, args)
         return result
+
+    def warn(self, name: str, args: dict[str, Any]) -> None:
+        """Ask before a call leads into a fight the character would probably lose (D-323). Foes that come
+        unasked leave no choice, so that is only noted for the Ledger."""
+        found = ahead(self.sim, name, args, self.weighed) if self.dare is not None else None
+        if found is None:
+            return
+        sprung = name == "start_fight" and args.get("sprung") is True
+        assert self.dare is not None
+        if not sprung and not self.dare(self.sim.state, found):
+            raise BackedOff
+        tell_danger(self.sim, found, **({"sprung": True} if sprung else {}))
+        self.log.append(f"told of danger: {found.chance} in 100")
 
     def offer_luck(self, messages: list[dict[str, Any]], ask: Callable[[str], bool]) -> None:
         """Saved Luck (D-207): a good roll may be put away before any prose. The call is made again from
@@ -1228,6 +1260,7 @@ def take_turn(
     max_input: int = budget.MAX_INPUT,
     trial: Literal["", "open", "fight"] = "",
     told: Sequence[str] = (),
+    dare: Callable[[GameState, Danger], bool] | None = None,
 ) -> TurnOutcome:
     """Play one turn without touching storage. The caller commits the outcome atomically (OPS-03).
 
@@ -1247,7 +1280,8 @@ def take_turn(
     narrator says who judges it before any prose, and nothing rolls. With "fight" the player takes the fight
     way of the one that is on, and nothing rolls either (MF8.S10b).
     `told` is every scene that a trick
-    in a fight may quote (D-254).
+    in a fight may quote (D-254). `dare` shows the player a fight they would probably lose before a call leads
+    into it, and says whether they go in; if not, the turn comes back `backed_off`, with nothing run (D-323).
     """
     rng = RngStreams.from_state(rng_state, seed)
     sim = Simulation(state, rng, rules, turn)
@@ -1285,7 +1319,7 @@ def take_turn(
         run.log.append(f"over_budget: input estimate {fitted.estimate} tokens, cap {cap}")
     run.recent = [narration for _, narration in recent]
     run.told = [player_input, *run.recent]
-    run.locks = locks
+    run.locks, run.dare = locks, dare
     run.allowed = numbers_in(state_view(state, world.data))  # Prose may quote the engine's own sheet (D-033).
     sim.summary_due = owed.due(run.allowed) if owed is not None else None
     narration: str | None = None
@@ -1347,6 +1381,11 @@ def take_turn(
                     filter(None, [answers, scribe_prompt(names, owed, turn - len(recent), sim.state)])
                 )
                 run.scribe(messages, narration, names, max_rounds, prompt)
+    except BackedOff:
+        tokens_in, tokens_cached, tokens_out = run.tokens
+        return TurnOutcome(
+            "", False, [], rng_state, state, tokens_in, tokens_cached, tokens_out, run.log, backed_off=True
+        )
     except LLMUnavailable as exc:
         run.log.append(f"model unavailable: {exc}")
         if narration is not None:  # It may tell of things that no call recorded (D-294).

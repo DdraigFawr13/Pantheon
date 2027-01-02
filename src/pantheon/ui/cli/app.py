@@ -86,6 +86,7 @@ from pantheon.engine.commands import (
     innate_affinity_options,
     second_affinity_options,
 )
+from pantheon.engine.danger import Danger
 from pantheon.engine.due import mark_due
 from pantheon.engine.grudges import shown as foe_name
 from pantheon.engine.leftoff import dated
@@ -147,6 +148,7 @@ from pantheon.narrator.notices import check_notice, reroll_notice, trial_result
 from pantheon.storage.db import Database, SaveError, TurnRecord
 from pantheon.storage.undo import take_back
 from pantheon.ui.cli import (
+    danger_cards,
     foe_lines,
     growth_cards,
     improve_words,
@@ -1157,6 +1159,8 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 lines.append(reroll_notice(p).strip("*"))
             case "check_resolved":
                 lines.append(check_notice(p, trial_result(events)).strip("*"))
+            case "danger_told":
+                lines += [line] if (line := danger_cards.ledger_line(p)) else []
             case "xp_gained" if p["kind"] == "vow":
                 pass  # The vow's own line says it.
             case "xp_gained":
@@ -2679,6 +2683,7 @@ class Game:
                 previewed=previewed,
                 first=first,
                 reroll_ask=lambda text: self.ask(f"{text} (y/n) ").strip().lower() in ("y", "yes"),
+                dare=self.dares,
                 breaks=breaks,
                 owed=scenes.owed(self.db, self.tid, self.world, self.config.scenes_per_chapter),
                 memory=memory.layers(self.state, self.world, self.db, self.tid, player_input),
@@ -2712,6 +2717,14 @@ class Game:
         self.console.print("You back off. Nothing was rolled or saved.")
         return False
 
+    def dares(self, state: GameState, found: Danger) -> bool:
+        """A fight they would probably lose: the card, and whether the player goes in all the same (D-323)."""
+        shown = danger_cards.card(state, found)
+        self.console.print(f"Before you go in: {escape(shown['text'])}")
+        for line in shown["about"]["does"]:
+            self.console.print(f"  {escape(line)}")
+        return self.ask(_GO_AHEAD).strip().lower() in ("y", "yes")
+
     def _go_ahead(self, check: dict[str, Any], state: GameState | None = None) -> bool:
         """Show what waits and ask; with no yes, nothing has happened. `state`: the turn so far, for the
         modifier."""
@@ -2744,6 +2757,9 @@ class Game:
             player_input, turn, chosen_check, previewed=breaks is not None, breaks=breaks, trial=trial
         )
         spent = (0, 0, 0)
+        if outcome.backed_off:
+            self.console.print("You back off. Nothing was saved.")
+            return
         if outcome.preview is not None:  # The check waits for the player (NAR-08, D-259).
             if not self._go_ahead(outcome.preview, outcome.state):
                 return
@@ -2751,6 +2767,9 @@ class Game:
             outcome = self._take(
                 player_input, turn, outcome.preview, previewed=True, breaks=breaks, first=outcome.first
             )
+            if outcome.backed_off:
+                self.console.print("You back off. Nothing was saved.")
+                return
         record = TurnRecord(
             turn,
             player_input,

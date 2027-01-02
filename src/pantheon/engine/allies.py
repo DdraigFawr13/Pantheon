@@ -103,6 +103,20 @@ def _enters(state: GameState, data: GameData, person: Npc, said: str | None, fir
     }
 
 
+def _friends(state: GameState, data: GameData, turn: int) -> list[Npc]:
+    """The friends there who could fight, the companion left out: they are in it by themselves."""
+    mine = with_you(state)
+    there = [p for p in here(state, turn) if p is not mine and p.disposition in ("friendly", "trusted")]
+    return [p for p in there if not why_not(state, data, p)]
+
+
+def would_join(state: GameState, data: GameData, turn: int) -> list[Npc]:
+    """Those of them a fight has room for, as somebody would guess it before the fight (MF22.S15)."""
+    if data.companions is None or data.companions.allies is None:
+        return []
+    return _friends(state, data, turn)[: _rules(data).most - (fighter(state, data) is not None)]
+
+
 def come_along(
     sim: Simulation, named: Iterable[tuple[str, str | None]], out: Sequence[str], foes: Sequence[str]
 ) -> tuple[list[dict[str, Any]], list[str]]:
@@ -126,12 +140,8 @@ def come_along(
     settled = [p.id for p in (*(j for j, _ in joined), *keep_out)]
     forgotten = [
         p.name
-        for p in here(state, sim.turn)
-        if p is not mine
-        and p.disposition in ("friendly", "trusted")
-        and p.id not in settled
-        and p.name.casefold() not in against
-        and not why_not(state, data, p)
+        for p in _friends(state, data, sim.turn)
+        if p.id not in settled and p.name.casefold() not in against
     ]
     if forgotten and data.companions is not None and data.companions.allies is not None:
         raise Rejected(
