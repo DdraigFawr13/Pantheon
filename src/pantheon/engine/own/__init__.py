@@ -196,6 +196,13 @@ def _ruled(state: GameState, data: GameData, skill: Skill) -> bool:
     return own_paths.has_rule(data, skill) and not _small(state, skill)
 
 
+def not_carried(state: GameState, data: GameData, skill: Skill) -> OwnThing | None:
+    """The path this skill can't be used in a fight without, when the character doesn't carry it. A skill
+    older than the paths needs none, and neither does one with a rule of its own."""
+    path = own_paths.path_of(data, skill) if affinity_on(state) and not _ruled(state, data, skill) else None
+    return None if path is None or skill.id in path.older or path.id in running(state, data) else path
+
+
 _MOST = 64  # Characters `_running_rows` remembers: a game has one, whose skills change now and then.
 type _Held = tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
 type _Rows = tuple[tuple[tuple[Skill, OwnThing], ...], tuple[OwnThing, ...]]
@@ -339,8 +346,8 @@ def check(
         if choice is not None and choice not in ordered:
             raise Rejected(_not_ordered(ordered))
         return
-    if not asks and skill.id not in path.older:
-        raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {path.name}")
+    if (off := not_carried(state, data, skill)) is not None:
+        raise Rejected(f"you aren't carrying this path: {skill.name} belongs to {off.name}")
     if move == "trick":  # What the skill needs for its own effect doesn't stop one (D-254).
         return
     choices = () if long else rule.options(state, data, path, skill)

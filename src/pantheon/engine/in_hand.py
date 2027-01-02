@@ -14,7 +14,7 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from pantheon.engine import gear, offers, weapon_magic, weapon_words
+from pantheon.engine import gear, offers, own, weapon_magic, weapon_words
 from pantheon.engine.timeline import Rejected
 from pantheon.engine.weapon_magic import How, Loose
 from pantheon.world.lookup import row_of
@@ -300,7 +300,8 @@ def check_choices(sim: Simulation, actions: Sequence[Action]) -> list[Action]:
     went = offers.opens(state, sim.said) if state.fight is not None else None
     first = next((a.casts_first for a in state.suggested if a.opens_fight and a.label == went), None)
     made = any((a.check or {}).get("skill") == first for a in actions)
-    if first and not made:
+    spell = row_of(data.skills, first or "")  # Its path may have been left behind since (MF22.S17).
+    if spell is not None and not made and own.not_carried(state, data, spell) is None:
         raise Rejected(f'the player picked "{went}", so one action makes that weapon now, with skill {first}')
     return out
 

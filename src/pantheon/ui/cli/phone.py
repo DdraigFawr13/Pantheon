@@ -99,6 +99,7 @@ def _rolled(payload: dict[str, Any], final: dict[str, Any]) -> str:
 
 
 OPENS = "The fight starts, with no roll first. Then you choose your first move from its menu."
+CLOSED = "No longer open to you"
 
 
 def _marked(narration: str, state: GameState) -> list[tuple[str, int, Action]]:
@@ -125,15 +126,18 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
     for mark, n, action in _marked(narration, state):
         if action.check is None:
             text = OPENS if action.opens_fight else "No roll needed"
+            free: dict[str, Any] = {"n": n, "mark": mark[1:-1], "label": action.label}
             if spell := first_spell(state, data, action):
                 text = f"{text.rstrip('.')}. {spell}"
-            free = {"n": n, "mark": mark[1:-1], "label": action.label, "text": text}
-            rows.append({**free, "sum": "", "parts": [], "says": []})
+            elif spell is None:  # What it casts can't be cast now, as its path was swapped out (MF22.S17).
+                del free["n"]
+                text = CLOSED
+            rows.append({**free, "text": text, "sum": "", "parts": [], "says": []})
             continue
         row: dict[str, Any] = {
             "mark": mark[1:-1],
             "label": action.label,
-            "text": "No longer open to you",
+            "text": CLOSED,
             "sum": "",
             "parts": [],
             "says": [],
