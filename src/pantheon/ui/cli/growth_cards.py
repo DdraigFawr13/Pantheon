@@ -22,7 +22,7 @@ def _named(state: GameState, data: GameData, skill_id: str) -> str:
 
 
 def title(state: GameState, data: GameData) -> str:
-    offered = state.growth_offer
+    offered = skill_growth.standing_offer(state, data)
     assert offered is not None
     name = _named(state, data, offered.skill)
     if offered.trade:
@@ -37,14 +37,14 @@ def title(state: GameState, data: GameData) -> str:
 
 def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
     """The offer's choices, for the page: each with its rule, and what the player did to get it."""
-    offered = state.growth_offer
+    offered = skill_growth.standing_offer(state, data)
     assert offered is not None
     if offered.ask == FORGET:
         return _to_forget(state, data, offered.skill)
     found, skill = [], plain_skill(state, data, offered.skill)
     for option in offered.options:
         said = skill_growth.why(data, offered, option)
-        lines = [said] if said else []
+        lines = [*([said] if said else []), *_to_borrow(state, data, offered.skill, option)]
         found.append(
             {
                 "id": option,
@@ -68,6 +68,15 @@ def options(state: GameState, data: GameData) -> list[dict[str, Any]]:
             found = [o for o in found if o["id"] != now]
             found.append({"id": KEEP, "name": f"Keep {name}", "detail": "", "about": card(stays)})
     return found
+
+
+def _to_borrow(state: GameState, data: GameData, skill_id: str, option: str) -> list[str]:
+    """What Rewrite It lets this very skill choose from, each with its rule (D-317)."""
+    if data.skill_growth is None or data.skill_growth.way(option.partition(":")[0]).affinity != "arcane":
+        return []
+    skill, found = plain_skill(state, data, skill_id), skill_growth.rewrites(state, data, skill_id)
+    ways_ = [f"{skill_growth.way_name(data, w)}: {skill_growth.way_text(data, w, skill)}" for w in found]
+    return [f"This skill can choose from {len(ways_)} ways now. They are listed below.", *ways_]
 
 
 def _to_forget(state: GameState, data: GameData, skill_id: str) -> list[dict[str, Any]]:

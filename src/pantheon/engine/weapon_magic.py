@@ -119,8 +119,11 @@ def make(sim: Simulation, skill: Skill, shape: str) -> None:
 
 def sharpen(sim: Simulation, skill: Skill) -> None:
     """An edge on the weapon in hand, as new; never a second one on top."""
+    from pantheon.engine.own import skill_ways  # It is built on this module.
+
     assert skill.weapon is not None
-    _emit(sim, sim.state.conjured, sim.state.conjured_by, skill.weapon.attacks, skill.id)
+    attacks = skill.weapon.attacks + skill_ways.longer(sim.state, sim.rules.data, skill.id)
+    _emit(sim, sim.state.conjured, sim.state.conjured_by, attacks, skill.id)
 
 
 def dismiss(sim: Simulation) -> None:

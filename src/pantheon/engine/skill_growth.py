@@ -11,7 +11,8 @@ answers. What a way does in a fight is asked here by the code that prices, sizes
 - `percent` is the size of its attack, and `has` asks for the ways that work by themselves.
 
 Another way is a row there and a rule here or where the fight asks. A row with an `affinity` is that
-affinity's own way (MF18.S7e), whose rule is in `engine/own/ways.py`.
+affinity's own way (MF18.S7e), whose rule is in `engine/own/ways.py`; one with a `skill` is that
+skill's alone and takes the place of all others (D-317), with its rule in `engine/own/skill_ways.py`.
 """
 
 from __future__ import annotations
@@ -187,7 +188,7 @@ def _numbers(state: GameState, data: GameData, skill: Skill) -> bool:
 
 def _mixes(state: GameState, data: GameData, skill: Skill) -> bool:
     """Weakness and resistance change what an attack takes off a foe, and nothing about a hold."""
-    return _attack(state, data, skill) and skill.affinity is not None and bool(others(state, skill))
+    return _attack(state, data, skill) and skill.affinity is not None and bool(others(state, data, skill))
 
 
 def _in_a_fight(state: GameState, data: GameData, skill: Skill) -> bool:
@@ -218,9 +219,22 @@ FITS: dict[str, Callable[[GameState, GameData, Skill], bool]] = {
 }
 
 
-def others(state: GameState, skill: Skill) -> list[str]:
-    """The character's affinities that this skill does not have, for Mix In."""
-    return [a for a, rank in state.affinities.items() if rank > 0 and a not in skill.affinities]
+def others(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The character's affinities that Mix In could add to this skill, and that change what some foe loses."""
+    mine = [a for a, rank in state.affinities.items() if rank > 0 and a not in skill.affinities]
+    return [a for a in mine if _tells(data, skill, a)]
+
+
+def _tells(data: GameData, skill: Skill, affinity: str) -> bool:
+    """Whether a foe can lose more to this affinity than to the skill's own (D-317): one that is weak to it,
+    that resists the skill's own, or whose condition it sets off. A few affinities have none of these."""
+    table = data.elements
+    if table is None:
+        return False
+    rows = table.affinities.values()
+    weak = any(affinity in r.weak_to and not {*skill.affinities} & {*r.weak_to} for r in rows)
+    resisted = any({*skill.affinities} <= {*r.resists} and affinity not in r.resists for r in rows)
+    return weak or resisted or any(p.affinity == affinity for p in table.pairs)
 
 
 def _canon(state: GameState, data: GameData, skill_id: str) -> Skill | None:
@@ -236,16 +250,24 @@ def fitting(state: GameState, data: GameData, skill: Skill, trade: bool = False)
     if table is None or skill.pool is None or skill.form is None:
         return []
     mine = grown(state, skill.id).ways
+    if rows := own_rows(table, skill):  # Its growth stays true to what it is for (D-317).
+        return [w for w in rows if w.id not in mine]
     own = _own_affinities(state, data, skill, mine)
     last = not trade and state.tier >= table.last_from_tier and len(mine) == len(table.uses) - 1
     return [
         w
         for w in table.rows
-        if (not trade if w.again else w.id not in mine)
+        if w.skill is None
+        and (not trade if w.again else w.id not in mine)
         and (w.affinity in own if w.affinity is not None else fits(state, data, skill, w))
         and (w.id != TIE or ties(state, data, skill))
         and (last or not w.late)
     ]
+
+
+def own_rows(table: SkillGrowth, skill: Skill) -> list[Way]:
+    """The ways that belong to this skill alone (`own/skill_ways.py`); none for most skills."""
+    return [w for w in table.rows if w.skill == skill.id]
 
 
 def fits(state: GameState, data: GameData, skill: Skill, way: Way) -> bool:
@@ -322,7 +344,7 @@ def offer(sim: Simulation) -> None:
     skill, growth, ways, trade = found
     table = sim.rules.data.skill_growth
     assert table is not None
-    done = sim.state.skill_deeds.get(skill.id, {})
+    done = _deeds(sim.state, skill)
     fillers = [w for w in ways if w.again]  # Stronger, only where too few others fit.
     ways = [w for w in ways if not w.again]
     late, ways = [w for w in ways if w.late], [w for w in ways if not w.late]
@@ -352,6 +374,15 @@ def offer(sim: Simulation) -> None:
     )
 
 
+def _deeds(state: GameState, skill: Skill) -> dict[str, int]:
+    """What was done with the skill. Until D-317 a last foe brought down counted for Carry Through, where no
+    other foe stood to take the damage; a skill never used with two foes standing has only such."""
+    done = dict(state.skill_deeds.get(skill.id, {}))
+    if not done.get(SPLIT):
+        done.pop(CARRY, None)
+    return done
+
+
 def _late(sim: Simulation, late: list[Way], done: dict[str, int]) -> Way:
     """Which of the last growth's own ways is offered: by what was done with the skill, or drawn (D-269)."""
     wanted = BREATH if done.get(AFTER_BLOCK) else RESERVE if done.get(HALF) else None
@@ -362,7 +393,7 @@ def _late(sim: Simulation, late: list[Way], done: dict[str, int]) -> Way:
 def _options(state: GameState, data: GameData, skill: Skill, way: Way) -> list[str]:
     if way.id == TIE:
         return [f"{TIE}:{s}" for s in ties(state, data, skill)]
-    return [f"{MIX}:{a}" for a in others(state, skill)] if way.id == MIX else [way.id]
+    return [f"{MIX}:{a}" for a in others(state, data, skill)] if way.id == MIX else [way.id]
 
 
 def _ask(sim: Simulation) -> None:
@@ -378,8 +409,18 @@ def _ask(sim: Simulation) -> None:
         sim.emit("growth_offered", {"skill": skill_id, "growth": growth, "options": options, "ask": ask})
 
 
+def standing_offer(state: GameState, data: GameData) -> GrowthOffer | None:
+    """The open choice. What Rewrite It asks follows the rules of today, as one may stand open while its skill
+    gains ways of its own (D-317)."""
+    open_ = state.growth_offer
+    if open_ is None or open_.ask != REWRITE:
+        return open_
+    return open_.model_copy(update={"options": rewrites(state, data, open_.skill) or open_.options})
+
+
 def rewrites(state: GameState, data: GameData, skill_id: str) -> list[str]:
-    """The shared ways Rewrite It can give this skill: those that fit and that it hasn't grown for good."""
+    """What Rewrite It can give this skill, of what it hasn't grown for good: its own ways where it has some
+    (D-317), or else the shared ways that fit."""
     skill, table = _canon(state, data, skill_id), data.skill_growth
     if skill is None or table is None or skill_id not in state.skills:
         return []
@@ -416,7 +457,7 @@ def _tell(sim: Simulation) -> None:
 
 def choose(sim: Simulation, choice: str) -> None:
     """A player command: how the skill on offer grows, for good. A level of Insight may stay as it is."""
-    open_ = sim.state.growth_offer
+    open_ = standing_offer(sim.state, sim.rules.data)
     if open_ is None:
         raise Rejected("no skill is waiting to grow")
     if sim.state.fight is not None:
@@ -508,7 +549,9 @@ def way_text(data: GameData, option: str, skill: Skill | None = None) -> str:
     way, _, affinity = option.partition(":")
     found = data.skill_growth.way(way)
     text = found.by_form.get(skill.form or "", found.text) if skill is not None else found.text
-    if found.affinity is not None:
+    if found.skill is not None:
+        text = f"{text} Outside a fight: {found.outside}"
+    elif found.affinity is not None:
         sides = [text] if skill is None or in_fights(data, skill, found) else []
         text = " ".join([*sides, f"Outside a fight: {found.outside}" if sides else found.outside])
     gaps = {
@@ -706,6 +749,7 @@ _LINK = re.compile(r"\[\[[^|\]]*\|([^\]]*)\]\]")
 def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
     """What the narrator is told of grown skills: the ways that work by the player's word, as `GrownUse` names
     them, `lasts` of a `cast`, the ones that work by themselves, and the player's own name for the skill."""
+    from pantheon.engine.own import skill_ways
     from pantheon.engine.own import ways as own_ways
 
     if data.skill_growth is None:
@@ -732,6 +776,7 @@ def told(state: GameState, data: GameData) -> dict[str, dict[str, Any]]:
             **({"cast": ["lasts"]} if ALL_DAY in mine.now else {}),
             **({"by_itself": [*itself, *trick]} if itself or trick else {}),
             **own_ways.told(state, data, skill_id),
+            **skill_ways.told(state, data, skill_id),
         }
     return found
 
@@ -844,6 +889,14 @@ def did(sim: Simulation, skill: Skill | None, way: str, times: int) -> None:
     """The skill has just done this: brought foes down, or stopped heavy attacks."""
     if times > 0 and skill is not None and _counts(sim.state, sim.rules.data, skill):
         sim.emit("skill_deeds_noted", {"skill": skill.id, "did": {way: times}})
+
+
+def brought_down(sim: Simulation, skill: Skill | None, dropped: int) -> None:
+    """The skill has just brought so many foes down. It counts for Carry Through only where another foe stood
+    to take what was left of the damage (D-317)."""
+    assert sim.state.fight is not None
+    if dropped > 1 or sim.state.fight.standing:
+        did(sim, skill, CARRY, dropped)
 
 
 def did_trick(sim: Simulation, skill: Skill | None, on_ground: bool) -> None:
