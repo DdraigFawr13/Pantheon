@@ -471,6 +471,7 @@ class Pending:
     trial_go: bool = False  # The player saw its card and went ahead, so its scene opens.
     trial_fight: bool = False  # That turn is the fight way of the one that is on (MF8.S10b).
     looked: list[str] = field(default_factory=list)  # Floors and foes `look` described (D-260).
+    unreached: list[str] = field(default_factory=list)  # Of those, what a rolled turn may leave out (D-315).
     says: dict[str, str] = field(default_factory=dict)  # The page's words for the unique Talent (D-261).
     trial_out: str = ""  # "leave" or "yield": no turn, only a card that waits for the player's go (D-233).
 
@@ -1681,6 +1682,7 @@ class Session:
         """Describe these, and note that this narrator has read them."""
         self.console.print(escape(arrivals.words(looks)))
         pending.looked = list(dict.fromkeys([*pending.looked, *looks]))
+        pending.unreached = [key for key in pending.unreached if key not in looks]
         self.save_pending(pending)
         sitting = self.sitting(pending.timeline)
         for key, look in looks.items():
@@ -1689,7 +1691,8 @@ class Session:
 
     def seen_first(self, pending: Pending, run: Replay) -> None:
         """A scene that reaches a floor or a kind of foe is told by a narrator who has read what it is like
-        (D-260). The stop costs no retry and comes once; what `look` described is where the scene goes."""
+        (D-260). The stop costs no retry and comes once; what `look` described is where the scene goes. Once
+        dice have rolled they decide that, so then the scene is asked once and may stay behind (D-315)."""
         looks = arrivals.reached(run.sim)
         sitting = self.sitting(pending.timeline)
         new = {
@@ -1703,8 +1706,18 @@ class Session:
                 "Nothing was committed, and no try was used. Work what can be seen into the prose, then run "
                 "the same `session finish` again."
             )
-        gone = [key for key in pending.looked if key not in looks]
+        gone = [key for key in pending.looked if key not in looks and key not in pending.unreached]
         if gone and arrivals.TOOLS.isdisjoint(pending.dropped_names()):
+            if run.outcomes or run.moves:
+                held = self.need_pending()
+                held.unreached += gone
+                self.save_pending(held)
+                raise SessionError(
+                    f"Nothing was committed, and no try was used. `session look` described {', '.join(gone)}"
+                    ", and these calls don't lead there. If the roll kept the character from it, take "
+                    "whatever the prose tells of it out and run the same `session finish` again. If the "
+                    "scene does go there, put back the calls that lead there first."
+                )
             raise SessionError(
                 f"Nothing was committed. `session look` described {', '.join(gone)} for this scene, and the "
                 "calls no longer lead there: put back the calls that do."

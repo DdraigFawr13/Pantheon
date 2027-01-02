@@ -93,6 +93,70 @@ def test_d260_what_look_described_is_where_the_scene_goes(game: Game) -> None:
     assert game("abandon")[0] == 0  # The player can still turn back.
 
 
+SWIM = {"stat": "agility", "difficulty": "heroic", "challenge_tier": 1, "stakes": "a cold bath"}
+STAYED = "She let go of the rail.\n\n<<CHECK>>\n\nShe hauled herself back onto the top step, soaked."
+
+
+def looked_then_failed(game: Game) -> None:
+    """The floor was looked at before the roll that keeps the character from it."""
+    assert look(game, GO_IN)[0] == 0
+    code, out = game("tool", "request_check", json.dumps(SWIM))
+    assert code == 0, out
+    code, out = game("go")
+    assert code == 0, out
+
+
+def test_d315_after_a_failed_roll_the_scene_may_stay_behind(game: Game) -> None:
+    looked_then_failed(game)
+    code, out = finish(game, STAYED, [SUGGESTED])
+    words = " ".join(out.split())  # Asked once, since the calls may also have been forgotten.
+    assert code == 1 and "no try was used" in words and "run the same `session finish` again" in words
+    assert turn_file(game)["narration"] is None and not turn_file(game)["rejections"]
+    turn_before = game.state()[1]
+    code, out = finish(game, STAYED, [SUGGESTED])
+    assert code == 0, out
+    state, now = game.state()
+    assert now == turn_before + 1 and state.rift is None and state.place == STAIR.place
+    with Database.open(game.db) as db:
+        rolled = [
+            e["payload"] for e in db.events(db.latest_timeline() or "") if e["type"] == "check_resolved"
+        ]
+    assert rolled[-1]["outcome"] == "failure"
+
+
+def test_d315_after_a_roll_the_scene_may_still_go_where_it_looked(game: Game) -> None:
+    looked_then_failed(game)
+    assert finish(game, STAYED, [SUGGESTED])[0] == 1  # The calls were forgotten.
+    code, out = finish(game, STAYED, [GO_IN, SUGGESTED])
+    assert code == 0, out
+    run = game.state()[0].rift
+    assert run is not None and run.rift == STAIR.id
+
+
+def test_d315_looking_again_after_the_roll_asks_again(game: Game) -> None:
+    looked_then_failed(game)
+    assert finish(game, STAYED, [SUGGESTED])[0] == 1
+    assert look(game, GO_IN)[0] == 0
+    assert finish(game, STAYED, [SUGGESTED])[0] == 1
+    assert finish(game, STAYED, [SUGGESTED])[0] == 0
+
+
+def test_d315_with_no_roll_the_scene_goes_where_it_looked_however_often_it_is_sent(game: Game) -> None:
+    assert look(game, GO_IN)[0] == 0
+    for _ in range(3):
+        code, out = finish(game, PROSE, [SUGGESTED])
+        assert code == 1 and "no longer lead there" in out
+    assert finish(game, PROSE, [GO_IN, SUGGESTED])[0] == 0
+
+
+def test_d315_a_look_along_a_road_binds_nothing(game: Game) -> None:
+    far = {"name": "travel_to", "args": {"place": "cinder_ford", "reason": "back"}}
+    code, out = look(game, far)
+    assert code == 0 and "Nothing there has a description" in out, out
+    assert not turn_file(game)["looked"]
+    assert finish(game, PROSE, [SUGGESTED])[0] == 0
+
+
 def test_d260_the_brief_points_at_look_only_near_a_rift(tmp_path: Path, capsys: Any, game: Game) -> None:
     game("abandon")
     assert "session look" in game("begin", "I go down the steps")[1]

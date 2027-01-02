@@ -524,6 +524,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S4 talk that reads smoothly (owner, 2027-01-02: "Not enough description in the dialogue it comes out sounding a little choppy"): fewer spoken lines, each with something to see around it, at the same length, and no aside such as "and said so". **Built 2027-01-02** (D-313, `docs/playtests/eval-2027-01-02-c.md`).
 - S5 the combat menu is the one place for moves in a fight, and a scene offers to go straight at a foe in the way (owner, 2027-01-02). **Built 2027-01-02** (D-312).
 - S6 the story page is grayed out while the next turn is written, under a card whose words change (owner, 2027-01-02). **Built 2027-01-02** (D-314).
+- S7 after a roll, the scene may stay behind, whatever `session look` described before it (found in play, `Stair`, turn 55). **Built 2027-01-02** (D-315).
 
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 
