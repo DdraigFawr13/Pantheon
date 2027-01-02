@@ -192,6 +192,7 @@ class Way(_Strict):
     text: str  # On the card: `{percent}`, `{more}` and `{affinity}` are filled in.
     fits: tuple[str, ...]  # Any one of `skill_growth.FITS`.
     did: str = ""  # What the player did with the skill that offers it first; none: it is only ever drawn.
+    deed: str = ""  # What `did` counts, where that is not the way's own id (`skill_growth.deeds`, D-325).
     by_form: dict[str, str] = Field(default_factory=dict)  # The text for a skill of that form, if it differs.
     percent: int = Field(default=100, ge=1)
     affinity: str | None = None  # Only for skills of this affinity (MF18.S7e, `engine/own/ways.py`).
@@ -223,7 +224,6 @@ class SkillGrowth(_Strict):
     ways: int = Field(ge=1)
     least: int = Field(ge=1)
     name_after: int = Field(ge=1)
-    own_way_at: int = Field(ge=1)
     technique_after: int = Field(default=2, ge=1)
     rows: tuple[Way, ...]
     techniques: tuple[Technique, ...] = ()  # From Tier `last_from_tier` on, after `technique_after` growths.

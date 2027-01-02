@@ -31,6 +31,7 @@ assert TABLE is not None
 HIT, BEST, COST, MISS = Outcome.SUCCESS, Outcome.TRIUMPH, Outcome.SUCCESS_AT_COST, Outcome.FAILURE
 # Bolts, a hold of two turns, a ward and a bolt to wait for; docs/specs/varied-skills/ leaves each as it is.
 FIRE, GRIP, SHELL, MATCH = "cinder_shot", "hoarfrost_grip", "frost_shell", "last_match"
+BLADE = "mana_blade"  # It has ways of its own, and is offered only those (D-325).
 ROOM = 100_000  # HP that no attack brings down.
 
 
@@ -69,15 +70,17 @@ def refused(sim: Simulation, **args: Any) -> str:
 
 
 def test_eng07_the_fifth_success_brings_an_offer_once_the_fight_is_over(force: Any) -> None:
-    sim = facing(FIRE)
+    sim = facing(BLADE)
+    sim.state.equipped["weapon"] = "dagger"
     force(HIT)
     for _ in range(5):
-        shoot(sim)
-    assert sim.state.skill_clean_uses[FIRE] == 5 and sim.state.growth_offer is None  # Never in a fight.
+        shoot(sim, BLADE)
+        sim.state.stamina_spent = sim.state.wounds = 0
+    assert sim.state.skill_clean_uses[BLADE] == 5 and sim.state.growth_offer is None  # Never in a fight.
     apply_tool(sim, "end_fight", {"reason": "they run"})
     offer = sim.state.growth_offer
-    assert offer is not None and (offer.skill, offer.growth, len(offer.options)) == (FIRE, 1, 3)
-    assert offer.did["split"] == 5  # Two foes stood each time.
+    assert offer is not None and (offer.skill, offer.growth, len(offer.options)) == (BLADE, 1, 3)
+    assert offer.did["edge_through"] == 4  # Each time but the first.
     assert replay(sim.events, GameState()).growth_offer == offer
 
 
@@ -100,35 +103,35 @@ def grows(sim: Simulation, skill: str, uses: int, **deeds: int) -> list[str]:
 def test_eng07_two_ways_come_from_the_deeds_and_one_is_drawn() -> None:
     drawn = set()
     for seed in range(12):
-        sim = with_ways(awake(FIRE), FIRE, "burning_ground")  # Its affinity's own way had the third place.
+        sim = awake(BLADE)
         sim.rng = type(sim.rng).from_seed(seed)
-        found = grows(sim, FIRE, 15, half=4, after_block=9, split=1)
-        assert found[:2] == ["after_block", "half"]
-        drawn.add(found[2].partition(":")[0])
-    assert drawn == {"split", "carry", "spare", "mix"} or drawn >= {"split", "carry", "spare"}
+        found = grows(sim, BLADE, 5, half=4, blocking_near=9, again=1, after_block=20)
+        assert found[:2] == ["drink_the_block", "thirsty_edge"]
+        drawn.add(found[2])
+    assert drawn == {"edge_through", "drain_strength", "overflow"}
 
 
 def test_eng07_the_third_growth_waits_for_tier_2() -> None:
-    sim = with_ways(awake(FIRE), FIRE, "split", "carry")
-    assert grows(sim, FIRE, 30) == []
+    sim = with_ways(awake(BLADE), BLADE, "overflow", "edge_through")
+    assert grows(sim, BLADE, 30) == []
     sim.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
-    assert len(grows(sim, FIRE, 30)) >= 3
+    assert len(grows(sim, BLADE, 30)) == 3
     skill_growth.choose(sim, sim.state.growth_offer.options[0])  # type: ignore[union-attr]
-    assert len(sim.state.skill_growth[FIRE].ways) == 3 and sim.state.growth_offer is None
+    assert len(sim.state.skill_growth[BLADE].ways) == 3 and sim.state.growth_offer is None
 
 
-@pytest.mark.parametrize(("least", "offered"), [(2, ["sooner", "unseen"]), (3, [])])
+@pytest.mark.parametrize(("least", "offered"), [(2, ["drain_strength", "overflow"]), (3, [])])
 def test_eng07_a_skill_with_too_few_ways_waits_and_its_uses_go_on_counting(
     least: int, offered: list[str]
 ) -> None:
-    """Two of the shared ways are left for it: enough to choose from, unless an offer needs three."""
-    shared = tuple(w for w in TABLE.rows if w.affinity is None and not w.late)
-    table = TABLE.model_copy(update={"rows": shared, "least": least})
-    sim = with_ways(awake("short_fold"), "short_fold", "two", "quick")
+    """Two of its ways are left for it: enough to choose from, unless an offer needs three."""
+    fewer = tuple(w for w in TABLE.rows if w.id != "drink_the_block")
+    table = TABLE.model_copy(update={"rows": fewer, "least": least})
+    sim = with_ways(awake(BLADE), BLADE, "edge_through", "thirsty_edge")
     sim.rules = replace(sim.rules, data=DATA.model_copy(update={"skill_growth": table}))
     sim.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
-    assert sorted(grows(sim, "short_fold", 30)) == offered
-    assert sim.state.skill_clean_uses["short_fold"] == 30
+    assert sorted(grows(sim, BLADE, 30)) == offered
+    assert sim.state.skill_clean_uses[BLADE] == 30
 
 
 def test_eng07_only_three_uses_a_day_count_outside_a_fight(force: Any) -> None:
@@ -147,20 +150,20 @@ def test_eng07_only_three_uses_a_day_count_outside_a_fight(force: Any) -> None:
 
 
 def test_eng07_choosing_a_way_is_for_good_and_a_wrong_one_is_refused() -> None:
-    sim = awake(FIRE)
-    first = grows(sim, FIRE, 5, half=1, split=1)
+    sim = awake(BLADE)
+    first = grows(sim, BLADE, 5, half=1, again=1)
     with pytest.raises(Rejected, match="choose one of"):
         skill_growth.choose(sim, "keep")
     skill_growth.choose(sim, first[0].upper())
-    assert sim.state.skill_growth[FIRE].ways == [first[0]] and sim.state.growth_offer is None
-    assert first[0] not in grows(sim, FIRE, 15, half=9, split=9)
+    assert sim.state.skill_growth[BLADE].ways == [first[0]] and sim.state.growth_offer is None
+    assert first[0] not in grows(sim, BLADE, 15, half=9, again=9)
 
 
-def test_eng07_every_skill_that_can_be_offered_a_way_can_use_it() -> None:
-    """A way fits by form and rule, over all of the canon."""
+def test_eng07_every_skill_that_rewrite_it_gives_a_way_can_use_it() -> None:
+    """A shared way fits by form and rule, over all of the canon."""
     state = awake().state
     for skill in DATA.skills_on(True):
-        ways = {w.id for w in skill_growth.fitting(state, DATA, skill)}
+        ways = {w.id for w in skill_growth.shared(state, DATA, skill)}
         assert not ways or skill.pool, skill.id
         assert ("strike_back" in ways) <= (skill.form in ("ward", "guard", "wall")), skill.id
         assert ("carry" in ways) == ("spare" in ways) == ("after_block" in ways), skill.id
@@ -405,15 +408,24 @@ def from_before(*skills: str, insight: dict[str, int] | None = None) -> Simulati
     return sim
 
 
+def given_ways(sim: Simulation) -> Simulation:
+    """As if Mana Blade's ways had been written for Cinder Shot, whose numbers grew with Insight."""
+    assert TABLE is not None
+    rows = tuple(w.model_copy(update={"skill": FIRE}) if w.skill == BLADE else w for w in TABLE.rows)
+    table = TABLE.model_copy(update={"rows": rows})
+    sim.rules = replace(sim.rules, data=DATA.model_copy(update={"skill_growth": table}))
+    return sim
+
+
 def test_eng08_an_older_game_is_told_once_and_keeps_its_insight() -> None:
     idle = next(
         s.id
         for s in DATA.skills_on(True)
-        if s.pool and s.effects and not skill_growth.FITS["numbers"](GameState(), DATA, s)
+        if s.pool and s.effects and not skill_growth._numbers(GameState(), DATA, s)
     )
     sim = from_before(FIRE, idle, insight={FIRE: 2, idle: 1})
     start = len(sim.events)
-    offer_missed_picks(sim)
+    offer_missed_picks(given_ways(sim))
     told = of(sim.events[start:], "growth_told")
     assert len(told) == 1 and "Cinder Shot" in told[0]["text"]
     assert any("Skills grow" in line for line in ledger_lines(sim.events[start:], DATA))
@@ -425,7 +437,7 @@ def test_eng08_an_older_game_is_told_once_and_keeps_its_insight() -> None:
 
 def test_eng08_each_level_of_insight_is_kept_or_traded_once() -> None:
     sim = from_before(FIRE, insight={FIRE: 2})
-    offer_missed_picks(sim)
+    offer_missed_picks(given_ways(sim))
     offer = sim.state.growth_offer
     assert offer is not None and "stronger" not in offer.options
     way = next(o for o in offer.options if ":" not in o)
@@ -498,7 +510,7 @@ def test_eng07_a_choice_in_a_fight_says_what_the_use_does() -> None:
 
 
 def test_eng08_the_offer_survives_a_copy() -> None:
-    sim = awake(FIRE)
+    sim = awake(BLADE)
     sim.rules = replace(CANON)
-    grows(sim, FIRE, 5)
+    assert grows(sim, BLADE, 5)
     assert own_copy(sim.state).growth_offer == sim.state.growth_offer

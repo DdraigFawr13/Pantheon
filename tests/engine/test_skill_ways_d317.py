@@ -77,6 +77,9 @@ def test_eng07_rewrite_it_gives_mana_blade_its_own_ways() -> None:
     sim.emit("way_asks", {"skill": BLADE, "ask": "rewrite"})
     old = {"skill": BLADE, "growth": 1, "options": ["split", "carry", "spare"], "ask": "rewrite"}
     sim.emit("growth_offered", old)
+    skill_growth.offer(sim)
+    assert sim.state.growth_offer is not None and sim.state.growth_offer.old == "rewrite_it"
+    skill_growth.choose(sim, "keep")  # It may be traded first, once (D-325). Kept, it asks as before.
     assert [o["id"] for o in options(sim.state, DATA)] == [*OWN, "keep"]
     with pytest.raises(Rejected, match="choose one of"):
         skill_growth.choose(sim, "split")

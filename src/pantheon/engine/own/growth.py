@@ -33,26 +33,27 @@ PLANTED = "planted"  # Marked by the hit that plants the seed: it does not doubl
 WATERED = "watered"  # Marked by Water the Seed, a joined skill: it doubles twice in that turn.
 TENDED = "tended"  # Marked by the first of two moves, if it used a Growth skill that doubles the seed.
 VINE = "vine"  # The vine's strength, in the `own` of the foe it is on; 0 is a vine too.
+FED = "vine_fed"  # Marked by a way Feeding Vine has grown: the vine has fed something else in this turn.
 
 
-def _vined(state: GameState) -> Foe | None:
+def vined(state: GameState) -> Foe | None:
     """The foe the vine is on, standing or just fallen."""
     return next((f for f in fight_of(state).foes if f.own.get(VINE) is not None), None)
 
 
-def _set_vine(sim: Simulation, foe: Foe, strength: int, tag: str) -> None:
+def set_vine(sim: Simulation, foe: Foe, strength: int, tag: str) -> None:
     """Put the vine on a foe, off any other. There is only ever one."""
-    old = _vined(sim.state)
+    old = vined(sim.state)
     if old is not None and old is not foe:
         note(sim, VINE, None, old)
     note(sim, VINE, strength, foe, tag=tag)
 
 
-def _follow(sim: Simulation) -> None:
+def follow(sim: Simulation) -> None:
     """When its foe has fallen, the vine goes to the first one standing, as strong as it was."""
-    old, standing = _vined(sim.state), fight_of(sim.state).standing
+    old, standing = vined(sim.state), fight_of(sim.state).standing
     if old is not None and not old.hp and standing:
-        _set_vine(sim, standing[0], old.own[VINE], f"The vine moves on to {standing[0].name}")
+        set_vine(sim, standing[0], old.own[VINE], f"The vine moves on to {standing[0].name}")
 
 
 class Seed(Path):
@@ -110,7 +111,7 @@ class Seed(Path):
         seed = fight_of(sim.state).counts.get(row.stock or "", 0)
         if not seed or marked(sim.state, PLANTED):
             return
-        fed = met(sim.state, sim.rules.data, row.affinity) and _vined(sim.state) is not None
+        fed = met(sim.state, sim.rules.data, row.affinity) and vined(sim.state) is not None
         if fed or marked(sim.state, TENDED) or self._tended(sim, row, turn.found):
             move_stock(sim, row, (4 if marked(sim.state, WATERED) else 2) * seed)
 
@@ -148,26 +149,27 @@ class Vine(Path):
         it stays as strong as it is. Strangle uses up its strength, needed or not."""
         foe = blow.foe
         if blow.hits and doing(blow.acts, "vine") is not None and foe.own.get(VINE) is None:
-            _set_vine(sim, foe, 0, f"A vine takes hold of {foe.name}")
+            set_vine(sim, foe, 0, f"A vine takes hold of {foe.name}")
         if blow.hits and doing(blow.acts, "strangle") is not None and foe.own.get(VINE):
             note(sim, VINE, 0, foe)
-        _follow(sim)
+        follow(sim)
         return []
 
     def between(self, sim: Simulation, row: OwnThing, found: Found) -> None:
-        _follow(sim)
+        follow(sim)
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
-        _follow(sim)
-        foe = _vined(sim.state)
+        follow(sim)
+        foe = vined(sim.state)
         if foe is None:
             return
-        heal(sim, row.params["heal"], row.name)
+        if not marked(sim.state, FED):
+            heal(sim, row.params["heal"], row.name)
         to = min(row.params["most"], foe.own[VINE] + 1)
         note(sim, VINE, to, foe, tag=f"The vine on {foe.name}: {to} of {row.params['most']}")
 
     def after_tick(self, sim: Simulation, row: OwnThing, found: Found) -> list[Later]:
-        _follow(sim)
+        follow(sim)
         return []
 
     def foe_marks(self, state: GameState, row: OwnThing, foe: Foe) -> dict[str, int]:

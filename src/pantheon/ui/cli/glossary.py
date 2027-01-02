@@ -13,7 +13,6 @@ from typing import Any
 
 from pantheon.engine import foe_hp, gear, weapon_magic
 from pantheon.engine.combat import INJURY_AMOUNT
-from pantheon.engine.magic import INSIGHT_CAST
 from pantheon.engine.own import second_rolls
 from pantheon.engine.own.parts import CAP
 from pantheon.engine.own_paths import CARRIED
@@ -203,13 +202,13 @@ def _growth(state: GameState, data: GameData) -> list[str]:
     return [
         "A skill you use grows. Each time, you choose one of up to three ways, and it is yours for good. "
         "What you did with the skill decides up to two of them.",
+        "Each skill has ways written for it alone. While a skill's ways are still being written, it goes on "
+        "counting its uses, and its choice comes later.",
         f"It grows after {first} successful uses and again after {second}. From [[tier|Tier]] "
         f"{table.last_from_tier} on, it grows a last time after {third}.",
         "A Triumph or a Success counts, and so does a use outside fights that takes no roll and costs "
         f"something. Outside fights, at most {table.a_day} uses of one skill count each "
         "day.",
-        "One way is called Stronger: the numbers on the skill's card go up one step. If the skill is only "
-        f"for use outside fights, you get {adds(INSIGHT_CAST)} instead.",
     ]
 
 

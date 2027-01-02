@@ -4,6 +4,8 @@
 - **Read with it:** D-317 (the rule, and Mana Blade's five ways), D-258 and `skill-growth.md` (how growth works), `affinity-growth.md` (the 27 affinity ways), D-117 (Level 10 evolutions).
 - **The rule** (owner, 2027-01-02): "Stick to what it is meant to do or change it in more clever ways that make it adjacent or reminiscent of its core purposes", and "that should be true for all skill evolutions just to be clear".
 
+- **S1 is built** (2027-01-02, D-325 "S1 as built"). Changed in the build: Sleeping Vine lets go after the fight's first turn unless Feeding Vine hits in it, since a vine that simply stays was worth about 30 points (`docs/playtests/true-growth-2027-01-02.md`). A trade shows all of the skill's own ways.
+
 ## Answer
 
 A skill grows only in ways written for it. Its five ways are written soon after a character learns it, so they are there when it first grows. The shared ways are no longer offered. If a skill is ready to grow before its ways are written, the choice waits and nothing is lost.

@@ -137,6 +137,8 @@ class Mending(Joined):
 # Life -------------------------------------------------------------------------------------------------------
 
 WARMTH = "hearthward"  # The turn the warmth was put on in.
+HELD_BACK = "hearthward_held"  # Marked by a way it has grown: the warmth does not heal in this turn.
+MORE_WARMTH = "hearthward_most"  # By the same way: what the warmth may heal at most now, in percent.
 TOUCHED = "touched"  # On a foe that was given HP back by a hand laid on it.
 KINDS = {"attacks": "attack", "blocks": "guard", "words": "settle"}  # What Blessing blesses, and its move.
 FREE = "y_vigour"  # How many more stamina skills cost nothing.
@@ -151,14 +153,16 @@ class Hearthward(Joined):
 
     def _heals(self, state: GameState, row: OwnThing) -> int:
         """What it would heal, in percent, if attacks cost HP this turn; 0 in the turn it is put on."""
-        since, p = fight_of(state).own.get(WARMTH), row.params
+        own, p = fight_of(state).own, row.params
+        since = own.get(WARMTH)
         if since is None or _now(state) <= since:
             return 0
-        return int(min(p["most"], p["heal"] + p["more"] * (_now(state) - since - 1)))
+        most = max(p["most"], own.get(MORE_WARMTH, 0))
+        return int(min(most, p["heal"] + p["more"] * (_now(state) - since - 1)))
 
     def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
         percent = self._heals(sim.state, row)
-        if turn.damage and percent:
+        if turn.damage and percent and fight_of(sim.state).own.get(HELD_BACK) != _now(sim.state):
             note(sim, WARMTH, None)
             heal(sim, percent, row.name, skill=True)
 
