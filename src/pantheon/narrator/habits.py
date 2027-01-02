@@ -79,3 +79,29 @@ def question_line(scenes: Sequence[str]) -> str:
         "[The last scene closed on a question. Let this one finish without one: what the player did comes to "
         "its end, the moment gets its room, and nobody asks the character anything as it closes.]"
     )
+
+
+_SCORE = re.compile(
+    r"\b(?:(?:one|two|three|four|five|six|seven|that's) (?:one )?(?:to|for) (?:me|you|us)\b"
+    r"|(?:keep\w*|kept|the) score\b|the count (?:is|stands)\b"
+    r"|call (?:it|that) even|(?:was|were|be|am|got|came) (?:the )?first\b"
+    r"|(?:beat|race[ds]?) (?:you|me)\b|(?:I|you)(?:'d|'ve|'ll)? (?:win|won)\b)",
+    re.I,
+)
+
+
+def keeps_score(scene: str) -> bool:
+    """Whether somebody keeps score aloud: who was first, who leads, who won."""
+    return any(_SCORE.search(said) for p in _paragraphs(scene) for said in _SPEECH.findall(p))
+
+
+def score_line(scenes: Sequence[str]) -> str:
+    """A rival's boast is good once and tiring in every scene: two of three player judges said so (D-309)."""
+    count = sum(map(keeps_score, scenes[-FELT:]))
+    if not count:
+        return ""
+    return (
+        f"[Somebody kept score aloud, such as who was first or who leads, in {count} of the last "
+        f"{min(FELT, len(scenes))} scenes. Leave that out of this one, unless the player brings it up: these "
+        "people have other things to talk of.]"
+    )

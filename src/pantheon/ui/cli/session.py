@@ -1625,7 +1625,8 @@ class Session:
             )
         self.seen_first(pending, run)
         before_turn = self.db.load_state(pending.timeline)
-        asked = lengths.of_turn(before_turn, run.sim.state, [t for t, _ in run.sim.events], pending.turn)
+        types = [t for t, _ in run.sim.events]
+        asked = lengths.of_turn(before_turn, run.sim.state, types, pending.turn, self.last_scenes(pending))
         self.commit(pending)
         self.mark_used(calls_file)
         words = scene_words(self.db.last_scene(pending.timeline))
