@@ -1594,7 +1594,7 @@ class Cast(_Warned, _Paid):
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
         "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
         "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target (or "
-        "staff, once it has Walking Staff)."
+        "staff, once it has Walking Staff); making one outside a fight never rolls, practice too."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -2260,6 +2260,12 @@ def _named_price(
         return None
     if skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if weapon_magic.makes(skill):  # Outside a fight it never fails (D-319).
+        raise Rejected(
+            f"{skill.name} needs no roll outside a fight: cast {skill.id} with purpose other and the shape "
+            f"in target ({', '.join(weapon_shapes(state, data, skill))}), and tell it as done. If something "
+            "else is uncertain, such as a blow with the weapon, that roll names no skill"
+        )
     return skill, *_outside_price(state, data, skill, args)
 
 
