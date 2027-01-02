@@ -5,11 +5,12 @@ picks, because no state says whether a talk matters.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 from pantheon.engine.state import Foe, GameState
 from pantheon.engine.story_foes import story_turns
+from pantheon.narrator.notices import scene_words
 
 
 class Length(NamedTuple):
@@ -22,12 +23,14 @@ class Length(NamedTuple):
         return f"{self.low} to {self.high} words"
 
 
-# The owner's choice of 2027-01-02: shorter than before, a little longer than ChatGPT's (D-309).
-SHORT = Length(200, 300, 210)
-LONG = Length(320, 450, 330)
+# The owner's choice of 2027-01-02: a little longer than ChatGPT's middle scene of 244 words (D-309).
+# Scenes come out near the top of their range, so the top of the short one is what sets the length of most.
+SHORT = Length(180, 270, 200)
+LONG = Length(300, 400, 310)
 OPENING = Length(180, 280, 220)  # The morning at the mill: the first page anybody reads (D-309).
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
 _BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})
+_RESTS = 3  # Scenes after a long one in which the narrator may not pick the long length again.
 _THREATS = ("minion", "standard", "elite")  # Weakest first.
 
 
@@ -48,18 +51,32 @@ def turned(before: GameState, after: GameState) -> bool:
     return bool(left) and top is not None and all(_strength(f) < top for f in left)
 
 
-def of_turn(before: GameState, after: GameState, types: Iterable[str], turn: int | None = None) -> Length:
-    """The length asked of a scene, from the state on both sides of it and the types of its events."""
+def rests(scenes: Sequence[str]) -> bool:
+    """Whether a long scene stands among the last few. Given the choice, narrators took the long length for
+    two scenes in three (MF21.S5b), so code says when they have it."""
+    return any(scene_words(scene) >= LONG.low for scene in scenes[-_RESTS:])
+
+
+def of_turn(
+    before: GameState,
+    after: GameState,
+    types: Iterable[str],
+    turn: int | None = None,
+    scenes: Sequence[str] = (),
+) -> Length:
+    """The length asked of a scene, from the state on both sides of it, the types of its events and the
+    scenes before it, oldest first."""
     types = set(types)
     if "morning_begun" in types:
         return OPENING
     if not _BIG.isdisjoint(types) or turned(before, after) or story_turns(before, turn):
         return LONG
-    return SHORT if before.fight is not None else EITHER
+    return SHORT if before.fight is not None or rests(scenes) else EITHER
 
 
-def rule(state: GameState, turn: int | None = None) -> str:
-    """What the brief asks for, before anything of the turn is settled."""
+def rule(state: GameState, turn: int | None = None, scenes: Sequence[str] = ()) -> str:
+    """What the brief asks for, before anything of the turn is settled. `scenes` are the last ones, oldest
+    first."""
     if turn is not None and turn <= 1:
         return f"{OPENING.words}, so aim for about {OPENING.aim}: the game's first page."
     if story_turns(state, turn):
@@ -69,9 +86,15 @@ def rule(state: GameState, turn: int | None = None) -> str:
     short = f"{SHORT.words}, so aim for about {SHORT.aim}"
     if state.fight is not None:
         return f"{short}: a turn in the middle of a fight. The game says so if this turn turns or ends it."
+    if rests(scenes):
+        return (
+            f"{short}, also in a new place or a talk that matters, since a long scene was told a short while "
+            f"ago. Only if it starts a fight, {LONG.words}."
+        )
     return (
-        f"{short}. Or {LONG.words}, so aim for about {LONG.aim}, when it starts a fight, is the first in a "
-        "new place, or holds a talk that matters (a big ask, a secret, a first meeting)."
+        f"{short}. Only when it starts a fight, is the first in a new place, or holds a talk that changes "
+        f"what comes next (a big ask, a secret, a first meeting), {LONG.words}, so aim for about {LONG.aim}. "
+        "When in doubt, the shorter."
     )
 
 

@@ -169,7 +169,9 @@ def test_eval_sees_only_the_planted_fault(
     assert code == 1
 
 
-@pytest.mark.parametrize(("words", "status"), [(199, "FAIL"), (200, "PASS"), (450, "PASS"), (451, "FAIL")])
+@pytest.mark.parametrize(
+    ("words", "status"), [(179, "FAIL"), (180, "PASS"), (270, "PASS"), (400, "FAIL"), (401, "FAIL")]
+)  # 400 is right once, and too long scene after scene.
 def test_eval_scene_length_is_the_median_without_dice_and_odds(ferry: Suite, words: int, status: str) -> None:
     """E6: the engine's own words don't count, and one long scene does not fail the rest."""
     engine = "\n\n***Vigor check: likely, success***\n\n(Agility possible) (no roll)"

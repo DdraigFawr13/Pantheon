@@ -60,7 +60,7 @@ def test_d260_look_describes_the_floor_the_calls_reach_and_records_nothing(game:
     assert game.state() == before and turn_file(game)["calls"] == [] and not turn_file(game)["rejections"]
     code, out = finish(game, PROSE, [GO_IN, SUGGESTED])
     assert code == 0, out  # Seen first, so nothing stops it.
-    assert "(320 to 450 words asked)" in out
+    assert "(300 to 400 words asked)" in out
 
 
 def test_d260_look_describes_the_foes_of_the_fight_the_calls_start(game: Game) -> None:
@@ -143,7 +143,20 @@ def test_d260_a_fight_turns_when_its_strongest_foe_falls_and_weaker_ones_stay() 
 def test_d260_the_brief_asks_for_the_short_length_in_a_fight_and_both_outside() -> None:
     assert lengths.LONG.words not in reminder(fighting(*PACK).state, [])
     outside = reminder(inside().state, [])
-    assert lengths.SHORT.words in outside and lengths.LONG.words in outside and "talk that matters" in outside
+    assert lengths.SHORT.words in outside and lengths.LONG.words in outside and "When in doubt" in outside
+
+
+def test_mf21_after_a_long_scene_the_next_three_are_short() -> None:
+    """Given the choice, narrators took the long length for 26 scenes of 39."""
+    state, long, short = inside().state, "word " * lengths.LONG.low, "word " * lengths.SHORT.high
+    for past, rests in (([long, short, short], True), ([long, short, short, short], False), ([], False)):
+        brief = reminder(state, [], scenes=past)
+        assert ("a long scene was told a short while ago" in brief) is rests
+        assert (f"so aim for about {lengths.LONG.aim}" in brief) is not rests
+        asked = lengths.of_turn(state, state, [], scenes=past)
+        assert asked is (lengths.SHORT if rests else lengths.EITHER)
+    fight = fighting(*PACK).state
+    assert lengths.of_turn(state, fight, ["fight_started"], scenes=[long]) is lengths.LONG
 
 
 def test_d260_a_floor_reached_through_the_engine_is_found_from_its_events() -> None:
