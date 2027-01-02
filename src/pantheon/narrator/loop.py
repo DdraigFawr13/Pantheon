@@ -21,6 +21,7 @@ from pantheon.engine import (
     beasts,
     clever_moves,
     companion,
+    day_away,
     fight_tricks,
     first_names,
     home,
@@ -1247,6 +1248,7 @@ def take_turn(
     legend_back.begin(sim)
     wayback.begin(sim)
     pace.begin(sim)
+    day_away.begin(sim)
     stories.begin(sim)
     fight_tricks.note_told(sim)
     if reroll_ask is not None:
@@ -1402,6 +1404,7 @@ def settle_turn(sim: Simulation, narration: str) -> None:
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
+    day_away.settle(sim)  # What ran out while time passed (D-321).
     told_time.settle(sim, narration)  # The last hour the story named (D-266).
     pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
     pace.settle(sim, narration)  # Dice, clock and gains that the next brief reminds of (MF21.S5).

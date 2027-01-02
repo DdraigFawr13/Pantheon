@@ -36,6 +36,7 @@ from pantheon.engine import (
     casting,
     clever_moves,
     companion,
+    day_away,
     deeds,
     effects,
     equipment,
@@ -2579,6 +2580,7 @@ def _change_hp(sim: Simulation, args: ApplyEffect) -> dict[str, Any]:
             _can_rest_here(sim)
             if awake := stories.before_the_night(sim):
                 return {"no_time_passed": awake}
+            day_away.passes(sim)
             story_loop.out_at_the_end(sim)
             amount = state.wounds
             _sleep(sim, args.reason)
@@ -2667,6 +2669,8 @@ def _advance_time(sim: Simulation, args: AdvanceTime) -> dict[str, Any]:
     if args.span in ("rest", "day", "days") and (awake := stories.before_the_night(sim)):
         return {"no_time_passed": awake}
     sim.count_call("advance_time", MAX_TIME_CALLS_PER_TURN)
+    if args.span in ("rest", "day", "days"):
+        day_away.passes(sim)
     if sleeps:
         story_loop.out_at_the_end(sim)
     if args.span == "short_rest":
@@ -3263,7 +3267,9 @@ def _train(sim: Simulation, args: Train) -> dict[str, Any]:
     most = sim.rules.data.rewards.training.max_days
     if args.days > most:
         raise Rejected(f"at most {most} days of training in one call")
-    return train_days(sim, args)
+    done = train_days(sim, args)
+    day_away.passes(sim)
+    return done
 
 
 def train_days(sim: Simulation, args: Train) -> dict[str, Any]:
@@ -3391,6 +3397,7 @@ def _healer_cure(sim: Simulation, args: CureInjury, healer: str) -> dict[str, An
         raise Rejected(f"the cure costs {format_cp(cost)}; the character has {format_cp(state.purse_cp)}")
     pay_healer(sim, healer, cost)
     days = data.rewards.healer_cure.days
+    day_away.passes(sim)
     if sim.rested:  # One full rest a turn: the days still pass.
         pass_time(sim, days * MINUTES_PER_DAY, "days", args.reason)
         return {**finish_cure(sim, args, healer, cost), "paid": format_cp(cost)}

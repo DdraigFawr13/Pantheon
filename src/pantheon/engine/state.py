@@ -459,6 +459,9 @@ class Action(BaseModel):
     casts_first: str | None = None  # The skill that makes the weapon it says it uses, with no roll (D-316).
 
 
+MOST_STRANGERS = 12
+
+
 class Present(BaseModel):
     """Somebody in the scene, as the narrator named them: `role` only for one who has no card of their own."""
 
@@ -1633,6 +1636,11 @@ class GameState(BaseModel):
     asides: int = 0  # and the scenes in a row that went to something else.
     placed: list[str] = Field(default_factory=list)  # Where things are here, as scenes told it.
     spot: str = ""  # Where within it the character stands, by the narrator's word (D-318).
+    # Days away (`engine/day_away.py`, D-321); these four are absent from older saves.
+    days_away: int = 0  # Days of rest or away, each with its own shape,
+    came_up: list[str] = Field(default_factory=list)  # and what they brought, the latest last.
+    lapsed: list[str] = Field(default_factory=list)  # What ran out with no scene telling it.
+    strangers: list[str] = Field(default_factory=list)  # Named in a scene, latest last; some now have a card.
     small: list[Small] = Field(default_factory=list)  # Small things that may come back, oldest first.
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
@@ -3866,6 +3874,11 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.pressed = payload["count"]
         case "gains_noted":
             state.gains_untold = list(payload["gains"])
+        case "day_away" | "quiet_day":
+            state.days_away += 1
+            state.came_up = [*(k for k in state.came_up if k not in payload["keys"]), *payload["keys"]]
+        case "lapses_noted":
+            state.lapsed = list(payload["lapsed"])
         case "morning_begun":
             state.fall_waits = True
         case "fall_told":
@@ -3887,6 +3900,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for person in state.npcs:
                 if person.name in there:
                     person.seen = state.moment.turn
+            new = [p.name for p in state.moment.here if p.role and p.name not in state.strangers]
+            state.strangers = [*state.strangers, *new][-MOST_STRANGERS:]
         case "thing_given":  # A thing told of again keeps its place, with the new words.
             told = Given(**payload)
             if all(g.name != told.name for g in state.given):
