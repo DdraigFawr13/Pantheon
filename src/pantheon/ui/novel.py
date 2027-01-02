@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from pantheon.engine.calendar import date_of, format_date
+from pantheon.engine.preview import without_marked
 from pantheon.engine.state import GameState, replay
 from pantheon.memory.scenes import scene_spans
 from pantheon.narrator.notices import NOTICE, ODDS_MARK
@@ -18,9 +19,6 @@ from pantheon.storage.db import Database
 CHAPTER_MIN_WORDS = 1500  # A chapter is whole scenes up to at least this many words (D-162).
 SCENE_BREAK = "* * *"
 _NOTICE_AND_SPACE = re.compile(rf"[ \t]*{NOTICE.pattern}[ \t]*")
-_BLANK_LINES = re.compile(r"\n\s*\n")
-# A sentence and the space after it. It ends at . ! or ?, with any closing quotes or asterisks.
-_SENTENCE = re.compile(r".*?[.!?][\"\u201d\u2019*]*(?:\s+|$)|.+$", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -42,13 +40,7 @@ class Novel:
 
 def prose(narration: str) -> list[str]:
     """A turn's paragraphs without the engine's notices or any sentence that holds such a mark."""
-    kept = []
-    for block in _BLANK_LINES.split(_NOTICE_AND_SPACE.sub(" ", narration)):
-        if ODDS_MARK.search(block):
-            block = "".join(s for s in _SENTENCE.findall(block) if not ODDS_MARK.search(s))
-        if text := block.strip():
-            kept.append(text)
-    return kept
+    return without_marked(_NOTICE_AND_SPACE.sub(" ", narration), ODDS_MARK)
 
 
 def _word_count(paragraphs: list[str]) -> int:

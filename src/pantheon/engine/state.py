@@ -455,6 +455,7 @@ class Action(BaseModel):
     breaks: str | None = None  # The sworn Oath this action breaks; picking it is a Breach (Oath S5).
     leads_to: str | None = None  # The due thread this action leads back to (M4.S3, `engine/wayback.py`).
     rare: str | None = None  # The rarer ability that is this action's whole fight move, which never rolls.
+    opens_fight: bool = False  # Picking it starts a fight, and nothing rolls first (D-312).
 
 
 class Present(BaseModel):
