@@ -195,7 +195,8 @@ class Way(_Strict):
     by_form: dict[str, str] = Field(default_factory=dict)  # The text for a skill of that form, if it differs.
     percent: int = Field(default=100, ge=1)
     affinity: str | None = None  # Only for skills of this affinity (MF18.S7e, `engine/own/ways.py`).
-    outside: str = ""  # What an affinity's own way does outside fights, where `text` is for fights.
+    skill: str | None = None  # Only for this skill, in place of all others (D-317, `engine/own/skill_ways.py`).
+    outside: str = ""  # What an affinity's or a skill's own way does outside fights, where `text` is for fights.
     params: dict[str, int] = Field(default_factory=dict)  # Its numbers, which also fill the gaps of a text.
     says: dict[str, str] = Field(default_factory=dict)  # The words of a choice it leaves, and what each does.
     told: bool = False  # It works by itself outside fights too, so the narrator reads its text.
