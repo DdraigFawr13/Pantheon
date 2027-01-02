@@ -328,6 +328,8 @@ SCRIBE_PROMPT = (
     "3 to 4 actions that fit this exact moment, one non-violent, one with a cost or risk in its cost "
     "field, no digits. Each label is one brief plain line of at most twelve words. Give an uncertain action "
     "a check (stat, difficulty, challenge_tier, stakes); talking, asking, looking and basic tasks have none. "
+    "A blow always has one, and so has an action whose cost names somebody's reach or slippery footing: the "
+    "game refuses it without. "
     "A line only this character could choose gets a tag naming its Oath, class, profession or people, from "
     "the sheet. "
     "During a fight, give each action a fight (move, target, stat) instead of a check; its non-violent one "
@@ -1379,6 +1381,6 @@ def settle_turn(sim: Simulation, narration: str) -> None:
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
     told_time.settle(sim, narration)  # The last hour the story named (D-266).
     pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
-    pace.settle(sim)  # Dice, clock and gains that the next brief reminds of (MF21.S5).
+    pace.settle(sim, narration)  # Dice, clock and gains that the next brief reminds of (MF21.S5).
     mark_due(sim)  # Hooks whose `due` this turn made true (M4.S1).
     release(sim)  # The turn's last event: a gate its events opened (M3 S4).

@@ -518,11 +518,11 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 
 Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each slice is a fresh session.
 
-- S1 the narrator's weak spots from the 39 turns told side by side (`docs/playtests/eval-2027-01-02.md`): a new feat is named with what it does, a risky step is offered with its roll, and small objects (pegs, slates, pay sheets) take less room. Narrator eval before and after.
+- S1 the narrator's weak spots from the 39 turns told side by side (`docs/playtests/eval-2027-01-02.md`): a new feat is named with what it does, a risky step is offered with its roll, and small objects (pegs, slates, pay sheets) take less room. Narrator eval before and after. **Built 2027-01-02** (D-311, `docs/playtests/eval-2027-01-02-b.md`).
 - S2 Held Edge stronger, if play says so. It adds 1 to 5 wins in 100 to a hand with no path and makes a hand with both of Conjuring's paths slightly worse (`docs/specs/joined-new.md`).
 - S3 a faster test run. The cheap savings are used up (D-310). The full run took 99 s in the cloud container on 2027-01-02, over its 90 s; GitHub's two test jobs took 76 and 84 s.
 
-**Waits on:** S1 on nothing. S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
+**Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 
 ## Next playtests
 

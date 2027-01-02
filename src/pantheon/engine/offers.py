@@ -4,11 +4,12 @@ for the player's plan, what they added to such an offer, and that something grav
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
 from pantheon.engine.checks import Difficulty, signed
-from pantheon.engine.state import GameState
+from pantheon.engine.state import Action, EventRecord, GameState
 from pantheon.engine.timeline import Rejected
 
 MAX_SAID_WORDS = 12  # For `plan` and `added`, as for a suggested action.
@@ -28,6 +29,58 @@ OTHER = "other"  # The `purpose` of an offered skill that does nothing `cast` ta
 def plain(text: str) -> str:
     """The words alone, so capitals and punctuation never decide whether a move is the one offered."""
     return " ".join(re.sub(r"[^\w\s]", " ", re.sub("['\u2019]", "", text.casefold())).split())
+
+
+# A cost that says the character could slip or be grabbed. Kept to what was wrong each time in real menus:
+# words such as "risk" or "hurt" also stand for a price that is sure to be paid (D-311).
+_COULD_FAIL = re.compile(
+    r"\b(?:with)?in (?:\w+ ){0,2}reach\b|\bslip(?:s|pery|ping)?\b|\bslick\b|\bslimy\b", re.IGNORECASE
+)
+
+# A blow, in a label marked violent. Drawing a knife is violent too, and nothing there could fail.
+_BLOW = re.compile(
+    r"\b(?:attack|strike|hit|thrust|stab|slash|cut|punch|kick|shoot|grab|tackle|charge|fight|shove|throw)\b",
+    re.IGNORECASE,
+)
+
+# Work for the body, which could go wrong again in a scene where it just has. Talk of it, or a rest before
+# it, could not.
+_BODY = re.compile(
+    r"^(?!(?:ask|tell|say|talk|rest|wait)\b).*\b(?:climb|crawl|creep|edge|wade|swim|jump|leap|lift|heave|haul|"
+    r"pull|pry|drag|squeeze|scramble|cross)\b",
+    re.IGNORECASE,
+)
+
+
+def strained(events: Iterable[EventRecord]) -> bool:
+    """Whether the body failed at something in these events, or paid for managing it."""
+    return any(
+        type_ == "check_resolved"
+        and payload["stat"] in ("agility", "vigor")
+        and payload["outcome"] not in ("success", "triumph")
+        for type_, payload in events
+    )
+
+
+def check_risks(actions: Iterable[Action], strained: bool = False) -> None:
+    """Refuse a menu that would print "(no roll)" beside a blow, beside a cost that says it could fail, or
+    beside a climb, a haul and the like in a scene where the body has just failed (`strained`): the word is a
+    promise that the game keeps (D-224, D-311)."""
+    for action in actions:
+        if action.check is not None:
+            continue
+        if found := _COULD_FAIL.search(action.cost or ""):
+            why = f'its cost says "{found[0]}"'
+        elif action.violent and _BLOW.search(action.label):
+            why = "somebody could fight back"
+        elif strained and _BODY.search(action.label):
+            why = "a roll for such work has just gone wrong in this scene"
+        else:
+            continue
+        raise Rejected(
+            f'"{action.label}" would be shown with no roll, but {why}: give it a check, or offer something '
+            "that can't go wrong"
+        )
 
 
 def free(state: GameState) -> list[tuple[int, str]]:

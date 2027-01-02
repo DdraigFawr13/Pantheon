@@ -7,7 +7,8 @@ brief says so in a line: a reminder, never a demand, and never shown to the play
 - The morning: a new game opens before the Sunken Stair gives way. The fall waits until the narrator says it
   was told (`fall` in `suggest_actions`), however many turns the player spends on the morning first (F13).
 - Dice and clock: the scenes in a row, outside fights, with no roll (F14) and with no time recorded (F25).
-- Gains: a level, skill or feat recorded after the prose, which no scene has told of yet (F14).
+- Gains: a level, skill or feat recorded after the prose, which no scene has told of yet (F14), and what the
+  character picked up after it, each with what it is good for (MF22.S1, D-311).
 - The need: what is still undone in this place, and how many scenes in a row went to something else (2F15).
 - The place: where things are here, as scenes told it. The brief shows only the last scenes in full, so a
   stair or a broken board told five scenes ago was made up anew and told wrong (D-309, "S5 as built").
@@ -16,21 +17,33 @@ brief says so in a line: a reminder, never a demand, and never shown to the play
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Iterable
 from typing import Any
 
+from pantheon.engine import talents
 from pantheon.engine.state import EventRecord, GameState
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.traits import skill_data
-from pantheon.world.schemas import GameData
+from pantheon.world.schemas import GameData, Item
 
 MORNING = "[The game begins. Open with The Awakening. A morning at the mill."  # The opening's first words.
 NO_ROLL = 4  # Scenes in a row with no roll before the brief says so.
 NO_TIME = 3  # The same for the clock.
 LONG_MORNING = 6  # The turn from which the brief asks for the way back to the mill floor.
-MOST_GAINS = 4
+MOST_GAINS = 8  # Kept; the rest are in the Ledger.
+GAINS_A_SCENE = 2  # Told in one scene: four at once read as a list, and half of each was lost (D-311).
 BACK_EVERY = 4  # One scene in this many is offered a small thing from before,
 BACK_AFTER = 3  # which is at least this many turns old.
+FOUND = "found: "  # How a find starts among the gains, so the brief can ask for it in its own words.
+_GREW = {
+    "vigor": "stronger and harder to bring down",
+    "agility": "quicker with hands and feet",
+    "intellect": "quicker to work things out and with more mana",
+    "resolve": "harder to shake with fear, pain or pressure",
+    "presence": "easier to trust, follow or fear",
+}
 MOST_PLACED = 8  # Facts of one place kept; the oldest go first.
 _MOVED = frozenset({"arrived", "rift_entered", "rift_descended", "rift_left"})
 
@@ -39,7 +52,7 @@ def begin(sim: Simulation) -> None:
     """A turn begins: whether it opens the game with the morning, and what its brief told of."""
     if sim.said.startswith(MORNING) and sim.state.offer_resolved:
         sim.emit("morning_begun", {})
-    sim.gains_told = bool(_gain_lines(sim.state))
+    sim.gains_told = _told_now(sim.state)
 
 
 def check_fall(sim: Simulation, said: str) -> None:
@@ -65,10 +78,11 @@ def _own_hours(state: GameState) -> bool:
     return now is not None and now[1].running
 
 
-def settle(sim: Simulation) -> None:
-    """At the end of a story turn."""
-    told = [] if sim.gains_told else sim.state.gains_untold
-    _note(sim, [*told, *gains(sim.events, sim.state, sim.rules.data)])
+def settle(sim: Simulation, narration: str = "") -> None:
+    """At the end of a story turn, whose prose may have told of a find already."""
+    left = [g for g in sim.state.gains_untold if g not in sim.gains_told]
+    data = sim.rules.data
+    _note(sim, [*finds(sim.events, sim.state, data, narration), *left, *gains(sim.events, sim.state, data)])
 
 
 def between(sim: Simulation) -> None:
@@ -111,27 +125,76 @@ def menu(sim: Simulation, need: str | None, aside: bool, place: list[str], small
 def _note(sim: Simulation, found: list[str]) -> None:
     # What the character starts with is no gain, and the morning is told before the Ledger opens.
     start = sim.turn < 1 or (sim.turn == 1 and sim.state.fall_waits)
-    kept = [] if start else list(dict.fromkeys(found))[-MOST_GAINS:]
+    by_weight = sorted(dict.fromkeys(found), key=lambda g: not g.startswith(FOUND))  # Finds go first.
+    kept = [] if start else by_weight[-MOST_GAINS:]
     if kept != sim.state.gains_untold:
         sim.emit("gains_noted", {"gains": kept})
 
 
 def gains(events: Iterable[EventRecord], state: GameState, data: GameData) -> list[str]:
-    """What the character gained in these events, in plain words with no amounts. A hidden title is never
-    here: the Ledger alone tells of one (D-163)."""
+    """What the character gained in these events, each with what it does, so that no scene tells a name
+    alone (D-311). A hidden title is never here: the Ledger alone tells of one (D-163)."""
+    rules = {held["id"]: held["rule"] for held in talents.summaries(state, data)}
     found: list[str] = []
     for type_, payload in events:
         if type_ == "level_up":
-            up = ", ".join(stat for stat, gain in payload["gains"].items() if gain)
+            up = [stat for stat, gain in payload["gains"].items() if gain]
             found = [f for f in found if not f.startswith("a new level")]
-            found.append(f"a new level ({up} went up)" if up else "a new level")
+            grew = "".join(f", {_GREW[stat]}" for stat in up)
+            found.append(f"a new level ({', '.join(up)} went up){grew}" if up else "a new level")
         elif type_ == "skill_gained":
             skill = skill_data(state, data, payload["skill"])
             name = skill.name if skill is not None else payload["skill"]
-            found.append(f"{name}, a new skill" if payload["rank"] == 1 else f"{name}, which got better")
+            what = f"{name}, a new skill" if payload["rank"] == 1 else f"{name}, which got better"
+            found.append(_with(what, skill.fx if skill is not None else ""))
         elif type_ in ("talent_chosen", "talent_grown") and payload.get("name"):
             new = type_ == "talent_chosen"
-            found.append(f"{payload['name']}, {'a new feat' if new else 'a feat that has grown'}")
+            what = f"{payload['name']}, {'a new feat' if new else 'a feat that has grown'}"
+            does = rules.get(payload["talent"], "") if new else payload.get("text", "")
+            found.append(_with(what, does))
+    return found
+
+
+def _with(what: str, does: str) -> str:
+    return f"{what} ({does.rstrip('.')})" if does else what
+
+
+def _use(item: Item) -> str:
+    """What a find is good for, in words with no amounts."""
+    drink = {"health": item.heal_percent, "mana": item.mana_percent, "stamina": item.stamina_percent}
+    if gives := [pool for pool, percent in drink.items() if percent]:
+        return f"to drink, and it gives back {' and '.join(gives)}"
+    if item.check:
+        return f"worn, it helps with {item.check}"
+    return {
+        "weapon": "a weapon to fight with",
+        "armour": "worn, it takes something off every blow",
+        "material": "to sell, or for somebody who makes things",
+    }.get(item.kind, "")
+
+
+def finds(events: Iterable[EventRecord], state: GameState, data: GameData, narration: str) -> list[str]:
+    """What the character picked up that is new to them and the prose never named. Loot is mostly rolled once
+    the prose is written, so scenes said "he took what was worth having" and no more (D-311)."""
+    came = [(t, p) for t, p in events if t in ("loot_granted", "item_changed", "shard_gained")]
+    if not any(t == "loot_granted" for t, _ in came):
+        return []
+    told, found = narration.casefold(), []
+    items = Counter(p["item"] for t, p in came if t == "item_changed" for _ in range(p["quantity"]))
+    for item_id, count in items.items():
+        item = data.item_of(item_id)
+        if item is None or state.inventory.get(item_id, 0) > count:  # They know what it is by now.
+            continue
+        if re.sub(r"\s*\(.*\)", "", item.name).split()[-1].casefold() not in told:
+            found.append(FOUND + _with(item.name, _use(item)))
+    pieces = Counter((p["kind"], p["target"]) for t, p in came if t == "shard_gained" and p.get("fragment"))
+    for (kind, target), count in pieces.items():
+        held = sum(s.fragment and (s.kind, s.target) == (kind, target) for s in state.shards)
+        if held > count or "fragment" in told or "shard" in told:
+            continue
+        label = data.affinities.label(target)
+        then = f"teaches a {label} skill" if kind == "skill" else f"makes their {label} stronger"
+        found.append(FOUND + _with(f"a {label} shard fragment", f"a few alike make a shard that {then}"))
     return found
 
 
@@ -151,14 +214,34 @@ def _sentence(text: str) -> str:
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
 
-def _gain_lines(state: GameState) -> list[str]:
-    if not state.gains_untold or state.fight is not None or state.in_trial or state.fall_waits:
+def _told_now(state: GameState) -> list[str]:
+    """The gains this scene's brief asks for: every find, and the oldest two of the rest."""
+    if state.fight is not None or state.in_trial or state.fall_waits:
         return []
-    return [
-        f"Gained, and no scene has told of it yet: {'; '.join(state.gains_untold)}. Tell it early in this "
-        "scene, in a plain sentence or two with no numbers: what the character notices in themself, what it "
-        "lets them do now, and that they are glad of it or wary of it. Once is enough."
-    ]
+    picked = [g for g in state.gains_untold if g.startswith(FOUND)]
+    return [*picked, *[g for g in state.gains_untold if g not in picked][:GAINS_A_SCENE]]
+
+
+def _gain_lines(state: GameState) -> list[str]:
+    now = _told_now(state)
+    picked = [g.removeprefix(FOUND) for g in now if g.startswith(FOUND)]
+    grown = [g for g in now if not g.startswith(FOUND)]
+    lines = []
+    if grown:
+        later = len(state.gains_untold) > len(now)
+        lines.append(
+            f"Gained, and no scene has told of it yet: {'; '.join(grown)}. Tell it early in this scene, in a "
+            "plain sentence or two with no numbers: what the character notices in themself, what it lets "
+            "them do now, and that they are glad of it or wary of it. Never a name without what it does, and "
+            "where it does two things, both. Once is enough."
+            + (" What else the sheet shows as new waits for the next scenes." if later else "")
+        )
+    if picked:
+        lines.append(
+            f"Picked up last scene, and the prose never said what: {'; '.join(picked)}. Say it in passing, "
+            "in one plain sentence with no numbers: what it is, and what it is good for."
+        )
+    return lines
 
 
 def lines(state: GameState) -> list[str]:

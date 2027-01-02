@@ -8,7 +8,7 @@ import pytest
 
 from pantheon.engine import pace
 from pantheon.engine.rng import RngStreams
-from pantheon.engine.state import GameState, apply_event
+from pantheon.engine.state import GameState, HeldTalent, apply_event
 from pantheon.engine.timeline import Simulation
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator import lengths, opening, outcomes
@@ -296,3 +296,118 @@ def test_d281_a_flight_is_over_and_a_lost_story_fight_leaves_a_way_open() -> Non
 
 def test_d281_a_quiet_turn_gets_no_note(state: GameState) -> None:
     assert outcomes.notes(Simulation(state, RngStreams.from_seed(2), RULES, 2)) == ""
+
+
+# MF22.S1 (D-311): a gain says what it does, and a find nobody told of is told -----------------------------
+
+
+def test_d311_a_gain_is_named_with_what_it_does(state: GameState) -> None:
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    sim.events += [
+        ("level_up", {"level": state.level + 1, "gains": {"vigor": 1}}),
+        ("skill_gained", {"skill": "mana_blade", "rank": 1}),
+        ("talent_grown", {"talent": "x", "way": 1, "name": "Pay the Toll", "text": "You may pay with mana."}),
+    ]
+    pace.between(sim)
+    told = " ".join(sim.state.gains_untold)
+    assert "harder to bring down" in told and "Pay the Toll, a feat that has grown (You may pay with" in told
+    skill = next(s for s in RULES.data.skills if s.id == "mana_blade")
+    assert f"a new skill ({skill.fx.rstrip('.')})" in told
+
+
+def test_d311_a_new_feat_is_named_with_its_rule(state: GameState) -> None:
+    feat = RULES.data.talent_of("lucky_pockets")
+    assert feat is not None
+    state = state.model_copy(deep=True)
+    state.talents.append(HeldTalent(id=feat.id))
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    sim.events.append(("talent_chosen", {"talent": feat.id, "name": feat.name}))
+    pace.between(sim)
+    assert "Lucky Pockets, a new feat (Once a day" in brief(sim.state)
+
+
+def test_d311_many_gains_are_told_two_a_scene_and_none_is_lost(state: GameState) -> None:
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    pace._note(sim, [f"feat {n} (does {n})" for n in range(5)])
+    state, seen = sim.state, []
+    for turn in range(4, 7):
+        told = brief(state)
+        seen.append([n for n in range(5) if f"does {n}" in told])
+        assert ("waits for the next scenes" in told) is (turn < 6)
+        state = scene(state, turn)
+    assert seen == [[0, 1], [2, 3], [4]] and "Gained" not in brief(state)
+
+
+def loot(state: GameState, prose: str = "") -> GameState:
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    sim.emit("loot_granted", {"source": "a nest"})
+    sim.emit("item_changed", {"item": "strong_tonic", "quantity": 1, "reason": "a nest"})
+    shard = {"kind": "skill", "target": "tide", "rarity": "common", "fragment": True}
+    sim.emit("shard_gained", shard)
+    pace.settle(sim, prose)
+    return sim.state
+
+
+def test_d311_a_find_the_prose_never_named_is_told_in_the_next_scene(state: GameState) -> None:
+    told = brief(loot(state, "He took what was worth having."))
+    assert "Picked up last scene" in told and "gives back health" in told and "Water skill" in told
+    assert "Gained, and no scene" not in told  # A find is no change in the character.
+    assert "Picked up" not in brief(scene(loot(state), 4))  # Once is enough.
+
+
+def test_d311_a_find_already_told_or_already_known_is_left_out(state: GameState) -> None:
+    assert "Picked up" not in brief(loot(state, "A strong tonic lay there, and a shard fragment."))
+    known = loot(loot(state, "a tonic and a fragment"))
+    assert "Picked up" not in brief(known)
+
+
+def test_d311_finds_give_way_to_a_level_or_a_feat(state: GameState) -> None:
+    found = [f"{pace.FOUND}thing {n}" for n in range(pace.MOST_GAINS)]
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    pace._note(sim, ["a new level", *found])
+    assert "a new level" in sim.state.gains_untold and len(sim.state.gains_untold) == pace.MOST_GAINS
+
+
+# MF22.S1 (D-311): "(no roll)" beside what could fail ------------------------------------------------------
+
+CHECK = {"stat": "agility", "difficulty": "routine", "challenge_tier": 1, "stakes": "a fall"}
+
+
+@pytest.mark.parametrize(
+    ("risky", "says"),
+    [
+        ({"label": "Go over and read it", "cost": "You come within reach of his axe"}, "within reach"),
+        ({"label": "Go down to the landing", "cost": "The steps are slick"}, "slick"),
+        ({"label": "Strike at the bird", "violent": True}, "fight back"),
+    ],
+)
+def test_d311_what_could_fail_is_never_offered_with_no_roll(
+    state: GameState, risky: dict[str, Any], says: str
+) -> None:
+    rest = [{"label": "Wait here", "cost": "Time"}, {"label": "Ask Tam"}]
+    sim = Simulation(state, RngStreams.from_seed(3), RULES, 3)
+    refused = apply_tool(sim, "suggest_actions", {"actions": [risky, *rest]})
+    assert not refused.accepted and says in (refused.reason or "")
+    does(sim, "suggest_actions", {"actions": [{**risky, "check": CHECK}, *rest]})
+
+
+def test_d311_work_that_just_went_wrong_is_not_offered_with_no_roll(state: GameState) -> None:
+    rest = [{"label": "Wait here", "cost": "Time"}, {"label": "Rest before you climb"}]
+    climb = {"actions": [{"label": "Climb back up to Bram"}, *rest]}
+    for outcome, refused in (("failure", True), ("success_at_cost", True), ("success", False)):
+        sim = Simulation(state.model_copy(deep=True), RngStreams.from_seed(3), RULES, 3)
+        sim.events.append(("check_resolved", {"stat": "agility", "outcome": outcome, "automatic": False}))
+        done = apply_tool(sim, "suggest_actions", climb)
+        assert done.accepted is not refused, outcome
+        assert not refused or "just gone wrong" in (done.reason or "")
+        if refused:  # Talk of such work, or a rest before it, could not go wrong.
+            does(sim, "suggest_actions", {"actions": [{"label": "Ask Bram about the climb"}, *rest]})
+
+
+def test_d311_a_sure_price_or_a_drawn_knife_needs_no_roll(state: GameState) -> None:
+    calm = [
+        {"label": "Send the rope up first", "cost": "You wait in the cold"},
+        {"label": "Draw your knife", "violent": True},
+        {"label": "Take Bram up", "cost": "Nobody is hurt by it, but the others wait"},
+    ]
+    does(Simulation(state, RngStreams.from_seed(3), RULES, 3), "suggest_actions", {"actions": calm})

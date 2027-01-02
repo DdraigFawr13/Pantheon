@@ -1622,7 +1622,9 @@ class SuggestedAction(_Args):
     check: RequestCheck | None = Field(
         default=None,
         description="The check this action would roll, if it is uncertain; the game shows the modifier and "
-        "rolls exactly this when picked. Omit it for talking, asking and looking, which never roll.",
+        "rolls exactly this when picked. Omit it for talking, asking and looking, which never roll. Before "
+        "you omit it for anything else, ask whether a body could slip or fall, whether anyone near could "
+        "get a hand in first, and whether the same work has just failed: one yes, and it needs a check.",
     )
     purpose: str | None = Field(
         default=None,
@@ -1711,10 +1713,10 @@ class SuggestActions(_Args):
     )
     place: list[Annotated[str, Field(max_length=140)]] = Field(
         default_factory=list,
-        max_length=4,
+        max_length=2,
         description="What this scene newly showed of where things are and a later one could get wrong: ways "
-        "in and out, which side, what broke and how. One plain sentence each, such as 'The cellar hatch is "
-        "behind the bar, and its hinge is snapped.'",
+        "in and out, which side, what is open, shut, broken or gone. Never how a thing is made. "
+        "One plain sentence each, such as 'The cellar hatch is behind the bar, and its hinge is snapped.'",
     )
     small: str = Field(
         default="",
@@ -5944,6 +5946,8 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
             row = rare_use.check_move(sim.state, sim.rules.data, "rare", suggested.fight.rare)
             action = action.model_copy(update={"rare": row.id})  # So the choice can show its card.
         settled.append(action)
+    if sim.state.offer_resolved and sim.state.fight is None and not waits and not in_trial:
+        offers.check_risks(settled, offers.strained(sim.events))
     for action in settled:
         if action.check is not None:
             check_preview(sim.state, sim.rules.data, action.check)
