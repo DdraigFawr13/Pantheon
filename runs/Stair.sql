@@ -624,6 +624,7 @@ INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',4,34,'Wait wh
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',5,35,'Wait I don''t understand why this person is here and how they have the ledger and what he is talking about. I need more clarity for what is happening and why. Particularly when encountering new people or things',1);
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',6,46,'sorrel was wet to the neck and said so sounds stupid and like ai.',1);
 INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',7,50,'I don''t understand why inventive formula is used for the thrust here. It should have just been used to summon two weapons last turn now it should just be a regular attack',1);
+INSERT INTO "story_note" VALUES('28dc1be559d4418c93472a5a8124839e',8,59,'The suggested actions don''t make sense. I dropped the hammer but it''s saying I can use mana blade with it? Also it is a hammer can I do that?',1);
 CREATE TABLE summary (
     timeline_id TEXT NOT NULL REFERENCES timeline(id),
     level TEXT NOT NULL CHECK (level IN ('scene', 'chapter')),
