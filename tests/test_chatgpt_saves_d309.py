@@ -126,14 +126,14 @@ def run_sql(folder: Path, name: str, words: str) -> None:
         conn.execute(words)
 
 
-LEARNED = {"skill": "held_edge", "rank": 1, "rarity": "uncommon"}
+LEARNED = {"skill": "moon_edge", "rank": 1, "rarity": "uncommon"}
 LATE = {"skill": "fake_a_sickness", "growth": 3, "options": ["reserve", "mix:mind"]}
 WRONG: dict[str, tuple[Callable[[Path], object], str]] = {
     "an unknown event": (lambda f: add(f, "moon_fell", {}), "the event moon_fell is not known here"),
-    "an unknown skill": (lambda f: add(f, "skill_gained", LEARNED), "has the skill held_edge"),
+    "an unknown skill": (lambda f: add(f, "skill_gained", LEARNED), "has the skill moon_edge"),
     "an unknown skill on offer": (
-        lambda f: add(f, "skill_offered", {"level": 0, "options": ["held_edge"]}),
-        "may pick the skill held_edge",
+        lambda f: add(f, "skill_offered", {"level": 0, "options": ["moon_edge"]}),
+        "may pick the skill moon_edge",
     ),
     "an unknown growth": (lambda f: add(f, "growth_offered", LATE), "may grow, by reserve"),
     "an unknown item": (
@@ -167,6 +167,27 @@ def test_eng10_d309_anything_wrong_is_named_and_nothing_is_written(files: Path, 
     report = script.check(files, out, other=Path("there"))
     assert [p for p in report.problems if said in p], report.problems
     assert not out.exists()
+
+
+@pytest.mark.parametrize(
+    ("type_", "payload"),
+    [
+        ("skill_offered", {"level": 0, "options": ["held_edge"], "rest": True}),
+        ("skill_gained", {"skill": "held_edge", "rank": 1, "rarity": "uncommon", "from_offer": True}),
+    ],
+)
+def test_eng10_d309_held_edge_comes_along_on_offer_or_learned(
+    files: Path, type_: str, payload: dict[str, Any]
+) -> None:
+    """MF21.S7d: ChatGPT's version offers it at the first full rest to who has Arcane and Conjuring."""
+    if type_ == "skill_gained":
+        add(files, "skill_offered", {"level": 0, "options": ["held_edge"], "rest": True})
+    add(files, type_, payload)
+    out = files.parents[1] / "moved.db"
+    assert script.check(files, out).problems == []
+    with Database.open(out) as db:
+        state = db.load_state(live(files))
+    assert "held_edge" in state.skills or ["held_edge"] in state.skill_offers
 
 
 def test_eng10_d309_another_turn_than_told_stops_it(files: Path, capsys: pytest.CaptureFixture[str]) -> None:

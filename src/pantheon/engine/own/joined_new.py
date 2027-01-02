@@ -26,6 +26,7 @@ from pantheon.engine.own.parts import (
     burn,
     can_stop,
     fight_of,
+    gain_mana,
     lose,
     mark,
     marked,
@@ -647,6 +648,54 @@ class TakeItsTurn(Mine):
         return []
 
 
+class HeldEdge(Mine):
+    """A blade that waits one turn: for the first attack, or else it turns back into mana (MF21.S7d, D-309).
+    The mark is the turn it is for, under the key that ChatGPT's version uses."""
+
+    def _waits(self, state: GameState, row: OwnThing) -> bool:
+        return marked(state, row.id)
+
+    def cast(self, sim: Simulation, row: OwnThing, acts: list[Active], target: str | None) -> list[str]:
+        note(sim, row.id, _now(sim.state) + 1)
+        return ["A blade of mana hangs beside the character, and waits for next turn."]
+
+    def ignores_guard(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None
+    ) -> bool:
+        return self._waits(state, row)
+
+    def extra_hits(
+        self,
+        state: GameState,
+        data: GameData,
+        row: OwnThing,
+        foe: Foe,
+        skill: Skill | None,
+        acts: list[Active],
+    ) -> list[Spend]:
+        return [Spend(row.name, "", 0, row.params["hits"])] if self._waits(state, row) else []
+
+    def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        if act.kind != "attack" or not self._waits(sim.state, row):
+            return []
+        note(sim, row.id, None)
+        return ["The blade that waited goes with the attack, and is gone."]
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        if self._waits(sim.state, row):
+            note(sim, row.id, None)
+            gain_mana(sim, self._back(sim.state, row), row.name)
+
+    def _back(self, state: GameState, row: OwnThing) -> int:
+        return prices.now(state, row.params["mana"])
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        if not self._waits(state, row):
+            return []
+        back = self._back(state, row)
+        return [f"{row.name}: attack now to get past a block and do more, or get up to {back} mana back"]
+
+
 RULES: dict[str, Joined] = {
     "pendulum": Pendulum(),
     "bursting_double": BurstingDouble(),
@@ -660,4 +709,5 @@ RULES: dict[str, Joined] = {
     "sand_copy": SandCopy(),
     "arm_your_creature": ArmYourCreature(),
     "take_its_turn": TakeItsTurn(),
+    "held_edge": HeldEdge(),
 }

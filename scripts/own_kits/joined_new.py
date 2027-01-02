@@ -1,5 +1,6 @@
-"""The 12 joined skills between MF15's own affinities (MF15.S10, D-247), each added to a kit that already
-stands: it is held to that affinity's band, and beats the kit it was added to (`without`) in something."""
+"""The joined skills between MF15's own affinities (MF15.S10, D-247; Held Edge: MF21.S7d, D-309), each added
+to a kit that already stands: it is held to that affinity's band, and beats the kit it was added to (`without`)
+in something."""
 
 from __future__ import annotations
 
@@ -173,6 +174,18 @@ def _long_ago(then: Policy) -> Policy:
     return moves
 
 
+def _edge(then: Policy) -> Policy:
+    """In a turn in which it has to block, or while a foe blocks. The next turn is played as ever: an attack
+    takes the blade, a block takes the mana."""
+
+    def moves(sim: Simulation, stat: str, mode: str) -> list[Move]:
+        found = then(sim, stat, mode)
+        due = _left(sim) > 1 and (_danger(sim, mode) or first(sim).intent == "guard")
+        return [*([guard(stat, "held_edge")] if due else []), *found]
+
+    return moves
+
+
 def _named(kits: tuple[Kit, ...], name: str) -> Kit:
     return next(k for k in kits if k.name == name)
 
@@ -198,6 +211,7 @@ def _to(base: Kit, name: str, skill: str, add: Callable[[Policy], Policy], says:
 _FORCE, _SAND = _named(force.KITS, "Force today"), _named(sand.KITS, "Sand today")
 _DOUBLES = _named(illusion.KITS, "Which One Is You, Common")
 _THINGS = _named(conjuring.KITS, "Things That Stand, Common")
+_CONJURE = _named(conjuring.KITS, "Conjuring today")
 _HUNTER = _named(summoning.KITS, "Your Creature, hunter, Common")
 _DOSES = _named(poison.KITS, poison.DOSED)
 _DARTS = replace(
@@ -223,4 +237,5 @@ KITS: tuple[Kit, ...] = (
         "Imaginary Poison on a foe with 2 to 4 hits left"),
     _to(_DOSES, "Poisoned Long Ago", "poisoned_long_ago", _long_ago,
         "Poisoned Long Ago from turn 4, or once it is enough"),
+    _to(_CONJURE, "Held Edge", "held_edge", _edge, "Held Edge at a heavy blow or while the foe blocks"),
 )  # fmt: skip
