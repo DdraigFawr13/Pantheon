@@ -783,6 +783,15 @@ INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',776,74,'odds_shown
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',777,74,'gains_noted','{"gains": []}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',778,75,'skill_gained','{"from_offer": true, "rank": 1, "rarity": "common", "skill": "mana_shield"}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',779,75,'gains_noted','{"gains": ["Mana Shield, a new skill (Block. For the rest of the fight, a third of the HP an attack would cost you comes out of your mana instead, while you have any)"]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',780,75,'rift_entered','{"floor": 1, "name": "The Millrace", "reason": "Ddraig and Sorrel go back down", "rift": "sunken_stair", "tier": 1}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',781,75,'rift_descended','{"floor": 2, "name": "The Weeping Steps", "reason": "Down the cleared floors", "rift": "sunken_stair", "tier": 1}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',782,75,'rift_descended','{"floor": 3, "name": "The Cistern Hall", "reason": "Down the cleared floors", "rift": "sunken_stair", "tier": 1}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',783,75,'rift_descended','{"floor": 4, "name": "The Drowned Chapel", "reason": "Down the cleared floors", "rift": "sunken_stair", "tier": 2}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',784,75,'rift_descended','{"floor": 5, "name": "The Undertow", "reason": "Down the cleared floors", "rift": "sunken_stair", "tier": 2}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',785,75,'actions_suggested','{"actions": [{"breaks": null, "casts_first": null, "check": null, "cost": "You have only your dagger in hand", "label": "Drop in with Sorrel and take opposite sides of the column", "leads_to": null, "opens_fight": true, "rare": null, "tag": null, "violent": true}, {"breaks": null, "casts_first": "conjure_weapon", "check": null, "cost": "Ten mana", "label": "Conjure a spear before you let go", "leads_to": null, "opens_fight": false, "rare": null, "tag": null, "violent": false}, {"breaks": null, "casts_first": null, "check": {"added": "", "approach": "other", "asks": null, "category": null, "challenge_tier": 2, "difficulty": "hard", "find_companion": false, "follows": null, "grave": false, "grudge": null, "helped_by": null, "idea": null, "job": null, "overcome": null, "pay_with_coin": false, "pay_with_hp": false, "pay_with_stamina": false, "pay_with_time": false, "people_trait": false, "plan": "", "search": false, "sign": "every one of them was turned up", "skill": null, "speciality": null, "stakes": "It may come up to you", "stat": "presence", "study": null, "trial": false, "trial_hook": null, "turned_on": false, "uses": null, "vow": null, "wilds": false, "without_plan": null}, "cost": "It gives the thing below more time", "label": "Speak to the faces from the hole", "leads_to": null, "opens_fight": false, "rare": null, "tag": "presence", "violent": false}], "no_roll": 1, "no_time": 1, "placed": ["At the end of the Undertow, Ddraig and Sorrel hang from the edge of the hole, on the knotted rope tied to the chapel altar.", "The round chamber below is nearly dry: bare stone all round, and the black column in the middle, full of faces."], "scene_need": "The last guardian waits in the column below."}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',786,75,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}], "now": "You and Sorrel hang at the hole in the floor of the Undertow. The last chamber is a short drop below.", "turn": 75}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',787,75,'odds_shown','{"actions": [1, 2, 3], "mods": [[3, [["You are Tier 1", 4], ["Rift-sense", 2], ["Presence 24", -1]]]], "seen": [[3, 25]]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',788,75,'gains_noted','{"gains": []}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -904,6 +913,7 @@ INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',39,44,'O
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',45,54,'Nobody gets strength back inside the rift, so Ddraig searched the landing instead and found the crew’s waist line. He and Sorrel crossed along the rope to the chapel, and Benn stayed behind on the landing. A drowned rifter stood before the tunnels, and told Ddraig he was not in his tally-book and would be written in when he stayed. Ddraig turned his blow with a conjured shield and killed him with a hammer.');
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',55,69,'On Sorrel Calloway''s rope, Ddraig swam the Undertow and met an Undertow shade that hunts whatever stirs the water. He drew it off with his conjured hammer, swore an Oath to fight only it, and was Downed. Sorrel hauled him out to the chapel steps and healed him, which took all she had. He killed the shade with a conjured spear and Mana Blade, reached Level 5, and she admitted she is still on two.');
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',70,73,'Ddraig watched the black column in the last chamber of the Sunken Stair, and a face in it saw him. Sorrel hauled him back to the Drowned Chapel. They shook hands: she goes down with him and lands first. They climbed out to Pell''s camp by the mill, where he practised Conjure Weapon and made a thin sword and a round shield that faded in a few breaths. They slept there, guarded, and woke healed.');
+INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','chapter',1,73,'Ddraig, a ledger clerk, and the porter Sorrel Calloway lived through the fall at the Sunken Stair under the ruined mill. He woke Conjuring, Arcane and Binding, she Stone and Life. Sorrel found both their wages paid against one mark though she got one share, and Ddraig agreed to keep it private until they were out. They cleared the Stair floor by floor. In the Cistern Hall he read the drowned foreman Benn Vale the proof that his son Kit got out, and Benn gave them a map. Ddraig carries the tally-book of Tobin Marsh, drowned in the chapel, for the Tallyhouse. In the Undertow a shade Downed him, Sorrel hauled him out and healed him, and he killed it. A face in the black column of the last chamber has seen him. He shook Sorrel''s hand on it: she goes down with him and lands first.');
 CREATE TABLE timeline (
     id TEXT PRIMARY KEY, parent_id TEXT, fork_turn INTEGER, seed INTEGER NOT NULL,
     rng_state TEXT NOT NULL, rules_version TEXT NOT NULL, created_at TEXT NOT NULL
@@ -2344,5 +2354,24 @@ But only one face had turned to look at him, out of all of them. He rubbed himse
 There was a new line in his Ledger too, Tie Together. It would join two things, so that what hurt one hurt the other. He’d have to find it a second thing.
 
 With the rope knotted, they could go down now (no roll), or he could spend the day on a better edge for his dagger (no roll), or show Pell Tobin Marsh’s tally-book (no roll).',0,10023,0,0);
+INSERT INTO "turn" VALUES('28dc1be559d4418c93472a5a8124839e',75,'Go down with Sorrel to the hole above the last chamber','They went down with the knotted rope in a coil over Sorrel’s shoulder.
+
+Nothing lived in the mill cellar any more but the drip. On the Weeping Steps the water ran over their boots the same as yesterday, and they kept to the side shelf out of habit. Halfway across the Cistern Hall Ddraig noticed that neither of them was whispering.
+
+Benn Vale stood up when he saw the lamp. Sorrel told him where they were going. He didn’t try to talk them out of it. He pointed at her, and then at Ddraig, with the stub of pencil.
+
+“Two,” he said, and made two marks in his book, and sat down again to wait.
+
+In the Drowned Chapel they tied the rope to the altar, and Sorrel hung on it with both feet off the floor until she was satisfied. Then they swam. Ddraig went first, from weed to weed, because he knew where the air was. He heard her come up behind him in each pocket, blowing like a horse. She’d had the worst of yesterday from the dry end, and she’d never asked him what it was like in here. She didn’t ask now. But in the third pocket she took hold of the back of his belt, and she kept it.
+
+The last stretch of the Undertow was lit from below. They hung side by side from the edge of the hole, in the grey light, and put their faces under.
+
+The round chamber was nearly dry. All the water in it had gone into the column, and it stood there in the middle like a tree, black and as wide as a cart, without a sound. There was bare stone all round it. There were faces in it too, more than he’d seen before, and every one of them was turned up.
+
+Sorrel came up for air. She let go of his belt and wound the rope round her wrist instead.
+
+“Left,” she said. “Me first.”
+
+He had his dagger, and the floor was a short drop away. They could go in now as they’d planned (starts a fight), or he could conjure a spear before they let go (no roll). Or he could try talking to all those faces while there was still a hole between them (Presence +5).',0,10206,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
