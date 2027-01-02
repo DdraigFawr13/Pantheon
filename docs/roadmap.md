@@ -529,6 +529,9 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S9 Mana Blade grows in five ways of its own that stay true to it, and Rewrite It gives it these (owner, 2027-01-02, `Stair`). **Built 2027-01-02** (D-317). The rule holds for every skill; the plan for the others is Proposed in D-317.
 - S10 the page always says where the character is: the place, the rift's floor and the room, in one line above the scene (owner, 2027-01-02, `Stair`: "Also please note what room we are in"). **Built 2027-01-02** (D-318).
 - S11 Conjure Weapon makes more (owner, 2027-01-02, `Stair`, turn 73; D-319): no roll outside a fight; practice that counts, for every skill; five ways to grow of its own; a thin sword and a round shield; two weapons at once with Inventive Formula. **Built 2027-01-02**.
+- S12 a skill learned between a full rest and the next fight or day can be used straight away, although it starts a third path, and its offer says so before the pick (found in play, `Stair`, turn 75). **Built 2027-01-02** (D-320).
+- S13 a day of rest or time away shows who came by, what is owed or waiting and why the character goes on, or says why it was quiet (owner, 2027-01-02, `Stair`, turn 75: "did nobody come talk to us after we were gone for the day?"). **Built 2027-01-02** (D-321, `docs/playtests/eval-2027-01-02-d.md`).
+- S14 allies who are no companion take turns of their own in a fight, at the start or joining later, and the narrator can't leave one out (owner, 2027-01-02, `Stair`, turn 81). Help outside the rolls heals twice a fight at most. **Built 2027-01-02** (D-322).
 
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 

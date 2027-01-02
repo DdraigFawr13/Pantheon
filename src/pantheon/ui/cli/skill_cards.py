@@ -1438,6 +1438,8 @@ def offer_text(state: GameState, data: GameData, skill_id: str) -> dict[str, Any
     skill, made = skill_data(state, data, skill_id), skill_card(state, data, skill_id)
     if skill is None or made is None:
         return {"blurb": skill_words(state, data, skill_id)}
+    if first := own_lines.missing_path(state, data, skill):
+        made = {**made, "does": [first, *made["does"]]}
     return {"about": made, "detail": kind_words(state, data, skill)}
 
 

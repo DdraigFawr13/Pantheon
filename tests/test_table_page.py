@@ -460,7 +460,9 @@ def test_mf_s6_companion_row_draws_every_field_and_sends_the_order_with_the_move
     row = html[start : html.index("function renderFight(", start)]
     for field in ("a.name", "a.style", "a.hits_left", "a.state", "a.orders", "o.label", "now.next", "o.on"):
         assert field in row
-    assert "`; companion: ${told}`" in html and "version: screen.version" in row
+    assert "`; companion: ${act}${place === " in html and "version: screen.version" in row
+    assert 'told = message.startsWith("Pantheon move:") ? ordersSaid()' in html
+    assert "exact || message + told +" in html
     people = html[html.index('const people = card("People"') :]
     assert "n.companion" in people and "n.gone" in people and '"With you"' in people
 

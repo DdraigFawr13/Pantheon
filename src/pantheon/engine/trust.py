@@ -40,6 +40,10 @@ SHOWN = 3  # Deeds a person's entry shows before the rest fold away, on the page
 VISIT_GAP_DAYS = 7
 BETRAYED_CAP = TRUST_FLOORS["trusted"] - 1
 _DIGIT = re.compile(r"\d")
+# "Pell" or "Edric Pell": a name of one's own, not "Two guards" or "The reeve".
+_PERSONAL = re.compile(
+    r"(?!(?:The|An?|Two|Three|Four|Five|Some|Several) )[A-Z][\w\u2019'-]*(?: [A-Z][\w\u2019'-]*)*"
+)
 
 
 def find(state: GameState, name: str) -> Npc | None:
@@ -49,14 +53,16 @@ def find(state: GameState, name: str) -> Npc | None:
 
 
 def unmet(state: GameState, data: GameData) -> list[str]:
-    """Who waits on the character by the open hooks and is not in the People list. Leaves out what is no
-    person, a known place, item or faction, and another way to write somebody known, whom `introduce_npc`
-    would refuse (D-242). A job's client is often an office, and the board pays for it."""
+    """Who waits on the character by the open hooks, or was named in a scene, and is not in the People list.
+    Leaves out what is no person, a known place, item or faction, and another way to write somebody known,
+    whom `introduce_npc` would refuse (D-242). A job's client is often an office: the board pays for it."""
     waiting = dict.fromkeys(
         h.who
         for h in state.hooks
         if h.who and not (h.resolved or h.job or h.bounty or h.grudge or h.past or h.written)
     )
+    # Named in a scene and never recorded, as the registrar in `Stair` was for 75 turns (D-321).
+    waiting |= dict.fromkeys(n for n in state.strangers if _PERSONAL.fullmatch(n))
     people = [name_words(n.name) for n in state.npcs]
     things = {" ".join(name_words(name)) for name in _things(state, data)}
     return [

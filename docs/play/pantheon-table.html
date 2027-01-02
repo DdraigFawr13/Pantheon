@@ -2605,7 +2605,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
   async function send(message, button, label, exact) {
     if (!comments || busy()) return;
-    const told = message.startsWith("Pantheon move:") && orderNow(), trait = message.startsWith("Pantheon move:") && traitNow();
+    const told = message.startsWith("Pantheon move:") ? ordersSaid() : "", trait = message.startsWith("Pantheon move:") && traitNow();
     const own = message.startsWith("Pantheon move:") ? talentNow() : [];
     // On the page of every run, whatever is sent for a run names it, so it is never played in another (D-209).
     const forRun = runIndex && !/^Pantheon (new |delete |bring back )?run: /.test(message) ? `; run: ${runIndex.current}` : "";
@@ -2613,7 +2613,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const fromTurn = screen && screen.created && /^Pantheon (move|week|feedback|story note):/.test(message) ? `; turn: ${screen.turn}` : "";
     // Saying yes to a story opens its first scene, so it is the next move for what goes along (MF11.S5d).
     const extra = /^Pantheon (move:|choose: offer story:yes$)/.test(message) ? alongItems(screen) : [];
-    const text = exact || message + (told ? `; companion: ${told}` : "") + (trait ? `; ally trait: ${trait}` : "") + (own.length ? `; talent: ${own.join(" ")}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
+    const text = exact || message + told + (trait ? `; ally trait: ${trait}` : "") + (own.length ? `; talent: ${own.join(" ")}` : "") + (extra.length ? `; with: ${extra.map((x) => x.item).join(", ")}` : "") + fromTurn + forRun;
     const mine = (sentAt = screen ? screen.version : 0);
     sentNote = noteKey(screen); sentSince = Date.now();
     sentTurn = turnOf(screen); sentMsg = message; sentLabel = label || message.replace(/^Pantheon\s+/, "").replace(/^[a-z ]+:\s*/i, "").replace(/^\d+\.\s*/, "");
@@ -2865,7 +2865,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 
   // MF.S6: an order for the companion goes along with the next move, so it never adds a wait (D-170).
   let order = null; // The act tapped, and the screen it was tapped on: a new screen forgets it.
-  function orderNow() { return order && screen && screen.fight && order.version === screen.version ? order.id : null; }
+  function ordersNow() { return order && screen && screen.fight && order.version === screen.version ? order.acts : {}; } // By place: the first beside you is 1.
+  const ordersSaid = () => Object.entries(ordersNow()).map(([place, act]) => `; companion: ${act}${place === "1" ? "" : `@${place}`}`).join("");
   // MF.S6c: the class trait's button beside a companion goes along with the next move too (D-181).
   let traitTap = null;
   function traitNow() { return traitTap && screen && screen.fight && traitTap.version === screen.version ? traitTap.id : null; }
@@ -2891,7 +2892,8 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     });
     show(); row.append(b, box); return row;
   }
-  function allyRow(a) {
+  function allyRow(a) { // Anyone who fights beside you, companion or not (MF22.S14).
+    const place = String(a.place || 1);
     const row = el("div", "foe ally"), next = el("span", "intent");
     row.append(el("span", "fname", a.name), el("span", "pips", "●".repeat(a.hits_left)), el("span", "fmeta", a.style), el("span", "fmeta", a.state));
     if ((a.up || []).length) { const c = el("span", "conds"); a.up.forEach((t) => c.append(el("span", "cond", t))); row.append(c); }
@@ -2900,13 +2902,13 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const orders = el("div", "orders");
     orders.setAttribute("role", "group"); orders.setAttribute("aria-label", `Tell ${a.name}`);
     const show = () => {
-      const now = a.orders.find((o) => o.id === orderNow()) || a.orders.find((o) => o.on);
+      const now = a.orders.find((o) => o.id === ordersNow()[place]) || a.orders.find((o) => o.on);
       next.textContent = now.next;
       [...orders.children].forEach((b, n) => { if (a.orders[n]) b.setAttribute("aria-pressed", String(a.orders[n] === now)); });
     };
     a.orders.forEach((o) => {
       const b = el("button", null, o.label); b.type = "button";
-      b.addEventListener("click", () => { order = o.on ? null : { id: o.id, version: screen.version }; show(); });
+      b.addEventListener("click", () => { const acts = { ...ordersNow() }; delete acts[place]; if (!o.on) acts[place] = o.id; order = { acts, version: screen.version }; show(); });
       orders.append(b);
     });
     if (a.trait) {
@@ -2956,6 +2958,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
       const c = el("span", "conds"); f.effects.forEach((t) => c.append(el("span", "cond", t))); mine.append(c); box.append(mine);
     }
     if (f.companion) box.append(allyRow(f.companion));
+    (f.allies || []).forEach((a) => box.append(allyRow(a)));
     if (f.talent) box.append(sayRow(f.talent));
     (f.foes || []).forEach((foe) => {
       const row = el("div", "foe");

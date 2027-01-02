@@ -94,7 +94,8 @@ def learn(sim: Simulation, wanted: str) -> dict[str, Any]:
         "skill_gained",
         {"skill": skill.id, "rank": 1, "rarity": "common", "town": town.name if town else "town"},
     )
-    return {"skill": skill.id, "paid": format_cp(cost), "purse": format_cp(state.purse_cp)}
+    paths = affinity.offer_carry(sim)
+    return {"skill": skill.id, "paid": format_cp(cost), "purse": format_cp(state.purse_cp), **paths}
 
 
 def lines(state: GameState, data: GameData) -> list[str]:

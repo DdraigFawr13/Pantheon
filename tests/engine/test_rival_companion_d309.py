@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from pantheon.engine import companion, own_story, rival, weeks
+from pantheon.engine import allies, companion, own_story, rival, weeks
 from pantheon.engine.state import Companion, GameState, Home, Housemate, Npc, Remembered, replay
 from pantheon.engine.timeline import Rejected, Simulation
 from pantheon.engine.trust import person_line
@@ -185,7 +185,7 @@ def test_d297_both_at_once_only_for_someone_trusted_as_the_fight_began(pair: str
     label = companion.style_of(DATA, pair).label
     assert card["style"] == f"{label} · with you"
     assert ("combine" in [o["id"] for o in card["orders"]]) == trusted
-    assert ("order combine" in " ".join(companion.lines(sim.state, DATA))) == trusted
+    assert ("order combine" in " ".join(allies.lines(sim.state, DATA))) == trusted
     if not trusted:
         with pytest.raises(Rejected, match="can "):
             companion.order(sim, "combine")

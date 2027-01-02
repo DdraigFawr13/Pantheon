@@ -21,6 +21,7 @@ from pantheon.engine import (
     beasts,
     clever_moves,
     companion,
+    day_away,
     fight_tricks,
     first_names,
     home,
@@ -109,7 +110,8 @@ REFEREE_PROMPT = (
     "If the player studies a creature (reading up, asking a hunter, following tracks), call request_check "
     "with study naming it. If the player strikes, shoots or casts at somebody who can fight back, or dares, "
     "shoves or challenges a foe who would answer it with a fight, call start_fight now with the foes who are "
-    "there; that is never a Presence check, and the blow itself is asked for next. If the action does "
+    "there, and name in beside each known person who would fight for the character; "
+    "that is never a Presence check, and the blow itself is asked for next. If the action does "
     "the next step of a held job (the Due list says which check it needs), call request_check with job set "
     "to its id. If the player asks a known person for something they could refuse (a favour, a secret, a "
     "better deal) and it matters, call request_check with asks naming them. If the action names a "
@@ -181,7 +183,8 @@ FREE_REFEREE_PROMPT = (
 )
 OPENS_REFEREE_PROMPT = (
     "[Referee step, no story yet. The last scene offered this move as the start of a fight, so nothing rolls "
-    "first: call start_fight now with the foes who are there. The player picks the first move after this "
+    "first: call start_fight now with the foes who are there, and in beside each known person who would "
+    "fight for the character. The player picks the first move after this "
     "scene, from the fight's menu, so choose none for them.]"
 )
 DOWNED_NOTE = (
@@ -320,7 +323,9 @@ SCRIBE_PROMPT = (
     "when foes attack or the player attacks them (give a foe that is plainly of an element its "
     "affinity; name each creature's sort in creature, or person: true for people; was, with the next "
     "threat down as threat, for a foe that the character's own plan weakened first; for a foe on a "
-    "Grudge line that has come, only its grudge number), and "
+    "Grudge line that has come, only its grudge number; beside names every known person there who would "
+    "fight for the character, and stays_out the friends there who would not), join_fight when such a person "
+    "steps into a fight under way, and "
     "end_fight only if the story ends one early (got_away: true if the foe slips off unsettled), never "
     "because the player is winning a foe over: that is the fight move settle, which pays; "
     "the engine sets all fight damage, and searches won fights itself. "
@@ -439,6 +444,7 @@ SCRIBE_TOOLS = (
     "weapon_in_hand",
     "carry_thing",
     "start_fight",
+    "join_fight",
     "end_fight",
     "come_to_light",
     "make_deal",
@@ -1175,6 +1181,8 @@ def turn_tools(
         names = tuple(n for n in names if n != "job_step")
     if not story_loop.may_skip(state):  # Only where a story's hours can be skipped (D-264).
         names = tuple(n for n in names if n != "skip_hours")
+    if state.fight is None:  # Somebody steps into a fight under way (MF22.S14).
+        names = tuple(n for n in names if n != "join_fight")
     if not stories.may_hold(state):  # Only while the scene tells how a story ended (MF11.S5d).
         names = tuple(n for n in names if n != "hold_end")
     names = tuple(
@@ -1247,6 +1255,7 @@ def take_turn(
     legend_back.begin(sim)
     wayback.begin(sim)
     pace.begin(sim)
+    day_away.begin(sim)
     stories.begin(sim)
     fight_tricks.note_told(sim)
     if reroll_ask is not None:
@@ -1402,6 +1411,7 @@ def settle_turn(sim: Simulation, narration: str) -> None:
     titles.settle(sim)  # A hidden feat earns its title (MF.S1).
     clever_moves.settle(sim)  # A clever move noted for the first time (D-265).
     weapon_history.settle(sim)  # An elite among the best a weapon brought down (D-265).
+    day_away.settle(sim)  # What ran out while time passed (D-321).
     told_time.settle(sim, narration)  # The last hour the story named (D-266).
     pointers.settle(sim, narration)  # Unused gear, a town's teachers (D-266).
     pace.settle(sim, narration)  # Dice, clock and gains that the next brief reminds of (MF21.S5).

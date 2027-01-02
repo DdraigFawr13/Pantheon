@@ -25,6 +25,7 @@ from pantheon.config import Config, ConfigError, load_config
 from pantheon.engine import (
     adapted_talents,
     affinity,
+    allies,
     ally_parts,
     answers,
     beasts,
@@ -1583,8 +1584,19 @@ def ledger_lines(events: list[EventRecord], data: GameData | None = None, explai
                 head = "You are back in the fight" if p.get("back") else "A fight begins"
                 lines.append(f"[bold]{head}:[/bold] {foes}")
                 if p.get("ally") and "tougher" in p:
-                    grew = "the foes are tougher" if p["tougher"] else "there is one more foe"
-                    lines.append(f"{p['ally']['name']} fights beside you, so {grew}")
+                    there = [p["ally"]["name"], *(a["name"] for a in p.get("more_allies", ()))]
+                    grew = [] if p["tougher"] else ["there is one more foe"]
+                    grew += ["the foes are tougher"] if p["tougher"] or len(there) > 1 else []
+                    told = there[0] if len(there) == 1 else f"{', '.join(there[:-1])} and {there[-1]}"
+                    fight = "fights" if len(there) == 1 else "fight"
+                    lines.append(f"{told} {fight} beside you, so {' and '.join(grew)}")
+            case "ally_joined":
+                lines.append(
+                    f"[bold]{p['name']} joins the fight on your side[/bold], so the foes still standing are "
+                    "tougher"
+                )
+            case "ally_left":
+                lines.append(f"{p['name']} no longer fights on your side")
             case "creature_learned" if p.get("level"):
                 named = p["name"][:1].upper() + p["name"][1:]
                 lines.append(
@@ -2276,8 +2288,8 @@ def show_fight(state: GameState, world: World, console: Console) -> None:
     console.print(f"  {in_hand.by_the_moves(state, data)}", highlight=False, markup=False)
     if (now := unique_cards.now_row(state, data)) is not None:
         console.print(f"  {escape(now['name'])}: {escape(now['says'])}", highlight=False)
-    ally = companion.fight_card(state, world.data)
-    if ally is not None:
+    first = companion.fight_card(state, world.data)
+    for ally in [*([first] if first is not None else []), *allies.cards(state, world.data)]:
         shown = f"{ally['state']}) {ally['next']}" if ally["next"] else f"{ally['state']})"
         console.print(f"  [green]{escape(ally['name'])}[/green] ({ally['style']}, {shown}")
     if state.downed:
@@ -2548,7 +2560,8 @@ def tell_companion(sim: Simulation, word: str) -> str:
     if word in ("trait", "trait-off"):  # The class trait that helps them (MF.S6c).
         ally_parts.use_trait(sim, word == "trait")
         return ""
-    companion.order(sim, word)
+    act, _, place = word.partition("@")  # `strike@2` is for the second beside the character (MF22.S14).
+    companion.order(sim, act, int(place) if place else None)
     return ""
 
 

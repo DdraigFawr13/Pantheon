@@ -42,6 +42,13 @@ def carried(state: GameState, data: GameData) -> list[OwnThing]:
     return [have[p] for p in order[:CARRIED]]
 
 
+def may_choose(state: GameState, data: GameData) -> bool:
+    """Whether the player may choose now which paths to carry: more are started than can be, and no fight or
+    new day has come since the last full rest. So a skill learned in between, however it came, can be used
+    straight away when it starts a third path (D-320)."""
+    return (state.own_swap or state.rest_over) and len(started(state, data)) > CARRIED
+
+
 def stepped(state: GameState, data: GameData, start: bool = False) -> OwnThing | None:
     """The path a Talent moves by a step: the first one carried that has one. `start`: that has one as a fight
     begins (MP3.S13)."""
@@ -216,15 +223,20 @@ def screen(state: GameState, data: GameData) -> dict[str, Any] | None:
     if not mine:
         return None
     up, names, label = carried(state, data), {s.id: s.name for s in data.skills}, data.affinities.label
-    choice = len(mine) > CARRIED
-    if not choice:
+    choice, now = len(mine) > CARRIED, may_choose(state, data)
+    if not choice and state.rest_over:
+        when = (
+            "You carry every path you have. If you learn a skill of a third before your next fight or "
+            "the next day, you can choose your two at once."
+        )
+    elif not choice:
         when = "You carry every path you have. With a third, you choose two after a full rest."
-    elif state.own_swap:
+    elif now:
         when = "You can change them now, until your next fight or the next day."
     else:
         when = "You can change them after a full rest, until your next fight or the next day."
     return {
-        "open": choice and state.own_swap,
+        "open": now,
         "when": when,
         "list": [
             {

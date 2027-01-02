@@ -14,12 +14,14 @@ from typing import Any
 from pantheon.engine import (
     adapted_talents,
     affinity,
+    allies,
     ally_parts,
     beasts,
     bestiary,
     casting,
     comeback,
     companion,
+    day_away,
     effects,
     equipment,
     fight_tricks,
@@ -83,7 +85,7 @@ from pantheon.engine.tools import known_weave_rows, outside_uses, weavable, weav
 from pantheon.engine.traits import can_do, skill_data, trait_of
 from pantheon.engine.wayback import way_back
 from pantheon.memory import budget
-from pantheon.narrator import habits, lengths, opening
+from pantheon.narrator import days, habits, lengths, opening
 from pantheon.narrator.notices import scene_words
 from pantheon.narrator.sitting import BEHIND, Kept
 from pantheon.narrator.voice import gods_line
@@ -658,6 +660,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         )
     lines += trials.due_lines(state, world.data, turn)
     lines += told_time.lines(state)
+    lines += day_away.lines(state)
     lines += pace.lines(state)
     lines += whereabouts.lines(state, world.data)
     if state.fight is not None:
@@ -808,6 +811,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         ]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
+    lines += allies.lines(state, world.data, turn)
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)
@@ -921,13 +925,14 @@ def violence_line(state: GameState, default: str) -> str:
     return f"[Violence: {level}. {VIOLENCE[level]}]"
 
 
-def offers_line(state: GameState, player_input: str) -> str:
+def offers_line(state: GameState, player_input: str, day_line: str = "") -> str:
     """What the last scene offered with no roll, so that the word is kept (MF8.S4), and what it marked,
     so that a move in other words keeps its terms (D-240). Also what a night in a rift gives, when the move
-    may be one (D-266). Empty when there is none of these."""
+    may be one (D-266), or `day_line`, what a day of rest brings (D-321). Empty
+    when there is none of these."""
     if player_input.startswith("["):
         return ""
-    night = rifts.night_line(state, player_input)
+    night = "\n".join(filter(None, [rifts.night_line(state, player_input), day_line]))
     if offers.picked(state, player_input):
         picked = "[The last scene offered this move with no roll, so nothing rolls for it.]"
         return "\n".join(filter(None, [picked, night]))
@@ -980,14 +985,14 @@ def latest_rest(
 
     Sheet first and instructions last, so every call this turn reuses the model's cache up to the steps.
     """
+    assert world.data is not None
     sheet = json.dumps(state_view(state, world.data), separators=(",", ":"))
     due = due_material(state, world, turn)
     told = violence_line(state, violence)
-    if offered := offers_line(state, player_input):
+    if offered := offers_line(state, player_input, days.line(state, world.data, player_input)):
         told = f"{told}\n{offered}"
     if talk := gods_talk(due, player_input, recent):
         told = f"{told}\n{talk}"
-    assert world.data is not None
     if people := people_talk(state, world.data, player_input, recent, turn):
         told = f"{told}\n{people}"
     end = reminder(state, recent, scenes=scenes, turn=turn)
