@@ -67,6 +67,7 @@ from pantheon.engine import (
     vows,
     weapon_words,
     weeks,
+    whereabouts,
     written,
 )
 from pantheon.engine.calendar import clock_value, date_of, day_and_month
@@ -654,6 +655,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
     lines += trials.due_lines(state, world.data, turn)
     lines += told_time.lines(state)
     lines += pace.lines(state)
+    lines += whereabouts.lines(state, world.data)
     if state.fight is not None:
         likeness = _likeness(state, world.data)
         lines.append(

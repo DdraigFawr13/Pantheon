@@ -300,6 +300,8 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .who h1::before { content: "◆"; color: var(--brass); font-size: .7em; margin-right: 8px; vertical-align: .15em; }
 .story { position: relative; }
 .story > p:first-of-type::first-letter { font: 700 3.1em/.8 var(--display); color: var(--brass); float: left; margin: .08em .1em 0 0; }
+.story .whereat { margin: 0 0 12px; font: 600 .95rem/1.4 var(--prose); color: var(--muted); overflow-wrap: anywhere; }
+.story .whereat span:first-child { color: var(--brass); }
 .story::after { content: "✦ ✦ ✦"; display: block; text-align: center; color: var(--brass); letter-spacing: .6em; font-size: .7rem; opacity: .7; margin-top: 6px; }
 .notice { position: relative; padding-top: 20px !important; box-shadow: 0 0 18px var(--glow); }
 .notice::before { content: "The Ledger"; position: absolute; top: 4px; left: 10px; font: 700 .62rem var(--display); letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
@@ -1259,6 +1261,11 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     renderFight(s.fight, `${screenPath}:${s.blows ? s.blows.turn : s.turn}`); // Its bars drain with the blows, not again with the story.
 
     const story = $("story"); story.replaceChildren();
+    if ((s.where || []).length) { // D-318: where the character is, from the game itself; a screen from before has none.
+      const at = el("div", "whereat"); at.setAttribute("aria-label", `You are here: ${s.where.join(", ")}`); at.setAttribute("role", "note");
+      s.where.forEach((part, i) => at.append(...(i ? [" · "] : []), el("span", null, part)));
+      story.append(at);
+    }
     if (s.downed) story.append(el("div", "notice", "Downed"));
     (s.prose || []).forEach((line) => story.append(paragraph(line)));
     if (!(s.prose || []).length) story.append(el("p", "empty", "The opening has not been written yet."));
