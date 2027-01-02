@@ -526,6 +526,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S6 the story page is grayed out while the next turn is written, under a card whose words change (owner, 2027-01-02). **Built 2027-01-02** (D-314).
 - S7 after a roll, the scene may stay behind, whatever `session look` described before it (found in play, `Stair`, turn 55). **Built 2027-01-02** (D-315).
 - S8 the moves on offer fit what the character is holding: a dropped weapon is out of the hand until it is back, and no choice uses a weapon the character doesn't have unless it says that it conjures it, with the price (owner, 2027-01-02, `Stair`, turn 59). **Built 2027-01-02** (D-316).
+- S9 Mana Blade grows in five ways of its own that stay true to it, and Rewrite It gives it these (owner, 2027-01-02, `Stair`). **Built 2027-01-02** (D-317). The rule holds for every skill; the plan for the others is Proposed in D-317.
 - S10 the page always says where the character is: the place, the rift's floor and the room, in one line above the scene (owner, 2027-01-02, `Stair`: "Also please note what room we are in"). **Built 2027-01-02** (D-318). S9, Mana Blade's growth, has a thread of its own.
 - S12 a skill learned between a full rest and the next fight or day can be used straight away, although it starts a third path, and its offer says so before the pick (found in play, `Stair`, turn 75). **Built 2027-01-02** (D-320).
 
