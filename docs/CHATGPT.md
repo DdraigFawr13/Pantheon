@@ -2,7 +2,7 @@
 
 For a narrator that can't reach claude.ai, such as ChatGPT. The Cloud page is the Table page on a server of its own, for one run (MF21.S2, D-274, D-309). The rules of play and the steps of a turn are in `.claude/skills/play/SKILL.md`; only what differs is here.
 
-**Until MF21.S7 the owner's live game stays on ChatGPT's own version.** Don't open its save with this one.
+**The owner's live game moved on 2027-01-02 (MF21.S7):** it is the run `Stair` on the shared Table page, and Claude tells it. Don't play it on ChatGPT's own version as well: two stories from one turn can't be joined.
 
 ## Bring a game here
 

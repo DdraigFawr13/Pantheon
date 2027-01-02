@@ -1,6 +1,6 @@
 # Moving the live game to main (MF21.S7)
 
-Status: **Accepted** (owner, 2027-01-02, round `questions-live-move-1`: Claude tells the story on the shared Table page; the game and its notes go on the public `saves` branch; all of ChatGPT's further skills come, tested in fights first; no default vetoed). Nothing has been moved. Compared: `codex/chatgpt-table` at d2151dc0 with `main` at a8c3d71 (rules 2026.12.249), and a copy of the save at turn 39.
+Status: **Accepted** (owner, 2027-01-02, round `questions-live-move-1`: Claude tells the story on the shared Table page; the game and its notes go on the public `saves` branch; all of ChatGPT's further skills come, tested in fights first; no default vetoed). **Moved 2027-01-02** as the run `Stair` (D-309 "S7 as done"). Compared: `codex/chatgpt-table` at d2151dc0 with `main` at a8c3d71 (rules 2026.12.249), and a copy of the save at turn 39.
 
 ## What was tried (on copies)
 
@@ -48,7 +48,7 @@ Everything else from D-274 to D-308 came in with S1 to S6b.
 ## The slices
 
 - **S7b, before the move: built 2027-01-02** (PR 543, D-309 "S7b as built"). Newer saves load, and `scripts/chatgpt_save.py` checks a save on a copy and brings its story notes along. It stopped at Held Edge until S7d was built.
-- **S7, the move,** after S5, S7b and S7d. Steps below. Fixes F17.
+- **S7, the move,** after S5, S7b and S7d: **done 2027-01-02** (D-309 "S7 as done"). Steps below. Fixes F17.
 - **S7c, the page,** after the move: the rows marked S7c. A mock-up first for the Journal and the week, since they change a screen.
 - **S7d, Held Edge, before the move:** **built 2027-01-02** (D-309 "S7d as built"). By `docs/specs/skill-design.md`, tested by the skill lab and in kit fights (85 % line), with a rules version. Its id stays the one in ChatGPT's version, so a save that holds it or has it on offer fits.
 - **S7e, the late techniques** (one more trick for five skills grown twice, three new ways to grow), after the move and before the character reaches Tier 2; designed and tested the same way.
