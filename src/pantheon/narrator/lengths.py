@@ -29,7 +29,7 @@ SHORT = Length(180, 270, 200)
 LONG = Length(300, 400, 310)
 OPENING = Length(180, 280, 220)  # The morning at the mill: the first page anybody reads (D-309).
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
-_BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})
+_BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended", "day_away"})
 _RESTS = 3  # Scenes after a long one in which the narrator may not pick the long length again.
 _THREATS = ("minion", "standard", "elite")  # Weakest first.
 

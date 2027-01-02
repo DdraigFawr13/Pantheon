@@ -118,6 +118,8 @@ class Simulation:
         self.suggested = False
         self.pressing = False  # The scene ends in danger outside a fight (`engine/quiet.py`, D-266).
         self.gains_told: list[str] = []  # This turn's brief told of what was gained (`pace.begin`).
+        self.day_away: Any = None  # What a day that passes this turn holds (`day_away.begin`, D-321),
+        self.lapses_told = False  # and whether this turn's brief told of what ran out.
         self.told_way: str | None = None  # The way back the brief named, "" for none (`wayback.begin`).
         self.story_told: str | None = None  # The ended story whose end this turn's scene tells (MF11.S5a).
         self.rested = False

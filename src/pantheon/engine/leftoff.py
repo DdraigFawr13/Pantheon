@@ -30,9 +30,9 @@ _ONE_PERSON = re.compile(
     r"(?:(?:the|a|an) |(?=[^\W\d_a-z]))[^,\n]+(?:, *[a-z][^,\n]*)?",
     re.DOTALL,
 )
-_HIDDEN_SOURCES = ("beat:", "clock:", "story:")  # `arcs.run_effects` causes: kept from the owner (D-135).
+HIDDEN_SOURCES = ("beat:", "clock:", "story:")  # `arcs.run_effects` causes: kept from the owner (D-135).
 _CREATION = "character creation"
-_ENGINE_SOURCES = (*_HIDDEN_SOURCES, _CREATION, "first Oath sworn", "Dual Offer:")
+_ENGINE_SOURCES = (*HIDDEN_SOURCES, _CREATION, "first Oath sworn", "Dual Offer:")
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ class Deadline:
 
 def _has_last_day(state: GameState, hook: Hook) -> bool:
     """Whether an open thread that the player knows of has a date. A finished job only waits for its pay."""
-    if hook.resolved or not hook.shown or hook.source_choice.startswith(_HIDDEN_SOURCES):
+    if hook.resolved or not hook.shown or hook.source_choice.startswith(HIDDEN_SOURCES):
         return False
     job = jobs.held(state, hook.job)
     return hook.deadline_day > 0 and not (job is not None and not jobs.needs(job))
@@ -172,7 +172,7 @@ def left_off(
     on the page, also how that turn ended; a moment of an earlier one is over, so it stays out.
     `without` leaves out the threads that stand in the list of deadlines, by their ids."""
     open_hooks = [h for h in state.hooks if h.shown and not h.resolved and h.id not in without]
-    ours = [h for h in open_hooks if not h.source_choice.startswith(_HIDDEN_SOURCES)]
+    ours = [h for h in open_hooks if not h.source_choice.startswith(HIDDEN_SOURCES)]
     newest = max((h.id for h in ours if h.source_choice != _CREATION), default=None)
 
     def order(hook: Hook) -> tuple[int, int, int]:
