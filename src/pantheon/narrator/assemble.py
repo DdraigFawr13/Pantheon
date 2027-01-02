@@ -14,6 +14,7 @@ from typing import Any
 from pantheon.engine import (
     adapted_talents,
     affinity,
+    allies,
     ally_parts,
     beasts,
     bestiary,
@@ -809,6 +810,7 @@ def due_lines(state: GameState, world: World, turn: int | None = None) -> list[s
         ]
     lines += _trust_lines(state, world.data)
     lines += companion.lines(state, world.data)
+    lines += allies.lines(state, world.data, turn)
     lines += written.lines(state, world.data)
     lines += beasts.lines(state, world.data)
     lines += legend_people.lines(state, world.data)

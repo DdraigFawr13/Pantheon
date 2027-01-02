@@ -16,6 +16,11 @@ count as they were. "Skills add" is the difference over the holders alone.
 
     uv run python scripts/companion_sim.py --line --every 5 --runs 20 --jobs 4
 
+    uv run python scripts/companion_sim.py --allies --every 8 --jobs 4
+
+`--allies` plays the same six fights beside people who are there for that fight alone (MF22.S14): one, a
+companion and one more, three, and one who joins after the second exchange, each against fighting alone.
+
 `--line` plays every Nth kit of `balance_kits.py` at Level 1 against two elites, where the line for too strong
 stands (D-251), alone and beside someone Trusted, and counts the kits past it.
 """
@@ -38,6 +43,7 @@ import balance_sim as solo
 from pantheon.engine import ally_parts, companion
 from pantheon.engine.state import Beast, Companion, Npc, OwnStory
 from pantheon.engine.timeline import Rejected, Rules, Simulation
+from pantheon.engine.tools import apply_tool
 from pantheon.engine.traits import skill_data
 
 FIGHTS: dict[str, list[tuple[str, int]]] = {  # (threat, Tiers above the character)
@@ -227,6 +233,64 @@ def problems(rows: list[Row]) -> list[str]:
     ]
 
 
+# Who is there, by style; the first of "companion, ..." travels with the character.
+GUESTS = {
+    "one ally": ("blade",),
+    "companion, ally": ("blade", "shield"),
+    "three allies": ("blade", "shield", "mender"),
+}
+LATE = "joins late"
+
+
+def _with_guests(built: Simulation, who: str) -> tuple[Simulation, list[dict[str, str]]]:
+    styles = GUESTS.get(who, ("blade",) if who == LATE else ())
+    sim = _fresh(built, "blade" if who.startswith("companion") else ALONE)
+    for n, _ in enumerate(styles):
+        card = {"id": f"guest{n}", "name": f"Guest {n}", "role": "sim", "tier": 1, "turn": 1}
+        sim.state.npcs.append(Npc.model_validate({**card, "disposition": "friendly"}))
+    rows = [{"name": f"Guest {n}", "style": style} for n, style in enumerate(styles)]
+    return sim, rows[1:] if who.startswith("companion") else rows
+
+
+def guests_loadout(work: tuple[Rules, solo.Loadout, int]) -> list[Row]:
+    rules, loadout, runs = work
+    cls = rules.data.class_of(loadout.class_id)
+    assert cls is not None
+    rows: list[Row] = []
+    for seed in range(1, runs + 1):
+        built = solo.build(rules, loadout, seed)
+        for who in (ALONE, *GUESTS, LATE):
+            for name, foes in FIGHTS.items():
+                sim, beside = _with_guests(built, who)
+                listed = solo._foes(sim, [{"threat": t, "gap": g} for t, g in foes])
+                now = {"beside": beside} if beside and who != LATE else {}
+                begun = apply_tool(sim, "start_fight", {"foes": listed, "reason": "sim", **now})
+                assert begun.accepted, begun.reason
+                count = 0
+                while sim.state.fight is not None and not sim.state.downed and count < solo.EXCHANGE_CAP:
+                    if who == LATE and count == 2:
+                        assert apply_tool(sim, "join_fight", beside[0]).accepted
+                    policy = lambda: solo.choose_move(sim, cls.primary, POLICY)  # noqa: B023, E731
+                    solo.exchange(sim, policy(), policy)
+                    count += 1
+                won = any(t == "fight_ended" and p["result"] == "victory" for t, p in sim.events)
+                left = 100 * max(sim.state.hp, 0) / sim.state.max_hp
+                rows.append((who, name, won, count, left, False, False))
+    return rows
+
+
+def guests(rules: Rules, runs: int, every: int, jobs: int) -> str:
+    work = [(rules, loadout, runs) for loadout in solo.loadouts_for(rules.data)[::every]]
+    with ProcessPoolExecutor(jobs) as pool:
+        rows = [row for part in pool.map(guests_loadout, work) for row in part]
+    out = [f"{len(work)} loadouts x {runs} seeds"]
+    for who in (ALONE, *GUESTS, LATE):
+        long = statistics.mean(r[3] for r in rows if r[0] == who)
+        each = ", ".join(f"{name} {wins(rows, who, name):.0f} %" for name in FIGHTS)
+        out.append(f"{who}: {wins(rows, who):.1f} % ({gap(rows, who):+.1f}), {long:.1f} exchanges; {each}")
+    return "\n".join(out)
+
+
 LINED = (ALONE, *PEOPLE, *PAIRS, *(f"{pair}, trusted, combine" for pair in PAIRS))
 
 
@@ -269,9 +333,13 @@ def main() -> int:
     parser.add_argument("--every", type=int, default=1, help="only every Nth loadout, for a quick look")
     parser.add_argument("--who", action="append", choices=WHO, help="only these rows, and alone")
     parser.add_argument("--check", action="store_true", help="exit 1 when a style leaves the band")
+    parser.add_argument("--allies", action="store_true", help="people there for one fight alone instead")
     parser.add_argument("--line", action="store_true", help="the kits against two elites at Level 1 instead")
     args = parser.parse_args()
     rules = solo.load_rules()
+    if args.allies:
+        print(guests(rules, args.runs, args.every, args.jobs))
+        return 0
     if args.line:
         print(line(rules, args.runs, args.every, args.jobs))
         return 0

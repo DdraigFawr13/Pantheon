@@ -2665,6 +2665,16 @@ class WrittenRules(_Strict):
     first_step_lasts_turns: int = Field(gt=0)
 
 
+class AlliesRules(_Strict):
+    """Who fights beside the character for one fight, companion or not (MF22.S14, D-322)."""
+
+    most: int = Field(ge=1)  # Beside the character at once, a companion among them.
+    more_hp: int = Field(ge=0, le=200)  # Percent of its plain HP that each foe gains for each past the first.
+    late_alone: int = Field(ge=0, le=200)  # The same for the first, when they join late and one foe is left.
+    aids: int = Field(ge=0)  # How often help from somebody can heal the character in one fight.
+    roles: dict[StyleId, tuple[str, ...]]  # Words in what somebody does that tell how they fight.
+
+
 class Companions(_Strict):
     """One companion's rules (MF.S6, D-170)."""
 
@@ -2685,6 +2695,7 @@ class Companions(_Strict):
     beast: BeastRules | None = None  # None in canon without them: no beast bonds.
     tricks: dict[TrickId, Trick] = Field(default_factory=dict)
     ally_traits: dict[str, AllyTrait] = Field(default_factory=dict)  # Base class id to its trait.
+    allies: AlliesRules | None = None  # None in canon without them: only a companion fights beside anyone.
 
 
 class AllySkill(_Strict):

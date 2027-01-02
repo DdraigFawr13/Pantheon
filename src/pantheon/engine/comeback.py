@@ -67,6 +67,8 @@ def start(sim: Simulation, draw: Callable[[str | None], str]) -> None:
         raise Rejected("a fight is already on")
     ally = left.fight.ally
     beside = companion.fighter(state, sim.rules.data) if ally is not None and ally.hits_left else None
+    if beside is None and ally is not None and ally.guest and ally.hits_left:  # No companion (MF22.S14).
+        beside = ally.model_dump(mode="json")
     same = beside is not None and ally is not None and beside["name"] == ally.name
     foes = []
     for foe in left.fight.standing:

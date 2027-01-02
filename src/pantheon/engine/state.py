@@ -202,6 +202,7 @@ class Npc(BaseModel):
     kept_in: str = ""  # The story whose rift holds them, as they were first met or heard of there.
     shut_in: bool = False  # Held, while the character is outside.
     seen: int = 0  # The last turn that ended with them there, as `moment_told` says (MF11.S16).
+    fights_as: str = ""  # Their style, from the first fight they were an ally in (MF22.S14, D-322).
 
     @property
     def away(self) -> bool:
@@ -432,6 +433,7 @@ class Ally(BaseModel):
     carried: bool = False  # Down, and taken out of the fight by a skill that has grown For Two (D-258).
     touched: bool = False  # Sworn Edge was used this exchange.
     rallied: bool = False  # Rally was used this fight.
+    guest: bool = False  # No companion: beside the character for this fight alone (MF22.S14, D-322).
 
 
 class Location(BaseModel):
@@ -1077,7 +1079,12 @@ class Fight(BaseModel):
     lost_now: int = 0  # HP this exchange has cost so far, by any means.
     lost_last: int = 0  # What the exchange before cost, for an `undo`.
     undone: bool = False  # Its one use this fight is spent.
-    ally: Ally | None = None  # The companion, while they are in it (MF.S6).
+    # Who fights beside the character: the one that skills and Talents for a companion reach (MF.S6), and the
+    # others, who are there only while `ally` is (MF22.S14, D-322, `engine/allies.py`).
+    ally: Ally | None = None
+    more_allies: list[Ally] = Field(default_factory=list)
+    stays_out: list[str] = Field(default_factory=list)  # People there who keep out of it, by id.
+    aids: int = 0  # How often somebody's help has healed the character in it (D-322).
     own: dict[str, int] = Field(default_factory=dict)  # What the affinities' paths keep (MP3.S2, D-199):
     own_words: dict[str, str] = Field(default_factory=dict)  # numbers, and words. `own_changed` moves them.
     # What may still leave a mark, to its skill (MF7): an effect or a shell, by the effect, or GROUND.
@@ -1105,6 +1112,11 @@ class Fight(BaseModel):
     def of_talent(self, talent_id: str) -> TalentInFight:
         """What this fight keeps for one Talent, to read."""
         return self.talents.get(talent_id) or TalentInFight()
+
+    @property
+    def beside(self) -> list[Ally]:
+        """Everyone who fights beside the character, standing or down."""
+        return [self.ally, *self.more_allies] if self.ally is not None else []
 
     def used_small(self, skill: str) -> bool:
         """Whether this skill is being used in its small version now (Half Price, D-258)."""
@@ -1187,6 +1199,9 @@ class LeftFight(BaseModel):
         """The fight as they come back into it. `ally`: whoever fought beside them still does."""
         kept = self.fight.model_dump(exclude=_PASSED)
         fight = Fight(**kept, ally=own_copy(self.fight.ally) if ally and self.fight.ally else None)
+        fight.more_allies = [a for a in fight.more_allies if a.hits_left]
+        if fight.ally is None and fight.more_allies:
+            fight.ally = fight.more_allies.pop(0)
         for held in fight.talents.values():
             held.streak, held.riposte = 0, False
         fight.exchange += 1  # So that nothing of "last turn" holds.
@@ -2456,6 +2471,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             else:
                 state.wounds -= payload["amount"]
                 state.downed = False
+                if payload.get("fight_aid") and state.fight is not None:
+                    state.fight.aids += 1
                 state.last_breath = 0
                 if payload["source"] == "rest":
                     state.trial_recovery = False
@@ -2632,6 +2649,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             intents = {f["id"]: f["intent"] for f in payload["foes"]}
             open_ = {g.id for g in state.grudges}
             state.fight = state.left_fight.again(intents, sore, open_, bool(payload.get("ally")))
+            if payload.get("ally") and state.fight.ally is not None:  # They may have joined for good since.
+                state.fight.ally.guest = payload["ally"].get("guest", False)
             state.cooldowns = dict(state.left_fight.cooldowns)
             state.left_fight = None
             state.own_swap = state.rare_swap = state.rest_over = False
@@ -2642,7 +2661,10 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 tracked=payload.get("tracked", False),
                 trial=payload.get("trial", False),
                 ally=Ally(**payload["ally"]) if payload.get("ally") else None,
+                more_allies=[Ally(**row) for row in payload.get("more_allies", ())],
+                stays_out=payload.get("stays_out", []),
             )
+            _styles_kept(state, state.fight.beside)
             if payload.get("tracked"):
                 state.tracked_on = state.day
             state.own_swap = state.rare_swap = state.rest_over = False
@@ -3123,8 +3145,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.fight.held_last = list(payload.get("held_ended", []))
                 state.fight.extra_move, state.fight.first_act = False, ""
                 state.fight.held_block, state.fight.held_wall = 0, False
-                if state.fight.ally is not None:
-                    _ally_tick(state.fight.ally)
+                for ally in state.fight.beside:
+                    _ally_tick(ally)
                 state.fight.weave_skill, state.fight.weave = None, []
                 if "self_left" in payload:
                     state.fight.self_effects = [
@@ -3595,8 +3617,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "written_word_closed":
             state.word_closed_turn = payload["turn"]
         case "companion_bond":
-            assert state.fight is not None and state.fight.ally is not None
-            state.fight.ally.bond = False
+            _fighter(state, payload).bond = False
         case "vow_offered":
             state.vow_offer = Vow(**payload["vow"])
         case "vow_left":
@@ -3644,13 +3665,25 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.companion = Companion(**{k: payload[k] for k in given if k in payload})
             state.companion_offer = None
         case "companion_ordered":
-            assert state.fight is not None and state.fight.ally is not None
-            state.fight.ally.act = payload["act"]
+            _fighter(state, payload).act = payload["act"]
         case "companion_hit":
-            assert state.fight is not None and state.fight.ally is not None
-            state.fight.ally.hits_left = payload["left"]
+            struck = _fighter(state, payload)
+            struck.hits_left = payload["left"]
             if payload.get("shielded"):
-                state.fight.ally.shield -= 1
+                struck.shield -= 1
+        case "ally_joined":  # Somebody steps into a fight under way (MF22.S14).
+            assert state.fight is not None
+            newcomer = Ally(**payload["ally"])
+            if state.fight.ally is None:
+                state.fight.ally = newcomer
+            else:
+                state.fight.more_allies.append(newcomer)
+            for foe in state.fight.foes:
+                foe.hp, foe.max_hp = payload["foes"].get(foe.id, (foe.hp, foe.max_hp))
+            state.fight.stays_out = [n for n in state.fight.stays_out if n != newcomer.npc]
+            _styles_kept(state, [newcomer])
+        case "ally_left":
+            _out_of_fight(state, payload["npc"])
         case "companion_spared":
             assert state.fight is not None and state.fight.ally is not None
             if payload["how"] == "take":
@@ -3709,7 +3742,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
         case "companion_parted":
             state.companion = None
             if state.fight is not None:
-                state.fight.ally = None
+                _out_of_fight(state, None if payload.get("beast") else payload["npc"])
             if payload.get("beast"):  # A beast is only ever lost; choosing to go on without it is a wait.
                 state.beast, state.beast_lost_day = None, payload["day"]
             elif payload["reason"] == "lost":
@@ -3961,6 +3994,28 @@ def _all_day_over(state: GameState, purpose: str) -> None:
     """The lasting spell of this purpose is gone: if it was the one made to last, that is over."""
     if state.all_day is not None and state.all_day.purpose == purpose:
         state.all_day = None
+
+
+def _fighter(state: GameState, payload: dict[str, Any]) -> Ally:
+    """Whom an event in the fight is about: `other` is the id of one past the first (MF22.S14)."""
+    assert state.fight is not None and state.fight.ally is not None
+    if payload.get("other") is None:
+        return state.fight.ally
+    return next(a for a in state.fight.more_allies if a.npc == payload["other"])
+
+
+def _out_of_fight(state: GameState, npc: str | None) -> None:
+    """One who fought beside the character no longer does; None is the beast. The next takes their place."""
+    assert state.fight is not None
+    left = [a for a in state.fight.beside if a.npc != npc]
+    state.fight.ally, state.fight.more_allies = (left[0], left[1:]) if left else (None, [])
+
+
+def _styles_kept(state: GameState, allies: Iterable[Ally]) -> None:
+    for ally in allies:
+        for person in state.npcs:
+            if person.id == ally.npc and ally.guest:
+                person.fights_as = ally.style
 
 
 def _ally_part(ally: Ally, p: dict[str, Any]) -> None:

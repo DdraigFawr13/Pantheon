@@ -134,7 +134,7 @@ let screen = { version: "v1", created: true, turn: 7, timeline: "t" }, screenPat
 let switching = null, runIndex = { current: "main" }, comments = {};
 let sentAt = null, sentMsg = null, sentLabel = "", sentTurn = null, sentBack = false;
 const posted = [], post = async (text) => { posted.push(text); if (fail) throw { code: fail }; };
-const busy = () => sentAt !== null, orderNow = () => "", traitNow = () => "", alongItems = () => [];
+const busy = () => sentAt !== null, ordersSaid = () => "", traitNow = () => "", alongItems = () => [];
 const talentNow = () => [];
 const ownWords = () => "", setOwn = () => {}, status = () => {}, settled = () => {}, checkLink = () => {};
 const moveDone = () => {}, render = () => renderUnsent();

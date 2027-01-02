@@ -32,6 +32,7 @@ from pantheon.config import Config, load_config
 from pantheon.engine import (
     adapted_talents,
     affinity,
+    allies,
     ally_parts,
     answers,
     beasts,
@@ -323,7 +324,9 @@ LOOK_FIRST = (  # Before the prose, near a rift (D-260).
 )
 # Steps after which the player's page may show something new, so they write its data themselves (D-160).
 ORDERS = ("strike", "cover", "tend", "back", "combine")
-COMPANION_WORDS = ("yes", "no", "part", "trait", "trait-off", *ORDERS)
+# An order for the first beside the character, or for the second or third: `cover`, `cover@2` (MF22.S14).
+ORDER_WORDS = (*ORDERS, *(f"{act}@{place}" for place in (2, 3) for act in ORDERS))
+COMPANION_WORDS = ("yes", "no", "part", "trait", "trait-off", *ORDER_WORDS)
 SCREEN_STEPS = frozenset(
     [
         "start",
@@ -988,12 +991,12 @@ class Session:
         self,
         player_input: str,
         option: int | None,
-        order: str | None = None,
+        orders: Sequence[str] = (),
         trait: str | None = None,
         talent: str | None = None,
     ) -> None:
         self.no_pending()
-        if order is not None:  # The page sends an order with the player's next move (MF.S6).
+        for order in orders:  # The page sends them with the player's next move (MF.S6).
             self.companion_step(order)
         tid = self.timeline()
         state = self.db.load_state(tid)
@@ -1639,6 +1642,7 @@ class Session:
         self.seen_first(pending, run)
         self.day_first(pending, run)
         before_turn = self.db.load_state(pending.timeline)
+        self.all_told(before_turn, run.sim.state, prose)
         types = [t for t, _ in run.sim.events]
         asked = lengths.of_turn(before_turn, run.sim.state, types, pending.turn, self.last_scenes(pending))
         self.commit(pending)
@@ -1729,6 +1733,15 @@ class Session:
             raise SessionError(
                 f"Nothing was committed. `session look` described {', '.join(gone)} for this scene, and the "
                 "calls no longer lead there: put back the calls that do."
+            )
+
+    def all_told(self, before: GameState, after: GameState, prose: Path) -> None:
+        """A fight's scene shows all who fight beside the character (MF22.S14). The stop costs no try."""
+        if left_out := allies.unnamed(before, after, prose.read_text(encoding="utf-8")):
+            raise SessionError(
+                f"Nothing was committed, and no try was used. {' and '.join(left_out)} fought beside the "
+                "character this turn, and the prose doesn't name them. Show what each did, as "
+                "`Engine fight:` says, then run the same `session finish` again."
             )
 
     def day_first(self, pending: Pending, run: Replay) -> None:
@@ -3533,6 +3546,7 @@ class Session:
                 *resting(state, self.world.data),
             ],
             "companion": self.companion_row(state),
+            **({"allies": more} if (more := allies.cards(state, self.world.data)) else {}),
             **({"talent_now": now} if (now := unique_cards.now_row(state, self.world.data)) else {}),
             **({"talent": says} if (says := unique_cards.fight_row(state, self.world.data)) else {}),
             "foes": [
@@ -3605,7 +3619,7 @@ class Session:
             notes.append(
                 "the foe of your Trial: it pays no experience or loot"
                 if state.in_trial_fight
-                else "here because of your companion: it pays no experience or loot"
+                else "here because you don't fight alone: it pays no experience or loot"
             )
         if notes:
             shown["intent_note"] = "; ".join(notes)
@@ -4081,7 +4095,12 @@ def add_parser(sub: Any) -> None:
     begin = steps.add_parser("begin", help="start a turn with what the player does")
     begin.add_argument("text", nargs="?", default="")
     begin.add_argument("--option", type=int, help="the number of a suggested action")
-    begin.add_argument("--companion", choices=ORDERS, help="an order for the companion, before the move")
+    begin.add_argument(
+        "--companion",
+        choices=ORDER_WORDS,
+        action="append",
+        help="an order for who fights beside the character, before the move; once for each",
+    )
     begin.add_argument("--ally-trait", choices=("on", "off"), help="the class trait that helps the companion")
     begin.add_argument("--talent", help="the words the page sent for the unique Talent, for this move")
     tool = steps.add_parser("tool", help="one narrator tool call")
@@ -4286,7 +4305,7 @@ def dispatch(session: Session, args: argparse.Namespace) -> str:
         case "remake":
             session.remake(args.number, args.of, args.talents)
         case "begin":
-            session.begin(args.text, args.option, args.companion, args.ally_trait, args.talent)
+            session.begin(args.text, args.option, args.companion or (), args.ally_trait, args.talent)
         case "tool":
             session.tool(args.name, args.args, args.file)
         case "narrate":

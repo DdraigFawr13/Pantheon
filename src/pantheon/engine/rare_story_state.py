@@ -192,9 +192,9 @@ def fold(state: GameState, type_: str, p: dict[str, Any]) -> None:
             held.kin = None
         case "kin_took":
             _person(state, p["npc"]).hurt_until = p["until"]
-            ally = state.fight.ally if state.fight is not None else None
-            if ally is not None and ally.npc == p["npc"]:
-                ally.hits_left = 0
+            for ally in state.fight.beside if state.fight is not None else ():
+                if ally.npc == p["npc"]:
+                    ally.hits_left = 0
         case "risen":
             person = _person(state, p["npc"])
             person.dead, person.gone, person.hurt_until = True, False, None

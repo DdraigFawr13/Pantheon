@@ -17,13 +17,13 @@ from rich.markup import escape
 from pantheon.config import Config
 from pantheon.storage.db import Database
 from pantheon.ui.cli import story_notes
-from pantheon.ui.cli.session import ORDERS, ChoicesDue, Session, SessionError, add_parser, dispatch
+from pantheon.ui.cli.session import ORDER_WORDS, ChoicesDue, Session, SessionError, add_parser, dispatch
 from pantheon.world.loader import World
 
 RUN_NAME = r"[A-Za-z0-9][A-Za-z0-9-]{0,31}"
 FOR_RUN = re.compile(rf"; run: ({RUN_NAME})$")
 FROM_TURN = re.compile(r"; turn: (\d+)$")
-ORDER = re.compile(rf"; companion: ({'|'.join(ORDERS)})$")
+ORDER = re.compile(rf"; companion: ({'|'.join(ORDER_WORDS)})$")
 SMALL = r"(?:(?:point|skill|ready|talent|swap) \w+|growth \w+(?::\w+)?|talent_growth \w+:[12]|paths \w+ \w+)"
 ALONG = re.compile(rf"; with: ({SMALL}(?:, {SMALL})*)$")
 TRAIT = re.compile(r"; ally trait: (on|off)$")
@@ -254,7 +254,7 @@ def move(session: Session, said: str) -> list[str]:
     if trait := TRAIT.search(said):
         flags += ["--ally-trait", trait[1]]
         said = said[: trait.start()]
-    if order := ORDER.search(said):
+    while order := ORDER.search(said):  # One for each who fights beside the character (MF22.S14).
         flags += ["--companion", order[1]]
         said = said[: order.start()]
     if (picked := OPTION.fullmatch(said)) and session.db.latest_timeline():
