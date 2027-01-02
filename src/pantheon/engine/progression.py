@@ -436,17 +436,7 @@ def rested(sim: Simulation) -> dict[str, str]:
     offer_extra_pick(sim, rest=True)
     offer_joined(sim)
     rare.rested(sim)
-    state, data = sim.state, sim.rules.data
-    if not on_affinity_rules(state) or len(mine := own_paths.started(state, data)) <= own_paths.CARRIED:
-        return {}
-    if not state.own_swap:
-        sim.emit("own_swap_opened", {"turn": sim.turn})
-    up = own_paths.carried(state, data)
-    return {
-        "paths": "The player may choose which 2 paths to carry, until the next fight or the next day. "
-        f"Carried now: {', '.join(t.name for t in up)}. "
-        f"Not carried: {', '.join(t.name for t in mine if t not in up)}."
-    }
+    return affinity.offer_carry(sim, rested=True)
 
 
 def carry_paths(sim: Simulation, wanted: Sequence[str]) -> list[OwnThing]:
@@ -455,7 +445,7 @@ def carry_paths(sim: Simulation, wanted: Sequence[str]) -> list[OwnThing]:
     mine = own_paths.started(state, data) if on_affinity_rules(state) else []
     if len(mine) <= own_paths.CARRIED:
         raise Rejected("only a character with more than 2 paths chooses which to carry")
-    if not state.own_swap:
+    if not own_paths.may_choose(state, data):
         raise Rejected("paths are chosen at the end of a full rest, before the next fight or the next day")
     names = {n.lower(): t for t in mine for n in (t.id, t.name)}
     missing = [w for w in wanted if w.strip().lower() not in names]
@@ -539,6 +529,7 @@ def pick_skill(sim: Simulation, skill_id: str) -> None:
         raise Rejected(f"{skill_id} is not on offer")
     skill = _skill(sim.state, sim.rules.data, skill_id)
     sim.emit("skill_gained", {"skill": skill.id, "rank": 1, "rarity": skill.rarity, "from_offer": True})
+    affinity.offer_carry(sim)
     if not sim.state.skill_offers and sim.state.minutes == 0 and not sim.state.one_start:
         offer_extra_pick(sim)
 
@@ -575,6 +566,7 @@ def _absorb_skill(sim: Simulation, target: str, rarity: str) -> None:
     rank = state.skills.get(target)
     if rank is None:
         sim.emit("skill_gained", {"skill": target, "rank": 1, "rarity": rarity})
+        affinity.offer_carry(sim)
         return
     if state.skill_rarity.get(target, skill.rarity) != rarity:
         raise Rejected("the shard's rarity does not match the skill")

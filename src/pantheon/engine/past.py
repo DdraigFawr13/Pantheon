@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pantheon.engine import jobs, mixes, trust
+from pantheon.engine import affinity, jobs, mixes, trust
 from pantheon.engine.hooks import add_engine_hook
 from pantheon.engine.progression import rank_cap
 from pantheon.engine.state import START_REGION, START_SHRINE, GameState, Npc, PastCharacter, PastRecord
@@ -273,7 +273,7 @@ def meet(sim: Simulation, reason: str) -> dict[str, Any]:
     rarity = state.skill_rarity.get(skill, "common")
     sim.emit("skill_gained", {"skill": skill, "rank": rank, "rarity": rarity, "from_past": who.name})
     sim.emit("past_gift_given", {"name": who.name, "set": {"gift": "lesson"}})
-    return _finish(sim, {**met, "lesson": skill, "rank": rank})
+    return _finish(sim, {**met, "lesson": skill, "rank": rank, **affinity.offer_carry(sim)})
 
 
 def _finish(sim: Simulation, result: dict[str, Any]) -> dict[str, Any]:

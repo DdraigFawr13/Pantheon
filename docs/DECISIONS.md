@@ -3102,3 +3102,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Known limits:** the game has no step back up a single floor. A character who was hauled back to the floor above, as in `Stair` at turn 65, still reads as on the lower one until they go down again or leave; only the spot can say otherwise. A spot that the narrator forgets to change stays until they do.
 - **Old saves** load the same and show place and floor at once; the spot comes with the next scene.
 - **Checked:** `tests/test_where_you_are_d318.py`; the line on every save of the `saves` branch that has a character; the page at 360 px dark and 390 px light.
+
+## D-320 A skill learned after a rest can be used straight away (MF22.S12)
+
+- **Status:** Assumed (2027-01-02; found in play, run `Stair`, turn 75). Extends D-199 and D-203; no number changed.
+- **What was wrong:** the choice of which two paths to carry opened only when a full rest ended with three paths known already. `Stair` knew two, rested, and picked Mana Shield from that rest's offer. It started a third path, so it could not be used until the next full rest, although the page said that paths may change until the next fight or the next day.
+- **Decision:** (1) The game remembers that a full rest has ended (`rest_over`) until the next fight or the next day, whatever the character knows. In that time a character with more than two paths may choose (`own_paths.may_choose`), however the newest skill came: an offer, a town's lesson, a shard, a discovery or a past character's lesson. The step that brings it says that the choice is there, once. (2) A skill on offer or for sale whose path would not be carried says so in its card's first line, with what to do: change paths now, or after the next full rest.
+- **Assumed:** (a) Learned at any other time, such a skill still waits for the next full rest (D-199), and its card now says that first. (b) The same holds for a start: three starting picks can start three paths, and the third then waits. Of 300 starts tried, 4 could come to it, if the player picks so.
+- **Old saves** load the same. The state is rebuilt from the events, so a save whose window is still open gets the choice at once: `Stair` does, at turn 76.
+- **Checked:** `tests/engine/own/test_paths_after_rest_d320.py`, five of whose six tests fail on the old code; all 25 timelines of the `saves` branch on `main` and here: the same state, and only `Stair`'s Paths card differs; on a copy of `Stair`, the offer, the choice and `session carry`, with the page at 390 px.

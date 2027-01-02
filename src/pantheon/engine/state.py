@@ -1666,6 +1666,7 @@ class GameState(BaseModel):
     style_offered: list[str] = Field(default_factory=list)  # Affinities whose one offer is made (MP.S3).
     own_carried: list[str] = Field(default_factory=list)  # The paths the player chose to carry (MP3.S2).
     own_swap: bool = False  # A full rest has just ended and they may choose again.
+    rest_over: bool = False  # No fight and no new day since the last full rest (D-320).
     own_kept: str | None = None  # The path a Carry Over Talent keeps a step of, to the next fight (MP3.S13).
     own_early: str = ""  # A Spend Early Talent: `armed` for the next check, then `spent` until a fight.
     rare_known: list[str] = Field(default_factory=list)  # Epic and Legendary abilities found (MF4, D-208).
@@ -2625,7 +2626,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.fight = state.left_fight.again(intents, sore, open_, bool(payload.get("ally")))
             state.cooldowns = dict(state.left_fight.cooldowns)
             state.left_fight = None
-            state.own_swap = state.rare_swap = False
+            state.own_swap = state.rare_swap = state.rest_over = False
         case "fight_started":
             state.fight = Fight(
                 foes=[Foe(**f) for f in payload["foes"]],
@@ -2636,7 +2637,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             )
             if payload.get("tracked"):
                 state.tracked_on = state.day
-            state.own_swap = state.rare_swap = False
+            state.own_swap = state.rare_swap = state.rest_over = False
         case "grudge_formed":
             state.grudges.append(Grudge(**payload["grudge"]))
             state.grudges_made += 1
@@ -3482,6 +3483,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.no_time = 0
             state.own_swap = state.own_swap and state.day == before
             state.rare_swap = state.rare_swap and state.day == before
+            state.rest_over = payload.get("span") == "rest" or (state.rest_over and state.day == before)
             behind = state.left_fight
             if behind and (payload.get("span") == "rest" or state.minutes - behind.minutes >= 24 * 60):
                 state.left_fight = None  # Nobody waits that long (MF16.S10c).
