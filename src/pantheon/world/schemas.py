@@ -2898,6 +2898,7 @@ class GameData(_Strict):
     affinity_rules: AffinityRules
     # MA.S3 (D-140): martial skill id to the 1 or 2 affinities that gate it on the affinity ruleset.
     martial_affinities: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    weapon_skills: tuple[str, ...] = ()  # Skills that work with the weapon in hand, whichever it is (D-316).
     # MA.S3b (D-142): each named affinity's 2 everyday Common skills, free when it wakes on that ruleset.
     affinity_kits: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     # MA.S3b (D-142): each named affinity's cheap learnable basics (taught, never free, never drawn).

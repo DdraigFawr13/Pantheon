@@ -1,0 +1,42 @@
+# Skills whose own words work on or with the weapon in the character's hand, beside those with a `weapon` field
+# (D-316). Any weapon will do: no rule tells a blade from a hammer. Their cards say so, and a character who has let
+# go of their weapon can't use them in a fight until they hold one again. Other Strikes work with bare hands too.
+- heavy_cut
+- tempered_edge
+- quick_knife
+- cleave
+- hew
+- aimed_shot
+- twin_shafts
+- pommel_strike
+- radiant_edge
+- edge_of_the_fold
+- hammer_blow
+- change_arms
+- charged_blade
+- ringing_steel
+- returning_blade
+- one_clean_cut
+- bloodletting_cut
+- frostbite_cut
+- cut_deep
+- x_sellsword_weapon_master
+- x_spellblade_edgecast
+- x_spellblade_burning_arc
+- x_runesmith_forge_heat
+- x_runesmith_hammerfall
+- x_wayfinder_first_shot
+- x_wayfinder_deadeye
+- t2_sellsword_pommel_blow
+- t2_sellsword_reaping_circle
+- t2_sellsword_last_lesson
+- t2_sellsword_burning_steel
+- t2_cutpurse_cut_and_run
+- t2_wayfinder_leg_shot
+- t2_wayfinder_arrowrain
+- t2_wayfinder_called_shot
+- t2_wayfinder_heartseeker
+- t2_spellblade_hot_steel
+- t2_spellblade_wildfire_cut
+- t2_spellblade_draw_the_heat
+- t2_spellblade_glint

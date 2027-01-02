@@ -270,6 +270,7 @@ _LATER_TABLES = (  # M3.5 canon batches and the affinity ruleset's martial map a
     "affinity_basics", "jobs", "companions", "home", "vows", "past",
     "ally_skills", "weeks", "counts", "own_things", "grounds", "rare_skills", "weathers", "mixes", "trial",
     "stories", "fight_tricks", "talent_growth", "ledger_tasks", "unique_talents",
+    "weapon_skills",
 )
 
 
@@ -1283,6 +1284,8 @@ def _check_references(data: GameData, folder: Path) -> None:
     if set(data.affinity_rules.stat_of) != affinities:  # The named affinities, no more (MA.S1).
         problems.append(f"affinity_rules: stat_of must name exactly {sorted(affinities)}")
     problems += _martial_problems(data, affinities)
+    known = {s.id for s in data.skills}
+    problems += [f"weapon_skills: unknown skill {s}" for s in data.weapon_skills if s not in known]
     problems += _kit_problems(data, affinities)
     problems += _mix_problems(data)
     problems += _basic_problems(data, affinities)

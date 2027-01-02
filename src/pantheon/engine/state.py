@@ -456,6 +456,7 @@ class Action(BaseModel):
     leads_to: str | None = None  # The due thread this action leads back to (M4.S3, `engine/wayback.py`).
     rare: str | None = None  # The rarer ability that is this action's whole fight move, which never rolls.
     opens_fight: bool = False  # Picking it starts a fight, and nothing rolls first (D-312).
+    casts_first: str | None = None  # The skill that makes the weapon it says it uses, with no roll (D-316).
 
 
 class Present(BaseModel):
@@ -1542,6 +1543,7 @@ class GameState(BaseModel):
     conjured_by: str | None = None  # and the skill. None on a save from before it was kept.
     edge_attacks: int = 0  # How many more weapon attacks the edge on the weapon in hand lasts,
     edge_by: str | None = None  # and the skill that put it there.
+    loose: weapon_magic.Loose | None = None  # The weapon that left the hand, until it is back (D-316).
     equipped: dict[str, str] = Field(default_factory=dict)  # Slot (weapon, armour) to item id.
     own_names: dict[str, str] = Field(default_factory=dict)  # Item id to its one named copy (D-238).
     gear_step: int | None = None  # The level (or Renown step) of the last gear step (D-230); None: none yet.
@@ -2724,6 +2726,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.inventory.pop(payload["item"], None)
                 state.own_names.pop(payload["item"], None)  # The named copy is the last to go.
                 state.equipped = {s: i for s, i in state.equipped.items() if i != payload["item"]}
+                if state.loose is not None and not state.loose.made and state.loose.weapon == payload["item"]:
+                    state.loose = None
             if payload["item"] in state.finishes and payload["quantity"] < 0:
                 equipment.remove(state, payload["item"], max(0, count), payload.get("copy"))
             weapon_history.item_changed(state, payload)
@@ -2741,6 +2745,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.inventory[new] = state.inventory.get(new, 0) + 1
             if payload["in_use"]:
                 state.equipped[payload["slot"]] = new
+            if state.loose is not None and state.loose.weapon == old and not state.inventory.get(old):
+                state.loose = state.loose.model_copy(update={"weapon": new})
             if payload["own_name"] is not None:
                 state.own_names[new] = payload["own_name"]
             weapon_history.improved(state, payload)
@@ -2750,9 +2756,17 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.conjured = payload["shape"]
             state.conjured_by = payload.get("by")
             state.edge_attacks, state.edge_by = payload["attacks"], payload.get("edge_by")
+            if payload["shape"] and state.loose is not None and state.loose.made:
+                state.loose = None  # One made weapon at a time.
+        case "weapon_left":
+            weapon_magic.left_hand(state, payload)
+        case "weapon_back":
+            weapon_magic.came_back(state)
         case "item_equipped":
             if payload["slot"] == "weapon":
                 weapon_magic.clear(state)
+                if state.loose is not None and state.loose.weapon == payload["item"]:
+                    state.loose = None  # It was picked up, or another of the same kind was drawn.
             state.equipped[payload["slot"]] = payload["item"]
         case "item_unequipped":
             if payload["slot"] == "weapon":
@@ -3236,6 +3250,8 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             for stat, loss in payload["losses"].items():
                 state.stats[stat] -= loss
         case "reckoning":
+            if state.loose is not None and not state.loose.made:  # What they fought with wakes with them.
+                weapon_magic.came_back(state)
             weapon_magic.clear(state)
             state.left_fight = None
             state.reckonings = payload["count"]

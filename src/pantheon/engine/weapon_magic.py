@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
+
+from pydantic import BaseModel, ConfigDict
 
 from pantheon.world.lookup import row_of
 
@@ -17,6 +19,22 @@ if TYPE_CHECKING:
     from pantheon.engine.state import GameState
     from pantheon.engine.timeline import Simulation
     from pantheon.world.schemas import GameData, Skill, WeaponMagic
+
+
+How = Literal["dropped", "thrown", "given", "taken"]
+
+
+class Loose(BaseModel):
+    """The weapon that left the hand: an item's id, or the shape of a made one with the skill and the edge."""
+
+    model_config = ConfigDict(frozen=True)
+    weapon: str
+    made: bool = False
+    by: str | None = None
+    edge_attacks: int = 0
+    edge_by: str | None = None
+    how: How
+    where: str
 
 
 def makes(skill: Skill | None) -> bool:
@@ -109,10 +127,46 @@ def dismiss(sim: Simulation) -> None:
     _emit(sim, None, None, 0, None)
 
 
+def end(sim: Simulation, why: str) -> str:
+    """What was made ends by itself, and the Ledger and the narrator are told why."""
+    state = sim.state
+    if not state.conjured and not state.edge_attacks:
+        return ""
+    what = name(state.conjured) if state.conjured else "The edge on your weapon"
+    said = f"{what} is gone: {why}"
+    sim.emit("weapon_ready", {"shape": None, "by": None, "attacks": 0, "edge_by": None, "said": said})
+    return f"{said}."
+
+
 def clear(state: GameState) -> None:
     """What was made is gone, and the edge with it: for the events that end it (`apply_event`)."""
     state.conjured = state.conjured_by = state.edge_by = None
     state.edge_attacks = 0
+    if state.loose is not None and state.loose.made:  # Nor can it be picked up again (D-316).
+        state.loose = None
+
+
+def left_hand(state: GameState, payload: dict[str, Any]) -> None:
+    """The weapon in hand leaves it (D-316, `engine/in_hand.py`)."""
+    gone = Loose.model_validate(payload["loose"])
+    if not gone.made:
+        state.equipped.pop("weapon", None)
+    clear(state)
+    state.loose = gone
+
+
+def came_back(state: GameState) -> None:
+    """It is in the hand again, a made one with the edge it had."""
+    gone = state.loose
+    clear(state)
+    state.loose = None
+    if gone is None:
+        return
+    if gone.made:
+        state.conjured, state.conjured_by = gone.weapon, gone.by
+        state.edge_attacks, state.edge_by = gone.edge_attacks, gone.edge_by
+    elif state.inventory.get(gone.weapon):
+        state.equipped["weapon"] = gone.weapon
 
 
 def blunt(state: GameState) -> None:

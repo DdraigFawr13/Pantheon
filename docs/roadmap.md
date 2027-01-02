@@ -525,6 +525,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S5 the combat menu is the one place for moves in a fight, and a scene offers to go straight at a foe in the way (owner, 2027-01-02). **Built 2027-01-02** (D-312).
 - S6 the story page is grayed out while the next turn is written, under a card whose words change (owner, 2027-01-02). **Built 2027-01-02** (D-314).
 - S7 after a roll, the scene may stay behind, whatever `session look` described before it (found in play, `Stair`, turn 55). **Built 2027-01-02** (D-315).
+- S8 the moves on offer fit what the character is holding: a dropped weapon is out of the hand until it is back, and no choice uses a weapon the character doesn't have unless it says that it conjures it, with the price (owner, 2027-01-02, `Stair`, turn 59). **Built 2027-01-02** (D-316).
 
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 

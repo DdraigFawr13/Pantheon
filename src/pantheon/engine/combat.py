@@ -25,6 +25,7 @@ from pantheon.engine import (
     gear,
     ground,
     grudges,
+    in_hand,
     jobs,
     legend_fights,
     legend_people,
@@ -429,6 +430,7 @@ def _lose(sim: Simulation, amount: int, source: str, reason: str) -> int:
     if amount:
         sim.emit("effect_applied", {"kind": "damage", "amount": amount, "source": source, "reason": reason})
     if amount and state.hp == 0:
+        weapon_magic.end(sim, "you went down")
         sim.emit("downed", {"reason": reason})
         effects.stance_falls(sim)
     if amount and source == "exchange" and state.finishes and not own.unarmoured(state, sim.rules.data):
@@ -659,6 +661,8 @@ def _end_exchange(
         vows.fight_ending(sim, result)
         comeback.keep(sim, result)
         sim.emit("fight_ended", {"result": result})
+        if result in WON:
+            in_hand.fight_over(sim)
         loop_foes.fight_over(sim, fight)
         grudges.fight_over(sim, fight, result)
         rare_foes.fight_over(sim, fight, result)
@@ -2006,6 +2010,9 @@ def resolve_exchange(
     ]
     if state.downed:
         words.append("The character falls Downed.")
+        words += [
+            f"{p['said']}." for t, p in sim.events if t == "weapon_ready" and not p["shape"] and "said" in p
+        ]
     words += gear.told(sim.events[closed:], sim.rules.data)
     words += talent_moves.leapt(sim, sim.events[before:])
     words.append(talent_moves.catch_wind(sim, damage))
@@ -2238,7 +2245,8 @@ def _die(sim: Simulation) -> None:
         for item_id, held in list(state.inventory.items()):  # Carried gear is lost; what is worn stays.
             if improve is not None and item_id == improve.part:
                 continue  # The step it stands for is already spent (D-238).
-            keep = 1 if item_id in state.equipped.values() else 0
+            out = state.loose is not None and state.loose.weapon == item_id  # Its own weapon, let go of.
+            keep = 1 if out or item_id in state.equipped.values() else 0
             if held > keep:
                 sim.emit(
                     "item_changed", {"item": item_id, "quantity": keep - held, "reason": f"Reckoning {count}"}

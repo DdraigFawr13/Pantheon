@@ -753,6 +753,7 @@ class Session:
         sim.told = self.told(state)
         if pending.narration:  # What it offers after its prose may quote that too.
             sim.told.append(pending.narration)
+            sim.prose = pending.narration
         legend_back.begin(sim)
         wayback.begin(sim)
         pace.begin(sim)
@@ -1584,6 +1585,7 @@ class Session:
             run.sim.told.pop()
         pending.narration = place_notices(text, run.sim.events)
         run.sim.told.append(pending.narration)
+        run.sim.prose = pending.narration
         return True
 
     def finish(self, prose: Path, calls_file: Path) -> None:
@@ -2925,7 +2927,7 @@ class Session:
 
     def screen(self) -> dict[str, Any]:
         """Everything the game page shows, as plain data (D-041). The page renders it; it decides nothing."""
-        from pantheon.engine import weapon_magic
+        from pantheon.engine import in_hand, weapon_magic
 
         assert self.world.data is not None
         tid = self.db.latest_timeline()
@@ -3184,6 +3186,7 @@ class Session:
             "week": None if self.pending_path.exists() else weeks.offer(state, data, last + 1),
             "workshop": equipment.workshop(state, data),
             "gear": weapon_magic.rows(state, data)
+            + in_hand.rows(state, data)
             + [
                 {
                     "id": k,
@@ -3262,6 +3265,7 @@ class Session:
             "who_you_are": quick_start.who_you_are(state, data, last),
             "trial_ready": trial_open,
             "trial_row": tier_cards.trial_row(state) if trial_open else None,
+            "in_hand": in_hand.by_the_moves(state, data),
             "trial_now": None if self.pending_path.exists() else tier_cards.trial_now(state, self.rules),
             "foresee": self.foresee_options(state),
             "affinity_room": self.affinity_room(state),

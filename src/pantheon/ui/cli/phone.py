@@ -16,6 +16,7 @@ from pantheon.engine.preview import Modifier, modifier, preview_text
 from pantheon.engine.state import Action, GameState
 from pantheon.engine.talent_days import toll_held
 from pantheon.engine.timeline import Rejected
+from pantheon.engine.tools import first_spell
 from pantheon.narrator.notices import ODDS_MARK
 from pantheon.storage.db import Summary
 from pantheon.world.schemas import GameData
@@ -124,6 +125,8 @@ def shown_odds(narration: str, state: GameState, data: GameData) -> list[dict[st
     for mark, n, action in _marked(narration, state):
         if action.check is None:
             text = OPENS if action.opens_fight else "No roll needed"
+            if spell := first_spell(state, data, action):
+                text = f"{text.rstrip('.')}. {spell}"
             free = {"n": n, "mark": mark[1:-1], "label": action.label, "text": text}
             rows.append({**free, "sum": "", "parts": [], "says": []})
             continue

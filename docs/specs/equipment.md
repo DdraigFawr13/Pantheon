@@ -39,6 +39,14 @@ A skill with a `weapon` field makes a weapon (`makes`) or gives the weapon in ha
 
 Saves from ChatGPT's version don't say which skill made a weapon. They load, and the one skill that could have made it counts.
 
+## A weapon that leaves the hand (D-316)
+
+- **Who says so:** the scene, with `weapon_in_hand` before the choices: `dropped` or `thrown` (the character can pick it up again), `given` or `taken` (the story gives it back), `gone` (a made one ends), `back`, or `kept` when the scene only seemed to let go. In a fight it leaves the hand only when the player's own move says so; no foe takes it.
+- **While it is out of the hand:** its numbers don't count, and a skill that puts an edge on a weapon or is listed in `world/data/weapon_skills.yaml` is neither offered nor accepted. No choice may use it by name. Other Strikes, spells and bare hands still work. When a made weapon leaves the hand, the character's own is in use again.
+- **Getting one back in a fight:** a guard with `take_up`, `it` for the one on the ground or the id of another weapon they carry. The turn is a block, and the weapon is in hand at its end whatever is rolled. With an empty hand and a weapon within reach, the menu must offer it.
+- **Getting it back otherwise:** after a fight that is won or settled the character picks it up by themselves. Outside a fight, `back` or "Equip" on the page does it. A made one ends as before.
+- **Which weapons:** any. No rule tells a blade from a hammer, and the cards of these skills say so and name what is in hand.
+
 ## Check it
 
     uv run pytest tests/engine/test_equipment.py tests/engine/test_weapon_magic.py tests/engine/test_gear_and_magic_faults_d309.py
