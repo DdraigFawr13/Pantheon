@@ -363,6 +363,10 @@ INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',356,44,'refusals_c
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',357,44,'odds_shown','{"actions": [1, 2, 3], "mods": [], "seen": []}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',358,44,'fight_over','{"turn": 44}');
 INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',359,44,'deeds_noted','{"fight": null, "left": null, "offers_refused": 0, "reckoned": false, "waiting": []}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',360,45,'time_advanced','{"minutes": 20, "reason": "Sitting on the step to get breath back", "span": "minutes"}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',361,45,'actions_suggested','{"actions": [{"breaks": null, "check": null, "cost": "You have stamina for only one more Mana Blade", "label": "Follow the rope on to the chapel now", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "An hour of the day", "label": "Go up and rest in the grass for an hour first", "leads_to": null, "rare": null, "tag": null, "violent": false}, {"breaks": null, "check": null, "cost": "More time in the cold water", "label": "Search the landing and the flooded steps with Sorrel", "leads_to": null, "rare": null, "tag": null, "violent": false}], "no_roll": 1, "placed": ["The crew\u2019s rope runs under water from the landing to the altar in the chapel, and is still tied there.", "The eels keep to the turn of the flooded steps, under the landing.", "A thin stream falls from the edge of the landing onto the turn of the flooded steps.", "There is a step to stand on against the wall at the turn.", "The eel keeps to the foot of the wall, where the stream splashes down.", "The stair eel under the landing is dead, and nothing else guards the steps to the chapel.", "Nobody gets strength back inside the rift, but there is grass to rest on up behind the mill."]}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',362,45,'moment_told','{"here": [{"name": "Sorrel Calloway", "role": ""}, {"name": "Benn Vale", "role": ""}], "now": "You have got your breath back, but nobody regains strength inside the rift, and the way to the chapel is open.", "turn": 45}');
+INSERT INTO "event" VALUES('28dc1be559d4418c93472a5a8124839e',363,45,'odds_shown','{"actions": [1, 2, 3], "mods": [], "seen": []}');
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT INTO "meta" VALUES('schema_version','4');
 CREATE TABLE rng_checkpoint (
@@ -435,6 +439,7 @@ INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',17,24,'B
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',25,25,'Ddraig killed both rats in the Millrace with one sweep of Mana Blade after Sorrel warned him about the second rat. They found coins, a tonic and a shard. Ddraig awakened Binding and became a Spellwright of Chains. Sorrel told him she liked having him along.');
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',26,30,'Ddraig and Sorrel Calloway took the dry shelf above the Weeping Steps in the Sunken Stair. Ddraig killed two stair eels with his conjured axe and Mana Blade. Sorrel held him by the belt when one bit his calf and nearly dragged him in. They finished the fight on the ledge with his leg still bleeding.');
 INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',31,38,'Ddraig drank a tonic for his calf and found a brass enchanting plate on the Weeping Steps. He secured the gate and crossed the Cistern Hall bridge with Sorrel Calloway. Ddraig helped Benn Vale, a drowned foreman, read the proof that his son Kit had reached the surface before the flood. Benn gave them a map based on his travels to the chapel and his crew’s reports of the deeper tunnels.');
+INSERT INTO "summary" VALUES('28dc1be559d4418c93472a5a8124839e','scene',39,44,'On the landing in the Cistern Hall, Sorrel asked for a signal, and settled on two pulls on a rope. Benn Vale showed them his crew’s old rope, still tied at the chapel altar, and told them to take it into the tunnels beyond. A stair eel pulled Ddraig under at the turn of the steps. He watched how it fixed its tail before it struck, and killed it with Mana Blade. He was unhurt but worn out.');
 CREATE TABLE timeline (
     id TEXT PRIMARY KEY, parent_id TEXT, fork_turn INTEGER, seed INTEGER NOT NULL,
     rng_state TEXT NOT NULL, rules_version TEXT NOT NULL, created_at TEXT NOT NULL
@@ -1429,5 +1434,16 @@ Benn had come down to the last dry step to see. He looked at the dead eel for a 
 Under the landing it was so quiet that they could hear the lamp burn.
 
 Ddraig could follow the rope on to the chapel with hardly any strength left (no roll), search the landing and the steps and get colder still (no roll), or go back to town to sleep and give up the day (no roll).',0,8221,0,0);
+INSERT INTO "turn" VALUES('28dc1be559d4418c93472a5a8124839e',45,'Recover here for a little to recover enough stamina to follow the rope','Ddraig got himself up onto the dry step and sat down against the wall to let his legs recover. Sorrel sat down close beside him, because they were both soaked, and she put the lamp where it warmed their hands a little.
+
+They gave it a good while. His breath came back and his knees stopped shaking, but that was all he got. When he made a fist, there was no more strength behind it than before. He had been born beside a rift, and he could feel this one’s current going by under the stone, always downwards, taking away whatever he gained.
+
+“You won’t get it back down here, lad,” said Benn. He had been watching Ddraig open and close his hand. “None of mine ever did. I used to send them up top for an hour to lie in the grass behind the mill, and they came back fit to work. A night in a bed was better, if I could spare them.”
+
+“An hour in the sun,” said Sorrel. She held one boot upside down over the step and watched the water run out of it. “I could bear that.”
+
+Ddraig could walk the rope as he was, for that took no strength to speak of. It was the next fight that worried him. He had his magic, and one more Mana Blade in his arms.
+
+He could go on to the chapel like that (no roll), give up an hour to lie in the grass first (no roll), or search the landing and the steps before either (no roll).',0,8623,0,0);
 CREATE UNIQUE INDEX summary_span ON summary (timeline_id, level, span_start);
 COMMIT;
