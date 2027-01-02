@@ -12,7 +12,7 @@ A skill grows only in ways written for it. Its five ways are written soon after 
 
 Counted on 2027-01-02 from the saves and the game's tables.
 
-- **Skills held:** the six games in play hold 19 that can grow (D-317 counted 16 before three were learned in `Stair`). Mana Blade has its own ways; Conjure Weapon gets them in MF22.S11. That leaves 17.
+- **Skills held:** the six games in play hold 19 that can grow (D-317 counted 16 before three were learned in `Stair`). Mana Blade has its own ways; so has Conjure Weapon since MF22.S11. That leaves 17.
 - **Close to growing:** Feeding Vine (`MainG`) needs 1 more successful use. Every other one needs 3 or more.
 - **Time between learning and growing:** Mana Blade was learned on turn 1 and grew on turn 69. Feeding Vine has 4 of its 5 uses after 15 turns. One thread wrote, built and tested Mana Blade's five in about 35 minutes, the framework included.
 - **Writing all of them first is out of reach.** D-317 took over "about 22 builds" from `skill-growth.md`, but that counted one way a skill. Five each for 663 skills are 3,315 ways. The largest build of ways so far made 27 (S7e), so that is about 123 builds (estimate).
@@ -58,7 +58,7 @@ A fresh reviewer read the first draft; five ideas that copied another skill or a
 | After that | A small build when a character learns new skills | 5 a skill |
 | MF23.S5 | Evolutions, as the owner answers | |
 
-Each build lists its new ways for a veto afterwards, as in MF16. S1 and S2 change the same files as MF22.S11, so they wait for it and run one after the other.
+Each build lists its new ways for a veto afterwards, as in MF16. S1 and S2 change the same files, so they run one after the other.
 
 ## What could go wrong
 

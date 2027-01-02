@@ -424,6 +424,7 @@ def state_view(state: GameState, data: GameData | None = None) -> dict[str, Any]
         "equipped": {**state.equipped, "weapon": f"conjured {state.conjured}"}
         if state.conjured
         else state.equipped,
+        **({"other_hand": weapon_magic.name(state.other_hand).lower()} if state.other_hand else {}),
         **(in_hand.brief(state, data) if data else {}),
         **({"weapon_edge_attacks_left": state.edge_attacks} if state.edge_attacks else {}),
         "standing": state.standing,

@@ -21,6 +21,10 @@ if TYPE_CHECKING:
     from pantheon.world.schemas import GameData, Skill, WeaponMagic
 
 
+LASTS = "made_to_last"  # The way to grow by which what was made stays (`own/skill_ways.py`).
+SHIELD = "shield"  # The one shape that is held beside the weapon and is none itself (D-319).
+CALLED = {"sword": "thin sword", SHIELD: "round shield"}  # Where a shape's name says more than its id.
+
 How = Literal["dropped", "thrown", "given", "taken"]
 
 
@@ -60,12 +64,42 @@ def armed(state: GameState) -> bool:
     return bool(state.conjured) or "weapon" in state.equipped
 
 
+def made(state: GameState) -> bool:
+    """Whether the character holds anything that a skill made."""
+    return bool(state.conjured or state.other_hand)
+
+
 def maker(state: GameState, data: GameData) -> Skill | None:
     """The skill that made the weapon in hand. ChatGPT's saves don't name it: then the first that could."""
     if state.conjured is None:
         return None
     named = row_of(data.skills, state.conjured_by or "")
     return named or next((s for s in data.skills if s.weapon and state.conjured in s.weapon.makes), None)
+
+
+def _other_by(state: GameState, data: GameData) -> Skill | None:
+    """The skill that made what is in the other hand."""
+    shape = state.other_hand
+    return next((s for s in data.skills if s.weapon and shape in s.weapon.makes), None) if shape else None
+
+
+def second(state: GameState, data: GameData) -> int:
+    """The damage that a second made weapon adds to a weapon attack's hit."""
+    by = _other_by(state, data)
+    if by is None or by.weapon is None or state.other_hand == SHIELD:
+        return 0
+    return worth(state, by) * by.weapon.second // 100
+
+
+def cover(state: GameState, data: GameData) -> int:
+    """How many percent less each attack on the character does, past a made shield."""
+    by = _other_by(state, data) if state.other_hand == SHIELD else None
+    return by.weapon.cover if by is not None and by.weapon is not None else 0
+
+
+def past_shield(state: GameState, data: GameData, blow: int) -> int:
+    """What is left of an attack on the character, past a made shield."""
+    return blow * (100 - cover(state, data)) // 100 if state.other_hand == SHIELD else blow
 
 
 def sharpener(state: GameState, data: GameData) -> Skill | None:
@@ -100,21 +134,37 @@ def hit_bonus(state: GameState, data: GameData) -> int:
     return by.weapon.hit if by is not None and by.weapon is not None else 0
 
 
+def called(shape: str) -> str:
+    return CALLED.get(shape, shape)
+
+
 def name(shape: str) -> str:
-    return f"Conjured {shape}"
+    return f"Conjured {called(shape)}"
 
 
-def _emit(sim: Simulation, shape: str | None, by: str | None, attacks: int, edge_by: str | None) -> None:
-    after = sim.state.model_copy(
-        update={"conjured": shape, "conjured_by": by, "edge_attacks": attacks, "edge_by": edge_by}
-    )
-    said = describe(after, sim.rules.data) if shape or attacks else "Weapon magic ended"
-    sim.emit("weapon_ready", {"shape": shape, "by": by, "attacks": attacks, "edge_by": edge_by, "said": said})
+def _emit(
+    sim: Simulation,
+    shape: str | None,
+    by: str | None,
+    attacks: int,
+    edge_by: str | None,
+    other: str | None = None,
+) -> None:
+    now = {"conjured": shape, "conjured_by": by, "edge_attacks": attacks, "edge_by": edge_by}
+    after = sim.state.model_copy(update=now | {"other_hand": other})
+    said = describe(after, sim.rules.data) if shape or attacks or other else "Weapon magic ended"
+    event = {"shape": shape, "by": by, "attacks": attacks, "edge_by": edge_by, "said": said}
+    sim.emit("weapon_ready", event | ({"other": other} if other else {}))
 
 
-def make(sim: Simulation, skill: Skill, shape: str) -> None:
-    """A new weapon takes the place of the last one, and of its edge."""
-    _emit(sim, shape, skill.id, 0, None)
+def make(sim: Simulation, skill: Skill, shape: str, first: str | None = None) -> None:
+    """A new weapon takes the place of the last one, and of its edge; a shield goes to the other hand.
+    `first`: the shape just made in the same move, beside which this one is the second (D-319)."""
+    state = sim.state
+    if shape == SHIELD or first not in (None, SHIELD):
+        _emit(sim, state.conjured, state.conjured_by, state.edge_attacks, state.edge_by, shape)
+    else:
+        _emit(sim, shape, skill.id, 0, None, state.other_hand)
 
 
 def sharpen(sim: Simulation, skill: Skill) -> None:
@@ -123,48 +173,80 @@ def sharpen(sim: Simulation, skill: Skill) -> None:
 
     assert skill.weapon is not None
     attacks = skill.weapon.attacks + skill_ways.longer(sim.state, sim.rules.data, skill.id)
-    _emit(sim, sim.state.conjured, sim.state.conjured_by, attacks, skill.id)
+    _emit(sim, sim.state.conjured, sim.state.conjured_by, attacks, skill.id, sim.state.other_hand)
 
 
 def dismiss(sim: Simulation) -> None:
     _emit(sim, None, None, 0, None)
 
 
+def lasts(state: GameState) -> bool:
+    """Whether what was made outlasts a sleep and a fall: its skill has grown so (D-319)."""
+    by = state.conjured_by if state.conjured else None
+    grown = [g for i, g in state.skill_growth.items() if by in (None, i) and LASTS in g.now]
+    return made(state) and bool(grown)
+
+
+def fades(state: GameState) -> None:
+    """A full rest, or a fall: what was made is gone, unless it lasts. An edge never does."""
+    if lasts(state):
+        state.edge_attacks, state.edge_by = 0, None
+    else:
+        clear(state)
+
+
+def breaks(sim: Simulation) -> None:
+    """The made weapon in hand is gone. What the other hand holds stays; a second weapon is then the one."""
+    state = sim.state
+    if state.other_hand in (None, SHIELD):
+        _emit(sim, None, None, 0, None, state.other_hand)
+    else:
+        _emit(sim, state.other_hand, state.conjured_by, 0, None)
+
+
 def end(sim: Simulation, why: str) -> str:
     """What was made ends by itself, and the Ledger and the narrator are told why."""
     state = sim.state
-    if not state.conjured and not state.edge_attacks:
+    if lasts(state):
+        return ""  # `fades` takes the edge.
+    if not made(state) and not state.edge_attacks:
         return ""
-    what = name(state.conjured) if state.conjured else "The edge on your weapon"
-    said = f"{what} is gone: {why}"
+    what = " and ".join(name(s) for s in (state.conjured, state.other_hand) if s) or "The edge on your weapon"
+    said = f"{what} {'are' if state.conjured and state.other_hand else 'is'} gone: {why}"
     sim.emit("weapon_ready", {"shape": None, "by": None, "attacks": 0, "edge_by": None, "said": said})
     return f"{said}."
 
 
 def clear(state: GameState) -> None:
     """What was made is gone, and the edge with it: for the events that end it (`apply_event`)."""
-    state.conjured = state.conjured_by = state.edge_by = None
+    state.conjured = state.conjured_by = state.other_hand = state.edge_by = None
     state.edge_attacks = 0
     if state.loose is not None and state.loose.made:  # Nor can it be picked up again (D-316).
         state.loose = None
 
 
 def left_hand(state: GameState, payload: dict[str, Any]) -> None:
-    """The weapon in hand leaves it (D-316, `engine/in_hand.py`)."""
-    gone = Loose.model_validate(payload["loose"])
+    """The weapon in hand leaves it (D-316, `engine/in_hand.py`). What the other hand holds stays, and a
+    second weapon is then the one in hand."""
+    gone, other, by = Loose.model_validate(payload["loose"]), state.other_hand, state.conjured_by
     if not gone.made:
         state.equipped.pop("weapon", None)
     clear(state)
     state.loose = gone
+    if other == SHIELD:
+        state.other_hand = other
+    elif other:
+        state.conjured, state.conjured_by = other, by
 
 
 def came_back(state: GameState) -> None:
     """It is in the hand again, a made one with the edge it had."""
-    gone = state.loose
+    gone, held, other = state.loose, state.conjured, state.other_hand
     clear(state)
     state.loose = None
     if gone is None:
         return
+    state.other_hand = (other or held) if gone.made else other if other == SHIELD else None
     if gone.made:
         state.conjured, state.conjured_by = gone.weapon, gone.by
         state.edge_attacks, state.edge_by = gone.edge_attacks, gone.edge_by
@@ -195,7 +277,8 @@ def finish_attack(sim: Simulation, skill: Skill | None, hit: bool) -> None:
         sharpen(sim, skill)
     elif state.edge_attacks and is_attack(skill):
         left = state.edge_attacks - 1
-        _emit(sim, state.conjured, state.conjured_by, left, state.edge_by if left else None)
+        by = state.edge_by if left else None
+        _emit(sim, state.conjured, state.conjured_by, left, by, state.other_hand)
 
 
 def describe(state: GameState, data: GameData) -> str:
@@ -206,6 +289,10 @@ def describe(state: GameState, data: GameData) -> str:
     if state.conjured:
         bonus = adds(hit_bonus(state, data))
         held = f"{name(state.conjured)} ({bonus} to hit, +{damage(state, data)} damage)"
+    if state.other_hand == SHIELD:
+        held += f" · {name(SHIELD)}: attacks on you do {cover(state, data)} % less damage"
+    elif state.other_hand:
+        held += f" · {name(state.other_hand)} in the other hand (+{second(state, data)} damage)"
     sharp = sharpener(state, data)
     if sharp is None:
         return held
@@ -225,14 +312,14 @@ def said(payload: dict[str, Any]) -> str:
 
 def rows(state: GameState, data: GameData) -> list[dict[str, object]]:
     """An overlay on the gear list. Only the real inventory can be traded or improved."""
-    if not state.conjured and not state.edge_attacks:
+    if not made(state) and not state.edge_attacks:
         return []
     return [
         {
             "id": "active_weapon_magic",
-            "name": describe(state, data),
+            "name": describe(state, data).removeprefix("" if state.edge_attacks else "Equipped weapon · "),
             "count": 1,
-            "kind": "weapon" if state.conjured else "effect",
+            "kind": "weapon" if made(state) else "effect",
             "in_use": True,
             "bound": False,
             "about": None,

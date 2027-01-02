@@ -1,4 +1,4 @@
 """Rules and save versions recorded on every timeline (ENG-10)."""
 
-RULES_VERSION = "2026.12.260"  # D-322 MF22.S14: anyone can fight beside the character for one fight
+RULES_VERSION = "2026.12.261"  # D-319 MF22.S11: more shapes, two weapons at once, practice that counts
 SCHEMA_VERSION = 4

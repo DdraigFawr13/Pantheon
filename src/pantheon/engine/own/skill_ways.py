@@ -6,7 +6,8 @@ its affinity's own one (`skill_growth.fitting`). Each row's rule stands here und
 at the same moments as an affinity's own way (`ways.GrownWay`). To give another skill its own ways: five
 rows or more, each built on the skill's core, and a rule here for each.
 
-Mana Blade's core is a cut that passes through a block and siphons mana.
+Mana Blade's core is a cut that passes through a block and siphons mana. Conjure Weapon's is making the
+weapon that the moment needs, and another one right after it (MF22.S11, D-319).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from pantheon.engine import prices, weapon_magic
+from pantheon.engine.own import conjuring
 from pantheon.engine.own.parts import Act, Blow, Path, fight_of, gain_mana, note
 from pantheon.engine.own.ways import GrownWay, NextTurn, _foe_of, _key, _made, _now
 from pantheon.engine.state import Foe, GameState
@@ -126,12 +128,97 @@ class Overflow(GrownWay):
         return [f"{row.name}: your next weapon attack does {row.params['more']} % more damage"]
 
 
+def _made_last(state: GameState) -> str:
+    """The weapon made last in this fight, before the one now in the making; never a shield."""
+    said = fight_of(state).own_words
+    return said.get(conjuring.OUT) or next(iter(said.get(conjuring.SHAPE, "").split()), "")
+
+
+class LetItFly(GrownWay):
+    """The weapon that a new one takes the place of is thrown."""
+
+    def _flies(self, state: GameState, new: str | None) -> str:
+        old = _made_last(state)
+        shields = (None, weapon_magic.SHIELD)
+        return old if old not in ("", *shields) and new not in shields else ""
+
+    def went(
+        self, sim: Simulation, row: OwnThing, skill: Skill, foe: Foe | None, blow: Blow | None
+    ) -> list[str]:
+        now = _now(sim.state)
+        old = self._flies(sim.state, fight_of(sim.state).own_words.get(conjuring.PICKED))
+        if blow is None or not blow.hits or not old or fight_of(sim.state).own.get(_key(row, "flew")) == now:
+            return []
+        note(sim, _key(row, "flew"), now)  # Once a turn: two weapons may be made in one.
+        other = next((f for f in fight_of(sim.state).reachable if f.id != blow.foe.id), None)
+        return self.takes(sim, row, other, row.params["percent"], None)
+
+    def says(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
+        old = self._flies(state, act.choice or "axe")
+        up = [f for f in fight_of(state).reachable if f.id != act.target]
+        return f"if you hit, the {weapon_magic.called(old)} flies at {up[0].name}." if old and up else ""
+
+
+class SameAgain(GrownWay):
+    """It may make the weapon it made last (`conjuring.free_shapes`)."""
+
+
+class OneMoreSwing(GrownWay):
+    """The next plain attack does what the new weapon does, once more (`conjuring.RightWeapon`)."""
+
+    def holds_now(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
+        shape = fight_of(state).own_words.get(conjuring.SWING)
+        if not shape or act.move != "attack" or act.skill is not None:
+            return ""
+        return f"this attack does once more what the {weapon_magic.called(shape)} does."
+
+    def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
+        shape = fight_of(state).own_words.get(conjuring.SWING)
+        if not shape:
+            return []
+        does = f"does what the {weapon_magic.called(shape)} does"
+        return [f"{row.name}: your next attack, if it uses no skill, {does}"]
+
+
+class BreakOnThem(GrownWay):
+    """A miss breaks the new weapon on the foe."""
+
+    def failed(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
+        foe = next((f for f in fight_of(sim.state).standing if f.id == act.target), None)
+        if foe is None or not sim.state.conjured or act.choice == weapon_magic.SHIELD:
+            return []
+        words = self.takes(sim, row, foe, row.params["percent"], None)
+        broke = weapon_magic.called(sim.state.conjured)
+        weapon_magic.breaks(sim)
+        return [*words, f"The {broke} is gone."]
+
+    def says(self, state: GameState, data: GameData, row: OwnThing, act: Act) -> str:
+        if act.choice == weapon_magic.SHIELD:
+            return ""
+        return "if you miss, the weapon still hurts the foe, and is gone."
+
+
+class MadeToLast(GrownWay):
+    """Sleep and a fall don't end it (`weapon_magic.fades`), and attacks with it do more."""
+
+    def size(
+        self, state: GameState, data: GameData, row: OwnThing, foe: Foe, skill: Skill | None, clean: bool
+    ) -> int:
+        mine = skill is None and state.conjured is not None and state.conjured_by == row.skills[0]
+        return 100 + row.params["more"] if mine else 100
+
+
 RULES: dict[str, GrownWay] = {
     "drink_the_block": DrinkTheBlock(),
     "edge_through": EdgeThrough(),
     "thirsty_edge": ThirstyEdge(),
     "drain_strength": DrainStrength(),
     "overflow": Overflow(),
+    "let_it_fly": LetItFly(),
+    conjuring.SAME_AGAIN: SameAgain(),
+    conjuring.ONE_MORE_SWING: OneMoreSwing(),
+    "break_on_them": BreakOnThem(),
+    weapon_magic.LASTS: MadeToLast(),
 }
 
 

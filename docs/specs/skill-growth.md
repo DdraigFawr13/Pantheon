@@ -19,7 +19,7 @@ After 5 and after 15 successful uses a skill grows, and the player picks one of 
 
 ## Rules
 
-1. A successful use is a Success or a Triumph, counted as `skill_clean_uses` does today. Outside fights at most 3 uses of one skill count each day.
+1. A successful use is a Success or a Triumph, counted as `skill_clean_uses` does today. Outside fights at most 3 uses of one skill count each day. A use there that took no roll and was paid for counts too, within the same 3 (D-319). It teaches the skill alone: an affinity and a discovery still take a use that was rolled for.
 2. The first growth comes at 5, the second at 15. A third comes at 30, from Tier 2 on. Any skill may grow; there is no limit on how many.
 3. The offer has three ways that fit the skill and that it does not have: the two whose "offered first" deed the player did most with this skill (ties by the order of the table), and one new one, drawn by the seeded dice. The card says what was done and how often. If fewer than two deeds were done, the rest are drawn.
 4. Stronger fills a place when fewer than three others fit, and is the drawn one like any other. It may be taken more than once. 13 of the 662 skills, all attacks that do no damage of their own, have only two ways that fit; they are offered those two.
@@ -56,7 +56,7 @@ After 5 and after 15 successful uses a skill grows, and the player picks one of 
 
 ## Ways of one skill alone (MF22.S9, D-317)
 
-A skill's growth stays true to what the skill is for (owner, 2027-01-02). A skill with rows of its own (`skill:` in `world/data/skill_growth.yaml`, five or more, each with a rule in `engine/own/skill_ways.py`) is offered only those, and Rewrite It gives it one of them. Mana Blade is the first. To write some: name the skill's core in one line, build each way on it, and hold each to the line for strength below.
+A skill's growth stays true to what the skill is for (owner, 2027-01-02). A skill with rows of its own (`skill:` in `world/data/skill_growth.yaml`, five or more, each with a rule in `engine/own/skill_ways.py`) is offered only those, and Rewrite It gives it one of them. Mana Blade is the first and Conjure Weapon the second (D-319). To write some: name the skill's core in one line, build each way on it, and hold each to the line for strength below.
 
 ## The affinity's own ways
 

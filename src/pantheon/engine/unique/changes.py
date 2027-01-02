@@ -700,7 +700,7 @@ def uses(sim: Simulation, what: str, said: Sequence[str], skill: str | None) -> 
         keeps.set_num(sim, "tool", 0)
         keeps.set_num(sim, "tool_now", now, f"{name}: the trick is done with it")
     elif what == "formula":
-        _pays_second(sim, name, said[0], skill)
+        _pays_second(sim, name, said, skill)
     elif what == "bargain":
         row = skill_data(state, data, skill)
         if row is None or row.pool != "mana":
@@ -724,16 +724,17 @@ def _moves_marks(sim: Simulation, name: str, from_: Foe, to: Foe) -> None:
         apply_condition(sim, to, condition, turns, tag=f"{name}: {condition} goes to {to.name}", exact=True)
 
 
-def _pays_second(sim: Simulation, name: str, second: str, skill: str | None) -> None:
-    state, data = sim.state, sim.rules.data
-    if skill is None or second == skill:
+def _pays_second(sim: Simulation, name: str, said: Sequence[str], skill: str | None) -> None:
+    """`said`: the second skill, and what it makes if it makes something (D-319)."""
+    state, data, second = sim.state, sim.rules.data, said[0]
+    if skill is None or (second == skill and len(said) == 1):
         raise Rejected("Formula joins the skill of the move with another one")
     row = skill_data(state, data, second)
     assert row is not None
     spent = {"skill": second, "pool": row.pool, "cost": skill_cost(state, data, row)}
     sim.emit("skill_spent", {**spent, "cooldown": row.cooldown + 1 if row.cooldown else 0})
     keeps.set_num(sim, "formula", 0)
-    keeps.set_word(sim, "formula", second, f"{name}: {row.name} goes off with it")
+    keeps.set_word(sim, "formula", ":".join(said), f"{name}: {row.name} goes off with it")
 
 
 def pretends(sim: Simulation, skill: str) -> None:
