@@ -1,6 +1,6 @@
 # Growth that stays true to each skill (MF23)
 
-- **Status:** Proposed 2027-01-02 (MF22.S16, D-325, form round `questions-true-growth-1`). Nothing here is built before the owner answers.
+- **Status:** Approved 2027-01-02 (MF22.S16, D-325, form round `questions-true-growth-1`): every recommendation picked, no default vetoed, and "Yes, this is what I meant" to the examples.
 - **Read with it:** D-317 (the rule, and Mana Blade's five ways), D-258 and `skill-growth.md` (how growth works), `affinity-growth.md` (the 27 affinity ways), D-117 (Level 10 evolutions).
 - **The rule** (owner, 2027-01-02): "Stick to what it is meant to do or change it in more clever ways that make it adjacent or reminiscent of its core purposes", and "that should be true for all skill evolutions just to be clear".
 
@@ -56,7 +56,9 @@ A fresh reviewer read the first draft; five ideas that copied another skill or a
 | MF23.S2 | Swear an Oath, Tie Together, Mana Shield and Held Edge (`Stair`) | 20 |
 | MF23.S3, S4 | The ten skills of the other games, each game when it is played again | 50 |
 | After that | A small build when a character learns new skills | 5 a skill |
-| MF23.S5 | Evolutions, as the owner answers | |
+| MF23.S5 | The design of evolutions for characters with affinities, growing out of the skills they use most, with a form of its own; before `Stair` reaches Level 10. Docs only | |
+| MF23.S6 | Their build, after that form | |
+| Later | The 76 class evolutions, when a character with a class gets close to Level 10 | |
 
 Each build lists its new ways for a veto afterwards, as in MF16. S1 and S2 change the same files, so they run one after the other.
 
