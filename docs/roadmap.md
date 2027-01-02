@@ -521,6 +521,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S1 the narrator's weak spots from the 39 turns told side by side (`docs/playtests/eval-2027-01-02.md`): a new feat is named with what it does, a risky step is offered with its roll, and small objects (pegs, slates, pay sheets) take less room. Narrator eval before and after. **Built 2027-01-02** (D-311, `docs/playtests/eval-2027-01-02-b.md`).
 - S2 Held Edge stronger, if play says so. It adds 1 to 5 wins in 100 to a hand with no path and makes a hand with both of Conjuring's paths slightly worse (`docs/specs/joined-new.md`).
 - S3 a faster test run. The cheap savings are used up (D-310). The full run took 99 s in the cloud container on 2027-01-02, over its 90 s; GitHub's two test jobs took 76 and 84 s.
+- S4 talk that reads smoothly (owner, 2027-01-02: "Not enough description in the dialogue it comes out sounding a little choppy"): fewer spoken lines, each with something to see around it, at the same length, and no aside such as "and said so". **Built 2027-01-02** (D-313, `docs/playtests/eval-2027-01-02-c.md`).
 - S5 the combat menu is the one place for moves in a fight, and a scene offers to go straight at a foe in the way (owner, 2027-01-02). **Built 2027-01-02** (D-312).
 - S6 the story page is grayed out while the next turn is written, under a card whose words change (owner, 2027-01-02). **Built 2027-01-02** (D-314).
 
