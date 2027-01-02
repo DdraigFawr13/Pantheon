@@ -93,6 +93,7 @@ from pantheon.engine import (
     vows,
     way_out,
     weapon_magic,
+    whereabouts,
     written,
 )
 from pantheon.engine.calendar import (
@@ -1751,10 +1752,16 @@ class SuggestActions(_Args):
         "in and out, which side, what is open, shut, broken or gone. Never how a thing is made. "
         "One plain sentence each, such as 'The cellar hatch is behind the bar, and its hinge is snapped.'",
     )
+    spot: str = Field(
+        default="",
+        max_length=whereabouts.SPOT_MOST,
+        description="Always give it: where in this place the character is, in two to six words, such as "
+        "'On the altar step'.",
+    )
     small: str = Field(
         default="",
         max_length=140,
-        description="A small thing of this scene worth bringing back much later, if there was one: a gift, a "
+        description="A small thing of this scene worth bringing back much later, if any: a gift, a "
         "joke, a habit, a way two people do something.",
     )
     fall: Literal["", "waits", "told"] = Field(
@@ -6033,7 +6040,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
     pace.check_fall(sim, args.fall)
-    more = pace.menu(sim, args.scene_need, args.aside, args.place, args.small)
+    more = pace.menu(sim, args.scene_need, args.aside, args.place, args.small) | whereabouts.note(
+        sim, args.spot
+    )
     sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled], **more})
     if args.fall == "told" and sim.state.fall_waits:
         sim.emit("fall_told", {})

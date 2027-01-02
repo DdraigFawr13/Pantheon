@@ -78,6 +78,7 @@ from pantheon.engine import (
     vows,
     wayback,
     weeks,
+    whereabouts,
     written,
 )
 from pantheon.engine.bestiary import EDGES, KNOWN_POINTS, MASTERED_POINTS, habits, key_of, level_of, points
@@ -3144,6 +3145,7 @@ class Session:
             "preview": self.screen_preview(),
             "odds": phone.shown_odds(prose, state, data),
             "date": format_date(date_of(state.day)),
+            "where": whereabouts.row(state, data),
             "name": state.name,
             "mix": mixes.of(state, data),
             "people": state.people,
