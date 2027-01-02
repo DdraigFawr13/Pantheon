@@ -1975,18 +1975,18 @@ def put_up(sim: Simulation, skill: Skill, effect_id: str, short: int = 0) -> lis
     return [f"{a.tag}."]
 
 
+def cleansed_now(state: GameState, count: int) -> list[str | None]:
+    """The backlash costs that `count` of them would end: exhaustion (None) first, then the largest strain
+    (ties by stat name). The skill's card tells the same (MF21.S7c)."""
+    strains = sorted(state.strains, key=lambda s: (-state.strains[s], s))
+    return [*([None] if state.exhausted else []), *strains][:count]
+
+
 def _cleanse(sim: Simulation, skill: Skill, a: Active) -> list[str]:
-    """End `count` backlash costs: exhaustion first, then the largest strain (ties by stat name)."""
+    """End `count` backlash costs (`cleansed_now`)."""
     words = []
-    for _ in range(int(a.params["count"])):
-        state = sim.state
-        if state.exhausted:
-            ended, stat = "exhaustion", None
-        elif state.strains:
-            stat = max(sorted(state.strains), key=lambda s: state.strains[s])
-            ended = f"{stat} strain"
-        else:
-            break
+    for stat in cleansed_now(sim.state, int(a.params["count"])):
+        ended = "exhaustion" if stat is None else f"{stat} strain"
         sim.emit(
             "backlash_cleansed",
             {"effect": a.effect.id, "skill": skill.id, "tag": a.tag, "ended": ended, "stat": stat},

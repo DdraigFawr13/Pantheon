@@ -11,11 +11,11 @@ it is due, has a deadline or is the newest: old saves hold many threads the stor
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from pantheon.engine import jobs, story_where
+from pantheon.engine import companion, jobs, story_where
 from pantheon.engine.calendar import day_and_month
 from pantheon.engine.oaths import god_of, oath_of
 from pantheon.engine.state import GameState, Hook, Npc, Present
@@ -57,6 +57,49 @@ def dated(hook: Hook) -> str:
         return hook.shown
     date = day_and_month(hook.deadline_day)
     return hook.shown if date in hook.shown else f"{hook.shown} (by {date})"
+
+
+@dataclass(frozen=True)
+class Deadline:
+    text: str
+    day: int  # The last day it can still be done.
+    hook: int | None = None  # The thread it comes from, if it is one.
+
+
+def _has_last_day(state: GameState, hook: Hook) -> bool:
+    """Whether an open thread that the player knows of has a date. A finished job only waits for its pay."""
+    if hook.resolved or not hook.shown or hook.source_choice.startswith(_HIDDEN_SOURCES):
+        return False
+    job = jobs.held(state, hook.job)
+    return hook.deadline_day > 0 and not (job is not None and not jobs.needs(job))
+
+
+def deadlines(state: GameState, data: GameData) -> list[Deadline]:
+    """Everything the player knows of that has a last day, the soonest first (MF21.S7c, D-309): threads with a
+    date, jobs and promises among them, a god's offer of an Oath, and the search for a companion left behind.
+    `weeks.warnings` warns of the same things when a week would miss them. A day that has passed is
+    nobody's last day any more, so what had it goes on waiting in the other list."""
+    out = [Deadline(h.shown, h.deadline_day, h.id) for h in state.hooks if _has_last_day(state, h)]
+    for oath_id, made in state.offered_on.items():
+        oath = oath_of(data, oath_id)
+        if oath is not None:
+            lapses = made + data.rewards.oath.offer_days
+            out.append(Deadline(f"{god_of(data, oath.god).name}'s offer of the {oath.name}", lapses))
+    held, side = state.companion, companion.beside(state)
+    if held is not None and side is not None and held.search_until is not None:
+        returns = side.person is None and any(t.returns for t in companion.tricks_of(state, data))
+        if not returns:  # A beast that finds its way back is never lost.
+            out.append(Deadline(f"Find {side.name}, who was left behind", held.search_until))
+    return sorted((d for d in out if d.day >= state.day), key=lambda d: d.day)
+
+
+def commitments(state: GameState, name: str) -> list[str]:
+    """What the character still owes somebody by their word, as the player reads it."""
+    return [
+        dated(h)
+        for h in state.hooks
+        if h.promise and h.shown and not h.resolved and h.who.casefold() == name.casefold()
+    ]
 
 
 def listed(said: Any) -> Any:
@@ -122,10 +165,13 @@ def _waiting(state: GameState, hook: Hook, data: GameData) -> Waiting:
     return Waiting(who, text, when, after)
 
 
-def left_off(state: GameState, data: GameData, turn: int | None = None) -> LeftOff:
+def left_off(
+    state: GameState, data: GameData, turn: int | None = None, without: Collection[int | None] = ()
+) -> LeftOff:
     """Up to three open threads that wait on the player, and how many more the Journal holds. With the `turn`
-    on the page, also how that turn ended; a moment of an earlier one is over, so it stays out."""
-    open_hooks = [h for h in state.hooks if h.shown and not h.resolved]
+    on the page, also how that turn ended; a moment of an earlier one is over, so it stays out.
+    `without` leaves out the threads that stand in the list of deadlines, by their ids."""
+    open_hooks = [h for h in state.hooks if h.shown and not h.resolved and h.id not in without]
     ours = [h for h in open_hooks if not h.source_choice.startswith(_HIDDEN_SOURCES)]
     newest = max((h.id for h in ours if h.source_choice != _CREATION), default=None)
 

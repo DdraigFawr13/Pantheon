@@ -20,7 +20,7 @@ from pantheon.engine.effects import Active
 from pantheon.engine.loot import format_cp
 from pantheon.engine.magic import MEND_CAP, extra_count, hit_conditions, hit_length, size_of, strike_plus
 from pantheon.engine.oaths import strongest
-from pantheon.engine.state import AWAY, GameState
+from pantheon.engine.state import AWAY, STATS, GameState
 from pantheon.engine.traits import can_do, rolled_stat, skill_cost, skill_data
 from pantheon.ui.cli import growth_cards, move_cards, new_cards, own_lines
 from pantheon.ui.cli.cards import (
@@ -1418,11 +1418,56 @@ def offer_text(state: GameState, data: GameData, skill_id: str) -> dict[str, Any
     return {"about": made, "detail": kind_words(state, data, skill)}
 
 
+# What a skill is for, as the filter over the skill list asks for it (D-271, D-309 "S7c"); the words
+# the player reads are the page's. The purposes that only a few named skills serve have no word there.
+_FORM_USE = {
+    "bolt": "Attack",
+    "strike": "Attack",
+    "guard": "Defend",
+    "ward": "Defend",
+    "wall": "Defend",
+    "sense": "Sense",
+    "move": "Move",
+    "mend": "Heal",
+    "bind": "Control",
+}
+_PURPOSE_USE = {"open": "Open", "mend": "Heal", "find": "Find", "cross": "Cross", "persuade": "Persuade"}
+ENDS_ALL = frozenset({"end_all_curses", "freshen"})  # Their own rules end every Exhausted and Strained.
+
+
+def skill_uses(data: GameData, skill: Skill) -> list[str]:
+    """What the skill can be used for, by its rules, whatever it costs and whoever is there now."""
+    role = _FORM_USE.get(skill.form or "")
+    if role == "Attack" and own_paths.no_hit(data, skill):
+        role = "Control"
+    ally = data.ally_skills.skills.get(skill.id)
+    kinds = {effect.kind for e in skill.effects if (effect := data.effect_of(e)) is not None}
+    found = [
+        role,
+        "Companion" if (ally is not None and ally.part) or skill.id == "side_by_side" else None,
+        "Cleanse" if skill.id in ENDS_ALL or "cleanse" in kinds else None,
+        *(_PURPOSE_USE.get(p.id) for p in data.purposes if p.serves(skill)),
+    ]
+    return list(dict.fromkeys(use for use in found if use))
+
+
+def _would_end(state: GameState, data: GameData, skill: Skill) -> list[str]:
+    """The line of a cleansing skill on what it would end if it were used now; none when nothing is wrong."""
+    counts = [int(a.params["count"]) for a in effects.active(state, data, skill) if a.kind == "cleanse"]
+    most = len(STATS) + 1 if skill.id in ENDS_ALL else sum(counts)
+    names = [
+        "Exhausted" if s is None else f"Strained {s.capitalize()}" for s in effects.cleansed_now(state, most)
+    ]
+    return [f"Right now it would end: {listed(names)}."] if names else []
+
+
 def list_text(state: GameState, data: GameData, skill: Skill) -> dict[str, Any]:
     """What the list of the character's own skills says of one."""
     made = skill_card(state, data, skill.id)
     if made is None:
         return {"fx": sheet_words(state, data, skill)}
+    if now := _would_end(state, data, skill):
+        made = {**made, "does": [*made.get("does", []), *now]}
     return {"about": {**made, **move_cards.noted(state, data, skill.id)}}
 
 

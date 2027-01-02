@@ -504,7 +504,7 @@ Approved 2027-01-01 (D-309, round `audit-veto-2027-01-01-1`; report: `docs/audit
 - S7a the plan for the move (docs only, `docs/specs/live-game-move.md`): what the live version has and `main` lacks, what was tried on a copy, the steps and the way back. **Approved 2027-01-02**, round `questions-live-move-1`: every recommendation, no veto.
 - S7b before the move: a save from ChatGPT's version that has been through fights opens here, and one script checks it and brings the story notes along. **Built 2027-01-02** (D-309 "S7b as built"). If the fresh save holds Held Edge or has it on offer, that skill comes before S7.
 - S7 the live game moves over: a fresh copy of the save opens on `main` and matches. Fixes F17. **Done 2027-01-02** (D-309 "S7 as done"): the run `Stair`, at turn 39.
-- S7c the page parts of D-271, D-279 and D-280: deadlines, jump buttons, promises under companions, the skill filter, the week review and the right link to the told story. Mock-up first.
+- S7c the page parts of D-271, D-279 and D-280: deadlines, jump buttons, promises under companions, the skill filter, the week review and the right link to the told story. Mock-up approved and **built 2027-01-02** (D-309 "S7c as built").
 - S7d Held Edge (D-268), before the move: designed and measured as any skill. Its id stays ChatGPT's. **Built 2027-01-02** (D-309 "S7d as built").
 - S7e the late techniques of D-268 to D-270, designed and measured the same way, before the character reaches Tier 2.
 
