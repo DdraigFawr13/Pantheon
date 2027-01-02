@@ -130,11 +130,20 @@ def options(state: GameState, data: GameData, held: Held) -> dict[str, str]:
     if held.row.pair:
         if kept.fired:
             return {}
-        return {
-            f"formula:{s.id}": f"combine with {s.name} ({s.pool} {skill_cost(state, data, s)})"
-            for s in changes.seconds(state, data)
-            if s.affinity and not weapon_magic.makes(s)
-        }
+        from pantheon.engine.own import conjuring  # It reads this package.
+
+        words: dict[str, str] = {}
+        for s in changes.seconds(state, data):
+            price = f"({s.pool} {skill_cost(state, data, s)})"
+            if weapon_magic.makes(s):  # Only beside itself: two weapons with one move (D-319).
+                also = f"only with {s.name}, to make two things at once: also"
+                words |= {
+                    f"formula:{s.id}:{shape}": f"{also} {weapon_magic.called(shape)} {price}"
+                    for shape in conjuring.free_shapes(state, data, s)
+                }
+            elif s.affinity:
+                words[f"formula:{s.id}"] = f"combine with {s.name} {price}"
+        return words
     found: dict[str, str] = {}
     for change in kept.ready:
         found |= changes.choice_words(state, data, change)
@@ -189,9 +198,11 @@ def begins(sim: Simulation, args: FightMove, said: Sequence[str]) -> None:
         from pantheon.engine import limits, own
 
         second = skill_data(sim.state, sim.rules.data, by_kind["formula"][0])
-        if weapon_magic.makes(second):
-            assert second is not None
-            raise Rejected(f"Choose {second.name} first, so you can pick what it makes")
+        if second is not None and weapon_magic.makes(second):
+            if args.skill.lower() != second.id:
+                raise Rejected(f"Choose {second.name} first, so you can pick what it makes")
+            if (args.choice or "").lower() == by_kind["formula"][1]:
+                raise Rejected(f"{holder.label} makes two different weapons: choose two shapes")
         first = skill_data(sim.state, sim.rules.data, args.skill)
         if not first or not first.affinity or not second or not second.affinity:
             raise Rejected(f"{holder.label} takes two affinity spells")
@@ -313,9 +324,24 @@ def _goal(sim: Simulation, foe_id: str | None) -> Foe | None:
     return next((f for f in fight.standing if f.id == foe_id), None) or changes.weakest(fight.reachable)
 
 
-def _paired_spell(sim: Simulation, second: str, target: str | None, outcome: Outcome) -> list[str]:
-    """Resolve the other spell with the same outcome, including its normal form and affinity effects."""
-    from pantheon.engine import affinity, combat, weapon_magic
+def _paired_spell(sim: Simulation, word: str, target: str | None, outcome: Outcome) -> list[str]:
+    """Resolve the other spell with the same outcome, including its normal form and affinity effects. With a
+    second weapon (`conjure_weapon:spear`) it is made first, and its attack has what that shape does."""
+    from pantheon.engine.own import conjuring
+
+    second, _, shape = word.partition(":")
+    if not shape:
+        return _resolved(sim, second, target, outcome)
+    row = skill_data(sim.state, sim.rules.data, second)
+    assert row is not None
+    with conjuring.second_weapon(sim, row, shape, _goal(sim, target)) as words:
+        if outcome is not Outcome.FAILURE:
+            words += _resolved(sim, second, target, outcome)
+    return [*words, f"{weapon_magic.describe(sim.state, sim.rules.data)}."]
+
+
+def _resolved(sim: Simulation, second: str, target: str | None, outcome: Outcome) -> list[str]:
+    from pantheon.engine import affinity, combat
 
     row = skill_data(sim.state, sim.rules.data, second)
     assert row is not None
@@ -365,6 +391,10 @@ def on_top(sim: Simulation, opened: int, target: str | None, skill: Skill | None
             words += _paired_spell(sim, second, target, Outcome(move.outcome))
         else:
             words += changes.goes_off(sim, second, _goal(sim, target), _title(sim, "formula"))
+    elif ":" in (
+        second := keeps.word(sim.state, "formula") or ""
+    ):  # A miss: both weapons are made all the same.
+        words += _paired_spell(sim, second, target, Outcome.FAILURE)
     keeps.set_word(sim, "formula", "")
     if keeps.this_turn(sim.state, "ghost"):
         words += _ghost(sim, move, target)

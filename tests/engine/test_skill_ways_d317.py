@@ -50,7 +50,7 @@ def says_now(sim: Simulation, intent: str) -> None:
 
 
 def test_eng07_mana_blade_is_offered_only_its_own_ways_at_every_growth() -> None:
-    assert len(OWN) == 5 and set(OWN) == set(skill_ways.RULES)
+    assert len(OWN) == 5 and {w.id for w in TABLE.rows if w.skill} == set(skill_ways.RULES)
     sim = awake(BLADE)
     sim.emit("level_up", {"level": 11, "xp_spent": 0, "gains": {}, "free_points": 0})
     for uses in TABLE.uses:

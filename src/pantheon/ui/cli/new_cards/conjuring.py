@@ -10,6 +10,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from pantheon.engine import weapon_magic
+from pantheon.engine.own.conjuring import PICKED
 from pantheon.engine.own.parts import CAP
 from pantheon.ui.cli.cards import adds
 from pantheon.ui.cli.new_cards.parts import Words
@@ -74,23 +75,56 @@ def _weapons(use: Use, lead: str, does: list[str], cost: str) -> Card:
     return {**made, "rolls": {**made["rolls"], "rows": rows}}
 
 
+def _two(use: Use) -> str:
+    """The Talent that casts two spells at once, if the character has it."""
+    from pantheon.engine.unique import parts
+
+    held = parts.held(use.state, use.data)
+    return held.label if held is not None and held.row.pair is not None else ""
+
+
+def _picked(use: Use) -> str | None:
+    """The shape the player has chosen for the move this card is for."""
+    fight = use.state.fight
+    return fight.own_words.get(PICKED) if fight is not None else None
+
+
 def _conjure_weapon(use: Use) -> Card:
+    assert use.skill.weapon is not None
+    keeps = f"{adds(use.skill.weapon.hit)} to hit and {weapon_magic.worth(use.state, use.skill)} more damage"
+    if shape := _picked(use):  # Under a move: what the chosen one does follows, so not all five again.
+        after = [] if shape == weapon_magic.SHIELD else [f"You keep it in hand after the attack: {keeps}."]
+        return _weapons(use, "", after, "An axe does no more than that" if shape == "axe" else "")
     does = [
         "You choose the weapon before you roll, but not the one you used last:",
         f"Axe: the foe loses {use.more(_path(use, 'right_weapon')['axe'])}, but attacks on you do "
         f"{_path(use, 'right_weapon')['open']} % more damage this turn, even if you miss.",
-        "Hammer: if the foe is [[blocking|blocking]], that doesn't protect it. With an axe or a spear, a "
+        "Hammer: if the foe is [[blocking|blocking]], that doesn't protect it. With another weapon, a "
         "foe that is blocking loses HP only on a Triumph.",
         f"Spear: {_spear(use)}.",
+        f"Thin sword: if a foe attacks you this turn, you hit back, even if you miss. The first foe that "
+        f"attacks loses {_path(use, 'right_weapon')['sword']} % of a plain attack's damage.",
     ]
     assert use.skill.weapon is not None
     does.append(
-        f"You keep it in hand after the attack: {adds(use.skill.weapon.hit)} to hit and "
-        f"{weapon_magic.worth(use.state, use.skill)} more damage. It takes the place of your own weapon "
-        "until you put it away, take another weapon, fall unconscious or take a full rest. What the axe, the "
-        "hammer or the spear does counts only for the attack that makes it."
+        "Round shield: you attack from behind it with the weapon you hold, and keep it in your other hand. "
+        f"Attacks on you do {use.skill.weapon.cover} % less damage for as long as you have it."
     )
-    lead = "Attack with an axe, a hammer or a spear that you make."
+    does.append(
+        f"You keep a weapon in hand after the attack: {adds(use.skill.weapon.hit)} to hit and "
+        f"{weapon_magic.worth(use.state, use.skill)} more damage. It takes the place of your own weapon "
+        "until you put it away, take another weapon, fall unconscious or take a full rest, and so does the "
+        "shield. What the axe, the hammer, the spear or the thin sword does counts only for the attack that "
+        "makes it."
+    )
+    if _two(use):
+        does.append(
+            f"With {_two(use)} you can make two different weapons with one attack, for twice the mana. Each "
+            "one attacks and does what it does. Afterwards you hold both, and your weapon attacks do "
+            f"{weapon_magic.worth(use.state, use.skill) * use.skill.weapon.second // 100} more damage for "
+            "the second."
+        )
+    lead = "Attack with a weapon that you make."
     return _weapons(use, lead, does, "An axe does no more than that")
 
 
@@ -239,14 +273,18 @@ def _stands(p: Of) -> list[str]:
 
 def _right(p: Of) -> list[str]:
     return [
-        f"With {p.skill('conjure_weapon')} you choose an axe, a hammer or a spear each time. You can't "
+        f"With {p.skill('conjure_weapon')} you choose what you make each time. You can't "
         "choose the one you used last. In a new fight, you can choose any of them.",
         f"Axe: on a [[good_hit|good hit]], the foe loses {p.more(p['axe'])}. Attacks on you do {p['open']} % "
         "more damage this turn, even if you miss.",
         "Hammer: [[blocking|blocking]] doesn't protect the foe.",
         f"Spear: if the foe still attacks you this turn, it does {p['spear']} % less damage, "
         "even if you miss.",
-        f"{p.skill('every_weapon')} does all three at once.",
+        "Thin sword: if a foe attacks you this turn, you hit back, even if you miss. The first foe that "
+        f"attacks loses {p['sword']} % of a plain attack's damage.",
+        "Round shield: it stays in your other hand, and attacks on you do less damage for as long as you "
+        "have it.",
+        f"{p.skill('every_weapon')} does what an axe, a hammer and a spear do, all at once.",
     ]
 
 
@@ -276,7 +314,7 @@ WORDS = Words(
     paths={"things_that_stand": _stands, "right_weapon": _right},
     leads={
         "things_that_stand": "Swords, shields and nets stand beside you, and each does one job by itself.",
-        "right_weapon": "Make a new weapon for each attack: an axe, a hammer or a spear.",
+        "right_weapon": "Make a new weapon for each attack, or a shield.",
     },
     both={
         "conjuring": lambda p: (

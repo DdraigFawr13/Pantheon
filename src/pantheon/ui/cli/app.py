@@ -634,7 +634,7 @@ def sheet(state: GameState, world: World) -> Panel:
         lines.append("Backlash until a full rest: " + ", ".join(strain))
     for row in lasting.rows(state, world.data) + own.lasting(state, world.data):
         lines.append(f"Still with you: {row['name']}. {escape(row['does'])}")
-    if state.conjured or state.edge_attacks:
+    if weapon_magic.made(state) or state.edge_attacks:
         lines.append(weapon_magic.describe(state, world.data))
     if state.loose is not None:
         lines.append(in_hand.lies(state, world.data))

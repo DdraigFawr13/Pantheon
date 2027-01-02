@@ -111,6 +111,8 @@ def _parts(state: GameState, data: GameData, stat: str, armed: bool, edged: bool
     if armed and (state.conjured or worn is not None):
         if state.conjured:
             said.append(f"{weapon_magic.name(state.conjured)} {weapon_magic.damage(state, data)}")
+            if edged and state.other_hand and (second := weapon_magic.second(state, data)):
+                said.append(f"{weapon_magic.name(state.other_hand)} {second}")
         elif worn and (base := gear.number(state, data, worn)):
             said.append(f"{gear.called(state, worn)} {base}")
         if edged and (sharp := weapon_magic.sharpener(state, data)):

@@ -28,6 +28,7 @@ One pair has a rule of its own (`pairs` in `world/data/unique_talents.yaml`, D-3
 - **In a fight:** a normal move with the first skill, and `formula:<second skill>` under the Talent's id in `talent_says`. Both prices are paid, and there is one roll. A miss uses it up. The second skill must be ready and do something by itself: an attack, a bind, a sense, a mend or a block.
 - **Outside:** one `cast` with a second `formula` (`skill`, `purpose`, `target`). The harder roll goes first, and with nothing to roll for, nothing is rolled. What can't be cast costs nothing.
 - **Either order works.** A made weapon and its edge end up together whichever is named first.
+- **Two weapons at once** (D-319): Conjure Weapon may be both spells, with two different shapes. In a fight the move makes the first and the word names the second, `formula:conjure_weapon:spear`; outside, both targets name one. Each costs its mana and attacks with what its shape does, and both are in hand afterwards, a miss too.
 - **No extra damage** for a clever pair: each spell does what it does, and the narrator tells what follows from the two.
 
 Check it with `uv run pytest tests/engine/unique tests/engine/test_gear_and_magic_faults_d309.py`.

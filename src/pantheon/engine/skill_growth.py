@@ -848,7 +848,7 @@ def weighs_as(state: GameState, skill: Skill | None, mine: list[str]) -> list[st
 # What was done with it --------------------------------------------------------------------------------------
 
 
-def _counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
+def counts(state: GameState, data: GameData, skill: Skill | None) -> bool:
     """Whether its uses count toward a growth: not one that is lent, wished for, or that never costs."""
     known = skill is not None and skill.pool is not None and skill.form is not None
     return known and data.skill_growth is not None and skill is not None and skill.id in state.skills
@@ -859,7 +859,7 @@ def deeds(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
     from pantheon.engine.own.shadow import HIDDEN
 
     fight = state.fight
-    if fight is None or skill is None or not _counts(state, data, skill):
+    if fight is None or skill is None or not counts(state, data, skill):
         return []
     have, most = (state.mana, state.max_mana) if skill.pool == "mana" else (state.stamina, state.max_stamina)
     aims = skill.form in ATTACKS or skill.form == "bind"
@@ -878,7 +878,7 @@ def deeds(state: GameState, data: GameData, skill: Skill | None) -> list[str]:
 def note(sim: Simulation, skill: Skill | None, did: list[str], clean: bool) -> None:
     """A skill of a fight has been rolled: what it was used for, before its blow lands and may end it all."""
     state = sim.state
-    if skill is None or not clean or state.fight is None or not _counts(state, sim.rules.data, skill):
+    if skill is None or not clean or state.fight is None or not counts(state, sim.rules.data, skill):
         return
     if did or skill.id not in state.fight.clean_skills:
         done = {"skill": skill.id, "did": dict.fromkeys(did, 1), "of": list(skill.affinities)}
@@ -887,7 +887,7 @@ def note(sim: Simulation, skill: Skill | None, did: list[str], clean: bool) -> N
 
 def did(sim: Simulation, skill: Skill | None, way: str, times: int) -> None:
     """The skill has just done this: brought foes down, or stopped heavy attacks."""
-    if times > 0 and skill is not None and _counts(sim.state, sim.rules.data, skill):
+    if times > 0 and skill is not None and counts(sim.state, sim.rules.data, skill):
         sim.emit("skill_deeds_noted", {"skill": skill.id, "did": {way: times}})
 
 
@@ -911,7 +911,7 @@ def did_outside(sim: Simulation, skill: Skill, purpose: str, target: str) -> Non
     from pantheon.engine.own import ways
 
     state, data = sim.state, sim.rules.data
-    if not _counts(state, data, skill):
+    if not counts(state, data, skill):
         return
     side, before = companion.beside(state), state.used_outside.get(skill.id)
     known = {p.casefold() for p in (*(n for x in state.locations for n in (x.id, x.name)), state.place) if p}

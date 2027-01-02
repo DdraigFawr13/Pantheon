@@ -28,7 +28,7 @@ Rules: conjured things can't be sold, eaten or turned into coin (what Pen and Pa
 
 | Skill | Kind | What the player reads |
 |---|---|---|
-| Conjure Weapon | Common attack | 1 hit with a weapon you make on the spot. Choose an axe, a hammer or a spear, but not the one you used last. |
+| Conjure Weapon | Common attack | 1 hit with a weapon you make on the spot. Choose an axe, a hammer, a spear, a thin sword or a round shield (the last two since D-319), but not the one you used last. |
 | Every Weapon | Uncommon attack, 4 turns between uses | 1 hit with axe, hammer and spear at once, so you get what all three do. |
 
 **Exactly.** Axe +1 hit; as built, it also leaves the character open: every blow this turn × 150 %, hit or miss. Hammer ignores guard. Spear: the target's blow this turn × 50 %, hit or miss. A shape can't follow itself; Every Weapon uses all three, without the axe's opening, and changes no shape. The choice comes before the roll.

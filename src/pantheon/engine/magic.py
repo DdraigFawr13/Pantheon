@@ -788,6 +788,18 @@ def count_use(
     maybe_offer_discovery(sim)
 
 
+def count_practice(sim: Simulation, skill: Skill, purpose: str) -> None:
+    """A use outside a fight that took no roll and was paid for counts toward the skill's own growth, within
+    the same daily limit (D-319). Affinities and discoveries still take a use that was rolled for."""
+    if not skill_growth.counts(sim.state, sim.rules.data, skill):
+        return
+    today = skill_growth.outside(sim, skill)
+    if not today or "uncounted" in today:
+        return
+    kind = {"skill": skill.id, "affinity": skill.affinity, "form": skill.form, "move": purpose}
+    sim.emit("skill_resolved", {**kind, "clean": True, **today, "practice": True})
+
+
 def maybe_offer_discovery(sim: Simulation) -> None:
     """Offer one discovery whose clean uses are met, once per tier, declined or not (A6).
 

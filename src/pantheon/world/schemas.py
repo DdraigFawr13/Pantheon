@@ -642,6 +642,8 @@ class WeaponMagic(_Strict):
     makes: tuple[str, ...] = ()  # The shapes the player chooses from; none: it sharpens.
     hit: int = Field(default=0, ge=0)  # Hundredths to hit with what it makes, as an item's `attack_bonus`.
     damage: int = Field(gt=0)  # What the made weapon, or the edge, adds to a hit.
+    second: int = Field(default=0, ge=0, le=100)  # The percent of it that a second made weapon adds (D-319).
+    cover: int = Field(default=0, ge=0, le=100)  # How many percent less attacks do past a made shield.
     attacks: int = Field(default=0, ge=0)  # How many more weapon attacks an edge lasts.
     grows_with: Literal["vigor", "agility", "intellect", "resolve", "presence"]
     grows_from: int = Field(gt=0)  # 1 more damage here, and 1 more for each `grows_each` after it,

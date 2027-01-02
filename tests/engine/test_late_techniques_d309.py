@@ -332,7 +332,7 @@ def test_eng01_d268_a_staff_gives_stamina_back_hit_or_miss(force: Any) -> None:
         assert back == [5] and sim.state.stamina_spent <= before - 5
         assert struck(done) == 0  # The block holds against a staff.
         why = refused(sim, move="attack", target="f1", skill="conjure_weapon", choice="staff")
-        assert "one of ['axe', 'hammer', 'spear']" in why
+        assert "one of ['axe', 'hammer', 'spear', 'sword', 'shield']" in why
         assert sim.state.conjured == "staff"
         use(sim, "conjure_weapon", "attack", choice="axe")
     assert replay(sim.events, GameState()).conjured == "axe"

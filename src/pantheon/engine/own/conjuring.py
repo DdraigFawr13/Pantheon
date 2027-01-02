@@ -8,9 +8,11 @@ What lasts is kept as the last exchange it works in, the one now played too.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import NamedTuple
 
-from pantheon.engine import prices, techniques
+from pantheon.engine import foe_hp, prices, skill_growth, techniques, weapon_magic
 from pantheon.engine.checks import Outcome
 from pantheon.engine.effects import HIT_FORMS, Active, Spend
 from pantheon.engine.magic import CLEAN
@@ -27,6 +29,7 @@ from pantheon.engine.own.parts import (
     fight_of,
     gain_stamina,
     lose,
+    lose_hp,
     may_stop,
     met,
     note,
@@ -48,11 +51,17 @@ NAMES = {SWORD: "sword", SHIELD: "shield", NET: "net", BLAZE: "burning sword", L
 BLADES = (SWORD, BLAZE, LEFT)  # What attacks.
 SHIELDED, SCORCHED = "shielded", "scorched"  # On a foe: the turn a shield met it; the turn it was set alight.
 STONE = "turn_to_statues"  # The last turn in which what stands is stone.
-AXE, HAMMER, SPEAR = SHAPES = ("axe", "hammer", "spear")
-STAFF = "staff"  # A fourth one, with Walking Staff (D-268).
-SHAPE, PICKED = "shape", "shape_now"  # The shape used last; the one picked for the attack now made.
+AXE, HAMMER, SPEAR = SHAPES = ("axe", "hammer", "spear")  # What Every Weapon uses at once.
+MADE = (*SHAPES, SWORD, SHIELD)  # What Conjure Weapon makes (D-319): a thin sword and a round shield too.
+STAFF = "staff"  # One more, with Walking Staff (D-268).
+SHAPE, PICKED = "shape", "shape_now"  # The shape used last, or two; the one picked for the attack now made.
+OUT = "shape_out"  # The weapon made last, which a shield doesn't take the place of.
+SWING = "shape_swing"  # What the next plain attack does too, with One More Swing (`skill_ways.py`).
+SAME_AGAIN, ONE_MORE_SWING = "same_again", "one_more_swing"  # Two ways Conjure Weapon may grow (D-319).
+WITH = "shape_with"  # The second one, made in the same move (D-319).
 EVERY = "every"  # Picked: all three at once.
 SPEARED = "speared"  # On a foe: the turn a spear kept it off.
+FENCED = "fenced"  # On the fight: the turn in which the thin sword answers.
 AXED = "axed"  # On the fight: the turn in which an axe left the character open.
 ON_ME, ON = "on me", "on"  # What Lead Armour and Drop a Cage ask: the character, or a foe ("on f2").
 WORN, LEADEN = "lead_armour", "leaden"  # On the character; on a foe.
@@ -245,7 +254,14 @@ class ThingsThatStand(Path):
 
 def weapon_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ...]:
     """What Conjure Weapon can make, in a fight and outside one."""
-    return (*SHAPES, STAFF) if techniques.ready(state, data, skill.id) else SHAPES
+    return (*MADE, STAFF) if techniques.ready(state, data, skill.id) else MADE
+
+
+def free_shapes(state: GameState, data: GameData, skill: Skill) -> tuple[str, ...]:
+    """The shapes it can make now: in a fight none that it made last, unless it has grown Same Again."""
+    again = state.fight is None or skill_growth.has(state, skill, SAME_AGAIN)
+    last = [] if again else fight_of(state).own_words.get(SHAPE, "").split()
+    return tuple(s for s in weapon_shapes(state, data, skill) if s not in last)
 
 
 class RightWeapon(Path):
@@ -254,8 +270,7 @@ class RightWeapon(Path):
     def options(self, state: GameState, data: GameData, row: OwnThing, skill: Skill) -> tuple[str, ...]:
         if skill.id != "conjure_weapon":
             return ()
-        last = fight_of(state).own_words.get(SHAPE) if state.fight is not None else None
-        return tuple(s for s in weapon_shapes(state, data, skill) if s != last)
+        return free_shapes(state, data, skill)
 
     def picked(self, sim: Simulation, row: OwnThing, choice: str) -> None:
         note(sim, PICKED, choice)
@@ -267,15 +282,23 @@ class RightWeapon(Path):
             f"{row.params['open']} % more damage this turn.",
             HAMMER: "You use a hammer: blocking doesn't protect the foe.",
             SPEAR: f"You use a spear: if the foe still attacks you this turn, it does {less} % less damage.",
+            SWORD: "You use a thin sword: if a foe attacks you this turn, you hit back, and the first one "
+            f"that does loses {self._answer(state, data, row)} HP.",
         }
+        made = weapon_magic.of(data, "conjure_weapon")
+        if choice == SHIELD and made is not None and made.weapon is not None:
+            words[SHIELD] = (
+                "You attack from behind a round shield, and keep it in your other hand: attacks on you do "
+                f"{made.weapon.cover} % less damage."
+            )
         if choice == STAFF and (staff := techniques.of(data, "conjure_weapon")):
             back = prices.now(state, staff.params["stamina"])
             words[STAFF] = f"You use a staff: you get up to {back} stamina back, even if you miss."
         return [words[choice]] if choice in words else []
 
     def _uses(self, state: GameState, skill: Skill | None, shape: str) -> bool:
-        if skill is None:
-            return False
+        if skill is None:  # A plain attack with what was made has it once more, with One More Swing.
+            return bool(state.conjured) and fight_of(state).own_words.get(SWING) == shape
         picked = fight_of(state).own_words.get(PICKED) if skill.id == "conjure_weapon" else None
         return skill.id == "every_weapon" or picked == shape
 
@@ -295,22 +318,44 @@ class RightWeapon(Path):
     ) -> list[Spend]:
         return [Spend("Axe", "", 0, row.params["axe"])] if self._uses(state, skill, AXE) else []
 
+    def _leaves(self, sim: Simulation, shape: str, foe: Foe | None) -> list[str]:
+        """What this shape does hit or miss."""
+        now = _now(sim.state)
+        if shape == SPEAR and foe is not None:
+            note(sim, SPEARED, now, foe)
+        if shape in (AXE, SWORD):
+            note(sim, AXED if shape == AXE else FENCED, now)
+        if shape == STAFF and (staff := techniques.of(sim.rules.data, "conjure_weapon")):
+            return [gain_stamina(sim, prices.now(sim.state, staff.params["stamina"]), staff.name)]
+        return []
+
     def acted(self, sim: Simulation, row: OwnThing, act: Act) -> list[str]:
         """Hit or miss: the spear keeps its foe off, and the weapon in hand changes."""
-        words, state = [], sim.state
+        state = sim.state
         foe = next((f for f in fight_of(state).standing if f.id == act.target), None)
-        if foe is not None and self._uses(state, act.skill, SPEAR):
-            note(sim, SPEARED, _now(state), foe)
-        if (new := fight_of(state).own_words.get(PICKED)) is None:
+        said = fight_of(state).own_words
+        swung = said.get(SWING)
+        if swung and act.move == "attack":  # Any attack uses it up, or makes another weapon.
+            note(sim, SWING, None)
+            if act.skill is None and state.conjured:
+                return self._leaves(sim, swung, foe)
+        if (new := said.get(PICKED)) is None:
+            if foe is not None and self._uses(state, act.skill, SPEAR):  # Every Weapon.
+                note(sim, SPEARED, _now(state), foe)
             return []
-        old = fight_of(state).own_words.get(SHAPE)
-        if new == AXE:
-            note(sim, AXED, _now(state))
-        if new == STAFF and (staff := techniques.of(sim.rules.data, "conjure_weapon")):
-            words.append(gain_stamina(sim, prices.now(state, staff.params["stamina"]), staff.name))
+        old, both = said.get(OUT) or said.get(SHAPE), [new, *said.get(WITH, "").split()]
+        words = self._leaves(sim, new, foe)
         note(sim, PICKED, None)
-        note(sim, SHAPE, new)
-        if old is not None and met(state, sim.rules.data, row.affinity):
+        note(sim, WITH, None)
+        note(sim, SHAPE, " ".join(both))
+        if new == SHIELD:
+            new = next((s for s in both if s != SHIELD), "")  # It changes no weapon.
+        if not new:
+            return words
+        note(sim, OUT, new)
+        if skill_growth.has(state, act.skill, ONE_MORE_SWING):
+            note(sim, SWING, new)
+        if old not in (None, SHIELD) and met(state, sim.rules.data, row.affinity):
             stands = running(state, sim.rules.data)[STANDS]
             if len(things(state)) < stands.params["most"]:  # It never takes the place of another thing.
                 _stand(sim, stands, LEFT)
@@ -324,8 +369,37 @@ class RightWeapon(Path):
         return percent * (100 - row.params["spear"]) // 100 if kept_off else percent
 
     def tags(self, state: GameState, data: GameData, row: OwnThing) -> list[str]:
-        last = fight_of(state).own_words.get(SHAPE)
-        return [f"{row.name}: you used the {last} last"] if last else []
+        last = fight_of(state).own_words.get(SHAPE, "").split()
+        return (
+            [f"{row.name}: you used the {' and the '.join(map(weapon_magic.called, last))} last"]
+            if last
+            else []
+        )
+
+    def end(self, sim: Simulation, row: OwnThing, turn: Turn) -> None:
+        """The thin sword answers the first foe that attacked."""
+        near = [f for f in turn.hitters if f.hp]
+        if near and fight_of(sim.state).own.get(FENCED) == _now(sim.state):
+            lose_hp(sim, near[0], self._answer(sim.state, sim.rules.data, row), weapon_magic.name(SWORD))
+
+    def _answer(self, state: GameState, data: GameData, row: OwnThing) -> int:
+        """The HP it takes: a part of a plain hit with a weapon of this skill in hand."""
+        armed = state.model_copy(update={"conjured": SWORD, "conjured_by": "conjure_weapon"})
+        return skill_growth.part(foe_hp.hit(armed, data), row.params["sword"])
+
+
+@contextmanager
+def second_weapon(sim: Simulation, skill: Skill, shape: str, foe: Foe | None) -> Iterator[list[str]]:
+    """The second weapon of one move is made, and what is done in here is done with it (D-319). Gives the
+    words for what it does hit or miss."""
+    rule, first = RULES[RIGHT], fight_of(sim.state).own_words.get(PICKED)
+    assert isinstance(rule, RightWeapon)
+    weapon_magic.make(sim, skill, shape, first)
+    note(sim, PICKED, shape)
+    yield rule._leaves(sim, shape, foe)
+    if sim.state.fight is not None:
+        note(sim, PICKED, first)
+        note(sim, WITH, shape)
 
 
 # Skills with a rule of their own ----------------------------------------------------------------------------

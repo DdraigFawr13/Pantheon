@@ -13,7 +13,7 @@ pairs:
     change: formula
     rule: two_spells
     minutes: 60
-    text: "You can cast two different spells together. You pay for both and roll once, and both do their work."
+    text: "You can cast two different spells together. You pay for both and roll once, and both do their work. With Conjure Weapon, that can be two different weapons at once."
     limit: "Once in each fight, and once an hour outside fights."
 # Pairs, as "moment change". `taken`: the game uses the name already. The other two are from the fights played
 # (docs/playtests/unique-talents-build-2026-12-27.md): `once` works once a fight, as it brought over 10 more wins

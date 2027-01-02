@@ -205,7 +205,8 @@ def _growth(state: GameState, data: GameData) -> list[str]:
         "What you did with the skill decides up to two of them.",
         f"It grows after {first} successful uses and again after {second}. From [[tier|Tier]] "
         f"{table.last_from_tier} on, it grows a last time after {third}.",
-        f"A Triumph or a Success counts. Outside fights, at most {table.a_day} uses of one skill count each "
+        "A Triumph or a Success counts, and so does a use outside fights that takes no roll and costs "
+        f"something. Outside fights, at most {table.a_day} uses of one skill count each "
         "day.",
         "One way is called Stronger: the numbers on the skill's card go up one step. If the skill is only "
         f"for use outside fights, you get {adds(INSIGHT_CAST)} instead.",

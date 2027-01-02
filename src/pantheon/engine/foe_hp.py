@@ -44,7 +44,7 @@ def weapon(state: GameState, data: GameData, edged: bool = False) -> int:
     held = data.item_of(state.equipped.get("weapon", ""))
     edge = weapon_magic.edge(state, data) if edged else 0
     if state.conjured:
-        return weapon_magic.damage(state, data) + edge
+        return weapon_magic.damage(state, data) + edge + (weapon_magic.second(state, data) if edged else 0)
     return gear.number(state, data, held) + edge if held is not None else 0
 
 

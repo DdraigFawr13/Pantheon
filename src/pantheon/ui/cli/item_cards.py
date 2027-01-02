@@ -73,6 +73,8 @@ def _beside(state: GameState, data: GameData, item: Item) -> list[str]:
 
         held = weapon_magic.describe(state, data)
         return [f"In hand now: {held}. If you equip this, that weapon is gone, and its edge with it."]
+    if item.kind == "weapon" and state.other_hand and in_use != item.id:
+        return ["If you equip this, the shield you conjured is gone."]
     if item.kind not in ("weapon", "armour") or in_use == item.id:
         return []
     worn = data.item_of(in_use or "")

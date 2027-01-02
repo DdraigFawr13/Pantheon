@@ -151,9 +151,11 @@ def test_eng01_the_last_weapon_can_not_be_chosen_again_and_one_must_be(force: An
     shot = {"move": "attack", "target": "f1", "stat": "vigor", "skill": "conjure_weapon"}
     assert "needs a choice" in no(sim, "fight_move", **shot)
     move(sim, **{**shot, "choice": "axe"})
-    assert "one of ['hammer', 'spear']" in no(sim, "fight_move", **shot, choice="axe")
+    assert "one of ['hammer', 'spear', 'sword', 'shield']" in no(sim, "fight_move", **shot, choice="axe")
     use(sim, "every_weapon", "attack")
-    assert "one of ['hammer', 'spear']" in no(sim, "fight_move", **shot, choice="axe")  # It changes nothing.
+    assert "one of ['hammer', 'spear', 'sword', 'shield']" in no(
+        sim, "fight_move", **shot, choice="axe"
+    )  # It changes nothing.
 
 
 def shown(intent: str, shape: str, row: str) -> str:
