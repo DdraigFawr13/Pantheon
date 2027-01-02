@@ -612,6 +612,22 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 /* Two things can wait at once: a free point and a skill offer. */
 .along { display: grid; justify-content: stretch; } .along .go { justify-self: start; }
 .waits { flex-wrap: wrap; } .waits .wline { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 10px; }
+/* MF22.S6 (D-313): while the next turn is written the story page is grayed out under a card whose words change.
+   In a fight the result stands clear, and the card waits below it. Touches go through to the page. */
+#tab-story > * { transition: opacity .35s ease, filter .35s ease; }
+#tab-story.building > :not(#building, #note, .waiting), #tab-story.building > .story:not(.waiting) { opacity: .3; filter: grayscale(1); }
+#tab-story.building.result > :is(#blows, #fight, #sent) { opacity: 1; filter: none; }
+.building-card { position: fixed; z-index: 4; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 40px)); border: 1px solid var(--brass); border-radius: 12px; background: linear-gradient(var(--brass-soft), var(--brass-soft)), var(--page); box-shadow: 0 10px 40px rgb(0 0 0 / .3), 0 0 28px var(--glow); padding: 18px 18px 12px; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.building-card .btitle { font: 700 .82rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+.building-card .btitle::before, .building-card .btitle::after { content: " ◆ "; animation: pulse 1.6s ease-in-out infinite; }
+.building-card .bsays { font: italic 1.15rem/1.4 var(--prose); min-height: 2.8em; display: grid; align-items: center; overflow-wrap: anywhere; }
+.building-card .bsays.fresh { animation: phrase .5s ease-out; }
+.building-card .bwait { font: .88rem/1.4 var(--prose); color: var(--muted); }
+.building-card button { min-height: 44px; padding: 0 14px; font: 600 .92rem var(--prose); color: var(--brass); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.result > .building-card { position: sticky; left: auto; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: none; width: 100%; padding: 10px 14px 4px; gap: 2px; }
+.result > .building-card .bsays { min-height: 0; font-size: 1.02rem; }
+@keyframes phrase { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #tab-story > * { transition: none; } .building-card .btitle::before, .building-card .btitle::after, .building-card .bsays.fresh { animation: none; } }
 /* The quick start. */
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ways button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: 600 1rem var(--prose); cursor: pointer; }
@@ -813,6 +829,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
   </div>
   <section class="ledgerbox" id="ledgerbox" hidden><h2>The Ledger, this turn</h2><ul class="ledger" id="ledger"></ul></section>
   <section id="tasksline" hidden aria-label="Your tasks"></section>
+  <aside class="building-card" id="building" hidden aria-label="The next turn is being written"></aside>
   </div>
 </main>
 <dialog id="ledgerpage" aria-labelledby="lpTitle"></dialog>
@@ -2498,6 +2515,85 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     const box = $("sent"); box.replaceChildren(); box.hidden = !on;
 
     if (on) box.append(el("div", "slabel", "Sent ✓"), el("div", "swhat", sentLabel), el("div", "swait", waitSays()));
+    showBuilding();
+  }
+
+  // MF22.S6 (D-313): what stands over the grayed story page while the next turn is written. The words follow what
+  // the player did or where the last scene left off, and never say what comes of it. No phrase comes twice in a
+  // wait until all were shown. Only what the story answers gets the card, not a pick or a setting.
+  const BUILD_SAYS = {
+    any: ["Turning the page…", "Sharpening the quill…", "Asking the Ledger what it saw…", "Finding the right words…", "The narrator is clearing their throat…", "Drawing a little more of the map…", "Lighting the next few torches…", "Giving everyone their lines…", "Checking what the locals are up to…", "Putting the furniture back where you left it…", "Reminding the weather what it was doing…", "Trying the sentence out loud…", "Feeding the mule…", "Counting the chapters again…", "Blotting the ink…", "Crossing out the boring bit…", "Letting the consequences catch up…", "Looking up how that is spelled…", "Moving the world along one turn…", "The gods are pretending not to watch…", "Checking the small print on fate…", "Waking up the innkeeper…", "Asking the dice to behave…", "Pouring the narrator another cup of tea…", "Dusting off a side street…", "Making sure the doors still open…", "Trying a better adjective…", "Trying no adjective at all…"],
+    fight: ["Working out who moves first…", "Making room to swing…", "Checking everyone’s footing…", "Measuring the distance…", "Asking your foe for their side of it…", "Keeping track of every elbow…", "Slowing it down so you can see it…", "Counting heartbeats…", "Checking which end is the sharp one…", "Reminding your foe it is a turn-based fight…"],
+    told: ["The numbers are in. Now the story…", "Telling it blow by blow…", "Putting the numbers into words…", "Describing that properly…", "Getting the sound of it right…"],
+    dice: ["The dice are in the air…", "Shaking the dice…", "Rolling where everyone can see it…", "No take-backs now…", "Blowing on the dice for luck…"],
+    talk: ["Giving them a moment to answer…", "Working out what they make of that…", "Choosing their words as carefully as you chose yours…", "Listening for the tone of voice…", "Watching their face…"],
+    travel: ["Putting one foot in front of the other…", "Drawing the road ahead…", "Checking the map, then the sky…", "Walking a while…", "Lacing up your boots…"],
+    rest: ["Letting the fire burn down a little…", "Shaking out the blankets…", "Keeping the noise down…", "Letting the hours go by…", "Putting the kettle on…"],
+    look: ["Holding the lamp a little closer…", "Checking the corners…", "Turning it over in the light…", "Moving the dust aside…", "Taking a second look…"],
+    quiet: ["Shh…", "Writing this part on tiptoe…", "Counting the creaky floorboards…", "Holding its breath…", "Dimming the lamps…"],
+    craft: ["Laying out the tools…", "Measuring twice…", "Warming up the workbench…", "Looking for the good hammer…", "Sweeping up the shavings…"],
+    magic: ["Letting the Mana settle…", "Smoothing the air back down…", "Tracing the shape of the spell…", "Waiting for the tingling to stop…", "Reading the sparks…"],
+    week: ["Crossing days off the calendar…", "Letting a week go by…", "Seeing what the town got up to…", "Airing out the room…", "Letting the bread rise…"],
+    trial: ["The Ledger has put down its pen to watch…", "Clearing a space for the Trial…", "The Ledger is reading very closely…", "Somewhere, a page is being ruled…"],
+    opening: ["Starting a fresh page…", "Writing your name at the top…", "Mixing new ink…", "Setting the first scene…", "Finding you a good place to begin…"],
+  };
+  const BUILD_WORDS = [
+    ["rest", /\b(rest|sleep|camp|nap|lie down)\b/i], ["quiet", /\b(sneak|hide|creep|quietly|silently|slip past|tiptoe)\b/i],
+    ["talk", /\b(ask|tell|talk|say|speak|answer|greet|persuade|convince|thank|explain|promise)\b/i], ["craft", /\b(craft|forge|repair|mend|brew|build|cook|sew|carve)\b/i],
+    ["magic", /\b(cast|spell|weave|mana|conjure|summon)\b/i], ["look", /\b(look|search|examine|inspect|study|read|check|listen|investigate)\b/i],
+    ["travel", /\b(go|walk|head|travel|follow|climb|leave|return|enter|ride|run)\b/i],
+  ];
+  const STORY_SENT = /^Pantheon (move:|go$|week:|trial\b|choose: offer story:yes$)/, PHRASE_MS = 5000;
+  let buildAt = 0, buildAway = false, buildTimer = null, buildTold = [], buildKind = "";
+  function building() {
+    const s = screen;
+    if (!s || !s.created || cloud || away !== null || s.check_move) return false; // The Cloud page asks the player for a step of their own.
+    if (sentMsg !== null && (STORY_SENT.test(sentMsg) || (s.rolled && /(; |Pantheon )choose/.test(sentMsg)))) return true;
+    return !!s.in_progress && !s.preview && !!busy();
+  }
+  // Which words fit: what the page knows first, then the player's own words.
+  function buildWords() {
+    const s = screen, sent = sentMsg || "";
+    if (s.blows) return "told";
+    if (s.rolled && /choose/.test(sent)) return "opening";
+    if (sent === "Pantheon go") return "dice";
+    if (s.trial_now || /^Pantheon trial/.test(sent)) return "trial";
+    if (/^Pantheon week:/.test(sent)) return "week";
+    if (s.fight) return "fight";
+    const own = /^Pantheon move:/.test(sent) ? BUILD_WORDS.find(([, words]) => words.test(sentLabel)) : null;
+    return own ? own[0] : "any";
+  }
+  function nextPhrase() {
+    const kind = buildWords(), fresh = (list) => list.filter((p) => !buildTold.includes(p));
+    let fit = fresh(BUILD_SAYS[kind]), rest = fresh(BUILD_SAYS.any);
+    if (!fit.length && !rest.length) { buildTold = buildTold.slice(-1); fit = fresh(BUILD_SAYS[kind]); rest = fresh(BUILD_SAYS.any); }
+    // The first words fit the moment; after that, about half do.
+    const from = fit.length && (kind !== buildKind || !rest.length || Math.random() < 0.5) ? fit : rest;
+    const says = from[Math.floor(Math.random() * from.length)];
+    buildKind = kind; buildTold.push(says);
+    const line = $("building").querySelector(".bsays");
+    line.textContent = says; line.classList.remove("fresh"); void line.offsetWidth; line.classList.add("fresh");
+  }
+  function showBuilding() {
+    const box = $("building"), page = $("tab-story"), wait = building();
+    if (!wait) { buildAt = 0; buildAway = false; buildTold = []; buildKind = ""; }
+    else if (!buildAt) buildAt = sentMsg !== null && sentSince ? sentSince : Date.now();
+    const on = wait && !buildAway && Date.now() - buildAt < SENT_MS, result = on && !!screen.blows; // Never there for good.
+    page.classList.toggle("building", on); page.classList.toggle("result", result);
+    box.hidden = !on;
+    if (!on) { clearInterval(buildTimer); buildTimer = null; box.replaceChildren(); return; }
+    if (!box.firstChild) {
+      const says = el("div", "bsays"), lift = el("button", null, "Show the page while I wait"); lift.type = "button";
+      says.setAttribute("aria-hidden", "true"); // The Sent card tells a screen reader what is going on, once.
+      lift.addEventListener("click", () => { buildAway = true; showBuilding(); });
+      box.append(el("div", "btitle", ""), says, el("div", "bwait"), lift);
+    }
+    box.querySelector(".btitle").textContent = screen.rolled && /choose/.test(sentMsg || "") ? "Building your opening" : "Building the next turn";
+    const long = Date.now() - buildAt >= LONG_MS;
+    box.querySelector(".bwait").textContent = long ? "Still being written. Some scenes take longer than a minute." : "";
+    box.querySelector(".bwait").hidden = !long;
+    if (buildKind !== buildWords()) nextPhrase();
+    if (!buildTimer) buildTimer = setInterval(() => { showBuilding(); if (buildTimer && !document.hidden) nextPhrase(); }, PHRASE_MS);
   }
 
   async function send(message, button, label, exact) {
