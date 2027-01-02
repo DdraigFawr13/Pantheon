@@ -533,7 +533,20 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S13 a day of rest or time away shows who came by, what is owed or waiting and why the character goes on, or says why it was quiet (owner, 2027-01-02, `Stair`, turn 75: "did nobody come talk to us after we were gone for the day?"). **Built 2027-01-02** (D-321, `docs/playtests/eval-2027-01-02-d.md`).
 - S14 allies who are no companion take turns of their own in a fight, at the start or joining later, and the narrator can't leave one out (owner, 2027-01-02, `Stair`, turn 81). Help outside the rolls heals twice a fight at most. **Built 2027-01-02** (D-322).
 
+- S16 the plan for every skill's growth to stay true to what the skill is for, evolutions too (owner, 2027-01-02: "that should be true for all skill evolutions just to be clear"). **Planned 2027-01-02, docs only** (D-325, `docs/specs/true-growth.md`); it waits for the owner's answers on round `questions-true-growth-1`.
+
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
+
+## MF23: Growth true to each skill (Proposed)
+
+Not approved: it waits for round `questions-true-growth-1` (D-325, `docs/specs/true-growth.md`). Each slice is a fresh session.
+
+- S1 a skill grows only in its own ways, a growth whose ways aren't written waits, and nobody forgets one; the ways of Feeding Vine, Hearthward and Grow Food.
+- S2 the ways of Swear an Oath, Tie Together, Mana Shield and Held Edge.
+- S3 and S4 the ten skills of the other games, each game when it is played again.
+- S5 evolutions, as the owner answers.
+
+**Waits on:** the owner's answers; S1 on MF22.S11, S2 on S1.
 
 ## Next playtests
 

@@ -3151,3 +3151,10 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Assumed:** (a) The player is not asked whether somebody may join. (b) A Trial is still faced alone. (c) In the Back Way's return, whoever was up is still there.
 - **Old saves** load the same, also in the middle of a fight; `Stair`, open in one, can take Sorrel in at once.
 - **Checked:** `tests/engine/test_allies_d322.py`, `tests/test_allies_play_d322.py`; copies of `Stair` at turns 76 and 81; the page at 360 px. Not checked: a narrator run on the new prompt lines.
+
+## D-325 Every skill grows in its own ways, written when a character learns it (MF22.S16)
+
+- **Status:** Proposed (2027-01-02, round `questions-true-growth-1`). The rule itself is settled in D-317; this is how every skill gets there. It would replace "Not done, Proposed" in D-317.
+- **Proposed:** as in `docs/specs/true-growth.md`: (1) a skill grows only in five ways of its own, and the shared ways are no longer offered; (2) the five are written when a character learns the skill, and a growth that comes sooner waits; (3) one of the five is its affinity's idea, done that skill's way; (4) a way chosen before stays, and may be traded once; (5) the best two of a skill's five are measured together too; (6) evolutions for characters with affinities get a design of their own, and the class ones wait for a class character near Level 10; (7) a milestone of its own, MF23.
+- **Why:** five ways each for the 663 skills would take about 123 builds (estimate; D-317's 22 counted one way a skill), while the characters in play hold 17 that still need them. A shared way that is only filtered stays a shared way, which is what the owner turned down.
+- **Found:** Level 10 evolutions belong to classes: 63 of the 76 add a separate bonus to the class's trait, and characters with affinities get none.
