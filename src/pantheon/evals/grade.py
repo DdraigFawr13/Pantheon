@@ -201,7 +201,8 @@ def _asked(play: Played) -> dict[int, lengths.Length]:
     for turn in sorted({int(e["turn"]) for e in play.events}):
         mine = [(e["type"], e["payload"]) for e in live if e["turn"] == turn]
         after = replay(mine, state)
-        asked[turn] = lengths.of_turn(state, after, [type_ for type_, _ in mine], turn)
+        told = [t.narration for t in play.turns if t.turn < turn]
+        asked[turn] = lengths.of_turn(state, after, [type_ for type_, _ in mine], turn, told)
         state = after
     return asked
 

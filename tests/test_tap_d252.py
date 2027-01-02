@@ -478,9 +478,9 @@ def test_d252_finish_says_how_long_the_scene_is(game: Game) -> None:
     assert game("go")[0] == 0
     code, out = finish(game, f"{SCENE}\n\n<<CHECK>>", [SUGGESTED])
     assert code == 0  # A length never costs the player a second try.
-    assert f"Scene length: {len(SCENE.split())} words, short (250 to 550 words asked)." in out
+    assert f"Scene length: {len(SCENE.split())} words, short (180 to 400 words asked)." in out
 
 
 def test_d252_the_length_is_measured_against_what_was_asked() -> None:
-    for words, said in ((249, "short"), (250, "right"), (350, "right"), (351, "long")):
-        assert f"{said} (250 to 350 words asked)" in lengths.line(words, lengths.SHORT)
+    for words, said in ((179, "short"), (180, "right"), (270, "right"), (271, "long")):
+        assert f"{said} (180 to 270 words asked)" in lengths.line(words, lengths.SHORT)

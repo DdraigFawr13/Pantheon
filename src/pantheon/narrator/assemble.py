@@ -134,9 +134,12 @@ def reminder(
     cannot count its own words (D-175), and how the last `scenes` closed (D-235). They come from the save,
     since the brief itself shows fewer; without them `recent` serves."""
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
-    length = f"[Length, the closing choices included: {lengths.rule(state, turn)}]"
+    handoff = opening.handoff(state, turn)
+    asked = lengths.rule(state, turn, () if handoff else past)  # The fall is long however the morning ran.
+    length = f"[Length, the closing choices included: {asked}]"
     looks = [habits.endings_line(past), habits.question_line(past), habits.feelings_line(past)]
-    parts = [REMINDER, *looks, opening.handoff(state, turn), length]
+    looks.append(habits.score_line(past))
+    parts = [REMINDER, *looks, handoff, length]
     told = "\n".join(filter(None, parts))
     if not recent:
         return told
