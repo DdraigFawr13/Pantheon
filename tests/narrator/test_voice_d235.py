@@ -25,10 +25,14 @@ TOLD = (
     "straightforward storyteller",
     "No italic thoughts",
     "People talk to each other",
-    "Nobody tries to be clever",
+    "The teller never tries to be clever",
+    "Friends are warm with each other",  # The owner's pick of 2027-01-01 (D-309), from here to "Let a scene".
+    "Name a feeling outright only where it matters most",
+    "What somebody wants is said once",
+    "Every few scenes something small from earlier comes back",
+    "Let a scene finish",
     "The reader is never left to guess",
     "An example of the voice",
-    "End on something that leads on",
     "Invent no belongings",
     "Never state the dice",
     "Gods have big personalities",
@@ -153,5 +157,6 @@ def test_d235_the_opening_starts_on_what_the_character_feels(tmp_path: Path, cap
         brief.find(words)
         for words in ("what the character feels about this morning", "every sentence makes sense by itself")
     ]
-    assert -1 not in felt and max(felt) < brief.find("Tell the collapse")
+    assert -1 not in felt and max(felt) < brief.find("End on a small real choice about the work")
     assert "do not stop to explain" in brief
+    assert "Tell the collapse" not in brief  # The morning comes first, and the fall in a later scene (F13).

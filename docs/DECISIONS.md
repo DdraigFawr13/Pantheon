@@ -2816,6 +2816,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S2, D-309).
 - **Decision:** On the Cloud page the Journal opens the told chapters in place, the newest first, and saves them all as one file; the links to claude.ai are left out there. It is the novel of M6.S3, read from one moment of the save, and only while no turn is open.
 
+## D-281 After a loss or a settlement
+
+- **Status:** Taken from ChatGPT's branch, reworked (MF21.S5, D-309).
+- **Decision:** When a fight ends or a foe gives in, a note beside the result says what that means for the scene: who gave in is alive, a flight takes no more rolls, terms and what comes next are the player's, and a lost story fight costs something and leaves a way open (`narrator/outcomes.py`, both ways to play). Until a step of the story closes, each brief says that its last fight was lost, and that a loss alone fails no step (`stories._lost_line`).
+- **Why:** the narrator sees the last scenes only, so a loss could be out of sight when the step that hung on it was settled.
+
 ## D-285 Three more peoples, and a custom for each
 
 - **Status:** Assumed (from ChatGPT's branch, taken in by MF21.S6, D-309; the owner kept all of it on the veto list, 2027-01-01).
@@ -2839,6 +2845,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Decision:** the narrator reads a person's last three deeds. A betrayal that is not made right stays in their line with its reason after newer deeds have pushed it out. Saves, trust and the page don't change.
 - **Left out:** the rest of ChatGPT's entry (its audit script and replayed encounters), which nothing runs (2F12).
 
+## D-290 What is still undone in this place
+
+- **Status:** Taken from ChatGPT's branch, reworked (MF21.S5, D-309).
+- **Decision:** `suggest_actions` takes `scene_need`, one private sentence on what is still undone here, and `aside` when the player turned to something else. The next briefs say how many scenes in a row went elsewhere, and that the player owes the place nothing. Any other scene sets the count back (2F15), leaving the place clears both, and an aside needs no action that leads back (F21).
+
 ## D-291 Story notes stay with the save
 
 - **Status:** Assumed (from ChatGPT's branch, changed by MF21.S1b, D-309; that notes persist is the owner's word, 2027-01-01).
@@ -2847,6 +2858,11 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Changed from ChatGPT's entry:** there, notes never left the machine, and only the last three from five turns were read. The `saves` branch is public on GitHub, and a run kept there takes its notes along, as it does the player's moves. The form told the owner so and asked them to say if notes should stay off it; they approved and said nothing of it, so this stays (round `mockup-approval-story-notes-1`).
 - **Approved** (owner, 2027-01-01, same round): the list of earlier notes as drawn in `mockups/story-notes.html`. It stands under the box for a new note, the newest first, and a tap stops a note or follows it again and takes no turn. Built as MF21.S1c (D-309 "S1c as built").
 - **Notes from ChatGPT's version** (its file `<save>.story-notes.db`, table `feedback`) fit row by row: timeline, turn, text, in `rowid` order. MF21.S7 brings them over.
+
+## D-292 The first morning
+
+- **Status:** Taken from ChatGPT's branch, reworked (owner, form `audit-veto-2027-01-01-2`: "Yeah I wanted a softer introduction and I thought a morning at the mill was good to establish the character").
+- **Decision:** A new game opens on an ordinary morning's work at the mill with one person the character likes, told the way picked in D-235: the feeling first, plain and blunt (2F10). Nothing breaks on the first page. It is short, 180 to 280 words. Games already begun keep their opening.
 
 ## D-293 On the affinity rules the rival has two affinities
 
@@ -2878,6 +2894,15 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Status:** Assumed (ChatGPT's entry, built in MF21.S4; the plan is approved in D-309).
 - **Decision:** in a fight that began with the rival Trusted, the player can also order both duties at once, each at half strength (`combine`). It costs no move and no mana.
 - **Why:** trust opens a choice, not a plain boost: in the measured fights it is weaker than the best single duty, so it is for the turn that needs both.
+
+## D-298 The fall waits for the character
+
+- **Status:** Taken from ChatGPT's branch, reworked (MF21.S5, D-309).
+- **Decision:** The Sunken Stair gives way only when the matter in hand is settled and the character is on the mill floor. Until `suggest_actions` says `fall: told`, every brief carries the cue, whatever turn it is (F13), and the narrator must say `waits` or `told`. From turn 6 somebody of the crew needs them back; whether they go is the player's choice.
+
+## D-299 The end of a fight leads on
+
+- **Status:** Taken from ChatGPT's branch as part of D-281's notes: after a win the scene shows what can be done now that could not before, with no rest or journey by itself.
 
 ## D-301 Remember how a promise ended
 
@@ -2961,6 +2986,12 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S6b, assumed:** (a) Fenwise's +10 on stealth in the wild is gone with the breath, as the owner was told; it can come back if asked for. (b) The extra pick is three skills from any affinity the Human has, on the same page as the other picks, so one message still opens the story (D-252). None of its three is in the other picks or their rerolls, and it has no reroll of its own; rerolling the character deals three others. With a class it is a class skill and comes after the class's own pick. (c) A Human already made gets it at the next full rest and may turn it down. (d) Lamp-eyes does nothing about `blinded`, which only ever falls on foes. (e) No mock-up, as in S6: the new lines are text in forms the page has.
 - **S6b, old saves:** all 24 timelines on the `saves` branch and a copy of the live game (turn 39) load as before, also from their events alone.
 - **S6b, the narrator scenes:** the 44 scenes with a Human take one more starting pick, and the scene `paths` has another seed, so that its paths still open in the order it tests.
+- **S5 as built** (2027-01-02, `RULES_VERSION` 2026.12.250; tests in `tests/test_pace_d309.py`, `tests/narrator/test_habits_mvs2.py` and `tests/test_story_says_where_d263.py`): D-281, D-290, D-292, D-298 and D-299, and the faults: F12 (ChatGPT's Hybrid prompt had dropped D-235's rules: `main`'s prompt stays and is built on), F13 (the fall's cue was told on one turn only), F14 (no roll for many scenes, and a level nobody told: the brief says so after 4 scenes without a roll, and names a level, skill or feat that no scene has told), F21, F25 (after 3 scenes with the clock still, the brief asks for the time they took, since what works once an hour comes back only then), 2F10 and 2F15. What a run of scenes is missing is kept in `engine/pace.py`.
+- **S5, the owner's order** (2027-01-01, in the project chat, to the post on the 39 turns told side by side, https://claude.ai/artifact/6c8yHG8VpqzRgmBFe4fjfX): "I'd say implement your suggestions and then re do that whole process to see how they compare independently again". All seven are built, and **they change D-235's voice in four places**: (1) a scene may finish, and at most every second one closes on a question; (2) feelings are mostly shown, and the brief lists those that the last five scenes named; (3) what a person wants is said once; (4) friends may joke and be warm, also in a tense moment; the teller still never tries to be clever; (5) something small from earlier comes back every few scenes (`small`, shown in every fourth); (6) a level, skill, feat or find is always told with what it is good for, and a move against somebody who can fight back is never "(no roll)"; (7) where things are is kept until the character leaves (`place`, at most eight facts).
+- **S5, why facts were told wrong:** six facts in five of those turns. Four were missing from the brief, which shows the last two scenes: they stood 4 or 5 scenes back (who shaved a board, where a stair was). Two were in it and told wrong all the same. So (7) helps with the four; the other two rest on the prompt's rule that what was said stays said.
+- **S5, assumed:** the limits (4 scenes without a roll, 3 without time, turn 6 for a long morning, 5 scenes of feelings, 8 facts, 6 small things); which words count as a named feeling (`narrator/habits.py`); the notes are the narrator's own word and never shown to the player; a turn in the engine's own words counts as no scene; the list of tools puts `resolve_hook` after `cast`, so that what most turns need still fits on a narrator's first screen (D-252).
+- **S5 left out:** the Hybrid voice itself (D-272, D-277), since the seven suggestions take what the comparison liked in it; its shorter scenes (D-267: 160 to 240 words, 265 to 375 at big moments), so `lengths.py` still asks for 250 to 350 and 400 to 550; the narrator card pilot (D-282); the line on the hour.
+- **S5, old saves:** all 11 saves on the `saves` branch load the same as on `main`, also from their events alone.
 - **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).
 
 ## D-310 The full test run is about 12 % shorter

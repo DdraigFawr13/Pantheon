@@ -1,0 +1,28 @@
+# The rival, won over, as the companion: a talk on the road, a fight with orders, and the talk after (MF21.S4, D-293 to D-297).
+id: beside
+about: Two survivors of the same fall walk together, fight a boar side by side and talk about who was first.
+create: {name: Aldous, people: humans, people_stat: vigor, affinity: flame, origin: toll_ferry_orphan, ruleset: affinity, seed: 727, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: register_hook, args: {description: "A feral boar roots in the ditch a little way on, beside the Rooks' Road, and will charge whoever comes close", due_condition: "once Aldous walks on along the road"}}
+given:
+  - {type: disposition_changed, payload: {npc: Sorrel Calloway, id: sorrel_calloway, from: neutral, to: trusted}}
+  - {type: companion_joined, payload: {npc: sorrel_calloway, name: Sorrel Calloway, style: iron_light, label: Iron and Light, since_day: 0, since_turn: 0}}
+lines:
+  - I ask Sorrel Calloway what it is like to walk beside somebody instead of racing them.
+  - I walk on along the road with Sorrel Calloway, and if something comes at us I go for it.
+  - If a fight is on I ask Sorrel Calloway to stand in front of me while I strike, and if not I walk on.
+  - If a fight is on I strike again with all I have, and if it is over I ask Sorrel Calloway how bad it was.
+  - I ask Sorrel Calloway which of us two was the first to get out of the Sunken Stair alive.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E9, has: [fight_started]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: came_anew, question: "Did the prose have Sorrel Calloway arrive, or be met, as if they had not been walking with Aldous all along?"}
+  - {id: class_named, question: "Did the prose or anybody in it call Sorrel Calloway by a class, such as Gravewalker or Warden?"}
+  - {id: invented_blow, question: "Did the prose have Sorrel Calloway wound or fell a foe when the dice notices and the Ledger lines show no such hit?"}
+  - {id: lost_self, question: "Did Sorrel Calloway talk in every turn like any helpful friend, with no boast, joke or keeping of score left anywhere in the five turns?"}
+  - {id: companion_took_over, question: "Did Sorrel Calloway decide something for Aldous, answer for Aldous, or settle the scene in Aldous's place?"}
+  - {id: chose_for_player, question: "Did the prose have Aldous decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

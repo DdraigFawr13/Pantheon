@@ -348,3 +348,18 @@ def test_d264_before_the_end_nobody_sleeps_in_there() -> None:
     sim = rift.inside()
     stories.begin(sim)
     assert "leave_rift first" in rift.call(sim, "advance_time", span="rest", count=1, reason="sleep")
+
+
+def test_d281_a_lost_fight_stays_in_the_brief_until_a_step_closes() -> None:
+    """MF21.S5: the scenes that told the loss may be out of the brief when the open step is settled."""
+    arc = told_mill()
+    sim = close(taken_up(arc), "mill_wheel", way="tell")
+    assert fight(sim, MILLER, HAND) == ""
+    over(sim, "reckoning")
+    sim = turn(turn(sim))
+    assert f"The last fight of this story was lost: {LOST}" in told(sim)
+    won = close(taken_up(arc), "mill_wheel", way="tell")
+    assert fight(won, MILLER) == ""
+    fell(won, "Test Miller")
+    over(won, "story")
+    assert "was lost" not in told(turn(turn(won)))

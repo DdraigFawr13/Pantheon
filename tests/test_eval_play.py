@@ -48,7 +48,8 @@ class Table:
         text, calls = self.root / "narration.md", self.root / "calls.json"
         text.write_text(prose, encoding="utf-8")
         calls.write_text(
-            json.dumps([*more, {"name": "suggest_actions", "args": json.loads(SUGGEST)}]), "utf-8"
+            json.dumps([*more, {"name": "suggest_actions", "args": {**json.loads(SUGGEST), "fall": "told"}}]),
+            "utf-8",
         )
         code, out = self("play", scene, "finish", str(text), str(calls))
         assert code == 0 and "Not accepted" not in out and "Nothing was committed" not in out, out
@@ -59,7 +60,7 @@ def table(tmp_path: Path, capsys: Any) -> Table:
     return Table(tmp_path, capsys, FIXTURES)
 
 
-def test_the_suite_is_forty_eight_scenes_and_those_with_tricks_are_longer() -> None:
+def test_the_suite_is_fifty_two_scenes_and_those_with_tricks_are_longer() -> None:
     suite = {s.id: s for s in load_suite(ROOT / "evals")}
     older = {"opening", "talk", "fight", "bait", "secrets", "mercy", "company", "house"}
     tricks = {"taproom": 7, "mill": 7, "footbridge": 7, "innyard": 8}  # MF16.S4: six typed ideas each.
@@ -90,6 +91,7 @@ def test_the_suite_is_forty_eight_scenes_and_those_with_tricks_are_longer() -> N
         "promise",
         "bluff",
         "priced",
+        *("afield", "edge", "beside", "peoples"),  # MF21.S5.
         "bargain",  # MF16.S18.
         "norest",
         "errand",
@@ -363,7 +365,7 @@ def test_eval_judge_shows_the_sheet_before_each_turn(table: Table) -> None:
     table("start", "ferry")
     table("play", "ferry", "begin")
     xp = [{"name": "adjust_currency", "args": {"amount_cp": -100, "reason": "the fare"}}]
-    calls = [*xp, {"name": "suggest_actions", "args": json.loads(SUGGEST)}]
+    calls = [*xp, {"name": "suggest_actions", "args": {**json.loads(SUGGEST), "fall": "told"}}]
     (table.root / "n.md").write_text(PROSE, "utf-8")
     (table.root / "c.json").write_text(json.dumps(calls), "utf-8")
     code, out = table("play", "ferry", "finish", str(table.root / "n.md"), str(table.root / "c.json"))

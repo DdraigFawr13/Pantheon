@@ -141,7 +141,8 @@ def test_d242_a_quick_start_goes_straight_to_the_opening_and_says_who_you_are(
     assert rows["Best at"].startswith(f"Presence {state.stats['presence']}, ")
     assert rows["Debt"] in quick.DEBTS and rows["Work"].lower() == state.profession
     assert game("begin", "I look around.")[0] == 0 and game.narrate("Snow lay on the sill.")[0] == 0
-    assert game("tool", "suggest_actions", SUGGEST)[0] == 0 and game("commit")[0] == 0
+    told = json.dumps({**json.loads(SUGGEST), "fall": "told"})
+    assert game("tool", "suggest_actions", told)[0] == 0 and game("commit")[0] == 0
     assert _screen(game, tmp_path)["who_you_are"] is None  # It goes with the first move.
 
 

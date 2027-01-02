@@ -1,11 +1,12 @@
 # Handoff
 
-Updated: 2027-01-01. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
+Updated: 2027-01-02. A fresh session must be able to continue from this file alone. Keep it to 60 lines; move finished entries to `docs/archive/handoff-YYYY-MM.md`.
 
 ## Phase
 M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" and "Open questions" name. In progress: **MF11** (written stories), **MF17** (faster turns, to be timed in play), **MF19** (ChatGPT's ideas), **MF20** (fixes from the growth playtest) and **MF21** (ChatGPT's work, brought in). `docs/roadmap.md` has every slice, `docs/DECISIONS.md` every decision.
 
 ## Just done
+- 2027-01-02 **MF21.S5: the narrator and the opening** (D-281, D-290, D-292, D-298, D-299, D-309 "S5 as built", rules 2026.12.250, merged with its PR): a new game opens on a morning at the mill, and the fall waits for the character. The narrator is told when dice, time or a new level have been missing, keeps where things are, lets scenes finish and lets friends be warm. Old saves load the same. **Table and play threads update to `main`, restart, reread the play skill and run `session prompt` and `session tools` again.** The Table page's file is the same. **Next: S7.**
 - 2027-01-01 **MF21.S6b: each people's trait counts in the rules** (D-309 "S6b as built", rules 2026.12.249, merged with its PR; measured in `docs/playtests/people-traits-2027-01-01.md`): Humans pick one more starting skill, the other seven get +2 on the rolls their trait is for. None counts in a fight or a Trial. A Human already made gets the extra pick at the next full rest. Old saves load the same. **Table and play threads update to `main`, restart, run `session prompt` and `session tools` again and republish the page.** **Next: S5.**
 - 2027-01-01 **MF21.S4: the rival may come along** (D-288, D-293, D-296, D-297, D-309 "S4 as built", rules 2026.12.248, merged with its PR; measured in `docs/playtests/rival-companion-2027-01-01.md`): on the affinity rules the rival has two affinities, can be won over as a companion, has orders for each affinity (and both at once when Trusted) and a story of their own. An open betrayal keeps its reason. Old saves load the same. **Table and play threads update to `main`, restart, reread the play skill and run `session tools` again;** the page's file didn't change. **Next: S5.**
 - 2027-01-01 **MF21.S6: three more peoples, customs, origins and pair names** (D-285 to D-287, D-309 "S6 as built", rules 2026.12.247, merged with its PR): Galecrest, Duskkin and Kilnborn; a custom and a trainable skill for each of the eight peoples; three origins with a memory in place of a complication; the pair names as the owner answered. The three pictures stay out. Old saves load the same. **Table and play threads update to `main`, restart, run `session prompt` and `session tools` again and republish the page.** **Next: S6b.**
@@ -17,7 +18,7 @@ M0 to M6 and the feature milestones up to MF16 are built, but for what "Next" an
 
 ## Next
 
-0. **First: MF21** (D-309, `docs/roadmap.md`): S5, the narrator and the opening. Then S7, the live game moves over (S4, S6 and S6b are built). Don't merge `codex/chatgpt-table` whole.
+0. **First: MF21** (D-309, `docs/roadmap.md`): S7, the live game moves over (S1 to S6b are built). Don't merge `codex/chatgpt-table` whole.
 0. **Faster turns** (D-252, milestone MF17, `docs/specs/faster-turns.md`): **all four slices are built, and S5 (fewer refused saves).** The table thread updates to `main`, rereads the play skill and republishes the page once more. **Next: time the live page after the owner has played on it;** then the owner decides on an app, and MF17 gets its close-out round.
 0. **Closed, with an audit at the phase's end:** MF7 to MF10, MF12 to MF16 and MF18 (rounds `milestone-close-*`; their old lines are in the archive). MF5.S3 to S6 wait until the owner has played. **Next: MF17's timing, MF11, MF19, MF20, MV.S4 and the playtests left** (`docs/roadmap.md`).
 0. **MF3 a fated start** (D-206, D-207): S1 and S2 are built, all 19 Legendary Talents are on. The owner starts Garin and Ddraig (runs `newtest`, `MainB`) again from scratch and plays. Left: the milestone's close-out round; growth for Legendaries waits for the Talents' growth round.

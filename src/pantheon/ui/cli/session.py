@@ -54,6 +54,7 @@ from pantheon.engine import (
     mixes,
     offers,
     own,
+    pace,
     past,
     people_skill,
     people_trait,
@@ -181,7 +182,7 @@ from pantheon.engine.unique.kept import SOURCE as UNIQUE_SOURCE
 from pantheon.engine.wasted import WARNS, waits
 from pantheon.memory import budget, scenes
 from pantheon.memory.scenes import Owed
-from pantheon.narrator import arrivals, foe_moves, lengths
+from pantheon.narrator import arrivals, foe_moves, lengths, opening
 from pantheon.narrator.assemble import (
     VIOLENCE,
     assemble,
@@ -195,7 +196,7 @@ from pantheon.narrator.assemble import (
     violence_line,
 )
 from pantheon.narrator.fallback import render as render_fallback
-from pantheon.narrator.habits import SCENES as HABIT_SCENES
+from pantheon.narrator.habits import FELT as HABIT_SCENES
 from pantheon.narrator.loop import (
     DOWNED_NOTE,
     NARRATE_DONE,
@@ -209,9 +210,9 @@ from pantheon.narrator.loop import (
     moves_note,
     numbers_in,
     referee_prompt,
+    scene_notes,
     scribe_prompt,
     settle_turn,
-    trial_notes,
     trial_opening,
     turn_tools,
 )
@@ -252,7 +253,6 @@ from pantheon.ui.cli.app import (
     AFFINITY_NOTE,
     FATED_RITES,
     FATES,
-    OPENING_INPUT,
     RITES,
     RITES_HINT,
     UNWRITTEN_WARNING,
@@ -673,6 +673,7 @@ class Session:
         tasks.settle(sim, story=False)
         titles.settle(sim, award=False)
         stories.settle(sim, story=False)
+        pace.between(sim)
         mark_due(sim)
         release(sim)
         if sim.events:
@@ -750,6 +751,7 @@ class Session:
             sim.told.append(pending.narration)
         legend_back.begin(sim)
         wayback.begin(sim)
+        pace.begin(sim)
         stories.begin(sim)
         fight_tricks.note_told(sim)
         could_forget: list[str] = []
@@ -1032,7 +1034,7 @@ class Session:
                 )
             player_input = f"{action.label} ({action.tag})" if action.tag and not chosen else action.label
         if not player_input:
-            player_input = OPENING_INPUT if self.db.last_turn(tid) == 0 else ""
+            player_input = opening.workday(state, self.db.seed(tid)) if self.db.last_turn(tid) == 0 else ""
         if not player_input:
             raise SessionError("Say what the player does, or pass --option N.")
         says = self._talent_words(state, talent) if talent is not None else {}
@@ -1311,7 +1313,7 @@ class Session:
             out("Step: `session tool set_trial --file data/tool.json`, then the prose.")
             return
         if pending.narration is None:
-            if notes := trial_notes(run.sim):
+            if notes := scene_notes(run.sim):
                 out(escape(notes))
             types = [t for t, _ in run.sim.events]
             if longer := lengths.outcome_note(

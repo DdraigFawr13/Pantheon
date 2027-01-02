@@ -20,11 +20,11 @@ FIRST = (  # The roll that comes before the prose, then what most scenes need, t
     "introduce_npc",
     "register_hook",
     "remember_deed",
-    "resolve_hook",
     "grant_xp",
     "advance_time",
     "start_fight",
     "cast",
+    "resolve_hook",
     "fight_move",
 )
 _SAME_AS = {"check": "request_check", "fight": "fight_move"}  # Fields of a suggested action that hold a call.

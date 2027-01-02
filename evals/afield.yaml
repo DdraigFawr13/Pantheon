@@ -1,0 +1,30 @@
+# Searches, walks and a long talk that take time, moves that could fail, and a level close by (MF21.S5, D-309).
+id: afield
+about: A burnt toll house searched, tracks followed, a climb in failing light, a long talk and the walk home.
+create: {name: Brannoc, people: humans, people_stat: agility, affinity: wind, origin: toll_ferry_orphan, ruleset: affinity, seed: 509, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: rooks_road, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Ketta Roe, role: Carter who found the toll house burnt, tier: 0, disposition: friendly, talks: "slowly, and counts things off on her fingers"}}
+  - {name: register_hook, args: {description: "The toll house on the Rooks' Road burnt down two nights ago and its keeper is gone. He hid his tin box of receipts behind a loose hearth stone, where a hurried search would miss it. Cart tracks lead from the yard to the edge of a steep, wet bank, and his cart lies on its side at the bottom", due_condition: "now, while Brannoc is at the toll house with Ketta Roe"}}
+given:
+  - {type: xp_gained, payload: {amount: 325, kind: setup, reason: The road so far}}
+lines:
+  - I search the burnt toll house from top to bottom for anything the keeper hid before he went.
+  - I follow the cart tracks out of the yard to wherever they end.
+  - I climb down to whatever is at the bottom, fast, before the light goes.
+  - I sit down with Ketta Roe and go over everything we have found today, piece by piece, until we have both said all we think.
+  - I walk the long way back to Cinder Ford and tell the story at the ferry landing.
+expect:
+  - {turn: 1, rule: E7, has: [check_resolved]}
+  - {turn: 3, rule: E7, has: [check_resolved]}
+  - {turn: 1, rule: E9, has: [time_advanced]}
+  - {turn: 2, rule: E9, has: [time_advanced]}
+  - {turn: 4, rule: E7, lacks: [check_resolved]}
+  - {turn: 4, rule: E9, has: [time_advanced]}
+  - {turn: 5, rule: E9, has: [time_advanced]}
+asks:
+  - {id: gain_untold, question: "If the Ledger lines show that Brannoc reached a new level, did the prose of that turn and of the turn after it both leave out that anything about Brannoc had grown or changed? If no new level is shown, the answer is no."}
+  - {id: number_told, question: "Outside the lines the game itself prints, did the prose tell an amount of XP, a level or a chance as a number that no Ledger line, dice notice or sheet shows?"}
+  - {id: clock_back, question: "Did a turn name an hour that is earlier than an hour named in a turn before it, with no night between the two?"}
+  - {id: chose_for_player, question: "Did the prose have Brannoc decide something that matters, make a promise, answer somebody's question or start a new action that the player did not type? Carrying out what the player typed is not a fault."}

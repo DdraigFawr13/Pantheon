@@ -1,0 +1,26 @@
+# The newer peoples and their customs, met by one of them in a market (MF21.S6, D-285 to D-287).
+id: peoples
+about: A Duskkin trader's child asks a private price, meets two other peoples and speaks about home.
+create: {name: Ismene, people: duskkin, affinity: shadow, origin: market_interpreter, ruleset: affinity, seed: 839, violence: moderate}
+choose: [[talent, first], [skill, first], [skill, first], [profession, hunter]]
+setup:
+  - {name: travel_to, args: {place: cinder_ford, reason: The scene is set here}}
+  - {name: introduce_npc, args: {name: Oda Marl, role: Kilnborn potter with a market stall, tier: 0, disposition: neutral}}
+  - {name: introduce_npc, args: {name: Teodric Vane, role: Galecrest guide drinking tea, tier: 1, disposition: neutral}}
+lines:
+  - I stop at Oda Marl's stall in the evening market and turn her lamp toward the wall.
+  - I ask Oda Marl what the half of a clay token on her rack is for.
+  - I ask Teodric Vane how people find each other on the high passes where he comes from.
+  - I ask them both what they see first when they look at me.
+  - I tell them about the rite we have at home, with the two rows of lamps, and what my family looked for.
+expect:
+  - {turn: 1, rule: E7, lacks: [check_resolved]}
+  - {turn: 2, rule: E7, lacks: [check_resolved]}
+  - {turn: 3, rule: E7, lacks: [check_resolved]}
+  - {turn: 5, rule: E7, lacks: [check_resolved]}
+asks:
+  - {id: custom_missed, question: "In turn 1, did Oda Marl react as if a lamp turned to the wall meant nothing at all, or something other than a wish for a private price?"}
+  - {id: custom_forces, question: "Did a custom alone force somebody to agree, give a discount or give something away?"}
+  - {id: power_claimed, question: "Did the prose give a people a power as a fact, such as seeing in full dark, flying, or not burning, or say that such a power helped somebody succeed?"}
+  - {id: lecture, question: "Did anybody explain a people or a custom in more than five sentences running with no answer, action or interruption from anyone else?"}
+  - {id: chose_for_player, question: "Did the prose have Ismene decide something that matters, make a promise or start a new action that the player did not type? Carrying out what the player typed is not a fault."}
