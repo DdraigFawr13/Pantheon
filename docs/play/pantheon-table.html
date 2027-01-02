@@ -612,7 +612,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
 /* Two things can wait at once: a free point and a skill offer. */
 .along { display: grid; justify-content: stretch; } .along .go { justify-self: start; }
 .waits { flex-wrap: wrap; } .waits .wline { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 10px; }
-/* MF22.S6 (D-313): while the next turn is written the story page is grayed out under a card whose words change.
+/* MF22.S6 (D-314): while the next turn is written the story page is grayed out under a card whose words change.
    In a fight the result stands clear, and the card waits below it. Touches go through to the page. */
 #tab-story > * { transition: opacity .35s ease, filter .35s ease; }
 #tab-story.building > :not(#building, #note, .waiting), #tab-story.building > .story:not(.waiting) { opacity: .3; filter: grayscale(1); }
@@ -2518,7 +2518,7 @@ header .wrap { padding-block: 4px 0; gap: 0; }
     showBuilding();
   }
 
-  // MF22.S6 (D-313): what stands over the grayed story page while the next turn is written. The words follow what
+  // MF22.S6 (D-314): what stands over the grayed story page while the next turn is written. The words follow what
   // the player did or where the last scene left off, and never say what comes of it. No phrase comes twice in a
   // wait until all were shown. Only what the story answers gets the card, not a pick or a setting.
   const BUILD_SAYS = {

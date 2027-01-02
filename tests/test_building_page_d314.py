@@ -1,4 +1,4 @@
-"""MF22.S6 (D-313): while a turn is written, a card with changing words stands over the gray story page."""
+"""MF22.S6 (D-314): while a turn is written, a card with changing words stands over the gray story page."""
 
 import itertools
 import json
@@ -81,12 +81,12 @@ def on_the_page(play: str) -> Any:
         ('sentMsg = "Pantheon create: Wren"; screen.created = false;', False),
     ],
 )
-def test_d313_only_a_turn_being_written_grays_the_page(state: str, grayed: bool) -> None:
+def test_d314_only_a_turn_being_written_grays_the_page(state: str, grayed: bool) -> None:
     assert on_the_page(f"{state} return up();") is grayed
 
 
 @needs_node
-def test_d313_it_goes_with_the_wait_and_never_stays_for_good() -> None:
+def test_d314_it_goes_with_the_wait_and_never_stays_for_good() -> None:
     assert on_the_page("""
         sent("Pantheon move: I look"); const first = up(); sentMsg = null; const landed = up();
         sent("Pantheon move: I look"); pass(599000); const late = up(); pass(6000);
@@ -95,7 +95,7 @@ def test_d313_it_goes_with_the_wait_and_never_stays_for_good() -> None:
 
 
 @needs_node
-def test_d313_the_button_lifts_it_for_this_turn_only() -> None:
+def test_d314_the_button_lifts_it_for_this_turn_only() -> None:
     assert on_the_page("""
         sent("Pantheon move: I look"); $("building").kids.at(-1).on.click(); const lifted = up();
         screen.in_progress = true; const still = up(); screen.in_progress = false; sentMsg = null; up();
@@ -104,7 +104,7 @@ def test_d313_the_button_lifts_it_for_this_turn_only() -> None:
 
 
 @needs_node
-def test_d313_the_words_change_fit_the_move_and_come_once() -> None:
+def test_d314_the_words_change_fit_the_move_and_come_once() -> None:
     seen, fit, count = on_the_page("""
         sent("Pantheon move: 2", "I ask the clerk"); const seen = [says()];
         const all = BUILD_SAYS.talk.length + BUILD_SAYS.any.length;
@@ -116,7 +116,7 @@ def test_d313_the_words_change_fit_the_move_and_come_once() -> None:
 
 
 @needs_node
-def test_d313_a_fights_result_stands_clear_and_gets_its_own_words() -> None:
+def test_d314_a_fights_result_stands_clear_and_gets_its_own_words() -> None:
     was, clear, fit = on_the_page("""
         screen.fight = {}; sent("Pantheon move: 1", "I swing"); const was = BUILD_SAYS.fight.includes(says());
         screen.in_progress = true; screen.blows = {}; up();
@@ -127,13 +127,13 @@ def test_d313_a_fights_result_stands_clear_and_gets_its_own_words() -> None:
 
 
 @needs_node
-def test_d313_there_are_many_words_and_none_is_there_twice() -> None:
+def test_d314_there_are_many_words_and_none_is_there_twice() -> None:
     told = on_the_page("return Object.values(BUILD_SAYS).flat();")
     assert len(told) > 80 and len(set(told)) == len(told)
     assert all(len(line) <= 60 and line.endswith("…") for line in told)
 
 
-def test_d313_the_card_is_on_the_story_page_and_keeps_still_when_asked() -> None:
+def test_d314_the_card_is_on_the_story_page_and_keeps_still_when_asked() -> None:
     story = HTML[HTML.index('<div id="tab-story"') : HTML.index("</main>")]
     assert 'id="building" hidden' in story
     calm = [
