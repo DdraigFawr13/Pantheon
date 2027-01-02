@@ -118,6 +118,7 @@ def test_d321_every_way_to_rest_counts_once(sim: Any, tool: str, args: dict[str,
     before = sim.state.days_away
     day_away.begin(sim)
     call(sim, tool, **args)
+    assert sim.state.days_away == before + 1
     call(sim, "advance_time", span="day", reason="another")
     assert [p for t, p in sim.events if t == day_away.CAME_UP] == [{"keys": ["hook:1"]}]
     assert sim.state.days_away == before + 1 and sim.state.came_up == ["hook:1"]

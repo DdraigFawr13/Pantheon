@@ -43,7 +43,10 @@ def words(day: Day, start: str = _SURE) -> str:
     if day.quiet:
         return f"[{start} {_QUIET} {_WHY}]"
     held = _HOLDS.format(held=day_away.held(day))
-    return f"[{start} {held} {_WHY} Tell that scene longer: {LONG.words}, aim for about {LONG.aim}.]"
+    return (
+        f"[{start} {held} {_WHY} Tell that scene longer, whatever length is asked below: {LONG.words}, aim "
+        f"for about {LONG.aim}.]"
+    )
 
 
 def line(state: GameState, data: GameData, said: str) -> str:

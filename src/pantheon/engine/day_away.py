@@ -92,7 +92,7 @@ def _people(state: GameState, data: GameData, there: Collection[str]) -> list[Np
 
 
 def of(state: GameState, data: GameData) -> Day | None:
-    """What a day that passes from here holds, or None where no such day can be told. In a rift it is told too:
+    """What a day that passes from here holds, or None where none can be told. In a rift it is told too:
     one turn may climb out and sleep, as `Stair`'s turn 73 did."""
     if (
         not state.created
