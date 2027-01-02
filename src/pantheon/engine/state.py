@@ -1624,7 +1624,7 @@ class GameState(BaseModel):
     hour_told: HourTold | None = None  # Absent from older saves (D-266).
     woke_at: int | None = None  # The calendar at the last Reckoning, until a scene tells an hour (D-266).
     reached: list[Reached] = Field(default_factory=list)  # The last places reached, oldest first (D-266).
-    # What a run of scenes is missing (`engine/pace.py`, MF21.S5); all eight absent from older saves.
+    # What a run of scenes is missing (`engine/pace.py`, MF21.S5); these nine are absent from older saves.
     fall_waits: bool = False  # The morning at the mill goes on, and the Sunken Stair has not given way.
     no_roll: int = 0  # Scenes in a row outside fights with no roll,
     no_time: int = 0  # and with no time recorded.
@@ -1632,6 +1632,7 @@ class GameState(BaseModel):
     scene_need: str = ""  # What is still undone in this place, by the narrator's word (D-290),
     asides: int = 0  # and the scenes in a row that went to something else.
     placed: list[str] = Field(default_factory=list)  # Where things are here, as scenes told it.
+    spot: str = ""  # Where within it the character stands, by the narrator's word (D-318).
     small: list[Small] = Field(default_factory=list)  # Small things that may come back, oldest first.
     given: list[Given] = Field(default_factory=list)  # Things the story handed over, oldest first (D-242).
     moment: Moment | None = None  # How the last turn that told one ended; absent from older saves (D-242).
@@ -3151,17 +3152,20 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.rift.won_day = state.day
         case "rift_entered":
             state.left_fight = None  # Each of these leaves the place of a fight left behind (MF16.S10c).
+            state.spot = ""
             state.rift = RiftRun(rift=payload["rift"], story=payload.get("story", False))
             if state.rift.story:
                 _story_door(state, payload["rift"], "in")
         case "rift_descended":
             state.left_fight = None
+            state.spot = ""
             if state.rift is not None:
                 state.rift = RiftRun(rift=state.rift.rift, floor=payload["floor"])
         case "rift_floor_cleared":
             state.rift_cleared.setdefault(payload["rift"], {})[payload["floor"]] = payload["day"]
         case "rift_left":
             state.left_fight = None
+            state.spot = ""
             if state.in_story_rift:
                 _story_door(state, payload["rift"], "out")
             state.rift = None
@@ -3254,6 +3258,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 weapon_magic.came_back(state)
             weapon_magic.clear(state)
             state.left_fight = None
+            state.spot = ""
             state.reckonings = payload["count"]
             if "place" in payload:  # Reckonings before G-45 named no place.
                 _enter_region(state, payload["region"])
@@ -3508,6 +3513,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
                 state.last_breath = 0
         case "arrived":
             state.left_fight = None
+            state.spot = ""
             _enter_region(state, payload["region"])
             state.place = payload["place"]
             if payload.get("name"):
@@ -3850,6 +3856,7 @@ def apply_event(state: GameState, type_: str, payload: dict[str, Any]) -> None:
             state.asides = payload.get("asides", 0)
             state.no_roll, state.no_time = payload.get("no_roll", 0), payload.get("no_time", 0)
             state.placed = list(payload.get("placed", state.placed))
+            state.spot = payload.get("spot", state.spot)
             if "small" in payload:
                 state.small = [*state.small, Small(**payload["small"])][-MOST_SMALL:]
             state.scene_need = payload.get("scene_need", state.scene_need)

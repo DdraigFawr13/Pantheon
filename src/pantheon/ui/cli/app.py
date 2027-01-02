@@ -61,6 +61,7 @@ from pantheon.engine import (
     vows,
     weapon_magic,
     weeks,
+    whereabouts,
 )
 from pantheon.engine.branches import branch_of, branch_rule, choose_branch
 from pantheon.engine.calendar import date_of, day_and_month, format_date
@@ -523,7 +524,8 @@ def _where(state: GameState, world: World) -> str:
     region = world.data.regions.region_of(state.region)
     places = {p.id: p.name for p in world.data.regions.places} | {loc.id: loc.name for loc in state.locations}
     here = region.name if region else state.region
-    return f"{places.get(state.place, state.place)}, {here}" if state.place else here
+    within = [p for p in (whereabouts.floor(state, world.data), whereabouts.spot(state)) if p]
+    return " · ".join([f"{places.get(state.place, state.place)}, {here}" if state.place else here, *within])
 
 
 def _skill_lines(state: GameState, world: World) -> list[str]:

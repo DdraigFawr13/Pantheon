@@ -93,6 +93,7 @@ from pantheon.engine import (
     vows,
     way_out,
     weapon_magic,
+    whereabouts,
     written,
 )
 from pantheon.engine.calendar import (
@@ -1592,9 +1593,9 @@ class Cast(_Warned, _Paid):
         "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
-        "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
-        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target (or "
-        "staff, once it has Walking Staff); making one outside a fight never rolls, practice too."
+        "stamina skill used outside a fight where nothing could fail (conjure_weapon always, practice "
+        "too, with the shape in target: axe, hammer, spear, or staff once it has Walking Staff): it is paid "
+        "for, and the engine sets no other effect."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -1607,7 +1608,7 @@ class Cast(_Warned, _Paid):
     plan: Said = Field(
         default="",
         description="When something the player planned, prepared or brought helps the spell: that thing, in "
-        "a few plain words. It adds a little to the roll, and the player reads it there. Only what "
+        "a few plain words. It adds a little to the roll; the player reads it. Only what "
         "they really set up, brought or thought of, never a plain try worded well.",
     )
     weave: list[str] = Field(
@@ -1751,10 +1752,16 @@ class SuggestActions(_Args):
         "in and out, which side, what is open, shut, broken or gone. Never how a thing is made. "
         "One plain sentence each, such as 'The cellar hatch is behind the bar, and its hinge is snapped.'",
     )
+    spot: str = Field(
+        default="",
+        max_length=whereabouts.SPOT_MOST,
+        description="Always give it: where in this place the character is, in two to six words, such as "
+        "'On the altar step'.",
+    )
     small: str = Field(
         default="",
         max_length=140,
-        description="A small thing of this scene worth bringing back much later, if there was one: a gift, a "
+        description="A small thing of this scene worth bringing back much later, if any: a gift, a "
         "joke, a habit, a way two people do something.",
     )
     fall: Literal["", "waits", "told"] = Field(
@@ -6039,7 +6046,9 @@ def _suggest_actions(sim: Simulation, args: SuggestActions) -> dict[str, Any]:
     if any(_DIGIT.search(a.label + (a.cost or "")) for a in actions):
         raise Rejected("action labels and costs must not contain digits; the engine owns the numbers")
     pace.check_fall(sim, args.fall)
-    more = pace.menu(sim, args.scene_need, args.aside, args.place, args.small)
+    more = pace.menu(sim, args.scene_need, args.aside, args.place, args.small) | whereabouts.note(
+        sim, args.spot
+    )
     sim.emit("actions_suggested", {"actions": [a.model_dump() for a in settled], **more})
     if args.fall == "told" and sim.state.fall_waits:
         sim.emit("fall_told", {})

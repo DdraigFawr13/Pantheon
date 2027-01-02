@@ -3093,6 +3093,16 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **Not done:** whether Inventive Formula may conjure two weapons at once, and new shapes for Conjure Weapon, are with the owner.
 - **Checked:** `tests/test_weapon_in_hand_d316.py`, with four planted faults that each fail a test; `Stair` played on from turn 59 on a copy; eleven old saves show the same page on `main` and here, but for the new lines; the page at 390 px, light and dark.
 
+## D-318 The page always says where you are (MF22.S10)
+
+- **Status:** Accepted for the goal (owner, 2027-01-02, with a move in run `Stair`: "Also please note what room we are in"). How it works is Claude's, under "Assumed". No rule outcome changed, so `RULES_VERSION` stays.
+- **What was wrong:** the game knew the place and the floor, but the page showed neither. A player saw them only when the scene happened to say so.
+- **Decision:** one line stands above every scene, in a fight too: the place, the rift's floor with its name, and the spot within it, such as "The Sunken Stair · Floor 4, The Drowned Chapel · On the altar step". (1) **Place and floor are the engine's** (`engine/whereabouts.py`), so they follow the character with no help from the narrator. (2) **The spot is the narrator's word**, since no rule knows the rooms within a place: `spot` in `suggest_actions`, two to six words. The engine keeps it until another is given, and drops it when the character goes to another place or floor, in or out of a rift, or wakes after a Reckoning. The brief repeats the line each turn, so that a wrong one is put right. (3) **Nothing ahead is given away:** a spot that names a floor of this rift not yet reached is refused, and the line never says how many floors there are.
+- **Assumed:** (a) Before the first journey the line gives the region, since the game doesn't know the mill as a place. (b) At a rift's own entrance it says "Outside the Sunken Stair". (c) In a Trial the spot is the Trial's own place; afterwards the one from before is back. (d) A story's own rift shows its name and no floor. (e) At 360 to 390 px a floor with a spot takes two lines, and the longest spot three.
+- **Known limits:** the game has no step back up a single floor. A character who was hauled back to the floor above, as in `Stair` at turn 65, still reads as on the lower one until they go down again or leave; only the spot can say otherwise. A spot that the narrator forgets to change stays until they do.
+- **Old saves** load the same and show place and floor at once; the spot comes with the next scene.
+- **Checked:** `tests/test_where_you_are_d318.py`; the line on every save of the `saves` branch that has a character; the page at 360 px dark and 390 px light.
+
 ## D-319 Conjure Weapon makes more, and never fails outside a fight (MF22.S11)
 
 - **Status:** Accepted for the goal (owner, 2027-01-02, run `Stair`: "Conjure weapon should not require a roll out of combat. Just do it so I can upgrade the skill please", and before that "I want to use mana to experiment with conjure weapon a little bit. See what other things I can conjure"). How it works is Claude's, under "Assumed".
