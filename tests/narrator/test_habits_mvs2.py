@@ -8,7 +8,7 @@ from typing import Any
 from pantheon.engine.state import GameState, replay
 from pantheon.engine.tools import apply_tool
 from pantheon.narrator.assemble import people_talk, reminder
-from pantheon.narrator.habits import endings_line, feelings_line, question_line
+from pantheon.narrator.habits import endings_line, feelings_line, question_line, score_line
 from pantheon.ui.cli.app import ledger_lines
 from tests.engine.test_story_tools import TAM, next_turn, reason, sworn, with_tam
 from tests.narrator.test_loop import WORLD
@@ -117,6 +117,17 @@ def test_mf21_the_brief_lists_the_feelings_the_last_five_scenes_named() -> None:
     assert "relief (2 times), fear, gladness" in line and "last 5 scenes" in line
     assert "pride" not in line and "anger" not in line  # Too old, and only said aloud.
     assert feelings_line(["It rained."]) == ""
+
+
+def test_mf21_a_rivals_boast_rests_for_five_scenes() -> None:
+    plain = '"Who was that?" said Osk. "The first boat leaves at noon."'  # A first that nobody claims.
+    for boast in ("That's one to me!", "I was first out, ask anybody.", "So we call it even?", "I'd win."):
+        line = score_line(["It rained.", f'"{boast}" said Osk.', plain])
+        assert "in 1 of the last 3 scenes" in line, boast
+    assert score_line([plain, "She was first at the door."]) == ""  # Only what is said aloud.
+    old = ['"I was first," said Osk.', *[plain] * 5]
+    assert score_line(old) == ""
+    assert "kept score aloud" in reminder(GameState(), [("I wait.", old[0])])
 
 
 def test_mf21_a_scene_that_closed_on_a_question_is_followed_by_one_that_does_not() -> None:

@@ -60,7 +60,7 @@ def test_d260_look_describes_the_floor_the_calls_reach_and_records_nothing(game:
     assert game.state() == before and turn_file(game)["calls"] == [] and not turn_file(game)["rejections"]
     code, out = finish(game, PROSE, [GO_IN, SUGGESTED])
     assert code == 0, out  # Seen first, so nothing stops it.
-    assert "(400 to 550 words asked)" in out
+    assert "(320 to 450 words asked)" in out
 
 
 def test_d260_look_describes_the_foes_of_the_fight_the_calls_start(game: Game) -> None:

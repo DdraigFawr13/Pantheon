@@ -15,15 +15,16 @@ from pantheon.engine.story_foes import story_turns
 class Length(NamedTuple):
     low: int
     high: int
-    aim: int  # Below the middle: told a length, narrators write about a fifth past it (D-175, D-260).
+    aim: int  # Below the middle: told a length, narrators write about a fifth past it or more (D-175, D-260).
 
     @property
     def words(self) -> str:
         return f"{self.low} to {self.high} words"
 
 
-SHORT = Length(250, 350, 280)
-LONG = Length(400, 550, 430)
+# The owner's choice of 2027-01-02: shorter than before, a little longer than ChatGPT's (D-309).
+SHORT = Length(200, 300, 210)
+LONG = Length(320, 450, 330)
 OPENING = Length(180, 280, 220)  # The morning at the mill: the first page anybody reads (D-309).
 EITHER = Length(SHORT.low, LONG.high, SHORT.aim)  # What a scene the narrator picked a length for may run to.
 _BIG = frozenset({"fight_started", "fight_ended", "rift_entered", "rift_descended"})

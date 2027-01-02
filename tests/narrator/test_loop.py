@@ -424,7 +424,7 @@ def test_nar01_layers_are_in_fixed_order() -> None:
 
 
 def test_d260_the_scene_lengths_have_one_home_and_reach_both_prompts() -> None:
-    assert (lengths.SHORT.words, lengths.LONG.words) == ("250 to 350 words", "400 to 550 words")
+    assert (lengths.SHORT.words, lengths.LONG.words) == ("200 to 300 words", "320 to 450 words")
     raw = _PROMPT.read_text(encoding="utf-8")  # The prompt file holds no number.
     assert all(f"{{{{{n}}}}}" in raw for n in ("short_scene", "long_scene", "short_aim", "long_aim"))
     state, _ = sworn_state()

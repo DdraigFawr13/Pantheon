@@ -136,6 +136,7 @@ def reminder(
     past = [prose for _, prose in recent] if scenes is None else list(scenes)
     length = f"[Length, the closing choices included: {lengths.rule(state, turn)}]"
     looks = [habits.endings_line(past), habits.question_line(past), habits.feelings_line(past)]
+    looks.append(habits.score_line(past))
     parts = [REMINDER, *looks, opening.handoff(state, turn), length]
     told = "\n".join(filter(None, parts))
     if not recent:
