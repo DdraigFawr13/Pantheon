@@ -3020,6 +3020,7 @@ The requirements themselves live in `docs/SPEC.md` section 2 and the technology 
 - **S7, F17:** the log on `play/ddraig-voice` ends at turn 39 with a dated note. Three turns were reworded there after play, not two: 16, 25 and 27. The log and the save hold the same words in every turn.
 - **S7 left:** the owner compares the Character tab with ChatGPT's page before the first turn here. Until that turn is played, ChatGPT's version can still go on.
 - **S1 left out:** D-273's lines for a block and a Last Breath and its waiting week (MF11.S17 has them); the trust lines and D-288 (S4); scene and settlement notes and prompt changes (S1b, S5); receipts and the Compass (S2).
+- **MF21 closed** (owner, 2027-01-02, in chat to the post that named rounds `milestone-close-mf21-1` and `questions-after-mf21-1`: "Do as recommended"; nothing saved on either form): the audit comes at phase end. Two choices of Claude's that the round listed are Accepted: the name Storm Wizard, and Fenfolk without the +2 on sneaking. **Next, as MF22:** the narrator's weak spots now; a stronger Held Edge later, after the owner has played with it; a faster test run later, when a GitHub test job passes 90 s. **Not answered:** whether MF21 made developing ideas more tedious, as that question has no recommended answer.
 
 ## D-310 The full test run is about 12 % shorter
 
