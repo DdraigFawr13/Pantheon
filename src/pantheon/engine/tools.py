@@ -1593,9 +1593,9 @@ class Cast(_Warned, _Paid):
         "with a Spell in Hand Talent only: the fight spell is cast now with no roll and kept, target self; "
         "or use, with no roll, for a skill whose own text says what it does outside a fight, or in one on "
         "top of a move (then call it before fight_move); or other, with no roll, for any other spell or "
-        "stamina skill used outside a fight where nothing could fail: it is paid for, and the engine sets no "
-        "effect beyond weapon preparation. For conjure_weapon name axe, hammer or spear in target (or "
-        "staff, once it has Walking Staff)."
+        "stamina skill used outside a fight where nothing could fail (conjure_weapon always, practice "
+        "too, with the shape in target: axe, hammer, spear, or staff once it has Walking Staff): it is paid "
+        "for, and the engine sets no other effect."
     )
     target: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
         description="What it works on: a known person's name for persuade, self for mend (or, only "
@@ -1608,7 +1608,7 @@ class Cast(_Warned, _Paid):
     plan: Said = Field(
         default="",
         description="When something the player planned, prepared or brought helps the spell: that thing, in "
-        "a few plain words. It adds a little to the roll, and the player reads it there. Only what "
+        "a few plain words. It adds a little to the roll; the player reads it. Only what "
         "they really set up, brought or thought of, never a plain try worded well.",
     )
     weave: list[str] = Field(
@@ -2267,6 +2267,12 @@ def _named_price(
         return None
     if skill.id not in state.usable_skills:
         raise Rejected(f"{args.skill} is not on the sheet")
+    if weapon_magic.makes(skill):  # Outside a fight it never fails (D-319).
+        raise Rejected(
+            f"{skill.name} needs no roll outside a fight: cast {skill.id} with purpose other and the shape "
+            f"in target ({', '.join(weapon_shapes(state, data, skill))}), and tell it as done. If something "
+            "else is uncertain, such as a blow with the weapon, that roll names no skill"
+        )
     return skill, *_outside_price(state, data, skill, args)
 
 
