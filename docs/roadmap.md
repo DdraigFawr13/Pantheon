@@ -523,6 +523,7 @@ Approved 2027-01-02 (D-309 "MF21 closed", round `questions-after-mf21-1`). Each 
 - S3 a faster test run. The cheap savings are used up (D-310). The full run took 99 s in the cloud container on 2027-01-02, over its 90 s; GitHub's two test jobs took 76 and 84 s.
 - S4 talk that reads smoothly (owner, 2027-01-02: "Not enough description in the dialogue it comes out sounding a little choppy"): fewer spoken lines, each with something to see around it, at the same length, and no aside such as "and said so". **Built 2027-01-02** (D-313, `docs/playtests/eval-2027-01-02-c.md`).
 - S5 the combat menu is the one place for moves in a fight, and a scene offers to go straight at a foe in the way (owner, 2027-01-02). **Built 2027-01-02** (D-312).
+- S6 the story page is grayed out while the next turn is written, under a card whose words change (owner, 2027-01-02). **Built 2027-01-02** (D-314).
 
 **Waits on:** S2 on the owner having played with Held Edge. S3 on a GitHub test job passing 90 s.
 
